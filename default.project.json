@@ -35,7 +35,8 @@
         "StreamingIntegrityMode": "PauseOutsideLoadedArea",
         "ModelStreamingBehavior": "Improved",
         "PhysicsSteppingMethod": "Fixed",
-        "SignalBehavior": "Deferred"
+        "SignalBehavior": "Deferred",
+        "PredictiveStreamingMode": "Enabled"
       }
     },
     "Lighting": {

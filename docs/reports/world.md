@@ -60,14 +60,52 @@ tools/check.sh test world                                    # the world specs
 | Districts / blocks / POIs / spawns | 12 / 1,429 / 17 / 12 (6 HQ, 4 Highway, 1 Substation, 1 TestTrack) |
 | Closest opposite-direction lanes | 14.00 studs (= one lane width), 97,857 samples |
 | Road surface vs lane height | worst error 0.038 studs over 26,896 lane samples; no lane sample without a surface under it |
-| `WorldBuilder.buildAll` | **16,117 parts** in 0.51 s (budget 25,000) |
-| Server boot build | 300 parts per Heartbeat; about 44 frames in the harness; Ready fires once |
+| `WorldBuilder.buildAll` | **28,947 replicated parts** in 1.06 s (budget `WorldConfig.Build.partBudget` = 30,000; was 16,117 in 0.51 s) |
+| Server boot build | 300 parts per Heartbeat; ready after 72 frames in the harness (was 45); Ready fires once |
+| Client decor (`World/Build/Decor`, never replicated) | 16,956 items generated in 0.31 s; built only within 720 studs of the camera: mean 546, worst 788 parts over 808 Beltway samples |
 
-Parts by category: Markings 4,711 · Buildings 4,152 · StreetLights 3,177 · Roads 1,543 · Barriers 485 ·
-Bridges 484 · Guardrails 388 · Signs 304 · TrafficLights 276 · Sidewalks 220 · Tunnels 144 · Sites 97 ·
-Ground 70 · TunnelLights 66. There are also 146 SurfaceGuis, which are not parts.
+Replicated parts by category, **before → after** track A (`tools/world/report.luau`):
 
-Block kinds: House 934, Commercial 180, Tower 156, Warehouse 85, Civic 37, Port 26, special sites 12.
+| Category | Before | After | What changed |
+|---|---|---|---|
+| Markings | 4,711 | 10,016 | Beltway separators dashed 11/33 (6,309 `LaneDash`), shoulder slab |
+| Buildings | 4,152 | 8,435 | towers: podium, spandrels, fins, setback, parapet, crown, mast, beacon, 8–16 window cells; shop sign tubes |
+| StreetLights | 3,177 | 4,218 | dark housing over every lens; Beltway: one 36-stud double-arm median pole per 180 studs (221 poles) |
+| Roads | 1,543 | 1,543 | unchanged geometry; tagged `RoadSurface` |
+| Barriers | 485 | 970 | F-shape approximation: grime base + stem, 2.9 tall |
+| Guardrails | 388 | 781 | W-beam rail + lower lip (posts are client decor), 5 noise walls |
+| Bridges | 484 | 653 | fascia, hammerhead caps, two landmark arches with hangers and up-lights |
+| TunnelLights | 66 | 728 | two sodium lines every 12 studs (6 in the entrance zones) |
+| Signs | 304 | 513 | gantry border plates, exit tabs, floods; 155 chevrons |
+| Tunnels | 144 | 240 | tile band, chamfer, dark `TunnelRoof` |
+| Skyline | — | 187 | persistent: 60 tallest towers' massing + beacons, cranes, 16 hills |
+| TrafficLights / Sidewalks / Sites / Ground | 276 / 220 / 97 / 70 | same | — |
+| **Total** | **16,117** | **28,947** | SurfaceGuis (not parts): 146 → 313 |
+
+Client decor items (built near the camera from a pool, `DecorController`): CatsEye 3,974 · GuardrailPost
+4,436 · TreeTrunk 1,957 (1,957 trees) · Canopy 3,312 · CanopyFar 501 · Conifer 1,168 · ConiferFar 204 ·
+Delineator 702 · DelineatorCap 702.
+
+Block kinds: House 934, Commercial 180, Tower 156 (146 above 120 studs carry a beacon), Warehouse 85,
+Civic 37, Port 26, special sites 12.
+
+## Visual systems (track A of `docs/VISUAL_UPGRADE_PLAN.md`)
+
+| Step | Where | Numbers to tune |
+|---|---|---|
+| A1 lighting presets, warped clock | `World/Environment.luau` `KEYS`, `WEATHER`; `WorldConfig.Time.Warp` | every key value; night 20.5–5 h = 648 s, 16.5–20 h = 403 s of the 1,440-s day |
+| A2 street lights | `WorldConfig.Lights` (`maxActive` 48, `maxDistance` 600, `kinds`) | SpotLight angle/range/brightness per lamp kind |
+| A3 markings, cat's eyes | `WorldConfig.Markings`, `CatsEyes`, `Decor` | dash/gap, marker spacing, decor radius |
+| A4 buildings, windows | `WorldConfig.Buildings`, `Windows` | band floors, cells per tower, lit fraction by clock |
+| A5 wet roads, rain | `WorldConfig.Wet`, `Rain` | road/marking factors, streak count/strength, rain rate |
+| A6 barriers, rails, poles, gantries | `WorldConfig.Furniture` | barrier/rail sizes, pole height, chevron spacing |
+| A8 tunnels, bridges, water | `WorldConfig.Tunnel`, `Bridge`, `Water` | lamp spacing, light cap, exposure boost |
+| A7 vegetation, verge | `WorldConfig.Vegetation` | clump spacing/bands, tree heights, leaf colours |
+| A11 skyline, streaming | `WorldConfig.Skyline`; `default.project.json` | towers, hills; `PredictiveStreamingMode` |
+
+Client cost controls: street SpotLights ≤ 48 (none on `graphicsLow`), tunnel PointLights ≤ 16 (4 low),
+wet streaks ≤ 32 (12 low, 10 Hz), decor radius 720 (420 low), rain 600/s (150 low, no splashes), window
+restyle every 2 s, wet restyle 400 parts per frame. No street light or tunnel light casts shadows.
 
 ## Contract notes for other systems
 
@@ -82,13 +120,22 @@ Block kinds: House 934, Commercial 180, Tower 156, Warehouse 85, Civic 37, Port 
 - HQ spawns `hq`, `hq_2`…`hq_6` sit on Patrol Drive eastbound in front of the headquarters. `plan.spawns[1]`
   is `hq`.
 - Workspace attributes: `ClockTime` (0–24), `Weather` (`clear`/`overcast`/`rain`/`fog`), `Wetness` (0–1).
-  The clock is `Environment.clockAt(serverTime)`; one day lasts 24 real minutes.
+  The clock is `Environment.clockAt(serverTime)`; one day lasts 24 real minutes but is **warped**
+  (night 20.5–5 h takes 10.8 min, golden/blue hour 16.5–20 h 6.7 min); `Environment.serverTimeFor(clock)`
+  inverts it. Do not assume a linear hour.
 - Tags:
   - `TrafficLight`: a Model with attributes `SignalId` and `SignalGroup`, and child parts `Red`, `Yellow`,
     `Green`.
-  - `StreetLight`: the lamp-head part with a SpotLight, built switched off.
-  - `BuildingWindow` (`WorldConfig.Tags.Window`).
+  - `StreetLight`: the lamp lens with a SpotLight, built switched off; attributes `Lamp` (`sodium`/`led`)
+    and `RoadY` (road height under it).
+  - `BuildingWindow` (`WorldConfig.Tags.Window`), `AviationBeacon`, `CatsEye`, `SignFlood`, `TunnelLight`,
+    `RoadSurface`, `RoadMarking` (WorldConfig.Tags).
+  - **`WetReflect` (opt-in for the vehicle/art owners):** tag any Neon lamp part (tail/brake lamps,
+    lightbar segments) and, while its Material is Neon, it gets a reflection streak on wet roads in its
+    colour (`WetRoadController`).
   - `GarageTerminal`: a part with a ProximityPrompt named `GaragePrompt`.
+- Client-only folders: `Workspace.LocalDecor` (decor pool) and streak parts under the camera; neither
+  exists on the server.
 - Collision groups are registered on `workspace`:
   - Vehicle collides with Default, Vehicle, Traffic and Character.
   - Traffic collides with Default and Character, but not with Traffic.
@@ -110,15 +157,43 @@ Block kinds: House 934, Commercial 180, Tower 156, Warehouse 85, Civic 37, Port 
    overpass clearance (19 studs under the deck).
 4. Check that traffic lights cycle in sync for two clients, with no conflicting greens. Check lamp
    brightness and Bloom at night.
-5. Day/night: street lights and windows switch at 18.6 h and 6.2 h. Check the SpotLight cost with about 3,000
-   street-light parts streamed, and the `graphicsLow` path.
-6. Weather: rain particles follow the camera, the fog blend, wet specular. Check the Atmosphere and Clouds
+5. Day/night: lenses, cat's eyes and flood lights switch at 18.6 h and 6.2 h; windows light a 25–55 %
+   subset. Confirm `EnvironmentController.activeStreetLights()` never exceeds 48 and the `graphicsLow` path.
+6. Weather: rain particles follow the camera, the fog blend, wet streaks. Check the Atmosphere and Clouds
    look.
-7. Check that the WedgePart-free building kit renders acceptably and that window-band z-fighting is not
-   visible.
+7. Check window cells, spandrels and fins for z-fighting (cells sit 0.15 proud, bands 0.2).
 8. Terrain water: confirm that the FillBlock river renders and that cars falling in are recovered (vehicle
    owner).
-9. Set `Lighting.LightingStyle = Realistic` and `PrioritizeLightingQuality` in `default.project.json`
-   (lead-owned; these properties cannot be set from scripts).
-10. Profile draw calls: 146 SurfaceGuis with `MaxDistance` 900, and about 4,700 marking strips (consider
-    merging or using textures once assets can be uploaded).
+9. Read back `Lighting.LightingStyle = Realistic`, `PrioritizeLightingQuality`, and
+   `Workspace.PredictiveStreamingMode = Enabled` after `rojo build`.
+10. Profile draw calls: 313 SurfaceGuis with `MaxDistance` 900 (155 chevrons), about 10,000 marking
+    parts, client decor ≤ ~800 parts near the camera. Budgets: note 26 (≤ 1,000 draw calls, ≤ 1 M tris on
+    a mid phone); MicroProfiler `computeLightingPerform` / `ShadowMapSystem` before/after.
+
+## Before/after visual checklist (local session)
+
+Screenshot each view **before** (checkout `be390ab`) and **after** at clock 0, 6.6, 16.8, 19.2 and in rain
+(`Environment.serverTimeFor(clock)` gives a server time; or set `Lighting.ClockTime` in the command bar
+and pause the controller). Views: (1) open highway, north straight, chase camera; (2) under an overpass
+(Exit 1); (3) inside Eastridge Tunnel; (4) downtown street (Union St × Grand Ave); (5) Meridian River
+Bridge from the west bank; (6) HQ apron at blue hour.
+
+| View / change | What it should look like after | If wrong, adjust |
+|---|---|---|
+| (1) Night sky + fog (A1) | slate-blue fog ≈ (78,90,120) blending into the sky, no horizon band, lane lines readable ≥ 300 studs | band at horizon → `KEYS` night `atmoColor` toward the sky / lower `atmoOffset`; too dark → night `exposure` +0.1 steps (≤ 0.7) |
+| (1) Bloom discipline (A1) | only lamps, signals, windows, cat's eyes bloom; concrete never blooms by day | paint blooms at night → night `bloomThreshold` +0.05; by day → day thresholds ≥ 2.0 |
+| (1) Golden hour (A1) | warm key, purple shadows, orange clouds for ~4+ real minutes | too short → `Time.Warp` second-last row; too orange → golden `shiftTop`/`ccTint` |
+| (1) Lamps (A2, A6) | sodium pinpoints on 36-stud median poles every 180, pools overlapping ~10 % | dark gaps → `Lights.kinds.sodium.range`/`angle`; washed road → `brightness` |
+| (1) Markings (A3) | dashes strobe ~7/s at 200 mph, cat's eyes converge as dotted lines at night | strobing → `Markings.gap`; eyes too bright → `CatsEyes.white.night` (≤ 160) |
+| (1) Barrier/rail (A6) | sloped grey median with darker foot, steel rail with posts and delineators | posts popping in → `Decor.radius`; hitch while posts build → `Decor.partsPerFrame` |
+| (1) Trees/verge (A7) | dark clumps framing the road, bluer far away, animated grass near | too sparse → `Vegetation.clumpSpacing`/`denseChance`; too green → `leavesNear`/`grassColor` |
+| (1) Rain + wet (A5) | streaks lit by lamps, darker road, orange streaks under lamps pointing at the camera | streaks too faint → `Wet.streakStrength`; road too dark → `Wet.roadFactor`; rain stars/blobs → `Rain.texture` fallback `rbxasset://textures/particles/SquareParticle.png` |
+| (2) Under overpass | darker (Ambient), no lamp pole through the deck | pole inside deck → report (overpass exclusion radius in `StreetFurniture.overpassCells`) |
+| (3) Tunnel (A8) | strong orange cast, near-continuous lamp streaks, tiles reflect, +0.3 exposure fades in/out | stays blue → night `ambient` lower; too dim → `Tunnel.lightBrightness` / `maxLights`; adaptation too slow → `exposureBlend` |
+| (4) Downtown (A4) | towers with floor rhythm, lit window grids 25–55 % at 21 h, red beacons blinking 1 Hz, shop neon tubes on dark boards | too few lit → `Windows.lit`; bands too busy → `Buildings.bandFloors` |
+| (5) Bridge (A8) | fascia line, hammerhead piers, blue/orange arch lit from below at night, dark water | water too bright → `Water.night`; arch too heavy → `Bridge.archHeight` |
+| (6) Blue hour (A1) | violet sky, warm windows, lenses already lit | lamps late → `Time.DuskClock` |
+| Far horizon | skyline towers + hills visible beyond the streaming radius | holes when streamed out → `Skyline.towers` |
+
+Not done (offline): A12 procedural facades (toggle-gated, UNVERIFIED), A9 camera and A10 vehicle lights
+(other owners), km markers.

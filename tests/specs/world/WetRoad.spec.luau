@@ -1,0 +1,249 @@
+-- Wet roads: quantised darkening, reflection streaks under lit sources,
+-- rain/splash emitters (graphics notes 09, 16).
+
+return function(t)
+	local expect = t.expect
+
+	t.describe("Environment wet helpers", function()
+		t.it("quantises wetness, darkens colours and fades streaks with wetness", function()
+			local env = t.newEnv({ side = "server" })
+			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+			local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+			local Color3 = env.roblox.Color3
+			expect(Environment.wetStep(0)).toBe(0)
+			expect(Environment.wetStep(0.1)).toBe(0)
+			expect(Environment.wetStep(0.13)).toBe(0.25)
+			expect(Environment.wetStep(0.6)).toBe(0.5)
+			expect(Environment.wetStep(0.9)).toBe(1)
+			expect(Environment.wetStep(2)).toBe(1)
+			local dry = WorldConfig.Colors.Asphalt
+			local wet = Environment.wetColor(dry, WorldConfig.Wet.roadFactor, 1)
+			expect(math.floor(wet.R * 255 + 0.5)).toBe(30) -- (52,54,58) -> (30,31,34)
+			expect(math.floor(wet.B * 255 + 0.5)).toBe(34)
+			expect(Environment.wetColor(dry, WorldConfig.Wet.roadFactor, 0)).toEqual(dry)
+			local paint = Environment.wetColor(WorldConfig.Colors.Marking, WorldConfig.Wet.markingFactor, 1)
+			expect(math.floor(paint.R * 255 + 0.5)).toBe(200)
+			expect(Environment.streakTransparency(0, 1)).toBe(1)
+			expect(Environment.streakTransparency(0.04, 1)).toBe(1)
+			expect(Environment.streakTransparency(1, 1)).toBeNear(0.55, 1e-9)
+			expect(Environment.streakTransparency(0.5, 1)).toBeNear(1 - 0.225, 1e-9)
+			expect(Color3).toBeTruthy()
+		end)
+	end)
+
+	t.describe("WetRoadController", function()
+		local env, Wet, Lights, WorldConfig, GameConfig, CollectionService, Instance, Vector3, CFrame, Enum, Environment, Color3
+
+		t.beforeEach(function()
+			env = t.newEnv({ side = "client" })
+			env.addPlayer("Driver", 902)
+			Wet = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/WetRoadController")
+			Lights = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/EnvironmentController")
+			WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+			GameConfig = env.require("ReplicatedStorage/Shared/Config/GameConfig")
+			Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+			CollectionService = env.game:GetService("CollectionService")
+			Instance = env.roblox.Instance
+			Vector3 = env.roblox.Vector3
+			CFrame = env.roblox.CFrame
+			Enum = env.roblox.Enum
+			Color3 = env.roblox.Color3
+		end)
+
+		local function part(name, cframe, color)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored = true
+			p.Size = Vector3.new(4, 1, 4)
+			p.CFrame = cframe
+			p.Color = color
+			p.Parent = env.workspace
+			return p
+		end
+
+		local function tag(instance, name)
+			instance:AddTag(name)
+			CollectionService:GetInstanceAddedSignal(name):Fire(instance)
+		end
+
+		t.it("darkens road surfaces and markings in steps, a capped number per frame", function()
+			local roads, marks = {}, {}
+			for index = 1, 700 do
+				local road = part("Roads", CFrame.new(index * 5, 0, 0), WorldConfig.Colors.Asphalt)
+				tag(road, WorldConfig.Tags.RoadSurface)
+				table.insert(roads, road)
+			end
+			for index = 1, 100 do
+				local mark = part("LaneDash", CFrame.new(index * 5, 0.1, 0), WorldConfig.Colors.Marking)
+				tag(mark, WorldConfig.Tags.RoadMarking)
+				table.insert(marks, mark)
+			end
+			Lights:Init()
+			Lights:Start()
+			Wet:Init()
+			Wet:Start()
+			env.workspace:SetAttribute("Wetness", 1)
+			Wet.update(1 / 60)
+			local changed = 0
+			for _, road in roads do
+				if road.Color ~= WorldConfig.Colors.Asphalt then
+					changed += 1
+				end
+			end
+			expect(changed).toBeLessOrEqual(WorldConfig.Wet.restylePerFrame) -- no 800-part burst
+			for _ = 1, 5 do
+				Wet.update(1 / 60)
+			end
+			local wetRoad = Environment.wetColor(WorldConfig.Colors.Asphalt, WorldConfig.Wet.roadFactor, 1)
+			local wetMark = Environment.wetColor(WorldConfig.Colors.Marking, WorldConfig.Wet.markingFactor, 1)
+			for _, road in roads do
+				expect(road.Color).toEqual(wetRoad)
+			end
+			for _, mark in marks do
+				expect(mark.Color).toEqual(wetMark)
+			end
+			-- a road part streaming in while wet arrives wet
+			local late = part("Roads", CFrame.new(0, 0, 50), WorldConfig.Colors.Asphalt)
+			tag(late, WorldConfig.Tags.RoadSurface)
+			expect(late.Color).toEqual(wetRoad)
+			-- drying back to half, then fully dry
+			env.workspace:SetAttribute("Wetness", 0.5)
+			for _ = 1, 5 do
+				Wet.update(1 / 60)
+			end
+			expect(roads[1].Color).toEqual(Environment.wetColor(WorldConfig.Colors.Asphalt, WorldConfig.Wet.roadFactor, 0.5))
+			env.workspace:SetAttribute("Wetness", 0)
+			for _ = 1, 5 do
+				Wet.update(1 / 60)
+			end
+			expect(roads[1].Color).toEqual(WorldConfig.Colors.Asphalt)
+			expect(env.errors()).toEqual({})
+		end)
+
+		t.it("lays reflection streaks under the nearest lit lamps ahead, toward the camera", function()
+			-- 60 lamps along +Z every 12 studs, 24 studs above the road (y = 1)
+			for index = 1, 60 do
+				local head = part("LampHead", CFrame.new(10, 25, -index * 12), WorldConfig.Colors.LampOff)
+				head:SetAttribute("Lamp", "sodium")
+				head:SetAttribute("RoadY", 1)
+				local spot = Instance.new("SpotLight")
+				spot.Parent = head
+				tag(head, GameConfig.Tags.StreetLight)
+			end
+			-- one lamp behind the camera must not get a streak
+			local behind = part("LampHead", CFrame.new(10, 25, 200), WorldConfig.Colors.LampOff)
+			behind:SetAttribute("RoadY", 1)
+			tag(behind, GameConfig.Tags.StreetLight)
+			Lights:Init()
+			Lights:Start()
+			Wet:Init()
+			Wet:Start()
+			local camera = env.workspace.CurrentCamera
+			camera.CFrame = CFrame.lookAt(Vector3.new(0, 6, 0), Vector3.new(0, 6, -100))
+			local night = Environment.serverTimeFor(23)
+			Lights.update(night, 0.3)
+			expect(Lights.isNight()).toBe(true)
+			env.workspace:SetAttribute("Wetness", 1)
+			Wet.update(0.1)
+			local visible = Wet.visibleStreaks()
+			expect(visible).toBe(math.min(20, WorldConfig.Wet.streaks)) -- lamps within 250 studs ahead: 12..240
+			for _, streak in Wet.getStreaks() do
+				expect(streak.CanCollide).toBe(false)
+				expect(streak.CanQuery).toBe(false)
+				expect(streak.Parent).toBe(camera)
+				if streak.Transparency < 1 then
+					expect(streak.Transparency).toBeNear(0.55, 1e-3)
+					local p = streak.CFrame.Position
+					expect(p.Y).toBeNear(1.03, 1e-3) -- lies on the road
+					-- points at the camera: its long axis runs from the lamp's foot toward (0, 0)
+					local look = streak.CFrame.LookVector
+					local foot = p - look * (streak.Size.Z / 2)
+					expect(foot.Z).toBeLessThan(0) -- under a lamp ahead, never behind
+					expect(foot.X).toBeNear(10, 1e-3)
+					local toCamera = (Vector3.new(0, foot.Y, 0) - foot).Unit
+					expect(look:Dot(toCamera)).toBeGreaterThan(0.999)
+					expect(streak.Color).toEqual(WorldConfig.Lights.kinds.sodium.lens)
+				end
+			end
+			-- dry: everything hidden
+			env.workspace:SetAttribute("Wetness", 0)
+			Wet.update(0.1)
+			expect(Wet.visibleStreaks()).toBe(0)
+			for _, streak in Wet.getStreaks() do
+				expect(streak.Transparency).toBe(1)
+			end
+			-- graphicsLow: fewer streaks
+			local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+			ProfileController.getSetting = function(key)
+				return key == "graphicsLow"
+			end
+			env.workspace:SetAttribute("Wetness", 1)
+			Wet.update(0.2)
+			expect(Wet.visibleStreaks()).toBe(WorldConfig.Wet.lowStreaks)
+			expect(env.errors()).toEqual({})
+		end)
+
+		t.it("streaks lit WetReflect parts (vehicle lamps) by day too", function()
+			local world = Instance.new("Folder")
+			world.Name = GameConfig.Folders.World
+			world.Parent = env.workspace
+			local tail = part("TailLamp", CFrame.new(0, 3, -40), Color3.fromRGB(255, 30, 20))
+			tail.Material = Enum.Material.Neon
+			tag(tail, WorldConfig.Tags.WetReflect)
+			local off = part("TailLamp", CFrame.new(4, 3, -40), Color3.fromRGB(90, 10, 10))
+			tag(off, WorldConfig.Tags.WetReflect) -- not Neon: unlit, no streak
+			Lights:Init()
+			Lights:Start()
+			Wet:Init()
+			Wet:Start()
+			env.workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(0, 6, 0), Vector3.new(0, 6, -100))
+			Lights.update(Environment.serverTimeFor(12), 0.3)
+			env.workspace:SetAttribute("Wetness", 0.8)
+			Wet.update(0.1)
+			expect(Wet.visibleStreaks()).toBe(1)
+			local shown
+			for _, streak in Wet.getStreaks() do
+				if streak.Transparency < 1 then
+					shown = streak
+				end
+			end
+			expect(shown.Color).toEqual(tail.Color)
+			expect(shown.CFrame.Position.Y).toBeNear(0.03, 1e-3) -- harness ground plane at y = 0
+			expect(shown.Transparency).toBeNear(Environment.streakTransparency(0.8, 0.8), 1e-3)
+			expect(env.errors()).toEqual({})
+		end)
+
+		t.it("rains 600 streaks/s (150 on graphicsLow), led ahead of a moving camera, with splashes", function()
+			Lights:Init()
+			Lights:Start()
+			env.workspace:SetAttribute("Weather", "rain")
+			env.workspace:SetAttribute("Wetness", 1)
+			local camera = env.workspace.CurrentCamera
+			local base = Environment.serverTimeFor(23)
+			for step = 1, 200 do
+				camera.CFrame = CFrame.new(0, 10, -step * 30) -- 300 studs/s north at 0.1 s steps
+				Lights.update(base + step * 0.1, 0.1)
+			end
+			local rain = env.workspace:FindFirstChild("LocalRain")
+			expect(rain.Rain.Rate).toBe(WorldConfig.Rain.rate)
+			expect(rain.Rain.Texture).toBe(WorldConfig.Rain.texture)
+			expect(rain.Rain.Squash.Keypoints[1].Value).toBe(6)
+			expect(rain.Rain.LightInfluence).toBe(1)
+			-- emitter sits ahead of the camera by velocity x lead
+			local lead = rain.CFrame.Position.Z - camera.CFrame.Position.Z
+			expect(lead).toBeNear(-300 * WorldConfig.Rain.lead, 1)
+			local splash = env.workspace:FindFirstChild("LocalSplash")
+			expect(splash.Splash.Rate).toBe(WorldConfig.Rain.splashRate)
+			expect(splash.CFrame.Position.Y).toBeNear(0.2, 1e-3) -- on the road (harness ground at 0)
+			local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+			ProfileController.getSetting = function(key)
+				return key == "graphicsLow"
+			end
+			Lights.update(base + 30, 1.1)
+			Lights.update(base + 30.1, 0.1)
+			expect(rain.Rain.Rate).toBe(WorldConfig.Rain.lowRate)
+			expect(splash.Splash.Rate).toBe(0)
+			expect(env.errors()).toEqual({})
+		end)
+	end)
+end

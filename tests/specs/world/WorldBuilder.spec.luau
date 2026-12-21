@@ -62,7 +62,9 @@ return function(t)
 			end
 			print(string.format("WorldBuilder: %d parts in %.3f s: %s", #parts, w.elapsed, table.concat(lines, " ")))
 			expect(#parts).toBe(w.builder.kit.total)
-			expect(#parts).toBeLessOrEqual(25000)
+			-- the visual-upgrade brief caps the replicated world at 30,000 parts
+			expect(w.WorldConfig.Build.partBudget).toBeLessOrEqual(30000)
+			expect(#parts).toBeLessOrEqual(w.WorldConfig.Build.partBudget)
 			expect(#parts).toBeGreaterThan(5000)
 		end)
 
@@ -83,6 +85,9 @@ return function(t)
 		t.it("groups geometry into chunk models per category", function()
 			local w = built()
 			for _, category in w.folder:GetChildren() do
+				if category.Name == "Skyline" then
+					continue -- the persistent skyline model (own test)
+				end
 				expect(category.ClassName).toBe("Folder")
 				for _, chunk in category:GetChildren() do
 					expect(chunk.ClassName).toBe("Model")
@@ -240,6 +245,276 @@ return function(t)
 			expect(blocked).toBe(0)
 		end)
 
+		t.it("dashes the Beltway lane separators 11 on / 33 off, edge lines solid", function()
+			local w = built()
+			local MARK = w.WorldConfig.Markings
+			local dashes, dashLength, longest = 0, 0, 0
+			for _, part in partsIn(w.folder.Markings) do
+				if part.Name == "LaneDash" then
+					dashes += 1
+					dashLength += part.Size.Z
+					longest = math.max(longest, part.Size.Z)
+					expect(part.CanCollide).toBe(false)
+					expect(part.CanQuery).toBe(false)
+					expect(part.CastShadow).toBe(false)
+				end
+			end
+			-- 3 separators x 2 carriageways x ~42,000 studs / 44
+			local beltway = 0
+			for _, road in w.plan.roads do
+				if road.class == "Highway" then
+					for index = 2, #road.points do
+						beltway += (road.points[index] - road.points[index - 1]).Magnitude * (road.lanesPerDirection - 1)
+					end
+				end
+			end
+			print(string.format("lane dashes: %d, mean %.2f studs, longest %.2f, dash share %.3f", dashes, dashLength / dashes, longest, dashLength / beltway))
+			expect(longest).toBeLessOrEqual(MARK.dash + 0.01)
+			expect(dashLength / dashes).toBeGreaterThan(MARK.dash * 0.9)
+			expect(dashLength / beltway).toBeNear(MARK.dash / (MARK.dash + MARK.gap), 0.01)
+			-- cat's eyes are client decor (Decor spec): none on the server
+			expect(w.builder.kit.counts.CatsEyes).toBeNil()
+		end)
+
+		t.it("profiles the median barrier and splits the guardrail into rail and lip", function()
+			local w = built()
+			local F = w.WorldConfig.Furniture
+			local names = {}
+			for _, part in partsIn(w.folder.Barriers) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+				expect(part.CanCollide).toBe(true)
+				if part.Name == "BarrierStem" then
+					expect(part.Size.X).toBeNear(F.barrierStemHalf, 1e-3)
+				elseif part.Name == "BarrierBase" then
+					expect(part.Size.X).toBeNear(F.barrierBaseHalf, 1e-3)
+				end
+			end
+			expect(names.BarrierStem).toBeGreaterThan(100)
+			expect(names.BarrierBase).toBe(names.BarrierStem)
+			local rails, lips = 0, 0
+			for _, part in partsIn(w.folder.Guardrails) do
+				if part.Name == "GuardRail" then
+					rails += 1
+					expect(part.CanCollide).toBe(true)
+					expect(part.Size.Y).toBeNear(F.railHeight, 1e-3)
+				elseif part.Name == "RailLip" then
+					lips += 1
+					expect(part.CanCollide).toBe(false)
+				end
+			end
+			expect(rails).toBeGreaterThan(50)
+			expect(lips).toBe(rails)
+			-- noise walls only next to the city, behind the rail, collidable
+			for _, part in partsIn(w.folder.Guardrails) do
+				if part.Name == "NoiseWall" then
+					expect(part.CanCollide).toBe(true)
+					expect(part.Size.Y).toBeNear(w.WorldConfig.Vegetation.noiseWallHeight + 1, 1e-3)
+				end
+			end
+		end)
+
+		t.it("puts 36-stud double-arm lamp poles on the median, never under an overpass", function()
+			local w = built()
+			local F = w.WorldConfig.Furniture
+			local overpassPoints = {}
+			for _, road in w.plan.roads do
+				if road.class ~= "Highway" and road.elevated then
+					for _, p in road.points do
+						table.insert(overpassPoints, p)
+					end
+				end
+			end
+			local poles = 0
+			local CFrame = w.env.roblox.CFrame
+			for _, part in partsIn(w.folder.StreetLights) do
+				if part.Name == "LightPole" and math.abs(part.Size.Y - F.medianPoleHeight) < 1e-3 then
+					poles += 1
+					local foot = (part.CFrame * CFrame.new(0, -part.Size.Y / 2, 0)).Position
+					-- on the loop centre line: between the two carriageways' lane 1
+					local hit = w.graph:nearest(foot, 60)
+					expect(hit).toBeTruthy()
+					expect(w.plan.lanes[hit.laneId].class).toBe("Highway")
+					expect(hit.distance).toBeNear(w.WorldConfig.Highway.medianHalf + w.WorldConfig.LaneWidth / 2, 1.5)
+					for _, p in overpassPoints do
+						local flat = Vector3.new(p.X - foot.X, 0, p.Z - foot.Z)
+						expect(flat.Magnitude).toBeGreaterThan(30)
+					end
+				end
+			end
+			print(string.format("median poles: %d", poles))
+			expect(poles).toBeGreaterThan(150)
+		end)
+
+		t.it("builds bordered 25 x 13 gantry panels with exit tabs, floods and 18.6-stud clearance", function()
+			local w = built()
+			local F = w.WorldConfig.Furniture
+			local names = {}
+			local CFrame = w.env.roblox.CFrame
+			for _, part in partsIn(w.folder.Signs) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+				if part.Name == "SignBorder" then
+					expect(part.Size).toEqual(F.gantryPanel)
+					local bottom = (part.CFrame * CFrame.new(0, -part.Size.Y / 2, 0)).Position
+					local hit = w.graph:nearest(bottom - Vector3.new(0, 19, 0), 80) -- query near road height
+					expect(hit).toBeTruthy()
+					local laneY = w.graph:sample(hit.laneId, hit.s).Y
+					expect(bottom.Y - laneY).toBeGreaterOrEqual(18.6)
+				elseif part.Name == "SignFlood" then
+					local spot = part:FindFirstChildOfClass("SpotLight")
+					expect(spot.Enabled).toBe(false)
+					expect(spot.Shadows).toBe(false)
+					expect(part:HasTag(w.WorldConfig.Tags.SignFlood)).toBe(true)
+				elseif part.Name == "Chevron" then
+					expect(part.CanCollide).toBe(false)
+					expect(part:FindFirstChildOfClass("SurfaceGui")).toBeTruthy()
+				end
+			end
+			print(string.format("gantries: %d panels, %d exit tabs, %d floods, %d chevrons", names.SignBorder or 0, names.ExitTab or 0, names.SignFlood or 0, names.Chevron or 0))
+			expect(names.SignBorder).toBeGreaterOrEqual(12)
+			expect(names.SignFlood).toBe(names.SignBorder * 2)
+			expect(names.ExitTab).toBeGreaterOrEqual(10)
+			expect(names.Chevron).toBeGreaterThan(40)
+			-- every sign font is HighwayGothic, self-lit and bright enough to read at night
+			for _, descendant in w.folder:GetDescendants() do
+				if descendant:IsA("SurfaceGui") then
+					expect(descendant.LightInfluence).toBe(0)
+					expect(descendant.Brightness).toBeNear(2.5, 1e-6)
+					expect(string.find(descendant.Label.FontFace.Family, "HighwayGothic", 1, true)).toBeTruthy()
+				end
+			end
+		end)
+
+		t.it("lines tunnels with tiles, a chamfer, a dark TunnelRoof and dense sodium lamp lines", function()
+			local w = built()
+			local T = w.WorldConfig.Tunnel
+			local names = {}
+			for _, part in partsIn(w.folder.Tunnels) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+			end
+			expect(names.TunnelRoof).toBeGreaterThan(10)
+			expect(names.TunnelChamfer).toBe(names.TunnelRoof)
+			expect(names.TunnelTiles).toBe(names.TunnelRoof)
+			local lamps, lit = 0, 0
+			for _, part in partsIn(w.folder.TunnelLights) do
+				lamps += 1
+				expect(part.Color).toEqual(T.lampColor)
+				local light = part:FindFirstChildOfClass("PointLight")
+				if light then
+					lit += 1
+					expect(light.Enabled).toBe(false) -- client culls them
+					expect(light.Range).toBe(T.lightRange)
+					expect(part:HasTag(w.WorldConfig.Tags.TunnelLight)).toBe(true)
+				end
+			end
+			-- two lines every 12 studs over 2 x 1,000 studs per carriageway, denser in the ramps
+			local tunnelLength = 0
+			for _, road in w.plan.roads do
+				if road.tunnel then
+					for index = 2, #road.points do
+						tunnelLength += (road.points[index] - road.points[index - 1]).Magnitude
+					end
+				end
+			end
+			print(string.format("tunnels: %.0f studs of carriageway, %d lamps, %d PointLights", tunnelLength, lamps, lit))
+			expect(lamps).toBeGreaterThan(tunnelLength * 2 / T.lampSpacing)
+			expect(lamps).toBeLessThan(tunnelLength * 2 / T.lampSpacing * 1.3)
+			expect(lit).toBeBetween(lamps / 2 / T.lightEvery, lamps / 2 / T.rampLightEvery)
+		end)
+
+		t.it("details bridges: fascia, hammerhead caps and a landmark arch per river crossing", function()
+			local w = built()
+			local names = {}
+			for _, part in partsIn(w.folder.Bridges) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+			end
+			print(string.format("bridges: fascia %d, caps %d, arch ribs %d, hangers %d, uplights %d", names.Fascia or 0, names.PierCap or 0, names.ArchRib or 0, names.ArchHanger or 0, names.ArchUplight or 0))
+			expect(names.Fascia).toBeGreaterThan(4)
+			expect(names.PierCap).toBeGreaterThan(4)
+			expect(names.ArchRib).toBe(2 * w.WorldConfig.Bridge.archSegments)
+			expect(names.ArchHanger).toBeGreaterThan(10)
+			expect(names.ArchUplight).toBe(4)
+		end)
+
+		t.it("builds a persistent skyline inside the real towers, with hills clear of every road", function()
+			local w = built()
+			local S = w.WorldConfig.Skyline
+			local Enum = w.env.roblox.Enum
+			local CFrame = w.env.roblox.CFrame
+			local skyline = w.folder:FindFirstChild("Skyline")
+			expect(skyline).toBeTruthy()
+			expect(skyline.ClassName).toBe("Model")
+			expect(skyline.ModelStreamingMode).toBe(Enum.ModelStreamingMode.Persistent)
+			local parts = partsIn(skyline)
+			expect(#parts).toBe(w.builder.kit.counts.Skyline)
+			expect(#parts).toBeLessOrEqual(S.maxParts)
+			-- detailed tower shafts, to check every skyline massing sits inside one
+			local shafts = {}
+			for _, part in partsIn(w.folder.Buildings) do
+				if part.Name == "Tower" then
+					table.insert(shafts, part)
+				end
+			end
+			local towers, beacons, hills = 0, 0, 0
+			for _, part in parts do
+				expect(part.CanCollide).toBe(false)
+				expect(part.CanQuery).toBe(false)
+				if part.Name == "SkylineTower" then
+					towers += 1
+					local inside = false
+					for _, shaft in shafts do
+						local offset = shaft.CFrame:PointToObjectSpace(part.CFrame.Position)
+						local room = (shaft.Size - part.Size) / 2
+						if math.abs(offset.X) <= room.X + 1e-3 and math.abs(offset.Y) <= room.Y + 1e-3 and math.abs(offset.Z) <= room.Z + 1e-3 then
+							inside = true
+							break
+						end
+					end
+					expect(inside).toBe(true)
+				elseif part.Name == "SkylineBeacon" then
+					beacons += 1
+					expect(part:HasTag(w.WorldConfig.Tags.Beacon)).toBe(true)
+				elseif part.Name == "SkylineHill" then
+					hills += 1
+					local centre = part.CFrame.Position
+					local radius = part.Size.X / 2
+					for _, lane in w.plan.lanes do
+						for _, point in lane.points do
+							expect((point - centre).Magnitude).toBeGreaterThan(radius + 10)
+						end
+					end
+				end
+			end
+			print(string.format("skyline: %d parts (%d tower pieces, %d beacons, %d hills)", #parts, towers, beacons, hills))
+			expect(towers).toBeGreaterOrEqual(S.towers)
+			expect(beacons).toBeGreaterThan(0)
+			expect(hills).toBe(S.hills)
+			expect(CFrame).toBeTruthy()
+		end)
+
+		t.it("tags every road surface and marking for the wet-road restyle", function()
+			local w = built()
+			local tags = w.WorldConfig.Tags
+			local surfaces, markings = 0, 0
+			for _, part in partsIn(w.folder.Roads) do
+				expect(part:HasTag(tags.RoadSurface)).toBe(true)
+				surfaces += 1
+			end
+			for _, part in partsIn(w.folder.Markings) do
+				local tagged = part:HasTag(tags.RoadMarking) or part:HasTag(tags.RoadSurface)
+				expect(tagged).toBe(true)
+				markings += 1
+			end
+			expect(surfaces).toBeGreaterThan(1000)
+			expect(markings).toBeGreaterThan(5000)
+			local CollectionService = w.env.game:GetService("CollectionService")
+			for _, head in CollectionService:GetTagged(w.GameConfig.Tags.StreetLight) do
+				local roadY = head:GetAttribute("RoadY")
+				expect(roadY).toBeType("number")
+				local height = head.CFrame.Position.Y - roadY
+				expect(height).toBeBetween(10, 40)
+			end
+		end)
+
 		t.it("builds guardrails, median barriers, bridge piers, tunnel tubes and water", function()
 			local w = built()
 			local counts = w.builder.kit.counts
@@ -313,6 +588,97 @@ return function(t)
 			end
 			local windows = CollectionService:GetTagged(w.WorldConfig.Tags.Window)
 			expect(#windows).toBeGreaterThan(200)
+		end)
+
+		t.it("builds sodium / LED lamps with a dark housing and a culled, unshadowed SpotLight", function()
+			local w = built()
+			local CollectionService = w.env.game:GetService("CollectionService")
+			local LIGHTS = w.WorldConfig.Lights
+			local kinds = {}
+			for _, head in CollectionService:GetTagged(w.GameConfig.Tags.StreetLight) do
+				local kind = head:GetAttribute("Lamp")
+				expect(LIGHTS.kinds[kind]).toBeTruthy()
+				kinds[kind] = (kinds[kind] or 0) + 1
+				local spot = head:FindFirstChildOfClass("SpotLight")
+				local look = LIGHTS.kinds[kind]
+				expect(spot.Angle).toBe(look.angle)
+				expect(spot.Range).toBe(look.range)
+				expect(spot.Brightness).toBeNear(look.brightness, 1e-6)
+				expect(spot.Shadows).toBe(false)
+				expect(spot.Face).toBe(w.env.roblox.Enum.NormalId.Bottom)
+				expect(head.Color).toEqual(w.WorldConfig.Colors.LampOff)
+				expect(head.CastShadow).toBe(false)
+				expect(head.CanCollide).toBe(false)
+			end
+			expect(kinds.sodium).toBeGreaterThan(100)
+			expect(kinds.led).toBeGreaterThan(10)
+			local housings = 0
+			for _, part in partsIn(w.folder.StreetLights) do
+				if part.Name == "LampHousing" then
+					housings += 1
+				end
+			end
+			expect(housings).toBe(kinds.sodium + kinds.led)
+		end)
+
+		t.it("gives towers floor rhythm, fins, crowns, window cells and beacons; shops neon tubes", function()
+			local w = built()
+			local B = w.WorldConfig.Buildings
+			local towers, tall, shops = 0, 0, 0
+			for _, block in w.plan.blocks do
+				if block.kind == "Tower" then
+					towers += 1
+					if math.max(block.size.Y, 60) > B.beaconHeight then
+						tall += 1
+					end
+				elseif block.kind == "Commercial" then
+					shops += 1
+				end
+			end
+			local names = {}
+			for _, part in partsIn(w.folder.Buildings) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+			end
+			print(string.format(
+				"buildings: %d towers (%d tall), %d shops; spandrels %d, fins %d, window cells %d, beacons %d, sign tubes %d",
+				towers,
+				tall,
+				shops,
+				names.Spandrel or 0,
+				names.Fin or 0,
+				names.WindowCell or 0,
+				names.Beacon or 0,
+				names.SignTube or 0
+			))
+			expect(names.Fin).toBe(towers * 4)
+			expect(names.Podium).toBe(towers)
+			expect(names.Parapet).toBe(towers)
+			expect(names.Beacon).toBe(tall)
+			expect(names.Mast).toBe(tall)
+			expect(names.Spandrel).toBeGreaterThan(towers * 3)
+			expect(names.WindowCell).toBeBetween(towers * B.cells[1] * 0.9, towers * B.cells[2])
+			expect(names.SignBand).toBeNil() -- no full neon boxes any more
+			expect(names.SignBoard).toBe(shops)
+			expect(names.SignTube).toBeBetween(shops * B.signTubes[1], shops * B.signTubes[2])
+			local CollectionService = w.env.game:GetService("CollectionService")
+			local tagged = 0
+			for _, part in partsIn(w.folder.Buildings) do
+				if part:HasTag(w.WorldConfig.Tags.Beacon) then
+					tagged += 1
+				end
+			end
+			expect(tagged).toBe(tall) -- (the skyline adds its own, tested separately)
+			expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBeGreaterOrEqual(tall)
+			for _, part in partsIn(w.folder.Buildings) do
+				if part.Name == "WindowCell" or part.Name == "Spandrel" or part.Name == "Fin" or part.Name == "SignTube" then
+					expect(part.CanCollide).toBe(false)
+					expect(part.CastShadow).toBe(false)
+				end
+				if part.Name == "WindowCell" then
+					expect(part:HasTag(w.WorldConfig.Tags.Window)).toBe(true)
+					expect(math.min(part.Size.X, part.Size.Z)).toBeNear(0.3, 1e-3)
+				end
+			end
 		end)
 
 		t.it("builds the headquarters with garage terminals and a character spawn", function()

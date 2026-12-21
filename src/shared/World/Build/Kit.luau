@@ -161,7 +161,7 @@ function Kit.text(self: any, part: BasePart, face: Enum.NormalId, text: string, 
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 16
 	gui.LightInfluence = 0
-	gui.Brightness = 1.5
+	gui.Brightness = 2.5 -- self-lit, blooms slightly at night (retroreflective look)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 900
 	gui.ZOffset = 0
@@ -174,7 +174,7 @@ function Kit.text(self: any, part: BasePart, face: Enum.NormalId, text: string, 
 	label.BackgroundColor3 = background or Color3.new(0, 0, 0)
 	label.BackgroundTransparency = if background then 0 else 1
 	label.BorderSizePixel = 0
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Font.fromName("HighwayGothic") -- no Gotham family ships (research/05 §11.3)
 	label.Text = text
 	label.TextColor3 = textColor
 	label.TextScaled = true
