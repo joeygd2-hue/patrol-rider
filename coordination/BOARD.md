@@ -10,10 +10,10 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | City generator, world builder, lighting, day/night, weather | ready-for-test | first build in `build/`; owner reports it looks poor — see visual plan |
 | Graphics library and visual upgrade plan | doing | lands in `vault/PATROLRIDER/22 - Graphics Library/` and `docs/VISUAL_UPGRADE_PLAN.md` |
 | Vehicle chassis, 14-car catalog, input, camera, vehicle service | doing | |
-| Dispatch, incidents, pursuit | doing | |
+| Dispatch, incidents, pursuit | verified offline | merged; 226 tests on main; needs vehicles + traffic before it can be played. Checklist in `docs/reports/pursuit.md` |
 | Data, economy, garage, monetization, analytics | doing | |
-| Traffic AI and radar | todo | |
-| Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | todo | follows the mesh contract in `docs/LOCAL_SESSION.md` |
+| Traffic AI and radar | doing | |
+| Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | doing | follows the mesh contract in `docs/LOCAL_SESSION.md` |
 | UI, HUD, menus, runtime audio | todo | |
 | Game modes, squads, tutorial | todo | |
 
