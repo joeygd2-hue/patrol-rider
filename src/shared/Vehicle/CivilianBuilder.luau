@@ -98,10 +98,17 @@ local function part(ctx: Ctx, name: string, size: Vector3, cf: CFrame, color: Co
 	return p
 end
 
+-- Traffic lamps keep their lens colour and switch by material only (Neon on,
+-- SmoothPlastic off), which is how TrafficController drives them; OffColor
+-- is therefore the lens colour too.
 local function lamp(ctx: Ctx, name: string, size: Vector3, cf: CFrame)
 	local kind = Lamps.kindOf(name) :: string
-	local p = part(ctx, name, size, cf, Lamps.looks[kind].off, Lamps.looks[kind].offMaterial)
+	local p = part(ctx, name, size, cf, Lamps.looks[kind].on, Enum.Material.SmoothPlastic)
 	Lamps.tag(p, kind)
+	p.Color = Lamps.looks[kind].on
+	p.Material = Enum.Material.SmoothPlastic
+	p:SetAttribute("OffColor", Lamps.looks[kind].on)
+	p:SetAttribute("OffMaterial", "SmoothPlastic")
 end
 
 -- The collidable PrimaryPart; pivot moved to the ground at the centre.

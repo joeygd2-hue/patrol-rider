@@ -65,6 +65,11 @@ local bySlot: { [string]: { ItemDef } } = {}
 local defaults: { [string]: string } = {}
 local setups: { [string]: Setup } = {}
 
+-- Slots whose default is "nothing fitted": a loadout leaves them out, and an
+-- absent slot means its default ("spoiler_none" ...). Keeps saved profiles
+-- small; Vehicle/Styles/Looks defaults to "none" for these.
+Customization.IMPLICIT_SLOTS = { spoiler = true, pushbar = true, aux = true }
+
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
@@ -297,12 +302,13 @@ function Customization.itemsForSlot(slotId: string, def: VehicleDef): { ItemDef 
 	return list
 end
 
--- The default item for every slot the vehicle supports.
+-- The default item for every slot the vehicle supports (implicit "none"
+-- slots are left out).
 function Customization.defaultLoadout(def: VehicleDef): Types.Loadout
 	local loadout: Types.Loadout = {}
 	for _, slot in def.slots do
 		local id = defaults[slot]
-		if id then
+		if id and not Customization.IMPLICIT_SLOTS[slot] then
 			loadout[slot] = id
 		end
 	end
@@ -323,9 +329,9 @@ function Customization.sanitize(def: VehicleDef, loadout: Types.Loadout, owns: (
 		return result
 	end
 	for slot, itemId in loadout :: any do
-		if type(slot) == "string" and type(itemId) == "string" and result[slot] ~= nil then
+		if type(slot) == "string" and type(itemId) == "string" and defaults[slot] ~= nil and table.find(def.slots, slot) then
 			local item = items[itemId]
-			if item and item.slot == slot and itemId ~= result[slot] then
+			if item and item.slot == slot and itemId ~= defaults[slot] then
 				local ok, owned = pcall(owns, itemId)
 				if ok and owned == true then
 					result[slot] = itemId
