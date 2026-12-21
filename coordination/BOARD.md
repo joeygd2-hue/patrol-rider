@@ -13,7 +13,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Vehicle chassis, 14-car catalog, input, camera, vehicle service | ready-for-test | merged; first drivable build — see from-cloud.md |
 | Dispatch, incidents, pursuit | verified offline | merged; 226 tests on main; needs vehicles + traffic before it can be played. Checklist in `docs/reports/pursuit.md` |
 | Data, economy, garage, monetization, analytics | ready-for-test | merged; checks in `docs/TESTING.md` §4 |
-| Traffic AI and radar | doing | |
+| Traffic AI and radar | ready-for-test | merged; checklist in `docs/reports/traffic.md` |
 | Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | doing | follows the mesh contract in `docs/LOCAL_SESSION.md` |
 | UI, HUD, menus, runtime audio | doing | |
 | Game modes, squads, tutorial | todo | |
