@@ -1,0 +1,256 @@
+--!strict
+--[[
+	MeshBody — loads a mesh vehicle delivered by the local session
+	(docs/LOCAL_SESSION.md "Vehicle mesh contract v1"):
+	`assets/models/vehicles/<vehicleId>.rbxm` -> ReplicatedStorage.Assets.vehicles.<id>.
+
+	The game keeps its own invisible Chassis collider, seat and wheel
+	Hub/Mount rig; the template supplies the look:
+	  Body (paintable shell), Trim, Glass, Interior, Wheel (one wheel, axle
+	  along X, instanced four times, left side turned 180 degrees), the twelve
+	  lamps, PlateFront/PlateRear/ClusterScreen/DashScreen quads, and empties
+	  (Attachments or tiny parts) WheelFL/FR/RL/RR, SeatDriver, LightbarMount.
+
+	The template frame is recovered from the wheel empties (their centroid is
+	the centre of the wheelbase/track; the ground is one wheel radius below),
+	so it does not matter where the model sat when it was saved. Forward must
+	be -Z (checked). `validate` never touches the template; `build` clones it.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = script.Parent.Parent.Parent
+local Types = require(Shared.Types)
+local Kit = require(script.Parent.Kit)
+local Lamps = require(script.Parent.Lamps)
+local Wheels = require(script.Parent.Wheels)
+local Labels = require(script.Parent.Labels)
+
+type Kit = Kit.Kit
+
+local MeshBody = {}
+
+MeshBody.SIZE_TOLERANCE = 0.03 -- contract: overall size within 3 % of the BodySpec
+MeshBody.SIZE_FLOOR = 0.15 -- studs: never fail on less than this
+MeshBody.MAX_PARTS = 30 -- visual parts (excluding empties and the Wheel template)
+MeshBody.EMPTIES = { "WheelFL", "WheelFR", "WheelRL", "WheelRR", "SeatDriver", "LightbarMount" }
+MeshBody.SHELL = { "Body", "Trim", "Glass", "Interior" }
+MeshBody.QUADS = { PlateFront = "Front", PlateRear = "Back", ClusterScreen = "Back", DashScreen = "Back" }
+
+export type Info = {
+	frame: CFrame, -- template frame (template space -> build space is frame:Inverse())
+	empties: { [string]: Vector3 }, -- build space
+	parts: number,
+}
+
+-- The delivered template for `name` under ReplicatedStorage.Assets.<category>
+-- (any class: `validate` rejects non-Models), or nil when it was never
+-- delivered. Never yields.
+function MeshBody.find(category: string, name: string): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild(category)
+	return folder and folder:FindFirstChild(name)
+end
+
+local function emptyPosition(instance: Instance): Vector3?
+	if instance:IsA("BasePart") then
+		return instance.CFrame.Position
+	elseif instance:IsA("Attachment") then
+		local parent = instance.Parent
+		if parent and parent:IsA("BasePart") then
+			return (parent.CFrame * instance.CFrame).Position
+		end
+	end
+	return nil
+end
+
+local function isEmpty(instance: Instance): boolean
+	return table.find(MeshBody.EMPTIES, instance.Name) ~= nil
+end
+
+-- Checks a template against the contract. Returns ok, the problems found
+-- (each naming what failed) and, when ok, the frame and empties. Pure.
+function MeshBody.validate(template: Instance, spec: Types.BodySpec): (boolean, { string }, Info?)
+	local problems: { string } = {}
+	if not template:IsA("Model") then
+		return false, { "template is a " .. template.ClassName .. ", not a Model" }, nil
+	end
+	local bodyPart = template:FindFirstChild("Body", true)
+	if not bodyPart or not bodyPart:IsA("BasePart") then
+		table.insert(problems, "missing BasePart 'Body'")
+	end
+	local wheel = template:FindFirstChild("Wheel", true)
+	if not wheel or not wheel:IsA("BasePart") then
+		table.insert(problems, "missing BasePart 'Wheel'")
+	end
+	local raw: { [string]: Vector3 } = {}
+	for _, name in { "WheelFL", "WheelFR", "WheelRL", "WheelRR" } do
+		local found = template:FindFirstChild(name, true)
+		local position = found and emptyPosition(found)
+		if position then
+			raw[name] = position
+		else
+			table.insert(problems, "missing wheel empty '" .. name .. "'")
+		end
+	end
+	local visual = 0
+	for _, d in template:GetDescendants() do
+		if d:IsA("BasePart") and not isEmpty(d) and d.Name ~= "Wheel" then
+			visual += 1
+		end
+	end
+	if visual > MeshBody.MAX_PARTS then
+		table.insert(problems, string.format("%d visual parts (max %d)", visual, MeshBody.MAX_PARTS))
+	end
+	if #problems > 0 then
+		return false, problems, nil
+	end
+
+	local fl, fr, rl, rr = raw.WheelFL, raw.WheelFR, raw.WheelRL, raw.WheelRR
+	if (fl.Z + fr.Z) / 2 >= (rl.Z + rr.Z) / 2 then
+		table.insert(problems, "front wheels are not toward -Z (forward must be -Z)")
+	end
+	if fl.X >= fr.X or rl.X >= rr.X then
+		table.insert(problems, "left wheels are not toward -X")
+	end
+	local centre = (fl + fr + rl + rr) / 4
+	local frame = CFrame.new(centre.X, centre.Y - spec.wheelRadius, centre.Z)
+
+	-- overall size from the shell parts, in template-frame axes
+	local minV, maxV = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, name in MeshBody.SHELL do
+		local part = template:FindFirstChild(name, true)
+		if part and part:IsA("BasePart") then
+			local cf = frame:ToObjectSpace(part.CFrame)
+			local half = part.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local p = cf * Vector3.new(sx * half.X, sy * half.Y, sz * half.Z)
+						minV = Vector3.new(math.min(minV.X, p.X), math.min(minV.Y, p.Y), math.min(minV.Z, p.Z))
+						maxV = Vector3.new(math.max(maxV.X, p.X), math.max(maxV.Y, p.Y), math.max(maxV.Z, p.Z))
+					end
+				end
+			end
+		end
+	end
+	local size = maxV - minV
+	for _, axis in { { "length", size.Z, spec.length }, { "width", size.X, spec.width }, { "height", maxV.Y, spec.height } } do
+		local label, got, want = axis[1] :: string, axis[2] :: number, axis[3] :: number
+		local allowed = math.max(want * MeshBody.SIZE_TOLERANCE, MeshBody.SIZE_FLOOR)
+		if math.abs(got - want) > allowed then
+			table.insert(problems, string.format("%s %.2f studs, BodySpec says %.2f (allowed +/- %.2f)", label, got, want, allowed))
+		end
+	end
+	if #problems > 0 then
+		return false, problems, nil
+	end
+
+	local empties: { [string]: Vector3 } = {}
+	for _, name in MeshBody.EMPTIES do
+		local found = template:FindFirstChild(name, true)
+		local position = found and emptyPosition(found)
+		if position then
+			empties[name] = frame:PointToObjectSpace(position)
+		end
+	end
+	return true, problems, { frame = frame, empties = empties, parts = visual }
+end
+
+-- Clones a validated template into the vehicle model: shell parts into
+-- `body`, lamps into `lamps`, a wheel rig at the template's wheel empties.
+-- `chassis` must sit at (0, chassisY, 0); returns the wheel anchors used
+-- (chassis space). Never yields.
+function MeshBody.build(
+	template: Model,
+	info: Info,
+	kit: Kit,
+	chassis: BasePart,
+	body: Model,
+	lamps: Model,
+	wheels: Model,
+	chassisY: number,
+	plateText: string
+): { [string]: Vector3 }
+	local clone = template:Clone()
+	local toBuild = info.frame:Inverse()
+	local wheelTemplate: BasePart? = nil
+	local placed: { BasePart } = {}
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Name == "Wheel" then
+				wheelTemplate = d
+			elseif not isEmpty(d) then
+				table.insert(placed, d)
+			end
+		end
+	end
+	for _, part in placed do
+		local cf = toBuild * part.CFrame
+		for _, child in part:GetChildren() do
+			-- drop empties, imported joints and anything that is not visual
+			if child:IsA("Attachment") or child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+				child:Destroy()
+			end
+		end
+		part.Parent = nil
+		Kit.makeVisual(part, kit.display)
+		part.CFrame = cf
+		local kind = Lamps.kindOf(part.Name)
+		if kind and table.find(Lamps.NAMES, part.Name) then
+			Lamps.tag(part, kind)
+			part.Parent = lamps
+		else
+			if part.Name == "Body" then
+				part:SetAttribute("Skin", "paint")
+				part:SetAttribute("Panel", "body")
+			elseif part.Name == "Glass" then
+				part:SetAttribute("Skin", "glass")
+			end
+			local face = MeshBody.QUADS[part.Name]
+			if face then
+				if part.Name == "PlateFront" or part.Name == "PlateRear" then
+					part:SetAttribute("Skin", "plate")
+					local gui = Labels.gui("Gui", (Enum.NormalId :: any)[face], plateText, Color3.fromRGB(24, 34, 80), 90)
+					gui.Parent = part
+				else
+					part:SetAttribute("Face", face)
+				end
+			end
+			part.Parent = body
+		end
+		if not kit.display then
+			Kit.weld(part, chassis)
+		end
+	end
+
+	local anchors: { [string]: Vector3 } = {}
+	for _, name in Wheels.ORDER do
+		local p = info.empties["Wheel" .. name]
+		anchors[name] = Vector3.new(p.X, p.Y - chassisY, p.Z)
+	end
+	local wheelRotation = if wheelTemplate then (toBuild * wheelTemplate.CFrame).Rotation else CFrame.identity
+	Wheels.rig(kit, wheels, chassis, anchors, function(wheelKit: Kit, wheel: Model, hub: BasePart, name: string)
+		if not wheelTemplate then
+			return
+		end
+		local copy = wheelTemplate:Clone()
+		for _, child in copy:GetChildren() do
+			if child:IsA("Attachment") or child:IsA("JointInstance") or child:IsA("WeldConstraint") then
+				child:Destroy()
+			end
+		end
+		local left = string.sub(name, 2, 2) == "L"
+		copy.CFrame = hub.CFrame * (if left then CFrame.Angles(0, math.pi, 0) else CFrame.identity) * wheelRotation
+		copy:SetAttribute("Skin", "meshwheel")
+		Kit.makeVisual(copy, wheelKit.display)
+		copy.Parent = wheel
+		if not wheelKit.display then
+			Kit.weld(copy, hub)
+		end
+	end)
+	clone:Destroy()
+	return anchors
+end
+
+return MeshBody
