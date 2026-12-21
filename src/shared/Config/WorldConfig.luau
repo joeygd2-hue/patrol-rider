@@ -1,0 +1,147 @@
+--!strict
+--[[
+	WorldConfig — tuning for the Meridian City generator (CityPlan), the
+	geometry builder (WorldBuilder), WorldService (time of day, weather) and
+	EnvironmentController. Distances in studs, speeds via Units.fromMph.
+
+	Coordinates: north is -Z, east is +X, ground top at Y = 0, road surfaces at
+	`RoadY` (+ highway elevation profile).
+]]
+
+local Units = require(script.Parent.Parent.Core.Units)
+
+local WorldConfig = {}
+
+WorldConfig.LaneWidth = 14
+WorldConfig.RoadY = 1 -- road surface height on flat ground
+WorldConfig.Bounds = { minX = -8000, maxX = 8000, minZ = -6400, maxZ = 6400 }
+
+WorldConfig.Speeds = {
+	HighwayStraight = Units.fromMph(75),
+	HighwayCurve = Units.fromMph(70),
+	HighwayTunnel = Units.fromMph(65),
+	Aux = Units.fromMph(55),
+	Ramp = Units.fromMph(45),
+	RestArea = Units.fromMph(25),
+	Arterial = Units.fromMph(35),
+	Downtown = Units.fromMph(30),
+	Street = Units.fromMph(30),
+	Residential = Units.fromMph(25),
+	TurnConnector = Units.fromMph(18),
+	TestTrack = Units.fromMph(150),
+}
+
+-- The Meridian Beltway: a rounded rectangle driven clockwise (east along the
+-- north side) by the inner carriageway and counter-clockwise by the outer.
+WorldConfig.Highway = {
+	name = "Meridian Beltway",
+	halfX = 6400,
+	halfZ = 4800,
+	cornerRadius = { ne = 1800, se = 1600, sw = 1700, nw = 1600 },
+	lanes = 4,
+	medianHalf = 8, -- loop centre line to the inside edge of lane 1
+	shoulder = 8, -- right shoulder
+	curveStep = 30, -- lane sampling on curves
+	elevationStep = 60, -- lane sampling where the profile changes
+	straightStep = 240, -- lane sampling on flat straights
+	-- Interchange cross roads leave the loop at the clockwise distance `s`.
+	-- Terminals sit `terminalOffset` inside and outside the loop centre line.
+	terminalOffset = 520,
+	overpassHeight = 22,
+	offAux = { 1300, 950 }, -- deceleration lane from s - 1300 to s - 950
+	onAux = { 950, 1300 }, -- acceleration lane from s + 950 to s + 1300
+	auxTaper = 150,
+	mergeTaper = 200,
+	interchanges = {
+		{ exit = 1, name = "Meridian Avenue", s = 4200, avenue = "meridian" },
+		{ exit = 2, name = "Lakeshore Avenue", s = 7600, avenue = "lakeshore" },
+		{ exit = 3, name = "Central Boulevard", s = 15227, avenue = "centralEast" },
+		{ exit = 4, name = "Lakeshore Avenue", s = 22940, avenue = "lakeshore" },
+		{ exit = 5, name = "Meridian Avenue", s = 26340, avenue = "meridian" },
+		{ exit = 6, name = "Central Boulevard", s = 36210, avenue = "centralWest" },
+	},
+	-- Elevation features along s: plateaus (bridges) and cosine crests.
+	bridges = {
+		{ name = "Meridian River Bridge", s = 1600, plateau = 300, ramp = 700, height = 24 },
+		{ name = "Harbor Bridge", s = 28940, plateau = 300, ramp = 700, height = 24 },
+	},
+	crests = {
+		{ s = 12980, halfWidth = 700, height = 8 },
+		{ s = 17600, halfWidth = 800, height = 10 },
+	},
+	tunnels = {
+		{ name = "Eastridge Tunnel", s0 = 10314, s1 = 11314 },
+		{ name = "Hollow Hill Tunnel", s0 = 19184, s1 = 20184 },
+	},
+	-- Rest areas: `carriageway` "cw" (inner side) or "ccw" (outer side); `u` is
+	-- the start of the deceleration lane in that carriageway's own distance.
+	restStops = {
+		{ name = "Northwest Rest Area", carriageway = "cw", u = 38800 },
+		{ name = "Southwest Rest Area", carriageway = "ccw", u = 8323 },
+	},
+	restOffset = 200, -- rest-area lane offset from the loop centre line
+	restLength = 2800, -- total length along the highway, aux lanes included
+}
+
+WorldConfig.River = {
+	name = "Meridian River",
+	x = -3200,
+	halfWidth = 150,
+	waterY = -5,
+}
+
+-- Fixed-time signal timing (seconds).
+WorldConfig.Signal = { green = 18, yellow = 3.5, allRed = 1.5 }
+
+-- Builder.
+WorldConfig.Build = {
+	maxPartLength = 2048,
+	partsPerStep = 300, -- parts created per chunk when building in steps
+	streetLightSpacing = 180,
+	cityLightSpacing = 160,
+	pierSpacing = 120,
+}
+
+WorldConfig.Colors = {
+	Asphalt = Color3.fromRGB(46, 48, 52),
+	Shoulder = Color3.fromRGB(58, 60, 64),
+	Marking = Color3.fromRGB(226, 226, 220),
+	Yellow = Color3.fromRGB(232, 190, 50),
+	Concrete = Color3.fromRGB(160, 160, 156),
+	Sidewalk = Color3.fromRGB(150, 148, 142),
+	Grass = Color3.fromRGB(72, 104, 60),
+	Dirt = Color3.fromRGB(110, 96, 72),
+	Rock = Color3.fromRGB(98, 92, 86),
+	Water = Color3.fromRGB(40, 78, 102),
+	Metal = Color3.fromRGB(120, 124, 130),
+	SignGreen = Color3.fromRGB(0, 98, 62),
+	Window = Color3.fromRGB(255, 214, 150),
+	WindowDay = Color3.fromRGB(70, 90, 110),
+	TunnelLight = Color3.fromRGB(255, 190, 110),
+	StreetLight = Color3.fromRGB(255, 205, 140),
+}
+
+-- Day/night and weather (WorldService). One in-game day lasts `DayLength`
+-- real seconds; the clock is a pure function of server time.
+WorldConfig.Time = {
+	DayLength = 24 * 60,
+	StartClock = 21, -- clock time at server time 0 (mod a day)
+	DuskClock = 18.6,
+	DawnClock = 6.2,
+}
+
+WorldConfig.Weather = {
+	states = { "clear", "overcast", "rain", "fog" },
+	-- Mean seconds per state and transition weights (rows: from, cols: to).
+	duration = { clear = 420, overcast = 240, rain = 300, fog = 180 },
+	transitions = {
+		clear = { clear = 0, overcast = 3, rain = 1, fog = 1 },
+		overcast = { clear = 2, overcast = 0, rain = 3, fog = 1 },
+		rain = { clear = 1, overcast = 3, rain = 0, fog = 1 },
+		fog = { clear = 3, overcast = 1, rain = 1, fog = 0 },
+	},
+	wetnessRate = 1 / 60, -- per second while raining
+	dryRate = 1 / 240, -- per second otherwise
+}
+
+return WorldConfig
