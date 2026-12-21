@@ -31,7 +31,8 @@
         "StreamingTargetRadius": 3072,
         "StreamingIntegrityMode": "PauseOutsideLoadedArea",
         "ModelStreamingBehavior": "Improved",
-        "PhysicsSteppingMethod": "Fixed"
+        "PhysicsSteppingMethod": "Fixed",
+        "SignalBehavior": "Deferred"
       }
     },
     "Lighting": {
@@ -42,6 +43,12 @@
       "$properties": {
         "DefaultListenerLocation": "Camera",
         "RespectFilteringEnabled": true
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
       }
     }
   }
