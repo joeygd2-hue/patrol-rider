@@ -340,7 +340,8 @@ function TrafficLeaders.compute(model: any, i: number, freeV0: number): (number,
 			cFree = -1.5 * cB
 		end
 	else
-		cFree = -cB * math.clamp(cv / 3, 0.3, 1)
+		local firm = if model.pullState[i] ~= 0 then MODEL.PullOverDecel else 1
+		cFree = -cB * firm * math.clamp(cv / 3, 0.3, 1)
 	end
 	accMin = cFree
 	maxAdv = math.huge

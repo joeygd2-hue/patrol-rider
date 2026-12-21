@@ -108,7 +108,7 @@ function TrafficLaneChange.evaluate(M: any, i: number): boolean
 	if lane.connector or M.fromLane[i] ~= 0 or M.crashed[i] or M.pullState[i] == 2 then
 		return false
 	end
-	if M.fleeNear[i] > 0 or M.reserved[i] ~= 0 or M.lcCooldown[i] > 0 then
+	if M.fleeNear[i] > 0 or M.reserved[i] ~= 0 or (M.lcCooldown[i] > 0 and M.pullState[i] == 0) then
 		return false
 	end
 	if M.emergencyMode[i] == 2 then

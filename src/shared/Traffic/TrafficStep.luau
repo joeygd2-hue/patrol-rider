@@ -37,7 +37,7 @@ local function awareness(M: any, dt: number)
 		local i = slots[k]
 		local px, pz = M.posX[i], M.posZ[i]
 		-- fleeing suspects nearby
-		if fleeCount > 0 and not M.fleeing[i] then
+		if fleeCount > 0 and not M.fleeing[i] and not M.override[i] then
 			for f = 1, fleeCount do
 				if fleeSlot[f] ~= i then
 					local dx, dz = fleeX[f] - px, fleeZ[f] - pz
@@ -52,7 +52,8 @@ local function awareness(M: any, dt: number)
 		end
 		-- emergency vehicles approaching from behind
 		local active = false
-		if obstacleCount > 0 and not M.fleeing[i] and not M.crashed[i] and M.pullState[i] == 0 then
+		-- cars steered by an incident (override) ignore unrelated emergency vehicles
+		if obstacleCount > 0 and not M.fleeing[i] and not M.crashed[i] and M.pullState[i] == 0 and not M.override[i] then
 			for o = 1, obstacleCount do
 				if obStage[o] >= EMERGENCY.MinStage then
 					local rx, rz = px - obX[o], pz - obZ[o]
@@ -124,7 +125,29 @@ local function situationalV0(M: any, i: number, dt: number): number
 	return v0
 end
 
-local function targetLateral(M: any, i: number): number
+-- Leaving the shoulder: is the lane clear around car i (cars already in it,
+-- which cannot see a car this far out)?
+local function laneClearForMerge(M: any, i: number): boolean
+	local bucket = M.buckets[M.laneId[i]]
+	local entry = M.myEntry[i]
+	if not bucket or entry == 0 then
+		return true
+	end
+	local myS = M.eS[entry]
+	local len = M.length[i]
+	for _, e in bucket do
+		if M.eRef[e] ~= i and math.abs(M.eLat[e]) < 4 then
+			local ds = M.eS[e] - myS
+			local behind = len + 20 + M.eSpeed[e] * 1.2
+			if ds > -behind and ds < len + 10 then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function laneTarget(M: any, i: number): number
 	local laneId = M.laneId[i]
 	local lane = M.lanes[laneId]
 	local edge = lane.right == nil and not lane.connector
@@ -150,6 +173,17 @@ local function targetLateral(M: any, i: number): number
 		return weave * 1.4 * math.sin(M.weavePhase[i])
 	end
 	return 0
+end
+
+local function targetLateral(M: any, i: number): number
+	local target = laneTarget(M, i)
+	local lateral = M.lateral[i]
+	if M.fromLane[i] == 0 and math.abs(lateral) > 6 and math.abs(target) < math.abs(lateral) - 1 then
+		if not laneClearForMerge(M, i) then
+			return lateral
+		end
+	end
+	return target
 end
 
 -- Is a stopped kerbside car next to (or just ahead of) car i in its lane?
@@ -332,7 +366,10 @@ function TrafficStep.run(M: any, dt: number, now: number)
 		M.weavePhase[i] += dt * 0.5
 		local target = targetLateral(M, i)
 		local lateral = M.lateral[i]
-		local rate = if M.fromLane[i] ~= 0 then M.lcRate[i] else MODEL.LateralRate
+		local rate = if M.fromLane[i] ~= 0
+			then M.lcRate[i]
+			elseif M.pullState[i] ~= 0 then MODEL.PullOverLateralRate
+			else MODEL.LateralRate
 		local delta = target - lateral
 		local stepSize = rate * dt
 		if delta > stepSize then

@@ -439,8 +439,10 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 
 	function M.setFleeing(slot: number, value: boolean)
 		M.fleeing[slot] = value
-		if value then
+		if value and M.pullState[slot] ~= 0 then
+			-- a stopped driver who bolts: hazards off, indicate and pull back in
 			M.pullState[slot] = 0
+			M.releaseTimer[slot] = 2.5
 		end
 		M.plan1[slot], M.plan2[slot], M.plan3[slot] = 0, 0, 0
 	end
