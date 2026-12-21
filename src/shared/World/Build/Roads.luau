@@ -251,7 +251,7 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 	end
 end
 
-local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, avoid: { [number]: boolean }?)
+local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, name: string, avoid: { [number]: boolean }?)
 	local travelled, nextPier = 0, spacing / 2
 	for index = 2, #points do
 		local a, b = points[index - 1], points[index]
@@ -269,7 +269,7 @@ local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: numbe
 					material = Enum.Material.Concrete,
 					collide = true,
 					shadow = true,
-					name = "Pier",
+					name = name,
 				})
 			end
 			nextPier += spacing
@@ -334,7 +334,7 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 		end
 	end
 	if elevated then
-		piers(kit, road.points, WorldConfig.Build.pierSpacing, 5, highwayCells)
+		piers(kit, road.points, WorldConfig.Build.pierSpacing, 5, "Pier", highwayCells)
 	end
 end
 
@@ -348,7 +348,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 			if road.class == "Highway" then
 				highwayRoad(kit, road, cells)
 				if road.elevated then
-					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8)
+					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier")
 				end
 			else
 				cityRoad(kit, road, highwayCells)
