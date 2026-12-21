@@ -1,19 +1,42 @@
 --!strict
--- STUB written by the lead so the project boots end to end. The owning
--- engineer replaces the body; the public signatures are the contract
--- (docs/ARCHITECTURE.md §6) and must stay compatible.
+--[[
+	VehicleService — player vehicles on the server.
+
+	  * deploy: waits for WorldService.Ready, builds the car with
+	    VehicleBuilder.build + GarageService.getLoadout, places it on a spawn
+	    point at ride height, seats the character and gives the driver
+	    network ownership explicitly (never trust seat-based ownership).
+	  * DriveSeat occupancy: the owner may drive (ownership to them); anyone
+	    else is unseated. A vacant car is server-owned (un-stealable).
+	  * Emergency state (SetEmergency, SetHorn) as model attributes; siren
+	    tones validated against GameConfig.SirenTones.
+	  * RequestRecover: back onto the nearest lane, facing its direction.
+	  * Motion validation at 10 Hz (Vehicle/MotionValidator, leaky bucket):
+	    on a trip -> Violation, ownership reclaimed, velocities zeroed, car
+	    reset to the nearest lane; ownership returns after RETURN_DELAY.
+	  * Cleanup when the player leaves or the character dies.
+	  * GameConfig.Debug.AutoDeploy: deploys the profile's active vehicle at
+	    the HQ spawn once profile and character are both ready.
+]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
-local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local Log = require(Shared.Core.Log)
+local MotionValidator = require(Shared.Vehicle.MotionValidator)
 local Net = require(Shared.Core.Net)
 local Signal = require(Shared.Core.Signal)
 local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
+local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local WorldData = require(Shared.World.WorldData)
+local DataService = require(script.Parent.DataService)
 local GarageService = require(script.Parent.GarageService)
 local WorldService = require(script.Parent.WorldService)
+
+local log = Log.scope("Vehicles")
 
 local Attr = GameConfig.VehicleAttributes
 
@@ -24,46 +47,142 @@ local VehicleService = {
 	Violation = Signal.new() :: Signal.Signal<Player, string>,
 }
 
-local vehicles: { [Player]: Model } = {}
+VehicleService.VALIDATION_INTERVAL = 0.1 -- seconds (10 Hz)
+VehicleService.RETURN_DELAY = 2 -- seconds of server ownership after a reset
+local MOVE_GRACE = 1.5 -- seconds without motion scoring after a server move
+local RECOVER_RANGE = 400 -- studs searched for a lane
 
+type Entry = {
+	model: Model,
+	root: BasePart,
+	seat: VehicleSeat?,
+	vehicleId: string,
+	comHeight: number,
+	config: MotionValidator.Config,
+	track: MotionValidator.Track,
+	connections: { RBXScriptConnection },
+	serverHeldUntil: number,
+}
+
+local entries: { [Player]: Entry } = {}
+local deploying: { [Player]: boolean } = {}
+local clock = 0
+local accumulator = 0
+
+-- The player's current vehicle model, or nil.
 function VehicleService.getVehicle(player: Player): Model?
-	return vehicles[player]
+	local entry = entries[player]
+	return if entry then entry.model else nil
 end
 
+-- Catalog id of the player's current vehicle, or nil.
 function VehicleService.getVehicleId(player: Player): string?
-	local model = vehicles[player]
-	return if model then model:GetAttribute(Attr.VehicleId) :: string? else nil
+	local entry = entries[player]
+	return if entry then entry.vehicleId else nil
 end
 
--- Server-observed pose and velocity of the car the player is driving.
+-- Server-observed pose and velocity (studs/s) of the car the player is driving.
 function VehicleService.getPose(player: Player): (CFrame?, Vector3?)
-	local model = vehicles[player]
-	local root = model and model.PrimaryPart
-	if not root then
+	local entry = entries[player]
+	if not entry or not entry.root.Parent then
 		return nil, nil
 	end
-	return root.CFrame, root.AssemblyLinearVelocity
+	return entry.root.CFrame, entry.root.AssemblyLinearVelocity
 end
 
 -- Light stage (GameConfig.LightStage) and siren tone id of the player's car.
 function VehicleService.getEmergency(player: Player): (number, string)
-	local model = vehicles[player]
-	if not model then
+	local entry = entries[player]
+	if not entry then
 		return 0, "off"
 	end
+	local model = entry.model
 	return (model:GetAttribute(Attr.LightStage) :: number?) or 0, (model:GetAttribute(Attr.SirenTone) :: string?) or "off"
 end
 
-function VehicleService.despawn(player: Player)
-	local model = vehicles[player]
-	if model then
-		vehicles[player] = nil
-		model:Destroy()
-		VehicleService.Removed:Fire(player)
+local function driverOf(seat: VehicleSeat?): Player?
+	local humanoid = seat and seat.Occupant
+	local character = humanoid and humanoid.Parent
+	if not character or not character:IsA("Model") then
+		return nil
+	end
+	return Players:GetPlayerFromCharacter(character)
+end
+
+local function setOwner(entry: Entry, player: Player?)
+	local root = entry.root
+	if not root.Parent or root.Anchored then
+		return
+	end
+	local ok = root:CanSetNetworkOwnership()
+	if ok then
+		root:SetNetworkOwner(player)
 	end
 end
 
--- Spawns the player's vehicle at a spawn point. Returns ok, errorCode.
+-- Moves the car to `pose` (road surface, facing travel) at ride height, at rest.
+local function place(entry: Entry, pose: CFrame)
+	entry.model:PivotTo(pose * CFrame.new(0, entry.comHeight, 0))
+	entry.root.AssemblyLinearVelocity = Vector3.zero
+	entry.root.AssemblyAngularVelocity = Vector3.zero
+	MotionValidator.grace(entry.track, clock, MOVE_GRACE)
+end
+
+-- Pose on the nearest lane to `position` (facing travel), or the HQ spawn.
+local function nearestRoadPose(position: Vector3, forward: Vector3?): CFrame
+	local graph = WorldData.get().graph
+	local hit = graph:nearest(position, RECOVER_RANGE, forward)
+	if hit then
+		return graph:sampleCFrame(hit.laneId, hit.s)
+	end
+	return WorldService.getSpawn(nil).cframe
+end
+
+function VehicleService.despawn(player: Player)
+	local entry = entries[player]
+	if not entry then
+		return
+	end
+	entries[player] = nil
+	for _, connection in entry.connections do
+		connection:Disconnect()
+	end
+	entry.model:Destroy()
+	VehicleService.Removed:Fire(player)
+end
+
+-- Puts the player's car back on the nearest lane (stuck / flipped / reset).
+function VehicleService.recover(player: Player): boolean
+	local entry = entries[player]
+	if not entry or not entry.root.Parent then
+		return false
+	end
+	local frame = entry.root.CFrame
+	place(entry, nearestRoadPose(frame.Position, frame.LookVector))
+	return true
+end
+
+local function onOccupant(player: Player, entry: Entry)
+	local seat = entry.seat
+	local driver = driverOf(seat)
+	if driver == player then
+		if clock >= entry.serverHeldUntil then
+			setOwner(entry, player)
+		end
+	elseif driver ~= nil then
+		-- only the owner drives their car
+		local humanoid = seat and seat.Occupant
+		if humanoid then
+			humanoid.Sit = false
+		end
+		setOwner(entry, nil)
+	else
+		setOwner(entry, nil)
+	end
+end
+
+-- Spawns the player's vehicle at a spawn point (default HQ) and seats the
+-- character. Yields until the world is built. Returns ok, errorCode.
 function VehicleService.deploy(player: Player, vehicleId: string, spawnId: string?): (boolean, string?)
 	local def = VehicleCatalog.get(vehicleId)
 	if not def then
@@ -72,6 +191,18 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 	if not GarageService.ownsVehicle(player, vehicleId) then
 		return false, "not_owned"
 	end
+	if deploying[player] then
+		return false, "busy"
+	end
+	deploying[player] = true
+	if not WorldService.isReady() then
+		WorldService.Ready:Wait()
+	end
+	deploying[player] = nil
+	if player.Parent == nil then
+		return false, "left"
+	end
+
 	VehicleService.despawn(player)
 	local loadout, plate = GarageService.getLoadout(player, vehicleId)
 	local model = VehicleBuilder.build(def, loadout, { plate = plate })
@@ -80,17 +211,141 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 	model:SetAttribute(Attr.LightStage, 0)
 	model:SetAttribute(Attr.SirenTone, "off")
 	model:SetAttribute(Attr.Horn, false)
+	model:SetAttribute(Attr.Plate, plate)
 	model:AddTag(GameConfig.Tags.PlayerVehicle)
-	local spawn = WorldService.getSpawn(spawnId)
-	model:PivotTo(spawn.cframe * CFrame.new(0, model:GetPivot().Position.Y, 0))
+	local root = model.PrimaryPart :: BasePart
+	local seatInstance = model:FindFirstChild(GameConfig.VehicleParts.Seat)
+	local seat = if seatInstance and seatInstance:IsA("VehicleSeat") then seatInstance else nil
+
+	local entry: Entry = {
+		model = model,
+		root = root,
+		seat = seat,
+		vehicleId = vehicleId,
+		comHeight = def.chassis.geometry.comHeight,
+		config = MotionValidator.config(def.topSpeed),
+		track = MotionValidator.newTrack(),
+		connections = {},
+		serverHeldUntil = 0,
+	}
+	place(entry, WorldService.getSpawn(spawnId).cframe)
 	model.Parent = workspace:FindFirstChild(GameConfig.Folders.Vehicles) or workspace
-	local root = model.PrimaryPart
-	if root then
-		root:SetNetworkOwner(player)
+	entries[player] = entry
+
+	if seat then
+		table.insert(
+			entry.connections,
+			seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+				if entries[player] == entry then
+					onOccupant(player, entry)
+				end
+			end)
+		)
 	end
-	vehicles[player] = model
+	setOwner(entry, player)
+
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if seat and humanoid then
+		seat:Sit(humanoid)
+	end
+
+	log.info("%s deployed %s", player.Name, vehicleId)
 	VehicleService.Deployed:Fire(player, model, vehicleId)
 	return true, nil
+end
+
+-- Validates every client-owned car once (called at VALIDATION_INTERVAL).
+function VehicleService.validate()
+	for player, entry in entries do
+		local root = entry.root
+		if not root.Parent then
+			continue
+		end
+		if clock < entry.serverHeldUntil then
+			continue
+		end
+		if entry.serverHeldUntil > 0 then
+			-- reset period over: hand the car back if its owner is driving
+			entry.serverHeldUntil = 0
+			if driverOf(entry.seat) == player then
+				setOwner(entry, player)
+			end
+		end
+		if root:GetNetworkOwner() ~= player then
+			MotionValidator.grace(entry.track, clock, 0)
+			continue
+		end
+		local frame = root.CFrame
+		local position = frame.Position
+		local velocity = root.AssemblyLinearVelocity
+		local spin = root.AssemblyAngularVelocity.Magnitude
+		local reason = MotionValidator.check(
+			entry.track,
+			entry.config,
+			clock,
+			position.X,
+			position.Y,
+			position.Z,
+			velocity.X,
+			velocity.Y,
+			velocity.Z,
+			spin
+		)
+		if reason then
+			log.warn("%s motion violation: %s", player.Name, reason)
+			setOwner(entry, nil)
+			entry.serverHeldUntil = clock + VehicleService.RETURN_DELAY
+			local finite = position.X == position.X and math.abs(position.X) < 1e7 and math.abs(position.Z) < 1e7
+			local anchor = if finite then position else WorldService.getSpawn(nil).cframe.Position
+			place(entry, nearestRoadPose(anchor, nil))
+			VehicleService.Violation:Fire(player, reason)
+		end
+	end
+end
+
+-- Advances the validation clock by `dt` seconds (Heartbeat).
+function VehicleService.step(dt: number)
+	clock += dt
+	accumulator += dt
+	if accumulator >= VehicleService.VALIDATION_INTERVAL then
+		accumulator = math.min(accumulator - VehicleService.VALIDATION_INTERVAL, VehicleService.VALIDATION_INTERVAL)
+		VehicleService.validate()
+	end
+end
+
+local function autoDeploy(player: Player)
+	if not GameConfig.Debug.AutoDeploy or entries[player] or deploying[player] then
+		return
+	end
+	local profile = DataService.getProfile(player)
+	local character = player.Character
+	if not profile or not character then
+		return
+	end
+	local vehicleId = profile.activeVehicle
+	task.spawn(function()
+		local ok, errorCode = VehicleService.deploy(player, vehicleId, nil)
+		if not ok then
+			log.warn("auto-deploy of %s for %s failed: %s", vehicleId, player.Name, tostring(errorCode))
+		end
+	end)
+end
+
+local function watchPlayer(player: Player)
+	local function onCharacter(character: Model)
+		local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.Died:Connect(function()
+				VehicleService.despawn(player)
+			end)
+		end
+		autoDeploy(player)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
 end
 
 function VehicleService.Init(_self: any)
@@ -100,14 +355,42 @@ function VehicleService.Init(_self: any)
 	Net.on("RequestDespawn", function(player: Player)
 		VehicleService.despawn(player)
 	end)
+	Net.on("RequestRecover", function(player: Player)
+		VehicleService.recover(player)
+	end)
 	Net.on("SetEmergency", function(player: Player, stage: number, tone: string)
-		local model = vehicles[player]
-		if model then
-			model:SetAttribute(Attr.LightStage, stage)
-			model:SetAttribute(Attr.SirenTone, if stage >= GameConfig.LightStage.Code3 then tone else "off")
+		local entry = entries[player]
+		if not entry then
+			return
+		end
+		if tone ~= "off" and not table.find(GameConfig.SirenTones, tone) then
+			return
+		end
+		local model = entry.model
+		model:SetAttribute(Attr.LightStage, stage)
+		model:SetAttribute(Attr.SirenTone, if stage >= GameConfig.LightStage.Code3 then tone else "off")
+	end)
+	Net.on("SetHorn", function(player: Player, on: boolean)
+		local entry = entries[player]
+		if entry then
+			entry.model:SetAttribute(Attr.Horn, on)
 		end
 	end)
-	Players.PlayerRemoving:Connect(VehicleService.despawn)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		deploying[player] = nil
+		VehicleService.despawn(player)
+	end)
+end
+
+function VehicleService.Start(_self: any)
+	Players.PlayerAdded:Connect(watchPlayer)
+	for _, player in Players:GetPlayers() do
+		watchPlayer(player)
+	end
+	DataService.ProfileLoaded:Connect(function(player: Player)
+		autoDeploy(player)
+	end)
+	RunService.Heartbeat:Connect(VehicleService.step)
 end
 
 return VehicleService
