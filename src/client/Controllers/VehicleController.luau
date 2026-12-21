@@ -104,6 +104,11 @@ function VehicleController.getModel(): Model?
 	return if session then session.model else nil
 end
 
+-- True while the Focus boost is actually adding power this frame.
+function VehicleController.isBoosting(): boolean
+	return session ~= nil and session.state.boosting
+end
+
 -- Focus boost (pursuit); the chassis applies a short power increase while true.
 function VehicleController.setBoost(active: boolean)
 	boostExternal = active
