@@ -366,7 +366,7 @@ function PursuitViews.combo(parent: Instance): Combo
 		Name = "Combo",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.7),
+		Position = UDim2.fromScale(0.5, 0.58),
 		Size = UDim2.fromOffset(420, 70),
 		Visible = false,
 		Parent = parent,
