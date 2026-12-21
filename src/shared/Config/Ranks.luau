@@ -31,17 +31,17 @@ local Ranks = {}
 
 Ranks.list = {
 	{ index = 1, id = "cadet", title = "Cadet", short = "CDT", xp = 0, pay = 1.00 },
-	{ index = 2, id = "trooper", title = "Trooper", short = "TPR", xp = 500, pay = 1.20 },
-	{ index = 3, id = "trooper_first_class", title = "Trooper First Class", short = "TFC", xp = 1_500, pay = 1.45 },
-	{ index = 4, id = "senior_trooper", title = "Senior Trooper", short = "STP", xp = 3_500, pay = 1.75 },
-	{ index = 5, id = "corporal", title = "Corporal", short = "CPL", xp = 6_500, pay = 2.10 },
-	{ index = 6, id = "sergeant", title = "Sergeant", short = "SGT", xp = 11_000, pay = 2.50 },
-	{ index = 7, id = "staff_sergeant", title = "Staff Sergeant", short = "SSG", xp = 17_000, pay = 3.00 },
-	{ index = 8, id = "lieutenant", title = "Lieutenant", short = "LT", xp = 25_000, pay = 3.60 },
-	{ index = 9, id = "captain", title = "Captain", short = "CPT", xp = 36_000, pay = 4.30 },
-	{ index = 10, id = "major", title = "Major", short = "MAJ", xp = 50_000, pay = 5.20 },
-	{ index = 11, id = "commander", title = "Commander", short = "CDR", xp = 70_000, pay = 6.20 },
-	{ index = 12, id = "colonel", title = "Colonel", short = "COL", xp = 100_000, pay = 7.40 },
+	{ index = 2, id = "trooper", title = "Trooper", short = "TPR", xp = 500, pay = 1.10 },
+	{ index = 3, id = "trooper_first_class", title = "Trooper First Class", short = "TFC", xp = 1_500, pay = 1.20 },
+	{ index = 4, id = "senior_trooper", title = "Senior Trooper", short = "STP", xp = 3_500, pay = 1.30 },
+	{ index = 5, id = "corporal", title = "Corporal", short = "CPL", xp = 6_500, pay = 1.40 },
+	{ index = 6, id = "sergeant", title = "Sergeant", short = "SGT", xp = 11_000, pay = 1.50 },
+	{ index = 7, id = "staff_sergeant", title = "Staff Sergeant", short = "SSG", xp = 17_000, pay = 1.60 },
+	{ index = 8, id = "lieutenant", title = "Lieutenant", short = "LT", xp = 25_000, pay = 1.70 },
+	{ index = 9, id = "captain", title = "Captain", short = "CPT", xp = 36_000, pay = 1.80 },
+	{ index = 10, id = "major", title = "Major", short = "MAJ", xp = 50_000, pay = 1.90 },
+	{ index = 11, id = "commander", title = "Commander", short = "CDR", xp = 70_000, pay = 2.00 },
+	{ index = 12, id = "colonel", title = "Colonel", short = "COL", xp = 100_000, pay = 2.10 },
 } :: { RankDef }
 
 -- Prestige after Colonel: one star per `xpPerLevel` XP beyond the top

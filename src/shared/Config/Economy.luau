@@ -20,7 +20,7 @@ local Economy = {}
 Economy.CurrencyName = "Credits"
 
 -- New profile.
-Economy.StartingCredits = 3_000
+Economy.StartingCredits = 5_000
 Economy.StartingConduct = 70
 
 -- Hard limits (sanity, not design): one grant, and the stored balance.
@@ -34,8 +34,8 @@ Economy.MaxGrantXp = 60_000
 
 -- Arrest at the end of a pursuit, by incident difficulty band 1..5.
 Economy.Arrest = {
-	credits = { 1_000, 1_400, 1_900, 2_600, 3_500 },
-	xp = { 220, 300, 400, 520, 680 },
+	credits = { 1_300, 1_800, 2_300, 3_000, 3_800 },
+	xp = { 200, 210, 220, 235, 250 },
 }
 
 -- The suspect got away: a consolation share of the arrest XP, no credits.
@@ -126,10 +126,11 @@ Economy.Conduct = {
 -- One-off and timed rewards (fixed: no rank pay, conduct or squad bonus)
 --------------------------------------------------------------------------
 
--- Completing the guided first shift. Together with the starting credits and
--- the First Arrest achievement this is what puts the first paid vehicle
--- inside the first session.
-Economy.Tutorial = { credits = 4_000, xp = 400 }
+-- Completing the guided first shift (the "academy graduation" down payment).
+-- Together with the starting credits, the first commendations and ~30 minutes
+-- of duty pay it puts the first paid vehicle (42,000 cr at rank 3) inside a
+-- 45-minute first session (docs/reports/economy.md).
+Economy.Tutorial = { credits = 27_000, xp = 400 }
 
 -- Login streak: credits for the Nth consecutive day (the last entry repeats),
 -- multiplied by the rank's pay grade so it stays worth collecting.

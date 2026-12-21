@@ -40,7 +40,7 @@ return function(t)
 		t.it("applies rank pay and Conduct to duty pay once, and itemises them in the summary", function()
 			local player = world.join("Rookie", 501)
 			Data.update(player, function(profile)
-				profile.xp = 6_500 -- Corporal, pay 2.10
+				profile.xp = 6_500 -- Corporal
 				profile.conduct = 92 -- Exemplary +10%
 			end)
 			local before = Data.getProfile(player).credits
@@ -55,14 +55,17 @@ return function(t)
 			}
 			env.clearSent()
 			local applied = Economy.grant(player, { credits = 1000, xp = 220, reason = "incident_pursuit", summary = summary })
-			-- 1000 * 2.10 = 2100; +10% = 210 -> 2310. XP is never scaled by pay.
-			expect(applied.totalCredits).toBe(2310)
+			-- 1000 x Corporal pay grade, then +10% Conduct. XP is never scaled by pay.
+			local pay = world.shared("Progression/RankMath").pay(5)
+			local graded = math.floor(1000 * pay + 0.5)
+			local expected = graded + math.floor(graded * 0.10 + 0.5)
+			expect(applied.totalCredits).toBe(expected)
 			expect(applied.totalXp).toBe(220)
-			expect(Data.getProfile(player).credits).toBe(before + 2310)
+			expect(Data.getProfile(player).credits).toBe(before + expected)
 			expect(#applied.lines).toBe(3) -- arrest + pay grade + conduct
 			expect(applied.lines[2].label).toContain("Corporal")
 			local sent = env.lastSent("RewardSummary", player)
-			expect(sent.args[1].totalCredits).toBe(2310)
+			expect(sent.args[1].totalCredits).toBe(expected)
 			expect(#env.sent("Notify", player)).toBe(0) -- summary replaces the toast
 		end)
 
