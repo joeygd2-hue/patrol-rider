@@ -298,4 +298,137 @@ function VehicleRig:setSpeed(speed: number)
 	self.lastGear = gear
 end
 
+-- Yaw rate about the body's up axis, rad/s (positive = turning left).
+function VehicleRig:yawRate(): number
+	local body = self.body
+	return body.r01 * body.wx + body.r11 * body.wy + body.r21 * body.wz
+end
+
+-- Lateral acceleration of a car in a steady turn, studs/s² (speed × yaw rate).
+function VehicleRig:lateralAccel(): number
+	return math.abs(self:speed() * self:yawRate())
+end
+
+local function resetInput(input: any)
+	input.throttle, input.brake, input.steer, input.handbrake, input.boost = 0, 0, 0, false, false
+end
+
+-- Simple speed hold: throttle / brake toward `target` studs/s.
+local function holdSpeed(rig: any, input: any, target: number)
+	local error = target - rig:forwardSpeed()
+	input.throttle = math.clamp(error * 0.25, 0, 1)
+	input.brake = math.clamp(-error * 0.08, 0, 1)
+end
+VehicleRig.holdSpeed = holdSpeed
+
+--[[ Scenarios. Each starts from the rig's current state and returns plain
+numbers; times in seconds, distances in studs, speeds in studs/s. ]]
+
+-- Full-throttle launch from rest: seconds to 60 and 100 mph (nil if not reached).
+function VehicleRig:launch(maxSeconds: number?): (number?, number?)
+	local t60: number?, t100: number?
+	resetInput(self.input)
+	self:run(maxSeconds or 30, function(input, time, rig)
+		input.throttle = 1
+		local mph = rig:mph()
+		if not t60 and mph >= 60 then
+			t60 = time
+		end
+		if not t100 and mph >= 100 then
+			t100 = time
+			return true
+		end
+		return false
+	end)
+	return t60, t100
+end
+
+-- Full throttle for `seconds` from the current state; returns the highest and
+-- final forward speed (studs/s).
+function VehicleRig:flatOut(seconds: number): (number, number)
+	local best = 0
+	resetInput(self.input)
+	self:run(seconds, function(input, _, rig)
+		input.throttle = 1
+		best = math.max(best, rig:forwardSpeed())
+		return false
+	end)
+	return best, self:forwardSpeed()
+end
+
+-- Full braking from `speed` (studs/s) to a stop: distance (studs) and time.
+function VehicleRig:brakeFrom(speed: number): (number, number)
+	self:setSpeed(speed)
+	resetInput(self.input)
+	local x0, z0 = self.body.px, self.body.pz
+	local elapsed = self:run(20, function(input, _, rig)
+		input.brake = 1
+		return rig:forwardSpeed() < 0.5
+	end)
+	local dx, dz = self.body.px - x0, self.body.pz - z0
+	return math.sqrt(dx * dx + dz * dz), elapsed
+end
+
+-- Steady full-lock cornering at `speed` (studs/s): average lateral
+-- acceleration (studs/s²) over the last second of `seconds`, and the worst
+-- body sideslip seen (radians).
+function VehicleRig:skidpad(speed: number, seconds: number?): (number, number)
+	self:setSpeed(speed)
+	resetInput(self.input)
+	local total, samples, worstSlip = 0, 0, 0
+	local duration = seconds or 5
+	self:run(duration, function(input, time, rig)
+		holdSpeed(rig, input, speed)
+		input.steer = math.min(1, time / 0.6)
+		worstSlip = math.max(worstSlip, math.abs(rig:sideslip()))
+		if time > duration - 1 then
+			total += rig:lateralAccel()
+			samples += 1
+		end
+		return false
+	end)
+	return total / math.max(samples, 1), worstSlip
+end
+
+-- Single lane change of `offset` studs at `speed`: a full sine of steering
+-- input. Returns the worst sideslip (radians), the residual yaw rate after
+-- settling (rad/s), the heading error at the end (radians) and the sideways
+-- offset gained (studs, absolute).
+function VehicleRig:laneChange(speed: number, steer: number, period: number): (number, number, number, number)
+	self:setSpeed(speed)
+	resetInput(self.input)
+	local yaw0 = self:yaw()
+	local x0, z0 = self.body.px, self.body.pz
+	local rx, rz = self.body.r00, self.body.r20
+	local worst = 0
+	self:run(period + 3, function(input, time, rig)
+		holdSpeed(rig, input, speed)
+		input.steer = if time < period then steer * math.sin(2 * math.pi * time / period) else 0
+		worst = math.max(worst, math.abs(rig:sideslip()))
+		return false
+	end)
+	local heading = self:yaw() - yaw0
+	heading = (heading + math.pi) % (2 * math.pi) - math.pi
+	local offset = (self.body.px - x0) * rx + (self.body.pz - z0) * rz
+	return worst, math.abs(self:yawRate()), math.abs(heading), math.abs(offset)
+end
+
+-- Handbrake turn: at `speed`, steer and pull the handbrake for `seconds`.
+-- Returns the heading change (radians, absolute) and the peak sideslip.
+function VehicleRig:handbrakeTurn(speed: number, seconds: number): (number, number)
+	self:setSpeed(speed)
+	resetInput(self.input)
+	local yaw0 = self:yaw()
+	local worst = 0
+	self:run(seconds, function(input, _, rig)
+		input.steer = -1
+		input.handbrake = true
+		worst = math.max(worst, math.abs(rig:sideslip()))
+		return false
+	end)
+	local heading = self:yaw() - yaw0
+	heading = (heading + math.pi) % (2 * math.pi) - math.pi
+	return math.abs(heading), worst
+end
+
 return VehicleRig

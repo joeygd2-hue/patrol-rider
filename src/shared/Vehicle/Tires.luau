@@ -142,8 +142,7 @@ function Tires.step(
 	local uy0 = dY * scaleY
 	local rho0 = sqrt(ux0 * ux0 + uy0 * uy0)
 	local secant = if rho0 < 1 then 2 - rho0 else 1
-	local kx = peakX * secant * scaleX
-	local ky = peakY * secant * scaleY
+	local kx = peakX * secant * scaleX -- longitudinal secant stiffness (the lateral solve needs none)
 
 	-- Low-speed carcass damping: fades out as the relaxation term (lambda)
 	-- takes over, and with the load on the tyre.
