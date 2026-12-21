@@ -390,6 +390,6 @@ Server tick (Heartbeat): `TrafficService.step(dt)` at a fixed 20 Hz accumulator 
 | Client traffic render (40 visible cars) | < 0.8 ms |
 | Player vehicle instances | ≤ 220 per car (welds included; raised from 120 for visual detail) |
 | Traffic car instances | ≤ 16 per car, pooled |
-| World parts | ≤ 25k anchored, streamed |
+| World parts | ≤ 30k anchored server parts, streamed (plus client-only decor near the camera, ≤ ~800) |
 | Remote traffic | ≤ 12 KB/s per client steady state |
 | UI | no layout thrash: update text/positions only when values change |

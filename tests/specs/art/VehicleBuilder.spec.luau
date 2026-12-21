@@ -207,4 +207,27 @@ return function(t)
 			expect(#ids).toBeGreaterOrEqual(14)
 		end)
 	end)
+
+	t.describe("wet-road hook", function()
+		t.it("tags head, tail and brake lamps and the roof bar for wet-road reflections", function()
+			local env = t.newEnv({ side = "server" })
+			local VehicleBuilder = env.require("ReplicatedStorage/Shared/Vehicle/VehicleBuilder")
+			local VehicleCatalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
+			local Customization = env.require("ReplicatedStorage/Shared/Config/Customization")
+			local def = VehicleCatalog.get("sentinel")
+			local model = VehicleBuilder.build(def, Customization.defaultLoadout(def), {})
+			local lamps = model:FindFirstChild("Lamps")
+			for _, name in { "HeadL", "HeadR", "TailL", "TailR", "BrakeL", "BrakeR" } do
+				t.expect(lamps:FindFirstChild(name, true):HasTag("WetReflect")).toBe(true)
+			end
+			t.expect(lamps:FindFirstChild("ReverseL", true):HasTag("WetReflect")).toBe(false)
+			local tagged = 0
+			for _, descendant in model:FindFirstChild("Lightbar"):GetDescendants() do
+				if descendant:IsA("BasePart") and descendant:HasTag("WetReflect") then
+					tagged += 1
+				end
+			end
+			t.expect(tagged).toBeGreaterThan(0)
+		end)
+	end)
 end
