@@ -1,0 +1,685 @@
+{
+ "sampleRate": 44100,
+ "sounds": [
+  {
+   "id": "siren_wail",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "siren/siren_wail.ogg",
+   "rms_target": -14,
+   "samples": 194040
+  },
+  {
+   "id": "siren_yelp",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "siren/siren_yelp.ogg",
+   "rms_target": -14,
+   "samples": 174636
+  },
+  {
+   "id": "siren_phaser",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "siren/siren_phaser.ogg",
+   "rms_target": -14,
+   "samples": 138915
+  },
+  {
+   "id": "siren_hilo",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "siren/siren_hilo.ogg",
+   "rms_target": -14,
+   "samples": 114660
+  },
+  {
+   "id": "siren_mechanical",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "siren/siren_mechanical.ogg",
+   "rms_target": -14,
+   "samples": 264600
+  },
+  {
+   "id": "siren_rumbler",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "siren/siren_rumbler.ogg",
+   "rms_target": -14,
+   "samples": 194040
+  },
+  {
+   "id": "siren_airhorn",
+   "bus": "siren",
+   "loop": true,
+   "volume": 1.0,
+   "ref_rpm": null,
+   "file": "siren/siren_airhorn.ogg",
+   "rms_target": -13,
+   "samples": 52920
+  },
+  {
+   "id": "horn_standard",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "horn/horn_standard.ogg",
+   "rms_target": -15,
+   "samples": 44100
+  },
+  {
+   "id": "horn_dual",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "horn/horn_dual.ogg",
+   "rms_target": -15,
+   "samples": 44100
+  },
+  {
+   "id": "horn_deep",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": null,
+   "file": "horn/horn_deep.ogg",
+   "rms_target": -15,
+   "samples": 44100
+  },
+  {
+   "id": "horn_air",
+   "bus": "siren",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "horn/horn_air.ogg",
+   "rms_target": -14,
+   "samples": 52920
+  },
+  {
+   "id": "horn_short",
+   "bus": "siren",
+   "loop": false,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "horn/horn_short.ogg",
+   "rms_target": null,
+   "samples": 9261
+  },
+  {
+   "id": "engine_i4_compact_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1500.0,
+   "file": "engine/engine_i4_compact_low.ogg",
+   "rms_target": -16,
+   "samples": 88200
+  },
+  {
+   "id": "engine_i4_compact_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3800.0,
+   "file": "engine/engine_i4_compact_mid.ogg",
+   "rms_target": -16,
+   "samples": 87736
+  },
+  {
+   "id": "engine_i4_compact_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6200.0,
+   "file": "engine/engine_i4_compact_high.ogg",
+   "rms_target": -16,
+   "samples": 87915
+  },
+  {
+   "id": "engine_v6_sedan_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1400.0,
+   "file": "engine/engine_v6_sedan_low.ogg",
+   "rms_target": -16,
+   "samples": 86940
+  },
+  {
+   "id": "engine_v6_sedan_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3500.0,
+   "file": "engine/engine_v6_sedan_mid.ogg",
+   "rms_target": -16,
+   "samples": 87696
+  },
+  {
+   "id": "engine_v6_sedan_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5800.0,
+   "file": "engine/engine_v6_sedan_high.ogg",
+   "rms_target": -16,
+   "samples": 88504
+  },
+  {
+   "id": "engine_v8_sedan_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1200.0,
+   "file": "engine/engine_v8_sedan_low.ogg",
+   "rms_target": -16,
+   "samples": 88200
+  },
+  {
+   "id": "engine_v8_sedan_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3200.0,
+   "file": "engine/engine_v8_sedan_mid.ogg",
+   "rms_target": -16,
+   "samples": 87649
+  },
+  {
+   "id": "engine_v8_sedan_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5600.0,
+   "file": "engine/engine_v8_sedan_high.ogg",
+   "rms_target": -16,
+   "samples": 87885
+  },
+  {
+   "id": "engine_v8_muscle_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1100.0,
+   "file": "engine/engine_v8_muscle_low.ogg",
+   "rms_target": -16,
+   "samples": 86596
+  },
+  {
+   "id": "engine_v8_muscle_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3000.0,
+   "file": "engine/engine_v8_muscle_mid.ogg",
+   "rms_target": -16,
+   "samples": 88200
+  },
+  {
+   "id": "engine_v8_muscle_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5500.0,
+   "file": "engine/engine_v8_muscle_high.ogg",
+   "rms_target": -16,
+   "samples": 88521
+  },
+  {
+   "id": "engine_v6_turbo_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1500.0,
+   "file": "engine/engine_v6_turbo_low.ogg",
+   "rms_target": -16,
+   "samples": 88200
+  },
+  {
+   "id": "engine_v6_turbo_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4000.0,
+   "file": "engine/engine_v6_turbo_mid.ogg",
+   "rms_target": -16,
+   "samples": 88641
+  },
+  {
+   "id": "engine_v6_turbo_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6500.0,
+   "file": "engine/engine_v6_turbo_high.ogg",
+   "rms_target": -16,
+   "samples": 87929
+  },
+  {
+   "id": "engine_v12_exotic_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2000.0,
+   "file": "engine/engine_v12_exotic_low.ogg",
+   "rms_target": -16,
+   "samples": 87318
+  },
+  {
+   "id": "engine_v12_exotic_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5000.0,
+   "file": "engine/engine_v12_exotic_mid.ogg",
+   "rms_target": -16,
+   "samples": 87847
+  },
+  {
+   "id": "engine_v12_exotic_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 8000.0,
+   "file": "engine/engine_v12_exotic_high.ogg",
+   "rms_target": -16,
+   "samples": 87980
+  },
+  {
+   "id": "exhaust_pop_1",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.7,
+   "ref_rpm": null,
+   "file": "engine/exhaust_pop_1.ogg",
+   "rms_target": null,
+   "samples": 16757
+  },
+  {
+   "id": "exhaust_pop_2",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.7,
+   "ref_rpm": null,
+   "file": "engine/exhaust_pop_2.ogg",
+   "rms_target": null,
+   "samples": 16757
+  },
+  {
+   "id": "exhaust_pop_3",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.7,
+   "ref_rpm": null,
+   "file": "engine/exhaust_pop_3.ogg",
+   "rms_target": null,
+   "samples": 16757
+  },
+  {
+   "id": "trans_whine",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.35,
+   "ref_rpm": 4000,
+   "file": "engine/trans_whine.ogg",
+   "rms_target": -22,
+   "samples": 88200
+  },
+  {
+   "id": "tire_squeal",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "vehicle/tire_squeal.ogg",
+   "rms_target": -18,
+   "samples": 132300
+  },
+  {
+   "id": "tire_skid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "vehicle/tire_skid.ogg",
+   "rms_target": -19,
+   "samples": 132300
+  },
+  {
+   "id": "road_rumble",
+   "bus": "ambient",
+   "loop": true,
+   "volume": 0.5,
+   "ref_rpm": null,
+   "file": "vehicle/road_rumble.ogg",
+   "rms_target": -20,
+   "samples": 264600
+  },
+  {
+   "id": "wind",
+   "bus": "ambient",
+   "loop": true,
+   "volume": 0.5,
+   "ref_rpm": null,
+   "file": "vehicle/wind.ogg",
+   "rms_target": -21,
+   "samples": 352800
+  },
+  {
+   "id": "susp_thump_1",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "vehicle/susp_thump_1.ogg",
+   "rms_target": null,
+   "samples": 18963
+  },
+  {
+   "id": "susp_thump_2",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "vehicle/susp_thump_2.ogg",
+   "rms_target": null,
+   "samples": 18963
+  },
+  {
+   "id": "impact_light",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.7,
+   "ref_rpm": null,
+   "file": "vehicle/impact_light.ogg",
+   "rms_target": null,
+   "samples": 29326
+  },
+  {
+   "id": "impact_medium",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "vehicle/impact_medium.ogg",
+   "rms_target": null,
+   "samples": 43218
+  },
+  {
+   "id": "impact_heavy",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "vehicle/impact_heavy.ogg",
+   "rms_target": null,
+   "samples": 63062
+  },
+  {
+   "id": "radio_static",
+   "bus": "radio",
+   "loop": true,
+   "volume": 0.35,
+   "ref_rpm": null,
+   "file": "radio/radio_static.ogg",
+   "rms_target": -24,
+   "samples": 176400
+  },
+  {
+   "id": "radio_squelch",
+   "bus": "radio",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "radio/radio_squelch.ogg",
+   "rms_target": null,
+   "samples": 11025
+  },
+  {
+   "id": "radio_click",
+   "bus": "radio",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "radio/radio_click.ogg",
+   "rms_target": null,
+   "samples": 2293
+  },
+  {
+   "id": "radio_alert",
+   "bus": "radio",
+   "loop": false,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "radio/radio_alert.ogg",
+   "rms_target": null,
+   "samples": 26901
+  },
+  {
+   "id": "radio_ack",
+   "bus": "radio",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "radio/radio_ack.ogg",
+   "rms_target": null,
+   "samples": 11025
+  },
+  {
+   "id": "radio_code4",
+   "bus": "radio",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "radio/radio_code4.ogg",
+   "rms_target": null,
+   "samples": 22050
+  },
+  {
+   "id": "radar_beep",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "radar/radar_beep.ogg",
+   "rms_target": null,
+   "samples": 4851
+  },
+  {
+   "id": "radar_lock",
+   "bus": "ui",
+   "loop": true,
+   "volume": 0.45,
+   "ref_rpm": null,
+   "file": "radar/radar_lock.ogg",
+   "rms_target": -20,
+   "samples": 44100
+  },
+  {
+   "id": "radar_alert",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.7,
+   "ref_rpm": null,
+   "file": "radar/radar_alert.ogg",
+   "rms_target": null,
+   "samples": 12789
+  },
+  {
+   "id": "amb_rain",
+   "bus": "ambient",
+   "loop": true,
+   "volume": 0.5,
+   "ref_rpm": null,
+   "file": "ambient/amb_rain.ogg",
+   "rms_target": -22,
+   "samples": 352800
+  },
+  {
+   "id": "amb_city",
+   "bus": "ambient",
+   "loop": true,
+   "volume": 0.4,
+   "ref_rpm": null,
+   "file": "ambient/amb_city.ogg",
+   "rms_target": -24,
+   "samples": 529200
+  },
+  {
+   "id": "click",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/click.ogg",
+   "rms_target": null,
+   "samples": 2646
+  },
+  {
+   "id": "hover",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/hover.ogg",
+   "rms_target": null,
+   "samples": 2116
+  },
+  {
+   "id": "confirm",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/confirm.ogg",
+   "rms_target": null,
+   "samples": 11024
+  },
+  {
+   "id": "error",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/error.ogg",
+   "rms_target": null,
+   "samples": 14994
+  },
+  {
+   "id": "toast",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/toast.ogg",
+   "rms_target": null,
+   "samples": 13230
+  },
+  {
+   "id": "reward",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/reward.ogg",
+   "rms_target": null,
+   "samples": 22050
+  },
+  {
+   "id": "rankup",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/rankup.ogg",
+   "rms_target": null,
+   "samples": 33515
+  },
+  {
+   "id": "purchase",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/purchase.ogg",
+   "rms_target": null,
+   "samples": 13449
+  },
+  {
+   "id": "countdown",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/countdown.ogg",
+   "rms_target": null,
+   "samples": 8379
+  },
+  {
+   "id": "go",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ui/go.ogg",
+   "rms_target": null,
+   "samples": 18081
+  },
+  {
+   "id": "ui_roblox_click",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": null,
+   "asset": 15675059323,
+   "title": "Roblox_UI_Bright_Click"
+  },
+  {
+   "id": "ui_roblox_whoosh",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": null,
+   "asset": 15674975792,
+   "title": "Whoosh_03"
+  },
+  {
+   "id": "ui_roblox_notify",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": null,
+   "asset": 17208361335,
+   "title": "Notification High"
+  },
+  {
+   "id": "ui_roblox_stinger",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": null,
+   "asset": 15675043410,
+   "title": "Tonal_Stinger"
+  }
+ ]
+}
