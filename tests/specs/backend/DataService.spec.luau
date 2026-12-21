@@ -285,6 +285,25 @@ return function(t)
 			expect(world.saved(777).stats.arrest).toBe(5)
 		end)
 
+		t.it("gives new and existing profiles every starter in the catalog's list", function()
+			local Catalog = world.shared("Config/VehicleCatalog")
+			expect(#Catalog.starterIds).toBeGreaterOrEqual(2) -- the real catalog has two free starters
+			-- an existing profile saved when only the first starter existed
+			local only = world.profile()
+			only.vehicles = { [Catalog.starterIds[1]] = { loadout = {}, plate = "", odometer = 500, pursuits = 2 } }
+			world.seed(501, only)
+			local veteran = world.join("Veteran", 501)
+			local fresh = world.join("Rookie", 502)
+			for _, vehicleId in Catalog.starterIds do
+				expect(Data.getProfile(veteran).vehicles[vehicleId]).toBeTruthy()
+				expect(Data.getProfile(fresh).vehicles[vehicleId]).toBeTruthy()
+			end
+			expect(Data.getProfile(veteran).vehicles[Catalog.starterIds[1]].odometer).toBe(500) -- kept
+			expect(#world.quarantined(501)).toBe(0) -- granting a starter is not a repair
+			world.leave(veteran)
+			expect(world.saved(501).vehicles[Catalog.starterIds[2]]).toBeTruthy()
+		end)
+
 		t.it("auto-saves without the player leaving", function()
 			local player = world.join("Rookie", 501)
 			Data.update(player, function(profile)
