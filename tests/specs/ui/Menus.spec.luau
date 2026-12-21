@@ -1,0 +1,353 @@
+-- Main / pause menu, career file, garage (purchase / select / customize /
+-- plate against stubbed remotes) and settings (round trip).
+
+return function(t)
+	local expect = t.expect
+	local UiEnv = t.load("specs/ui/support/UiEnv")
+
+	local CONTROLLERS = {
+		"ProfileController",
+		"InputController",
+		"AudioController",
+		"VehicleController",
+		"TrafficController",
+		"DispatchController",
+		"PursuitController",
+		"RadarController",
+		"HudController",
+		"DispatchUiController",
+		"RadarUiController",
+		"MinimapController",
+		"GarageUiController",
+		"SettingsUiController",
+		"MenuController",
+	}
+
+	local function setup(options: { [string]: any }?)
+		local opts = options or {}
+		local ui = UiEnv.new(t, { drive = opts.drive, reducedMotion = true })
+		if opts.configure then
+			opts.configure(ui)
+		end
+		ui.start(CONTROLLERS)
+		ui.profile(opts.profile)
+		if opts.device then
+			ui.device(opts.device)
+		end
+		return ui, ui.controller("MenuController")
+	end
+
+	t.describe("main menu", function()
+		t.it("opens over the cinematic camera on join and hides the driving screens", function()
+			for _, device in { "keyboard", "gamepad", "touch" } do
+				local ui, Menu = setup({ device = device })
+				expect(Menu.getState()).toBe("main")
+				local gui = ui.gui("Menu")
+				expect(gui.Enabled).toBe(true)
+				expect(ui.gui("MenuBackdrop").Enabled).toBe(true)
+				expect(ui.gui("MenuBackdrop").ScreenInsets).toBe(ui.env.roblox.Enum.ScreenInsets.None)
+				local main = ui.find(gui, "Main")
+				expect(ui.find(main, "Patrol").Visible).toBe(true)
+				expect(ui.find(main, "Resume").Visible).toBe(false)
+				expect(ui.find(main, "Station").Visible).toBe(false)
+				expect(ui.find(main, "Rank").Text).toBe("CADET")
+				expect(ui.find(main, "Credits").Text).toContain("$")
+				expect(ui.find(main, "Vehicle").Text).toBe(string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name))
+				ui.env.advance(1 / 60, 10)
+				-- the menu camera orbits headquarters
+				local camera = ui.env.workspace.CurrentCamera
+				expect(camera.CameraType).toBe(ui.env.roblox.Enum.CameraType.Scriptable)
+				if device == "gamepad" then
+					local GuiService = ui.env.game:GetService("GuiService")
+					expect(GuiService.SelectedObject).toBe(ui.find(main, "Patrol"))
+				end
+				expect(ui.env.errors()).toEqual({})
+			end
+		end)
+
+		t.it("deploys the active vehicle through RequestDeploy from Patrol", function()
+			local ui, Menu = setup()
+			local asked
+			ui.env.onInvoke("RequestDeploy", function(vehicleId)
+				asked = vehicleId
+				return true, true
+			end)
+			ui.click(ui.find(ui.gui("Menu"), "Patrol"))
+			expect(asked).toBe("sentinel")
+			expect(Menu.getState()).toBe("hidden")
+		end)
+
+		t.it("reports a failed deploy and stays on the menu", function()
+			local ui, Menu = setup()
+			ui.env.onInvoke("RequestDeploy", function()
+				return true, false, "world_not_ready"
+			end)
+			ui.click(ui.find(ui.gui("Menu"), "Patrol"))
+			expect(Menu.getState()).toBe("main")
+			expect(ui.find(ui.gui("Menu"), "Status").Text).toContain("world_not_ready")
+		end)
+
+		t.it("is skipped entirely with GameConfig.Debug.SkipMenu, which also keeps AutoDeploy on", function()
+			local ui, Menu = setup({
+				configure = function(u)
+					local GameConfig = u.module("Config/GameConfig")
+					GameConfig.Debug.SkipMenu = true
+				end,
+			})
+			expect(Menu.getState()).toBe("hidden")
+			expect(ui.gui("Menu").Enabled).toBe(false)
+			local fresh = UiEnv.new(t)
+			local GameConfig = fresh.module("Config/GameConfig")
+			expect(GameConfig.Debug.SkipMenu).toBe(false)
+			expect(GameConfig.Debug.AutoDeploy).toBe(GameConfig.Debug.SkipMenu)
+		end)
+	end)
+
+	t.describe("pause menu and career file", function()
+		t.it("pauses with the Menu action while driving, resumes and returns to the station", function()
+			local ui, Menu = setup({ drive = "sentinel" })
+			ui.sit()
+			expect(Menu.getState()).toBe("hidden")
+			expect(ui.gui("Hud").Enabled).toBe(true)
+			ui.press("Menu")
+			expect(Menu.getState()).toBe("pause")
+			expect(ui.gui("Hud").Enabled).toBe(false)
+			local main = ui.find(ui.gui("Menu"), "Main")
+			expect(ui.find(main, "Resume").Visible).toBe(true)
+			expect(ui.find(main, "Station").Visible).toBe(true)
+			ui.click(ui.find(main, "Resume"))
+			expect(Menu.getState()).toBe("hidden")
+			expect(ui.gui("Hud").Enabled).toBe(true)
+			ui.press("Menu")
+			ui.env.clearFired()
+			ui.click(ui.find(main, "Station"))
+			expect(#ui.env.fired("RequestDespawn")).toBe(1)
+		end)
+
+		t.it("shows the career file with the rank ladder and claims a finished daily challenge", function()
+			local ui, Menu = setup({
+				profile = function(p)
+					p.xp = 800
+					p.stats.arrest = 12
+					p.daily.streak = 3
+					p.daily.challenges = {
+						{ id = "stops", goal = 3, progress = 3, rewardCredits = 400, rewardXp = 120, claimed = false },
+						{ id = "stops", goal = 4, progress = 2, rewardCredits = 600, rewardXp = 160, claimed = false },
+					}
+				end,
+			})
+			local claimed
+			ui.env.onInvoke("ClaimDaily", function(index)
+				claimed = index
+				return true, true
+			end)
+			ui.click(ui.find(ui.gui("Menu"), "Career"))
+			expect(Menu.getState()).toBe("career")
+			local page = ui.find(ui.gui("Menu"), "CareerPage")
+			expect(page.Visible).toBe(true)
+			local Theme = ui.module("UI/Theme")
+			expect(ui.find(page, "Rank2").BackgroundColor3).toEqual(Theme.Color.Gold) -- 800 XP = Trooper
+			expect(ui.find(page, "arrest"):FindFirstChild("Value").Text).toBe("12")
+			expect(ui.find(page, "Daily1").Visible).toBe(true)
+			expect(ui.find(page, "Daily1"):FindFirstChild("Claim").Visible).toBe(true)
+			expect(ui.find(page, "Daily2"):FindFirstChild("Claim").Visible).toBe(false)
+			expect(ui.find(page, "Streak").Text).toBe("Duty streak: 3 days")
+			ui.click(ui.find(page, "Daily1"):FindFirstChild("Claim"))
+			expect(claimed).toBe(1)
+			ui.click(ui.find(page, "Back"))
+			expect(Menu.getState()).toBe("main")
+		end)
+	end)
+
+	t.describe("garage", function()
+		local function garage(edit: ((profile: any) -> ())?)
+			local ui, Menu = setup({ profile = edit })
+			ui.click(ui.find(ui.gui("Menu"), "Garage"))
+			return ui, Menu, ui.controller("GarageUiController")
+		end
+
+		t.it("opens on the active vehicle with a ViewportFrame preview and stat bars", function()
+			local ui, Menu, Garage = garage()
+			expect(Menu.getState()).toBe("garage")
+			expect(Garage.isOpen()).toBe(true)
+			local gui = ui.gui("Garage")
+			expect(gui.Enabled).toBe(true)
+			expect(Garage.getSelected()).toBe("sentinel")
+			local preview = ui.find(gui, "Preview")
+			expect(preview.ClassName).toBe("ViewportFrame")
+			expect(preview:FindFirstChildOfClass("Camera")).toBeTruthy()
+			expect(preview:FindFirstChildOfClass("Model")).toBeTruthy()
+			expect(ui.find(gui, "VehicleName").Text).toBe(string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name))
+			expect(ui.find(gui, "Gate").Text).toBe("ACTIVE VEHICLE")
+			expect(ui.find(gui, "Customize").Visible).toBe(true)
+			expect(ui.find(gui, "Buy").Visible).toBe(false)
+			ui.click(ui.find(gui, "Back"))
+			expect(Menu.getState()).toBe("main")
+			expect(gui.Enabled).toBe(false)
+		end)
+
+		t.it("shows live stat deltas and the rank gate of a locked vehicle", function()
+			local ui, _, Garage = garage()
+			Garage.selectVehicle("warden")
+			local gui = ui.gui("Garage")
+			local Catalog = ui.module("Config/VehicleCatalog")
+			local warden, sentinel = Catalog.get("warden"), Catalog.get("sentinel")
+			local delta = warden.display.speed - sentinel.display.speed
+			expect(ui.find(gui, "Stat_speed"):FindFirstChild("Delta").Text).toBe(if delta > 0 then "+" .. delta elseif delta < 0 then tostring(delta) else "")
+			expect(ui.find(gui, "Gate").Text).toContain("REQUIRES")
+			expect(ui.find(gui, "Buy").Active).toBe(false)
+		end)
+
+		t.it("buys an unlocked vehicle and makes an owned one active through the garage remotes", function()
+			local ui, _, Garage = garage(function(p)
+				p.xp = 2000 -- rank 3
+				p.credits = 100000
+			end)
+			local bought, selected
+			ui.env.onInvoke("PurchaseVehicle", function(id)
+				bought = id
+				return true, true
+			end)
+			ui.env.onInvoke("SelectVehicle", function(id)
+				selected = id
+				return true, true
+			end)
+			Garage.selectVehicle("outrider")
+			local gui = ui.gui("Garage")
+			expect(ui.find(gui, "Buy").Active).toBe(true)
+			ui.click(ui.find(gui, "Buy"))
+			expect(bought).toBe("outrider")
+			expect(ui.find(gui, "Message").Text).toBe("Added to your garage.")
+			Garage.selectVehicle("dart")
+			ui.click(ui.find(gui, "Select"))
+			expect(selected).toBe("dart")
+		end)
+
+		t.it("explains a refused purchase", function()
+			local ui, _, Garage = garage(function(p)
+				p.xp = 2000
+				p.credits = 100000
+			end)
+			ui.env.onInvoke("PurchaseVehicle", function()
+				return true, false, "insufficient_funds"
+			end)
+			Garage.selectVehicle("outrider")
+			ui.click(ui.find(ui.gui("Garage"), "Buy"))
+			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Not enough credits.")
+		end)
+
+		t.it("previews items, fills the cart with unowned ones and buys then applies the loadout", function()
+			local ui, _, Garage = garage(function(p)
+				p.credits = 5000
+			end)
+			local Customization = ui.module("Config/Customization")
+			local Catalog = ui.module("Config/VehicleCatalog")
+			local def = Catalog.get("sentinel")
+			local paid: { any } = {}
+			for _, item in Customization.itemsForSlot(def.slots[1], def) do
+				if item.price > 0 and not item.passKey and item.unlockRank <= 1 then
+					table.insert(paid, item)
+				end
+			end
+			expect(#paid).toBeGreaterThan(0)
+			local item = paid[1]
+			local purchased, applied = {}, nil
+			ui.env.onInvoke("PurchaseItem", function(itemId)
+				table.insert(purchased, itemId)
+				return true, true
+			end)
+			ui.env.onInvoke("ApplyLoadout", function(vehicleId, loadout)
+				applied = { vehicleId = vehicleId, loadout = loadout }
+				return true, true
+			end)
+			ui.click(ui.find(ui.gui("Garage"), "Customize"))
+			expect(ui.find(ui.gui("Garage"), "Custom").Visible).toBe(true)
+			Garage.pickItem(item.id)
+			expect(Garage.getCart()).toEqual({ item.id })
+			expect(Garage.getDraft()[item.slot]).toBe(item.id)
+			expect(ui.find(ui.gui("Garage"), "Total").Text).toBe("TOTAL  $" .. ui.module("UI/Format").thousands(item.price))
+			ui.click(ui.find(ui.gui("Garage"), "Checkout"))
+			expect(purchased).toEqual({ item.id })
+			expect(applied.vehicleId).toBe("sentinel")
+			expect(applied.loadout[item.slot]).toBe(item.id)
+			expect(#Garage.getCart()).toBe(0)
+			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Loadout saved.")
+			-- revert drops the draft back to the saved loadout
+			Garage.pickItem(item.id)
+			Garage.revert()
+			expect(#Garage.getCart()).toBe(0)
+		end)
+
+		t.it("sets the plate text through SetPlateText", function()
+			local ui = garage()
+			local sent
+			ui.env.onInvoke("SetPlateText", function(vehicleId, text)
+				sent = { vehicleId, text }
+				return true, true, "MHP 01"
+			end)
+			ui.click(ui.find(ui.gui("Garage"), "Customize"))
+			ui.find(ui.gui("Garage"), "Plate").Text = "MHP 01 TOO LONG"
+			ui.click(ui.find(ui.gui("Garage"), "PlateApply"))
+			expect(sent[1]).toBe("sentinel")
+			expect(#sent[2]).toBeLessOrEqual(8)
+			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Plate set: MHP 01")
+		end)
+	end)
+
+	t.describe("settings", function()
+		t.it("has a control for every Types.Settings key", function()
+			local ui = setup()
+			local Settings = ui.controller("SettingsUiController")
+			local Schema = ui.module("Progression/SettingsSchema")
+			for key in Schema.specs do
+				expect(Settings.control(key)).toBeTruthy()
+			end
+			expect(Settings.control("hudScale")).toBeTruthy()
+		end)
+
+		t.it("round-trips: controls change the setting, the server patch goes out, snapshots redraw", function()
+			local ui, Menu = setup()
+			ui.click(ui.find(ui.gui("Menu"), "Settings"))
+			expect(Menu.getState()).toBe("settings")
+			local gui = ui.gui("Settings")
+			expect(gui.Enabled).toBe(true)
+			local Profile = ui.controller("ProfileController")
+			ui.env.clearFired()
+			ui.click(ui.find(gui, "engineVolume"):FindFirstChild("Minus"))
+			ui.click(ui.find(gui, "speedUnit"):FindFirstChild("Next"))
+			ui.click(ui.find(gui, "subtitles"):FindFirstChild("Toggle"))
+			expect(Profile.getSetting("engineVolume")).toBeNear(0.75, 1e-9)
+			expect(Profile.getSetting("speedUnit")).toBe("kph")
+			expect(Profile.getSetting("subtitles")).toBe(false)
+			expect(ui.find(gui, "engineVolume"):FindFirstChild("Value").Text).toBe("75%")
+			expect(ui.find(gui, "speedUnit"):FindFirstChild("Value").Text).toBe("KM/H")
+			ui.env.advance(0.1, 6)
+			local patches = ui.env.fired("UpdateSettings")
+			expect(#patches).toBe(1)
+			local patch = patches[1].args[1]
+			expect(patch.engineVolume).toBeNear(0.75, 1e-9)
+			expect(patch.speedUnit).toBe("kph")
+			expect(patch.subtitles).toBe(false)
+			-- a later snapshot from the server redraws the rows
+			ui.profile(function(p)
+				p.settings.radarThreshold = 25
+				p.settings.engineVolume = 0.75
+				p.settings.speedUnit = "kph"
+				p.settings.subtitles = false
+			end)
+			expect(ui.find(gui, "radarThreshold"):FindFirstChild("Value").Text).toBe("+25")
+			ui.click(ui.find(gui, "Back"))
+			expect(Menu.getState()).toBe("main")
+		end)
+
+		t.it("applies HUD scale at once through the layout", function()
+			local ui = setup()
+			local Settings = ui.controller("SettingsUiController")
+			local Layout = ui.module("UI/Layout")
+			Settings.change("hudScale", 1.2)
+			expect(Layout.getHudScale()).toBeNear(1.2, 1e-9)
+			expect(Settings.value("hudScale")).toBeNear(1.2, 1e-9)
+			expect(ui.find(ui.gui("Hud"), "Scale").Scale).toBeNear(1.2, 1e-6)
+		end)
+	end)
+end

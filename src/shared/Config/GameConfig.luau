@@ -89,11 +89,15 @@ GameConfig.Debug = {
 	-- Use in-memory data instead of DataStores when running in Studio
 	-- without API access.
 	MockDataInStudio = true,
-	-- Until the main menu exists: deploy each player's active vehicle at the
-	-- headquarters spawn as soon as their profile and character are ready, so
-	-- a fresh build is drivable the moment Play is pressed. The menu flow
-	-- turns this off.
+	-- Deploy each player's active vehicle at the headquarters spawn as soon
+	-- as their profile and character are ready. The main menu's Patrol
+	-- button deploys through RequestDeploy instead, so this follows SkipMenu
+	-- (set below).
 	AutoDeploy = true,
+	-- Skip the client main menu (quick test builds): no menu on join and the
+	-- server auto-deploys as before. The pause menu still works.
+	SkipMenu = false,
 }
+GameConfig.Debug.AutoDeploy = GameConfig.Debug.SkipMenu
 
 return GameConfig
