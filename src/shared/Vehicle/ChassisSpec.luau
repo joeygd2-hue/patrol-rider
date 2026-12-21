@@ -96,7 +96,7 @@ local DEFAULT: { [string]: any } = {
 	wheels = { inertia = 1.4 },
 	limits = { topSpeed = 220, reverseSpeed = 60 },
 	boost = { gain = 0.22, duration = 4, recharge = 14 },
-	slopeAssist = 0.7,
+	gradeGravity = 9.81 / METERS_PER_STUD, -- real-world gravity along grades
 }
 
 local function deepCopy(value: any): any

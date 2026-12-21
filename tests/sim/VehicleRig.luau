@@ -91,15 +91,20 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 		mass = opts.mass or width * height * length * 0.7,
 		gravity = gravity,
 	})
-	RigidBody.setOrientation(body, opts.heading or 0)
-	-- Sit the body on the ground at ride height, aligned with the surface.
+	-- Sit the body on the ground at ride height, aligned with the surface:
+	-- up = surface normal, back = the heading's back vector projected on it.
 	local groundHeight, nx, ny, nz = ground(0, 0)
-	if nx ~= 0 or nz ~= 0 then
-		-- align body up with the surface normal: pitch about X, roll about Z
-		local pitch = math.atan2(-nz, ny)
-		local roll = math.atan2(-nx, math.sqrt(ny * ny + nz * nz))
-		RigidBody.setOrientation(body, opts.heading or 0, -pitch, roll)
-	end
+	local heading = opts.heading or 0
+	local bx, by, bz = math.sin(heading), 0, math.cos(heading)
+	local along = bx * nx + by * ny + bz * nz
+	bx, by, bz = bx - nx * along, by - ny * along, bz - nz * along
+	local inv = 1 / math.sqrt(bx * bx + by * by + bz * bz)
+	bx, by, bz = bx * inv, by * inv, bz * inv
+	-- right = up × back
+	local rx, ry, rz = ny * bz - nz * by, nz * bx - nx * bz, nx * by - ny * bx
+	body.r00, body.r10, body.r20 = rx, ry, rz
+	body.r01, body.r11, body.r21 = nx, ny, nz
+	body.r02, body.r12, body.r22 = bx, by, bz
 	local rest = geometry.comHeight + (opts.drop or 0)
 	body.px, body.py, body.pz = nx * rest, groundHeight + ny * rest, nz * rest
 

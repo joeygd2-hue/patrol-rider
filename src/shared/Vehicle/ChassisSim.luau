@@ -131,6 +131,7 @@ function ChassisSim.newState(spec: ChassisSpec): ChassisState
 		steer = 0,
 		boost = 1,
 		boosting = false,
+		boostLockout = false,
 		throttle = 0,
 		wheelOmega = { 0, 0, 0, 0 },
 		wheelAngle = { 0, 0, 0, 0 },
@@ -271,10 +272,17 @@ function ChassisSim.step(
 	end
 
 	local boostGain = 1
-	if input.boost and state.boost > 0 and throttle > 0.1 and state.gear > 0 then
+	if not input.boost then
+		state.boostLockout = false
+	end
+	if input.boost and not state.boostLockout and state.boost > 0 and throttle > 0.1 and state.gear > 0 then
 		state.boosting = true
 		state.boost = max(0, state.boost - frame / spec.boost.duration)
 		boostGain = 1 + spec.boost.gain
+		if state.boost <= 0 then
+			-- empty: no more boost until the button is released
+			state.boostLockout = true
+		end
 	else
 		state.boosting = false
 		state.boost = min(1, state.boost + frame / spec.boost.recharge)
@@ -557,7 +565,7 @@ function ChassisSim.step(
 			angle[index] += omega[index] * h
 		end
 
-		-- Aerodynamics and the slope assist ---------------------------------------
+		-- Aerodynamics and grade gravity ---------------------------------------
 		local speed = sqrt(vbx * vbx + vby * vby + vbz * vbz)
 		local dragK: number = d.kDrag * speed
 		fbx -= dragK * vbx
@@ -569,13 +577,17 @@ function ChassisSim.step(
 			local arm = d.liftFront * wheelZ[1] + (1 - d.liftFront) * wheelZ[3] - cgZ
 			tbx += arm * lift
 		end
-		if grounded > 0 and spec.slopeAssist > 0 then
+		local gradeCancel = 1 - spec.gradeGravity / gravity
+		if grounded > 0 and gradeCancel > 0 then
 			local inv = 1 / sqrt(max(meanNx * meanNx + meanNy * meanNy + meanNz * meanNz, 1e-9))
 			local nx, ny, nz = meanNx * inv, meanNy * inv, meanNz * inv
 			-- gravity in the body frame is -g × the world-up row of the rotation
 			local gx, gy, gz = -gravity * r10, -gravity * r11, -gravity * r12
 			local along = gx * nx + gy * ny + gz * nz
-			local k = spec.slopeAssist * grounded * 0.25
+			-- Roblox gravity is 5.6 real g; along the road only gradeGravity
+			-- of it is kept, so grades climb and roll like real ones while
+			-- loads, jumps and landings keep the world's gravity.
+			local k = gradeCancel * grounded * 0.25
 			fbx -= k * (gx - nx * along)
 			fby -= k * (gy - ny * along)
 			fbz -= k * (gz - nz * along)

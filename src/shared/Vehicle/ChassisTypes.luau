@@ -113,7 +113,7 @@ export type ChassisSpec = {
 		duration: number, -- seconds of boost from a full charge
 		recharge: number, -- seconds to recharge from empty
 	},
-	slopeAssist: number, -- fraction of gravity along the road that is cancelled while grounded
+	gradeGravity: number, -- studs/s² of gravity kept along the road surface while grounded (real world: 35.04)
 	geometry: Geometry,
 	derived: Derived,
 }
@@ -147,6 +147,7 @@ export type ChassisState = {
 	steer: number, -- road-wheel angle, radians, positive = right
 	boost: number, -- boost charge 0..1
 	boosting: boolean,
+	boostLockout: boolean, -- boost ran empty; locked until the button is released
 	throttle: number, -- throttle actually applied to the engine after assists, 0..1
 	wheelOmega: { number }, -- rad/s, positive = rolling forward
 	wheelAngle: { number }, -- accumulated spin angle, radians (visual)
