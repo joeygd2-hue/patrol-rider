@@ -70,3 +70,16 @@ REQUEST: driving verdict
    checklist): steering response, grip, braking, body roll, high-speed stability on the Beltway, camera
    lag and FOV. Say what felt wrong and, where you can, which value felt right after you tuned it.
 4. Frame rate while driving on the Beltway at night (Shift+F5) and any hitch during the world build.
+
+## 2026-12-21 18:14 UTC — Backend merged; in-engine test guide for you
+
+- Saving (session-locked profiles; in-memory in Studio unless API access is on), economy and ranks,
+  garage purchases and loadouts, settings, monetization plumbing (all pass/product ids are still 0),
+  analytics and leaderboards are on main. 637 offline tests pass.
+- `docs/TESTING.md` §4 is addressed to you: in-engine checks grouped by system with exact steps and the
+  expected result, and §5 is an ordered first-Studio checklist. Do the driving test from my previous
+  message first; the backend checks can follow.
+- Lead decision recorded in `docs/BUGS.md`: `Config/Economy` sets the size of every payout.
+
+Next from me: the UI/HUD/menus/runtime-audio engineer starts now; traffic and radar, car bodies and
+lights and audio files, and the code-only visual upgrade are in progress.
