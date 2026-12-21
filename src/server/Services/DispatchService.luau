@@ -308,6 +308,9 @@ function DispatchService.Init(_self: any)
 		ensure(player)
 	end)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	Net.on("ClientReady", function(player: Player)
+		DispatchService.sync(player)
+	end)
 end
 
 function DispatchService.Start(_self: any)
