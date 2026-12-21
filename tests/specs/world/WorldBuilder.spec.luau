@@ -273,6 +273,107 @@ return function(t)
 			expect(w.builder.kit.counts.CatsEyes).toBeNil()
 		end)
 
+		t.it("profiles the median barrier and splits the guardrail into rail and lip", function()
+			local w = built()
+			local F = w.WorldConfig.Furniture
+			local names = {}
+			for _, part in partsIn(w.folder.Barriers) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+				expect(part.CanCollide).toBe(true)
+				if part.Name == "BarrierStem" then
+					expect(part.Size.X).toBeNear(F.barrierStemHalf, 1e-3)
+				elseif part.Name == "BarrierBase" then
+					expect(part.Size.X).toBeNear(F.barrierBaseHalf, 1e-3)
+				end
+			end
+			expect(names.BarrierStem).toBeGreaterThan(100)
+			expect(names.BarrierBase).toBe(names.BarrierStem)
+			local rails, lips = 0, 0
+			for _, part in partsIn(w.folder.Guardrails) do
+				if part.Name == "GuardRail" then
+					rails += 1
+					expect(part.CanCollide).toBe(true)
+					expect(part.Size.Y).toBeNear(F.railHeight, 1e-3)
+				elseif part.Name == "RailLip" then
+					lips += 1
+					expect(part.CanCollide).toBe(false)
+				end
+			end
+			expect(rails).toBeGreaterThan(50)
+			expect(lips).toBe(rails)
+		end)
+
+		t.it("puts 36-stud double-arm lamp poles on the median, never under an overpass", function()
+			local w = built()
+			local F = w.WorldConfig.Furniture
+			local overpassPoints = {}
+			for _, road in w.plan.roads do
+				if road.class ~= "Highway" and road.elevated then
+					for _, p in road.points do
+						table.insert(overpassPoints, p)
+					end
+				end
+			end
+			local poles = 0
+			local CFrame = w.env.roblox.CFrame
+			for _, part in partsIn(w.folder.StreetLights) do
+				if part.Name == "LightPole" and math.abs(part.Size.Y - F.medianPoleHeight) < 1e-3 then
+					poles += 1
+					local foot = (part.CFrame * CFrame.new(0, -part.Size.Y / 2, 0)).Position
+					-- on the loop centre line: between the two carriageways' lane 1
+					local hit = w.graph:nearest(foot, 60)
+					expect(hit).toBeTruthy()
+					expect(w.plan.lanes[hit.laneId].class).toBe("Highway")
+					expect(hit.distance).toBeNear(w.WorldConfig.Highway.medianHalf + w.WorldConfig.LaneWidth / 2, 1.5)
+					for _, p in overpassPoints do
+						local flat = Vector3.new(p.X - foot.X, 0, p.Z - foot.Z)
+						expect(flat.Magnitude).toBeGreaterThan(30)
+					end
+				end
+			end
+			print(string.format("median poles: %d", poles))
+			expect(poles).toBeGreaterThan(150)
+		end)
+
+		t.it("builds bordered 25 x 13 gantry panels with exit tabs, floods and 18.6-stud clearance", function()
+			local w = built()
+			local F = w.WorldConfig.Furniture
+			local names = {}
+			local CFrame = w.env.roblox.CFrame
+			for _, part in partsIn(w.folder.Signs) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+				if part.Name == "SignBorder" then
+					expect(part.Size).toEqual(F.gantryPanel)
+					local bottom = (part.CFrame * CFrame.new(0, -part.Size.Y / 2, 0)).Position
+					local hit = w.graph:nearest(bottom - Vector3.new(0, 19, 0), 80) -- query near road height
+					expect(hit).toBeTruthy()
+					local laneY = w.graph:sample(hit.laneId, hit.s).Y
+					expect(bottom.Y - laneY).toBeGreaterOrEqual(18.6)
+				elseif part.Name == "SignFlood" then
+					local spot = part:FindFirstChildOfClass("SpotLight")
+					expect(spot.Enabled).toBe(false)
+					expect(spot.Shadows).toBe(false)
+					expect(part:HasTag(w.WorldConfig.Tags.SignFlood)).toBe(true)
+				elseif part.Name == "Chevron" then
+					expect(part.CanCollide).toBe(false)
+					expect(part:FindFirstChildOfClass("SurfaceGui")).toBeTruthy()
+				end
+			end
+			print(string.format("gantries: %d panels, %d exit tabs, %d floods, %d chevrons", names.SignBorder or 0, names.ExitTab or 0, names.SignFlood or 0, names.Chevron or 0))
+			expect(names.SignBorder).toBeGreaterOrEqual(12)
+			expect(names.SignFlood).toBe(names.SignBorder * 2)
+			expect(names.ExitTab).toBeGreaterOrEqual(10)
+			expect(names.Chevron).toBeGreaterThan(40)
+			-- every sign font is HighwayGothic, self-lit and bright enough to read at night
+			for _, descendant in w.folder:GetDescendants() do
+				if descendant:IsA("SurfaceGui") then
+					expect(descendant.LightInfluence).toBe(0)
+					expect(descendant.Brightness).toBeNear(2.5, 1e-6)
+					expect(string.find(descendant.Label.FontFace.Family, "HighwayGothic", 1, true)).toBeTruthy()
+				end
+			end
+		end)
+
 		t.it("tags every road surface and marking for the wet-road restyle", function()
 			local w = built()
 			local tags = w.WorldConfig.Tags

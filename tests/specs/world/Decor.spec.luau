@@ -88,6 +88,37 @@ return function(t)
 		end)
 	end)
 
+	t.describe("guardrail posts", function()
+		t.it("stand every 13.6 studs along the server-built rails", function()
+			local g = generated()
+			local F = g.WorldConfig.Furniture
+			local posts = 0
+			for _, cell in g.set.cells do
+				for _, item in cell.items do
+					if item.kind == "GuardrailPost" then
+						posts += 1
+						expect(item.size).toEqual(F.postSize)
+					end
+				end
+			end
+			-- rail length from a server build
+			local env = t.newEnv({ side = "server" })
+			local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
+			local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+			local folder = env.roblox.Instance.new("Folder")
+			folder.Parent = env.workspace
+			WorldBuilder.new(WorldData.get().plan, folder, nil):buildAll()
+			local railLength = 0
+			for _, part in folder.Guardrails:GetDescendants() do
+				if part:IsA("BasePart") and part.Name == "GuardRail" then
+					railLength += part.Size.Z
+				end
+			end
+			print(string.format("guardrail: %.0f studs of rail, %d client posts", railLength, posts))
+			expect(posts).toBeNear(railLength / F.postSpacing, railLength / F.postSpacing * 0.05)
+		end)
+	end)
+
 	t.describe("DecorController", function()
 		local env, Controller, WorldConfig, CFrame
 
@@ -154,9 +185,18 @@ return function(t)
 				expect(part.CanQuery).toBe(false)
 				expect(part.CanTouch).toBe(false)
 			end
-			local first = parts[1]
-			expect(first:HasTag(WorldConfig.Tags.CatsEye)).toBe(true)
-			expect(first:GetAttribute("CatsEye") == "white" or first:GetAttribute("CatsEye") == "amber").toBe(true)
+			local kinds = {}
+			for _, part in parts do
+				kinds[part.Name] = (kinds[part.Name] or 0) + 1
+				if part.Name == "CatsEye" then
+					expect(part:HasTag(WorldConfig.Tags.CatsEye)).toBe(true)
+					expect(part:GetAttribute("CatsEye") == "white" or part:GetAttribute("CatsEye") == "amber").toBe(true)
+				else
+					expect(#part:GetTags()).toBe(0) -- posts carry no tag
+				end
+			end
+			expect(kinds.CatsEye).toBeGreaterThan(0)
+			expect(kinds.GuardrailPost).toBeGreaterThan(0)
 			print(string.format("decor near the camera: %d parts in %d cells after %d frames", stats.placed, stats.cells, frames + 1))
 
 			-- drive far away: the old cells go back to the pool and are reused

@@ -49,7 +49,13 @@ local Decor = {}
 
 local CATS = WorldConfig.CatsEyes
 
+local F = WorldConfig.Furniture
+
 local KINDS: { [string]: Kind } = {
+	GuardrailPost = {
+		material = Enum.Material.Metal,
+		colors = { F.lipColor },
+	},
 	CatsEye = {
 		material = Enum.Material.SmoothPlastic,
 		colors = { CATS.white.day, CATS.amber.day },

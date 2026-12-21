@@ -66,6 +66,7 @@ local windows: { [BasePart]: number } = {}
 local windowTimer = 0
 local catsEyes: { [Instance]: boolean } = {}
 local beacons: { [BasePart]: boolean } = {}
+local floods: { [Instance]: boolean } = {} -- gantry flood-light parts
 local beaconShown: boolean? = nil
 local lastNow: number? = nil -- server time of the last update (for late-tagged windows)
 local WINDOWS = WorldConfig.Windows
@@ -209,6 +210,14 @@ local function applyWindow(band: BasePart, clock: number)
 	windows[band] = shown
 	band.Material = if lit then Enum.Material.Neon else Enum.Material.Glass
 	band.Color = if lit then WINDOWS.colors[colorIndex] else WorldConfig.Colors.WindowDay
+end
+
+-- Gantry flood lights: on at night unless graphicsLow.
+local function applyFlood(flood: Instance)
+	local light = flood:FindFirstChildOfClass("SpotLight")
+	if light then
+		light.Enabled = night == true and not lowGraphics
+	end
 end
 
 local function applyBeacon(beacon: BasePart, on: boolean)
@@ -449,6 +458,9 @@ function EnvironmentController.update(now: number, dt: number)
 			for marker in catsEyes do
 				applyCatsEye(marker)
 			end
+			for flood in floods do
+				applyFlood(flood)
+			end
 		end
 		cullStreetLights(cameraPosition())
 	end
@@ -515,6 +527,12 @@ function EnvironmentController.Start(_self: any)
 		end
 	end, function(band: Instance)
 		windows[band :: BasePart] = nil
+	end)
+	watchTag(WorldConfig.Tags.SignFlood, function(flood: Instance)
+		floods[flood] = true
+		applyFlood(flood)
+	end, function(flood: Instance)
+		floods[flood] = nil
 	end)
 	watchTag(WorldConfig.Tags.Beacon, function(beacon: Instance)
 		if beacon:IsA("BasePart") then

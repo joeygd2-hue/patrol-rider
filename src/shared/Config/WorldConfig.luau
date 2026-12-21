@@ -103,6 +103,7 @@ WorldConfig.Tags = {
 	-- Any lit (Neon) part with this tag streaks on wet roads in its colour:
 	-- vehicle tail/brake lamps and lightbar segments can opt in (art owner).
 	WetReflect = "WetReflect",
+	SignFlood = "SignFlood", -- gantry flood SpotLights, on at night
 }
 
 -- Wet roads (graphics note 09): road colours scale toward dry x factor in
@@ -197,6 +198,34 @@ local markerLooks: { [string]: MarkerLook } = {
 }
 WorldConfig.CatsEyes = markerLooks
 
+-- Highway furniture (graphics note 12). Median barrier: F-shape
+-- approximation built per carriageway half (a sloped base + stem); W-beam
+-- guardrail: rail + darker lower lip on the server, posts as client decor
+-- every `postSpacing`; median double-arm lamp poles; gantry panels with a
+-- white border and an exit tab; chevrons on the outside of the sweepers.
+WorldConfig.Furniture = {
+	barrierHeight = 2.9,
+	barrierBaseHalf = 1.1, -- half of the 2.2-stud foot
+	barrierBaseHeight = 1.15,
+	barrierStemHalf = 0.3,
+	barrierBase = Color3.fromRGB(128, 126, 122), -- grime-darkened foot
+	railHeight = 1.1,
+	railTop = 3.0,
+	railColor = Color3.fromRGB(150, 156, 162),
+	lipColor = Color3.fromRGB(110, 114, 118),
+	postSpacing = 13.6,
+	postSize = Vector3.new(0.5, 2.6, 0.5),
+	medianPoleHeight = 36,
+	medianArmReach = 9,
+	gantryPanel = Vector3.new(25, 13, 0.5),
+	gantryBorder = 0.4,
+	signGreen = Color3.fromRGB(0, 105, 62),
+	chevronSpacing = 150,
+	chevronPanel = Vector3.new(2.5, 3, 0.25),
+	chevronTurn = math.rad(1.2), -- min heading change between runs that counts as a curve
+	signFloodRange = 14,
+}
+
 -- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
 -- generated from the plan on each client and built only in `cellSize` cells
 -- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
@@ -245,7 +274,7 @@ WorldConfig.Colors = {
 	Rock = Color3.fromRGB(98, 92, 86),
 	Water = Color3.fromRGB(40, 78, 102),
 	Metal = Color3.fromRGB(120, 124, 130),
-	SignGreen = Color3.fromRGB(0, 98, 62),
+	SignGreen = Color3.fromRGB(0, 105, 62),
 	Window = Color3.fromRGB(255, 214, 150),
 	WindowDay = Color3.fromRGB(70, 90, 110),
 	TunnelLight = Color3.fromRGB(255, 190, 110),
