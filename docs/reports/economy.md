@@ -120,6 +120,8 @@ Per hour on duty, after the tutorial:
 
 - If live data shows sessions much shorter than 45 minutes, either lower the tier-2 entry price (vehicle
   owner) or move part of `Economy.Tutorial` into the First Arrest commendation.
-- Gameplay may grant incident rewards with their own amounts (`IncidentService` passes `summary.totalCredits`);
-  those base amounts pass through the same `Rewards.finalize`, so their scale must stay comparable to
-  `Economy.Arrest` — re-run this simulator whenever either changes.
+- **Important (docs/BUGS.md B-006):** on main, `IncidentService` pays arrests and stops from
+  `Config/Incidents` + `PursuitRewards` (arrest base 220–320 cr at difficulty 1, × 1–2.5 by difficulty), not
+  from `Economy.Arrest`. Those amounts are roughly 3–5× lower than what this report models, so until the two
+  tables are unified the live game will pace far slower than the tables above. Re-run the simulator once
+  the lead has chosen the single source of truth.
