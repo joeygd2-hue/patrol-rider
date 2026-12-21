@@ -13,6 +13,7 @@
 	No Instances are touched, so all of it is unit-tested offline.
 ]]
 
+local Economy = require(script.Parent.Parent.Config.Economy)
 local Incidents = require(script.Parent.Parent.Config.Incidents)
 local Types = require(script.Parent.Parent.Types)
 local DispatchComposer = require(script.Parent.Parent.Dispatch.DispatchComposer)
@@ -195,12 +196,33 @@ end
 -- Payout context for PursuitRewards. Incident types without a traffic-stop
 -- outcome (stolen, BOLO, ...) that comply anyway are concluded at the
 -- arrest payout.
+-- Pay for this incident in Economy units. Config/Incidents gives each
+-- incident type its RELATIVE value (its pay divided by the reference
+-- incident's, "speeding" = 1); Config/Economy gives the size (Arrest band 1,
+-- Stop.warning, Stop.citation). Economy is the single source of truth, so the
+-- economy simulator's pacing holds in the live game.
+local REFERENCE_INCIDENT = "speeding"
+
+local function weighted(base: { credits: number, xp: number }, value: PursuitRewards.Pay?, reference: PursuitRewards.Pay?): PursuitRewards.Pay
+	local creditWeight, xpWeight = 1, 1
+	if value and reference and reference.credits > 0 and reference.xp > 0 then
+		creditWeight = value.credits / reference.credits
+		xpWeight = value.xp / reference.xp
+	end
+	return { credits = math.floor(base.credits * creditWeight + 0.5), xp = math.floor(base.xp * xpWeight + 0.5) }
+end
+
 function IncidentView.rewardContext(def: Incidents.IncidentDef, squadMates: number?): PursuitRewards.Context
+	local reference = Incidents.get(REFERENCE_INCIDENT)
+	local referenceArrest = if reference then reference.arrest else def.arrest
+	local referenceWarning = if reference then reference.warning or reference.arrest else def.arrest
+	local referenceCitation = if reference then reference.citation or reference.arrest else def.arrest
+	local arrest = weighted({ credits = Economy.Arrest.credits[1], xp = Economy.Arrest.xp[1] }, def.arrest, referenceArrest)
 	return {
 		title = def.title,
-		arrest = def.arrest,
-		warning = def.warning or def.arrest,
-		citation = def.citation or def.arrest,
+		arrest = arrest,
+		warning = weighted(Economy.Stop.warning, def.warning or def.arrest, referenceWarning),
+		citation = weighted(Economy.Stop.citation, def.citation or def.arrest, referenceCitation),
 		squadMates = squadMates,
 	}
 end
