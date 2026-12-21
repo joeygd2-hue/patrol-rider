@@ -30,7 +30,7 @@ the lead merges. These rules apply to every brief.
   marques; no third-party code pasted in, no real logos, no third-party audio.
 - End every commit message with:
 
-      Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+      Co-Authored-By: Claude <model name you are running as> <noreply@anthropic.com>
       Claude-Session: https://claude.ai/code/session_01TQq9DgTHLYRYvLR4G9VXFp
 
   Do not push; do not touch other branches.
