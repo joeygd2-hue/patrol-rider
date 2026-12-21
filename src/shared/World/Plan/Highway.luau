@@ -32,7 +32,6 @@ export type Stub = {
 export type InterchangeInfo = {
 	exit: number,
 	name: string,
-	avenue: string,
 	s: number,
 	crossPoint: Vector3, -- loop centre line at the crossing (road height)
 	tangent: Vector3, -- clockwise travel direction
@@ -73,6 +72,17 @@ local ROAD_Y = WorldConfig.RoadY
 function Highway.build(ctx: Context): Result
 	local path = Geometry.roundedRectangle(cfg.halfX, cfg.halfZ, cfg.cornerRadius)
 	local L = path.length
+
+	-- Clockwise distance of each interchange cross road.
+	local sideSegment: { [string]: number } = { north = 1, east = 3, south = 5, west = 7 }
+	local interchangeS: { number } = {}
+	for index, def in cfg.interchanges do
+		local segment = path.segments[sideSegment[def.side]]
+		local along = if def.side == "north" or def.side == "south"
+			then (def.at - segment.ax) / segment.dx
+			else (def.at - segment.az) / segment.dz
+		interchangeS[index] = segment.s0 + along
+	end
 
 	-- Elevation profile -------------------------------------------------
 	type Feature = { a: number, b: number, f: (s: number) -> number }
@@ -234,8 +244,8 @@ function Highway.build(ctx: Context): Result
 			local aux: AuxSpec = { a = a, b = b, kind = kind, key = key }
 			table.insert(auxes, aux)
 		end
-		for index, def in cfg.interchanges do
-			local ux = toS(carriageway, def.s)
+		for index in cfg.interchanges do
+			local ux = toS(carriageway, interchangeS[index])
 			addAux(ux - cfg.offAux[1], ux - cfg.offAux[2], "off", `{carriageway}Off{index}`)
 			addAux(ux + cfg.onAux[1], ux + cfg.onAux[2], "on", `{carriageway}On{index}`)
 		end
@@ -420,13 +430,13 @@ function Highway.build(ctx: Context): Result
 	end
 
 	for index, def in cfg.interchanges do
-		local x, z, tx, tz = Geometry.pathAt(path, def.s)
+		local sx = interchangeS[index]
+		local x, z, tx, tz = Geometry.pathAt(path, sx)
 		table.insert(interchanges, {
 			exit = def.exit,
 			name = def.name,
-			avenue = def.avenue,
-			s = def.s,
-			crossPoint = Vector3.new(x, ROAD_Y + elevation(def.s), z),
+			s = sx,
+			crossPoint = Vector3.new(x, ROAD_Y + elevation(sx), z),
 			tangent = Vector3.new(tx, 0, tz),
 			inward = Vector3.new(-tz, 0, tx),
 			cwOff = stubs[`cwOff{index}`],

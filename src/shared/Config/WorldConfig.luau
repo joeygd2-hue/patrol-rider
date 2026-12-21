@@ -52,13 +52,15 @@ WorldConfig.Highway = {
 	onAux = { 950, 1300 }, -- acceleration lane from s + 950 to s + 1300
 	auxTaper = 150,
 	mergeTaper = 200,
+	-- `side` names the straight; `at` is the x (north/south) or z (east/west)
+	-- coordinate where the cross road meets the loop.
 	interchanges = {
-		{ exit = 1, name = "Meridian Avenue", s = 4200, avenue = "meridian" },
-		{ exit = 2, name = "Lakeshore Avenue", s = 7600, avenue = "lakeshore" },
-		{ exit = 3, name = "Central Boulevard", s = 15227, avenue = "centralEast" },
-		{ exit = 4, name = "Lakeshore Avenue", s = 22940, avenue = "lakeshore" },
-		{ exit = 5, name = "Meridian Avenue", s = 26340, avenue = "meridian" },
-		{ exit = 6, name = "Central Boulevard", s = 36210, avenue = "centralWest" },
+		{ exit = 1, name = "Meridian Avenue", side = "north", at = -600 },
+		{ exit = 2, name = "Lakeshore Avenue", side = "north", at = 2800 },
+		{ exit = 3, name = "Central Boulevard", side = "east", at = 0 },
+		{ exit = 4, name = "Lakeshore Avenue", side = "south", at = 2800 },
+		{ exit = 5, name = "Meridian Avenue", side = "south", at = -600 },
+		{ exit = 6, name = "Central Boulevard", side = "west", at = 0 },
 	},
 	-- Elevation features along s: plateaus (bridges) and cosine crests.
 	bridges = {
