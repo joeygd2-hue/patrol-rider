@@ -53,7 +53,10 @@ local EX, WX = HW.halfX - T, -HW.halfX + T
 local LINES: { Line } = {
 	-- east-west
 	line("z", -2800, -2700, -600, "Patrol Drive", "Street", 1, S.Street),
+	line("z", -2800, -600, 2800, "Northgate Avenue", "Street", 1, S.Street),
 	line("z", -1400, -2700, 4200, "North Street", "Street", 1, S.Street),
+	line("z", -700, -2700, -600, "Canal Street", "Street", 1, S.Street),
+	line("z", 700, -2700, -600, "Mill Street", "Street", 1, S.Street),
 	line("z", -700, -600, 2800, "Union Street", "Arterial", 2, S.Downtown),
 	line("z", 0, WX, EX, "Central Boulevard", "Arterial", 2, S.Arterial),
 	line("z", 700, -600, 2800, "Market Street", "Arterial", 2, S.Downtown),

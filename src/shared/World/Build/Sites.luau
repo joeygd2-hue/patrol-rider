@@ -85,7 +85,7 @@ local function headquarters(kit: Kit, block: Block)
 		prompt.Parent = kiosk
 	end
 	-- character spawn on the apron
-	kit:part("Sites", {
+	local spawn = kit:part("Sites", {
 		className = "SpawnLocation",
 		name = "HeadquartersSpawn",
 		size = Vector3.new(14, 1, 14),
@@ -93,7 +93,11 @@ local function headquarters(kit: Kit, block: Block)
 		color = MHP_BLUE,
 		material = Enum.Material.SmoothPlastic,
 		collide = true,
-	})
+	}) :: SpawnLocation
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.AllowTeamChangeOnTouch = false
+	spawn.Enabled = true
 	-- flagpole
 	part(kit, "Sites", base * CFrame.new(-sx / 2 + 30, 25, -sz / 2 + 30), Vector3.new(1, 50, 1), C.Metal, Enum.Material.Metal, true, "Flagpole")
 	part(kit, "Sites", base * CFrame.new(-sx / 2 + 36, 46, -sz / 2 + 30), Vector3.new(12, 7, 0.3), MHP_BLUE, Enum.Material.Fabric, false, "Flag")
