@@ -46,7 +46,7 @@ type Render = {
 	parts: { BasePart },
 	offsets: { CFrame },
 	root: BasePart?,
-	lamps: { [string]: BasePart },
+	lamps: { [string]: { BasePart } },
 	lampState: { [string]: boolean },
 }
 
@@ -155,11 +155,17 @@ local function acquire(info: Types.TrafficCarInfo): Render
 			table.insert(offsets, offset)
 		end
 	end
-	local lamps: { [string]: BasePart } = {}
-	local lampNames: { [string]: string } = CLIENT.LampParts :: any
-	for role, name in lampNames do
-		local found = model:FindFirstChild(name, true)
-		if found and found:IsA("BasePart") then
+	local lamps: { [string]: { BasePart } } = {}
+	local lampNames: { [string]: { string } } = CLIENT.LampParts :: any
+	for role, names in lampNames do
+		local found: { BasePart } = {}
+		for _, name in names do
+			local part = model:FindFirstChild(name, true)
+			if part and part:IsA("BasePart") then
+				table.insert(found, part)
+			end
+		end
+		if #found > 0 then
 			lamps[role] = found
 		end
 	end
@@ -399,12 +405,14 @@ local moveParts: { BasePart } = {}
 local moveCFrames: { CFrame } = {}
 
 local function setLamp(render: Render, role: string, on: boolean)
-	local part = render.lamps[role]
-	if not part or render.lampState[role] == on then
+	local parts = render.lamps[role]
+	if not parts or render.lampState[role] == on then
 		return
 	end
 	render.lampState[role] = on
-	part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	for _, part in parts do
+		part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
 end
 
 local function checkContact(state: State, now: number)
