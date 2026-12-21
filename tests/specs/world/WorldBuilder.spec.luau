@@ -1,0 +1,354 @@
+-- WorldBuilder: geometry built from the real plan.
+
+return function(t)
+	local expect = t.expect
+	local Vector3 = require("@lune/roblox").Vector3
+
+	local cache = nil
+	local function built()
+		if cache then
+			return cache
+		end
+		local env = t.newEnv({ side = "server" })
+		local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+		local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
+		local GameConfig = env.require("ReplicatedStorage/Shared/Config/GameConfig")
+		local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+		local world = WorldData.get()
+		local folder = env.roblox.Instance.new("Folder")
+		folder.Name = "World"
+		folder.Parent = env.workspace
+		local started = os.clock()
+		local builder = WorldBuilder.new(world.plan, folder, env.workspace.Terrain)
+		builder:buildAll()
+		local elapsed = os.clock() - started
+		cache = {
+			env = env,
+			plan = world.plan,
+			graph = world.graph,
+			folder = folder,
+			builder = builder,
+			elapsed = elapsed,
+			GameConfig = GameConfig,
+			WorldConfig = WorldConfig,
+			WorldBuilder = WorldBuilder,
+		}
+		return cache
+	end
+
+	local function partsIn(root)
+		local list = {}
+		for _, descendant in root:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				table.insert(list, descendant)
+			end
+		end
+		return list
+	end
+
+	t.describe("budget and structure", function()
+		t.it("stays within the part budget and reports parts per category", function()
+			local w = built()
+			local parts = partsIn(w.folder)
+			local counts = w.builder.kit.counts
+			local names = {}
+			for name in counts do
+				table.insert(names, name)
+			end
+			table.sort(names)
+			local lines = {}
+			for _, name in names do
+				table.insert(lines, string.format("%s=%d", name, counts[name]))
+			end
+			print(string.format("WorldBuilder: %d parts in %.3f s: %s", #parts, w.elapsed, table.concat(lines, " ")))
+			expect(#parts).toBe(w.builder.kit.total)
+			expect(#parts).toBeLessOrEqual(25000)
+			expect(#parts).toBeGreaterThan(5000)
+		end)
+
+		t.it("anchors every part, disables touch and respects the maximum part size", function()
+			local w = built()
+			for _, part in partsIn(w.folder) do
+				expect(part.Anchored).toBe(true)
+				expect(part.CanTouch).toBe(false)
+				local size = part.Size
+				expect(math.max(size.X, size.Y, size.Z)).toBeLessOrEqual(w.WorldConfig.Build.maxPartLength)
+				if not part.CanCollide and not part:IsA("SpawnLocation") then
+					-- decoration never blocks raycasts
+					expect(part.CanQuery).toBe(false)
+				end
+			end
+		end)
+
+		t.it("groups geometry into chunk models per category", function()
+			local w = built()
+			for _, category in w.folder:GetChildren() do
+				expect(category.ClassName).toBe("Folder")
+				for _, chunk in category:GetChildren() do
+					expect(chunk.ClassName).toBe("Model")
+					expect(string.match(chunk.Name, "^%-?%d+_%-?%d+$")).toBeTruthy()
+				end
+			end
+			for _, name in { "Roads", "Markings", "Barriers", "Guardrails", "Bridges", "Tunnels", "Buildings", "StreetLights", "TrafficLights", "Signs", "Sites", "Ground" } do
+				expect(w.folder:FindFirstChild(name)).toBeTruthy()
+			end
+		end)
+
+		t.it("builds the same thing in steps as in one go", function()
+			local w = built()
+			local env = t.newEnv({ side = "server" })
+			local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+			local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
+			local folder = env.roblox.Instance.new("Folder")
+			folder.Parent = env.workspace
+			local builder = WorldBuilder.new(WorldData.get().plan, folder, nil)
+			local steps = 0
+			local lastProgress = 0
+			while not builder:step(400) do
+				steps += 1
+				expect(builder:progress()).toBeGreaterOrEqual(lastProgress)
+				lastProgress = builder:progress()
+				expect(steps).toBeLessThan(500)
+			end
+			expect(builder:progress()).toBe(1)
+			expect(builder.kit.total).toBe(w.builder.kit.total)
+			expect(steps).toBeGreaterThan(10)
+		end)
+	end)
+
+	t.describe("roads", function()
+		t.it("puts the road surface exactly at lane-point height", function()
+			local w = built()
+			-- index the drivable surfaces (roads, pads, aprons) by 128-stud cell
+			local cells = {}
+			local surfaces = {}
+			for _, name in { "Roads", "Sites" } do
+				for _, part in partsIn(w.folder:FindFirstChild(name)) do
+					if part.CanCollide and part.Name ~= "Headquarters" then
+						table.insert(surfaces, part)
+						local p = part.CFrame.Position
+						local reach = math.max(part.Size.X, part.Size.Z) / 2 + 2
+						for cx = math.floor((p.X - reach) / 128), math.floor((p.X + reach) / 128) do
+							for cz = math.floor((p.Z - reach) / 128), math.floor((p.Z + reach) / 128) do
+								local key = cx * 100000 + cz
+								cells[key] = cells[key] or {}
+								table.insert(cells[key], part)
+							end
+						end
+					end
+				end
+			end
+			local function surfaceHeight(point)
+				local best = nil
+				local bucket = cells[math.floor(point.X / 128) * 100000 + math.floor(point.Z / 128)] or {}
+				for _, part in bucket do
+					local cframe = part.CFrame
+					local localPoint = cframe:PointToObjectSpace(point)
+					local half = part.Size / 2
+					if math.abs(localPoint.X) <= half.X + 0.01 and math.abs(localPoint.Z) <= half.Z + 0.01 then
+						local top = cframe * Vector3.new(0, half.Y, 0)
+						local up = cframe.UpVector
+						local y = top.Y - (up.X * (point.X - top.X) + up.Z * (point.Z - top.Z)) / up.Y
+						if math.abs(y - point.Y) < 6 and (best == nil or math.abs(y - point.Y) < math.abs(best - point.Y)) then
+							best = y
+						end
+					end
+				end
+				return best
+			end
+			local checked, worst, missing = 0, 0, 0
+			local example = nil
+			for _, lane in w.plan.lanes do
+				local points = lane.points
+				for index = 1, #points do
+					local samples = { points[index] }
+					if index > 1 then
+						table.insert(samples, (points[index] + points[index - 1]) / 2)
+					end
+					for _, point in samples do
+						local y = surfaceHeight(point)
+						checked += 1
+						if y == nil then
+							missing += 1
+							example = example or string.format("no surface under lane %d (%s) at %s", lane.id, lane.roadName, tostring(point))
+						else
+							local error_ = math.abs(y - point.Y)
+							if error_ > worst then
+								worst = error_
+							end
+							if error_ > 0.06 then
+								example = example or string.format("lane %d (%s): surface %.3f vs lane %.3f", lane.id, lane.roadName, y, point.Y)
+							end
+						end
+					end
+				end
+			end
+			print(string.format("surface check: %d lane points, worst height error %.4f studs, %d without surface", checked, worst, missing))
+			expect(example).toBeNil()
+			expect(missing).toBe(0)
+			expect(worst).toBeLessOrEqual(0.06)
+		end)
+
+		t.it("leaves every lane clear of collidable obstacles", function()
+			local w = built()
+			local surfaceNames = { Apron = true, Skidpad = true, Intersection = true, HeadquartersSpawn = true }
+			local cells = {}
+			for _, category in w.folder:GetChildren() do
+				if category.Name == "Roads" or category.Name == "Ground" then
+					continue
+				end
+				for _, part in partsIn(category) do
+					if part.CanCollide and not surfaceNames[part.Name] then
+						local p = part.CFrame.Position
+						local reach = part.Size.Magnitude / 2
+						for cx = math.floor((p.X - reach) / 64), math.floor((p.X + reach) / 64) do
+							for cz = math.floor((p.Z - reach) / 64), math.floor((p.Z + reach) / 64) do
+								local key = cx * 100000 + cz
+								cells[key] = cells[key] or {}
+								table.insert(cells[key], part)
+							end
+						end
+					end
+				end
+			end
+			local blocked, example = 0, nil
+			for _, lane in w.plan.lanes do
+				local points = lane.points
+				for index = 2, #points do
+					local a, b = points[index - 1], points[index]
+					local steps = math.max(1, math.ceil((b - a).Magnitude / 6))
+					for step = 0, steps do
+						for _, lift in { 0.4, 4 } do
+							local point = a + (b - a) * (step / steps) + Vector3.new(0, lift, 0)
+							local bucket = cells[math.floor(point.X / 64) * 100000 + math.floor(point.Z / 64)]
+							if bucket then
+								for _, part in bucket do
+									local localPoint = part.CFrame:PointToObjectSpace(point)
+									local half = part.Size / 2
+									if math.abs(localPoint.X) < half.X and math.abs(localPoint.Y) < half.Y and math.abs(localPoint.Z) < half.Z then
+										blocked += 1
+										example = example
+											or string.format("lane %d (%s) blocked by %s/%s at %s", lane.id, lane.roadName, part.Parent.Parent.Name, part.Name, tostring(point))
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			expect(example).toBeNil()
+			expect(blocked).toBe(0)
+		end)
+
+		t.it("builds guardrails, median barriers, bridge piers, tunnel tubes and water", function()
+			local w = built()
+			local counts = w.builder.kit.counts
+			expect(counts.Barriers).toBeGreaterThan(100)
+			expect(counts.Guardrails).toBeGreaterThan(50)
+			expect(counts.Tunnels).toBeGreaterThan(20)
+			expect(counts.TunnelLights).toBeGreaterThan(20)
+			local piers = 0
+			for _, part in partsIn(w.folder.Bridges) do
+				if part.Name == "Pier" or part.Name == "BridgePier" then
+					piers += 1
+				end
+			end
+			expect(piers).toBeGreaterThan(20)
+			local riverBeds = 0
+			for _, part in partsIn(w.folder.Ground) do
+				if part.Name == "RiverBed" then
+					riverBeds += 1
+				end
+			end
+			expect(riverBeds).toBeGreaterThan(0)
+		end)
+
+		t.it("keeps overpass and river-bridge piers off the Beltway lanes", function()
+			local w = built()
+			for _, part in partsIn(w.folder.Bridges) do
+				if part.Name == "Pier" then
+					local p = part.CFrame.Position
+					local hit = w.graph:nearest(Vector3.new(p.X, 1, p.Z), 20)
+					if hit then
+						expect(w.plan.lanes[hit.laneId].class == "Highway").toBe(false)
+					end
+				end
+			end
+		end)
+	end)
+
+	t.describe("props and sites", function()
+		t.it("places a traffic light with lamps for every signalised approach", function()
+			local w = built()
+			local CollectionService = w.env.game:GetService("CollectionService")
+			local lights = CollectionService:GetTagged(w.GameConfig.Tags.TrafficLight)
+			local approaches = 0
+			for _, lane in w.plan.lanes do
+				if lane.control == "signal" and lane.right == nil then
+					approaches += 1
+				end
+			end
+			expect(#lights).toBe(approaches)
+			expect(#lights).toBeGreaterOrEqual(36)
+			for _, light in lights do
+				local signalId = light:GetAttribute("SignalId")
+				local group = light:GetAttribute("SignalGroup")
+				expect(w.plan.signals[signalId]).toBeTruthy()
+				expect(group >= 1 and group <= w.plan.signals[signalId].groups).toBe(true)
+				for _, lamp in { "Red", "Yellow", "Green" } do
+					expect(light:FindFirstChild(lamp)).toBeTruthy()
+				end
+			end
+		end)
+
+		t.it("tags street lights and builds them switched off", function()
+			local w = built()
+			local CollectionService = w.env.game:GetService("CollectionService")
+			local lights = CollectionService:GetTagged(w.GameConfig.Tags.StreetLight)
+			expect(#lights).toBeGreaterThan(300)
+			for _, head in lights do
+				local spot = head:FindFirstChildOfClass("SpotLight")
+				expect(spot).toBeTruthy()
+				expect(spot.Enabled).toBe(false)
+			end
+			local windows = CollectionService:GetTagged(w.WorldConfig.Tags.Window)
+			expect(#windows).toBeGreaterThan(200)
+		end)
+
+		t.it("builds the headquarters with garage terminals and a character spawn", function()
+			local w = built()
+			local CollectionService = w.env.game:GetService("CollectionService")
+			local terminals = CollectionService:GetTagged(w.GameConfig.Tags.GarageTerminal)
+			expect(#terminals).toBe(2)
+			for _, terminal in terminals do
+				local prompt = terminal:FindFirstChildOfClass("ProximityPrompt")
+				expect(prompt).toBeTruthy()
+				expect(prompt.RequiresLineOfSight).toBe(false)
+				expect(prompt.ActionText ~= "").toBe(true)
+			end
+			local spawns = 0
+			for _, descendant in w.folder:GetDescendants() do
+				if descendant:IsA("SpawnLocation") then
+					spawns += 1
+					expect(descendant.Neutral).toBe(true)
+				end
+			end
+			expect(spawns).toBe(1)
+		end)
+
+		t.it("configures every sign SurfaceGui explicitly", function()
+			local w = built()
+			local guis = 0
+			for _, descendant in w.folder:GetDescendants() do
+				if descendant:IsA("SurfaceGui") then
+					guis += 1
+					expect(descendant.SizingMode).toBe(w.env.roblox.Enum.SurfaceGuiSizingMode.PixelsPerStud)
+					local label = descendant:FindFirstChildOfClass("TextLabel")
+					expect(label.TextScaled).toBe(true)
+					expect(label.Text ~= "").toBe(true)
+				end
+			end
+			expect(guis).toBeGreaterThan(20)
+		end)
+	end)
+end

@@ -11,3 +11,6 @@ tools/bin/
 *.rbxlx.lock
 .vscode/
 research/media/
+
+# agent worktrees and local session state
+.claude/
