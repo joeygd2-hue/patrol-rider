@@ -88,6 +88,10 @@ local function lamp(kit: Kit, parent: Instance, name: string, size: Vector3, cf:
 	local kind = Lamps.kindOf(name) :: string
 	local part = Kit.part(kit, parent, name, size, cf, Lamps.looks[kind].off, Lamps.looks[kind].offMaterial, { shadow = false })
 	Lamps.tag(part, kind)
+	if kind == "head" or kind == "tail" or kind == "brake" then
+		-- WorldConfig.Tags.WetReflect: lit (Neon) lamps cast a streak on wet roads
+		part:AddTag("WetReflect")
+	end
 end
 
 -- Builds the twelve lamps into `parent` (the Lamps model). Never yields.

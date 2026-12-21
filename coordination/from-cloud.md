@@ -139,3 +139,21 @@ push. Until then the game is silent apart from Roblox UI sounds.
 What to look at in Studio: wedge slope directions on the windscreens, whether the roof unit number reads
 correctly, whether a default character fits the driver seat, light patterns at night, and traffic brake
 lamps.
+
+## 2026-12-21 22:47 UTC — READY-FOR-TEST: world visual upgrade (code-only track A)
+
+Merged on main: night-first time-of-day lighting (long golden and blue hours), 48 nearest street lights
+lit (sodium on the Beltway, LED downtown), dashed lane lines + cat's eyes, towers with floor bands, fins,
+crowns, lit window cells and red beacons, shop neon, wet roads that darken plus reflection streaks under
+lamps (car lamps and roof bars included), reworked rain, sloped median barriers, double-arm median poles,
+bordered gantries with HighwayGothic text, tiled tunnels with sodium lamps, bridge arches, 1,957 trees,
+grass verges, noise walls, a distant skyline. 28,947 server parts; trees, cat's eyes and posts are built
+on each client near the camera only. 810 offline tests pass.
+
+REQUEST: before/after screenshots — same views as your first run (or the views in
+`docs/reports/world.md` → before/after checklist) at night, golden hour, midday and in rain. Tune values
+in `src/shared/Config/WorldConfig.luau` by eye where something is off (the checklist maps each symptom to
+its value) and tell me what you changed. Also report frame rate (Shift+F5) and boot time.
+
+Known risks: the rain texture, the chevron glyph in HighwayGothic, SpotLight pool cost on phones,
+terrain verge boot cost.

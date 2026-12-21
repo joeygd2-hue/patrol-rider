@@ -96,6 +96,244 @@ WorldConfig.River = {
 -- GameConfig.Tags: TrafficLight, StreetLight, GarageTerminal).
 WorldConfig.Tags = {
 	Window = "BuildingWindow", -- window bands lit at night
+	CatsEye = "CatsEye", -- raised pavement markers, Neon at night
+	Beacon = "AviationBeacon", -- red tower-top lights, blink at night
+	RoadSurface = "RoadSurface", -- asphalt the client darkens with wetness
+	RoadMarking = "RoadMarking", -- paint the client dulls with wetness
+	-- Any lit (Neon) part with this tag streaks on wet roads in its colour:
+	-- vehicle tail/brake lamps and lightbar segments can opt in (art owner).
+	WetReflect = "WetReflect",
+	SignFlood = "SignFlood", -- gantry / landmark flood SpotLights, on at night
+	TunnelLight = "TunnelLight", -- tunnel lamps carrying a PointLight (culled nearest-first)
+}
+
+-- Wet roads (graphics note 09): road colours scale toward dry x factor in
+-- `steps` quantised wetness steps, restyled `restylePerFrame` parts at a
+-- time; a pool of `streaks` reflection streaks (fewer on graphicsLow) under
+-- the nearest lit lamps / WetReflect parts ahead of the camera within
+-- `streakRange`, transparency 1 - strength x wetness.
+WorldConfig.Wet = {
+	roadFactor = 0.58, -- (52,54,58) -> (30,31,34)
+	markingFactor = 0.9, -- (222,222,214) -> (200,200,193)
+	steps = 4,
+	restylePerFrame = 400,
+	streaks = 32,
+	lowStreaks = 12,
+	streakHz = 20,
+	lowStreakHz = 10,
+	streakRange = 250,
+	streakStrength = 0.45,
+	minWetness = 0.05,
+	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
+}
+
+-- Rain around the camera (note 16): streak particles led forward by the
+-- camera velocity, road splashes scaled by wetness.
+WorldConfig.Rain = {
+	rate = 600,
+	lowRate = 150,
+	splashRate = 200,
+	lead = 0.35, -- seconds of camera velocity the emitter is moved ahead
+	height = 45,
+	texture = "rbxasset://textures/whiteCircle.png", -- look UNVERIFIED; fallback particles/SquareParticle.png
+	splashTexture = "rbxasset://textures/particles/smoke_main.dds",
+}
+
+-- Buildings (graphics notes 08, 13, 25). Towers: podium + shaft with a
+-- spandrel band every `bandFloors` floors (`tallBandFloors` above
+-- `tallFloors`), four corner fins, optional setback, crown, mast + beacon
+-- above `beaconHeight`, `cells` inset window cells. Neighbours alternate dark
+-- glass and light concrete. Palettes are desaturated by `desaturate`.
+WorldConfig.Buildings = {
+	floor = 12,
+	podiumFloors = 2,
+	bandFloors = 2,
+	tallBandFloors = 3,
+	tallFloors = 20,
+	setbackChance = 0.45,
+	beaconHeight = 120,
+	mastHeight = 30,
+	cells = { 8, 16 }, -- lit window cells per tower (min, max)
+	signTubes = { 2, 4 }, -- neon tubes per commercial sign
+	desaturate = 0.2,
+	darkGlass = Color3.fromRGB(60, 78, 96),
+	lightConcrete = Color3.fromRGB(170, 166, 156),
+	trimDark = Color3.fromRGB(88, 92, 98),
+	trimLight = Color3.fromRGB(132, 130, 124),
+	backboard = Color3.fromRGB(24, 24, 28),
+}
+
+-- Lit windows at night: fraction of windows lit by clock (hours, unwrapped
+-- past midnight: 27 = 3 h), varied per building by +-`spread`/2; colour mix
+-- warm / cool / TV blue. Beacons blink at `beaconHz` with duty `beaconDuty`.
+WorldConfig.Windows = {
+	lit = { { 18.6, 0.5 }, { 21, 0.42 }, { 24, 0.3 }, { 27, 0.15 }, { 30.2, 0.12 } },
+	spread = 0.2,
+	mix = { 0.7, 0.25, 0.05 },
+	colors = { Color3.fromRGB(255, 214, 150), Color3.fromRGB(205, 225, 255), Color3.fromRGB(150, 170, 255) },
+	refresh = 2, -- seconds between lit-subset updates at night
+	beaconHz = 1,
+	beaconDuty = 0.5,
+	beaconOn = Color3.fromRGB(255, 40, 30),
+	beaconOff = Color3.fromRGB(70, 18, 16),
+}
+
+-- Highway markings (graphics note 12): lane separators dashed `dash` on /
+-- `gap` off (edge lines stay solid); cat's eyes in the middle of every
+-- `catsEyeEvery / (dash + gap)`-th gap on each separator, amber ones along the
+-- median edge line every `catsEyeMedianEvery`; a darker shoulder slab.
+WorldConfig.Markings = {
+	dash = 11,
+	gap = 33,
+	catsEyeEvery = 88,
+	catsEyeMedianEvery = 88,
+	catsEyeSize = Vector3.new(0.5, 0.12, 0.35),
+	shoulderSlab = true,
+}
+
+-- Cat's-eye looks by attribute `CatsEye` ("white" / "amber"); Neon at night.
+export type MarkerLook = { night: Color3, day: Color3 }
+local markerLooks: { [string]: MarkerLook } = {
+	white = { night = Color3.fromRGB(150, 150, 140), day = Color3.fromRGB(200, 200, 194) },
+	amber = { night = Color3.fromRGB(160, 110, 30), day = Color3.fromRGB(190, 150, 70) },
+}
+WorldConfig.CatsEyes = markerLooks
+
+-- Highway furniture (graphics note 12). Median barrier: F-shape
+-- approximation built per carriageway half (a sloped base + stem); W-beam
+-- guardrail: rail + darker lower lip on the server, posts as client decor
+-- every `postSpacing`; median double-arm lamp poles; gantry panels with a
+-- white border and an exit tab; chevrons on the outside of the sweepers.
+WorldConfig.Furniture = {
+	barrierHeight = 2.9,
+	barrierBaseHalf = 1.1, -- half of the 2.2-stud foot
+	barrierBaseHeight = 1.15,
+	barrierStemHalf = 0.3,
+	barrierBase = Color3.fromRGB(128, 126, 122), -- grime-darkened foot
+	railHeight = 1.1,
+	railTop = 3.0,
+	railColor = Color3.fromRGB(150, 156, 162),
+	lipColor = Color3.fromRGB(110, 114, 118),
+	postSpacing = 13.6,
+	postSize = Vector3.new(0.5, 2.6, 0.5),
+	medianPoleHeight = 36,
+	medianArmReach = 9,
+	gantryPanel = Vector3.new(25, 13, 0.5),
+	gantryBorder = 0.4,
+	signGreen = Color3.fromRGB(0, 105, 62),
+	chevronSpacing = 150,
+	chevronPanel = Vector3.new(2.5, 3, 0.25),
+	chevronTurn = math.rad(1.2), -- min heading change between runs that counts as a curve
+	signFloodRange = 14,
+}
+
+-- Tunnels (graphics note 14): chamfered upper corner with a sodium lamp line,
+-- a second line over the median, lamps every `lampSpacing` (every
+-- `rampSpacing` in the `rampLength` entrance zones), a PointLight on every
+-- `lightEvery`-th lamp (`rampLightEvery`-th in the ramps); the client enables
+-- only the `maxLights` nearest within `lightDistance` (`lowMaxLights` on
+-- graphicsLow) and lifts exposure by `exposureBoost` inside (blend seconds).
+WorldConfig.Tunnel = {
+	lampSpacing = 12,
+	lampLength = 8,
+	rampLength = 50,
+	rampSpacing = 6,
+	rampLampLength = 4.5,
+	lightEvery = 5,
+	rampLightEvery = 2,
+	lampColor = Color3.fromRGB(255, 160, 70),
+	lightColor = Color3.fromRGB(255, 170, 90),
+	lightRange = 34,
+	lightBrightness = 1.8,
+	tileColor = Color3.fromRGB(210, 206, 196),
+	tileHeight = 6,
+	wallColor = Color3.fromRGB(110, 110, 108),
+	ceilingColor = Color3.fromRGB(50, 50, 52),
+	maxLights = 16,
+	lowMaxLights = 4,
+	lightDistance = 260,
+	exposureBoost = 0.3,
+	exposureBlend = 1.5,
+}
+
+-- Bridges: fascia band under the deck edge, hammerhead caps on river piers,
+-- one landmark steel arch over the median of each river crossing with
+-- hangers and night up-lights; Terrain water colours by daylight.
+WorldConfig.Bridge = {
+	fasciaColor = Color3.fromRGB(150, 150, 146),
+	fasciaHeight = 3,
+	capSize = Vector3.new(24, 3, 6),
+	archHeight = 60,
+	archSegments = 14,
+	hangerEvery = 20,
+	archColors = { Color3.fromRGB(60, 110, 170), Color3.fromRGB(200, 80, 40) },
+}
+WorldConfig.Water = {
+	night = Color3.fromRGB(26, 52, 64),
+	day = Color3.fromRGB(40, 78, 102),
+	reflectance = 0.6,
+	transparency = 0.3,
+	waveSize = 0.15,
+	waveSpeed = 6,
+}
+
+-- Vegetation (graphics note 15), client decor: clumps of broadleaf (4-part)
+-- and conifer (3-part) trees along the Beltway's outer side of each
+-- carriageway, every `clumpSpacing` studs; `denseChance` of clumps sit
+-- `denseBand` studs beyond the road edge with `dense` trees, the rest are
+-- sparse silhouettes `sparseBand` out. Nothing within roads, blocks, the
+-- river or tunnel hills; trees at least `minGap` apart. Leaves darken and
+-- turn bluer with distance (canopy colour variants near -> far).
+WorldConfig.Vegetation = {
+	clumpSpacing = { 90, 220 },
+	denseChance = 0.7,
+	dense = { 4, 10 },
+	sparse = { 1, 3 },
+	denseBand = { 30, 150 },
+	sparseBand = { 150, 600 },
+	clumpRadius = 26,
+	minGap = 8,
+	coniferChance = 0.35,
+	height = { 20, 32 },
+	trunk = Color3.fromRGB(70, 56, 44),
+	leavesNear = { Color3.fromRGB(50, 74, 44), Color3.fromRGB(58, 82, 48), Color3.fromRGB(46, 68, 42) },
+	leavesFar = { Color3.fromRGB(40, 58, 46), Color3.fromRGB(36, 52, 48), Color3.fromRGB(32, 46, 48) },
+	conifer = { Color3.fromRGB(34, 58, 40), Color3.fromRGB(30, 50, 42) },
+	-- roadside dressing
+	delineatorEvery = 100,
+	kmEvery = 3600,
+	vergeWidth = 60, -- Terrain grass band beside the Beltway (animated grass)
+	grassColor = Color3.fromRGB(70, 96, 56),
+	grassLength = 0.7,
+	noiseWallHeight = 14,
+	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
+}
+
+-- Persistent skyline (notes 13, 27): the `towers` tallest towers' massing,
+-- port cranes and `hills` low hills at the map edge, always streamed in.
+WorldConfig.Skyline = {
+	maxParts = 300,
+	towers = 60,
+	towerColor = Color3.fromRGB(70, 78, 90),
+	craneColor = Color3.fromRGB(200, 112, 44),
+	hills = 16,
+	hillRadius = { 300, 480 },
+	hillRise = 0.28, -- visible cap = rise x radius
+	hillColor = Color3.fromRGB(58, 72, 60),
+}
+
+-- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
+-- generated from the plan on each client and built only in `cellSize` cells
+-- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
+-- to a pool beyond radius + hysteresis, at most `partsPerFrame` parts built
+-- per frame. None of it collides or exists on the server.
+WorldConfig.Decor = {
+	cellSize = 256,
+	radius = 720,
+	lowRadius = 420,
+	hysteresis = 160,
+	partsPerFrame = 160,
+	interval = 0.25,
 }
 
 -- Traffic-light lamp looks (EnvironmentController switches them locally).
@@ -112,6 +350,7 @@ WorldConfig.Signal = { green = 18, yellow = 3.5, allRed = 1.5 }
 
 -- Builder.
 WorldConfig.Build = {
+	partBudget = 30000, -- replicated world parts (visual-upgrade brief; client decor excluded)
 	maxPartLength = 2048,
 	partsPerStep = 300, -- parts created per chunk when building in steps
 	streetLightSpacing = 180,
@@ -120,22 +359,43 @@ WorldConfig.Build = {
 }
 
 WorldConfig.Colors = {
-	Asphalt = Color3.fromRGB(46, 48, 52),
-	Shoulder = Color3.fromRGB(58, 60, 64),
-	Marking = Color3.fromRGB(226, 226, 220),
-	Yellow = Color3.fromRGB(232, 190, 50),
+	Asphalt = Color3.fromRGB(52, 54, 58),
+	Shoulder = Color3.fromRGB(66, 66, 68),
+	Marking = Color3.fromRGB(222, 222, 214),
+	Yellow = Color3.fromRGB(226, 180, 40),
 	Concrete = Color3.fromRGB(160, 160, 156),
 	Sidewalk = Color3.fromRGB(150, 148, 142),
-	Grass = Color3.fromRGB(72, 104, 60),
+	Grass = Color3.fromRGB(70, 96, 56), -- desaturated (note 15); terrain grass matches
 	Dirt = Color3.fromRGB(110, 96, 72),
 	Rock = Color3.fromRGB(98, 92, 86),
 	Water = Color3.fromRGB(40, 78, 102),
 	Metal = Color3.fromRGB(120, 124, 130),
-	SignGreen = Color3.fromRGB(0, 98, 62),
+	SignGreen = Color3.fromRGB(0, 105, 62),
 	Window = Color3.fromRGB(255, 214, 150),
 	WindowDay = Color3.fromRGB(70, 90, 110),
 	TunnelLight = Color3.fromRGB(255, 190, 110),
-	StreetLight = Color3.fromRGB(255, 205, 140),
+	StreetLight = Color3.fromRGB(255, 176, 92), -- sodium lamp lens, lit
+	SodiumLight = Color3.fromRGB(255, 190, 120), -- sodium SpotLight colour
+	LedLamp = Color3.fromRGB(236, 242, 255), -- LED lamp lens, lit (downtown)
+	LedLight = Color3.fromRGB(225, 235, 255), -- LED SpotLight colour
+	LampOff = Color3.fromRGB(70, 70, 72), -- unlit lens
+	LampHousing = Color3.fromRGB(42, 44, 48), -- dark housing over every lens
+}
+
+-- Street lights (graphics notes 07, 08): every lens is Neon at night, but
+-- only the `maxActive` nearest SpotLights within `maxDistance` of the camera
+-- are enabled (re-evaluated every `cullInterval` seconds); none on
+-- graphicsLow. `kinds` are selected by the lens attribute `Lamp`.
+export type LampKind = { lens: Color3, light: Color3, range: number, brightness: number, angle: number }
+local lampKinds: { [string]: LampKind } = {
+	sodium = { lens = WorldConfig.Colors.StreetLight, light = WorldConfig.Colors.SodiumLight, range = 55, brightness = 1.6, angle = 110 },
+	led = { lens = WorldConfig.Colors.LedLamp, light = WorldConfig.Colors.LedLight, range = 45, brightness = 1.4, angle = 110 },
+}
+WorldConfig.Lights = {
+	maxActive = 48,
+	maxDistance = 600,
+	cullInterval = 0.25,
+	kinds = lampKinds,
 }
 
 -- Day/night and weather (WorldService). One in-game day lasts `DayLength`
@@ -145,6 +405,20 @@ WorldConfig.Time = {
 	StartClock = 21, -- clock time at server time 0 (mod a day)
 	DuskClock = 18.6,
 	DawnClock = 6.2,
+	-- Clock warp (graphics note 03): { day progress 0..1, unwrapped clock }.
+	-- Night 20.5->5 h takes 45 % of the real day (10.8 min), dawn 5->7 h 7 %,
+	-- day 7->16.5 h 12 %, golden hour / sunset / blue hour 16.5->20 h 28 %
+	-- (6.7 min), 20->20.5 h 8 %. Must start at progress 0 and end at 1 with
+	-- the clock 24 h later than it started.
+	Warp = {
+		{ 0.00, 20.5 },
+		{ 0.45, 29.0 },
+		{ 0.52, 31.0 },
+		{ 0.64, 40.5 },
+		{ 0.92, 44.0 },
+		{ 1.00, 44.5 },
+	},
+	WeatherBlend = 8, -- seconds for the client to settle on a new weather look
 }
 
 WorldConfig.Weather = {

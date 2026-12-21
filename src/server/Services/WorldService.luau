@@ -13,6 +13,7 @@
 ]]
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -114,61 +115,58 @@ local function child(className: string, name: string, parent: Instance): Instanc
 	return instance
 end
 
+-- Creates the Lighting objects with the night preset (night-first boot);
+-- EnvironmentController then blends every value by clock and weather.
 local function configureLighting()
+	local night = Environment.nightPreset()
 	Lighting.GlobalShadows = true
-	Lighting.Brightness = 2.2
-	Lighting.Ambient = Color3.fromRGB(40, 44, 54)
-	Lighting.OutdoorAmbient = Color3.fromRGB(96, 100, 112)
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.8
-	Lighting.ExposureCompensation = 0
-	Lighting.ShadowSoftness = 0.25
+	Lighting.ColorShift_Bottom = Color3.new(0, 0, 0)
 	Lighting.GeographicLatitude = 38
 	Lighting.ClockTime = WorldService.getClockTime()
 
 	local atmosphere = child("Atmosphere", "Atmosphere", Lighting) :: Atmosphere
-	atmosphere.Density = 0.3
-	atmosphere.Offset = 0.1
-	atmosphere.Color = Color3.fromRGB(190, 200, 214)
-	atmosphere.Decay = Color3.fromRGB(96, 110, 130)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 0.8
-	atmosphere.Parent = Lighting
-
 	local sky = child("Sky", "Sky", Lighting) :: Sky
-	sky.StarCount = 3000
+	sky.StarCount = night.stars
 	sky.CelestialBodiesShown = true
-	sky.SunAngularSize = 14
-	sky.MoonAngularSize = 9
-	sky.Parent = Lighting
+	sky.SunAngularSize = 12
+	sky.MoonAngularSize = 11
 
 	local bloom = child("BloomEffect", "Bloom", Lighting) :: BloomEffect
-	bloom.Intensity = 0.6
-	bloom.Size = 28
-	bloom.Threshold = 1.6
 	bloom.Enabled = true
-	bloom.Parent = Lighting
-
 	local grade = child("ColorCorrectionEffect", "Grade", Lighting) :: ColorCorrectionEffect
-	grade.Brightness = 0
-	grade.Contrast = 0.08
-	grade.Saturation = 0.05
-	grade.TintColor = Color3.fromRGB(255, 252, 246)
 	grade.Enabled = true
-	grade.Parent = Lighting
-
+	local tonemap = child("ColorGradingEffect", "ToneMap", Lighting) :: ColorGradingEffect
+	tonemap.TonemapperPreset = Enum.TonemapperPreset.Default
+	tonemap.Enabled = true
 	local rays = child("SunRaysEffect", "SunRays", Lighting) :: SunRaysEffect
-	rays.Intensity = 0.04
-	rays.Spread = 0.6
 	rays.Enabled = true
-	rays.Parent = Lighting
-
 	local clouds = child("Clouds", "Clouds", workspace.Terrain) :: Clouds
-	clouds.Cover = 0.4
-	clouds.Density = 0.5
-	clouds.Color = Color3.fromRGB(230, 232, 236)
 	clouds.Enabled = true
+
+	Environment.apply(night, {
+		lighting = Lighting,
+		atmosphere = atmosphere,
+		bloom = bloom,
+		grade = grade,
+		rays = rays,
+		clouds = clouds,
+	})
+	atmosphere.Parent = Lighting
+	sky.Parent = Lighting
+	bloom.Parent = Lighting
+	grade.Parent = Lighting
+	tonemap.Parent = Lighting
+	rays.Parent = Lighting
 	clouds.Parent = workspace.Terrain
+	workspace.GlobalWind = Environment.WEATHER.clear.wind
+	-- river water (note 14); the client tints WaterColor by daylight
+	local water = WorldConfig.Water
+	local terrain = workspace.Terrain
+	terrain.WaterColor = water.night
+	terrain.WaterReflectance = water.reflectance
+	terrain.WaterTransparency = water.transparency
+	terrain.WaterWaveSize = water.waveSize
+	terrain.WaterWaveSpeed = water.waveSpeed
 end
 
 -- Publishes clock and weather (Lighting + Workspace attributes).
@@ -196,8 +194,17 @@ function WorldService.update(dt: number)
 	end
 end
 
+-- Frustum streaming (note 27): designed for fast forward motion; server-only property.
+local function configurePlayer(player: Player)
+	player.FrustumStreaming = Enum.FrustumStreamingMode.Automatic
+end
+
 function WorldService.Init(_self: any)
 	registerCollisionGroups()
+	Players.PlayerAdded:Connect(configurePlayer)
+	for _, player in Players:GetPlayers() do
+		configurePlayer(player)
+	end
 
 	local folder = Instance.new("Folder")
 	folder.Name = GameConfig.Folders.World

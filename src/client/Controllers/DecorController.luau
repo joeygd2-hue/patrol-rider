@@ -1,0 +1,202 @@
+--!strict
+--[[
+	DecorController — builds the client-only decoration (World/Build/Decor:
+	cat's eyes, guardrail posts, trees, delineators) in the cells near the
+	camera, from a pool of anchored, non-colliding, non-queryable parts.
+
+	  * every WorldConfig.Decor.interval seconds: cells whose centre is within
+	    `radius` (graphicsLow: `lowRadius`) of the camera are queued nearest
+	    first; built cells beyond radius + hysteresis go back to the pool;
+	  * every frame: at most `partsPerFrame` parts are placed (no hitches);
+	  * parts carry their kind's tag/attribute, so EnvironmentController
+	    restyles them (cat's eyes glow at night) like server-built parts.
+
+	Nothing here is replicated or collides; the server never builds decor.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Decor = require(Shared.World.Build.Decor)
+local Trove = require(Shared.Core.Trove)
+local WorldConfig = require(Shared.Config.WorldConfig)
+local WorldData = require(Shared.World.WorldData)
+
+local ProfileController = require(script.Parent.ProfileController)
+
+type Cell = Decor.Cell
+
+local DecorController = {
+	Priority = 70,
+}
+
+local CONFIG = WorldConfig.Decor
+local trove = Trove.new()
+local set: Decor.DecorSet? = nil
+local folder: Folder? = nil
+local built: { [number]: { BasePart } } = {} -- cell key -> parts placed so far
+local progress: { [number]: number } = {} -- cell key -> next item index
+local queue: { Cell } = {} -- cells to build, farthest first (pop from the end)
+local pool: { BasePart } = {}
+local timer = math.huge
+local placed = 0
+
+local function byDistanceDescending(a: Cell, b: Cell): boolean
+	return a.distance > b.distance
+end
+
+local function newPart(): BasePart
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	return part
+end
+
+local function place(item: Decor.Item, parent: Instance): BasePart
+	local kind = Decor.KINDS[item.kind]
+	local part = table.remove(pool) or newPart()
+	part.Name = item.kind
+	part.Size = item.size
+	part.CFrame = item.cframe
+	part.Color = kind.colors[item.variant] or kind.colors[1]
+	part.Material = kind.material;
+	(part :: Part).Shape = kind.shape or Enum.PartType.Block
+	part.CastShadow = kind.shadow == true
+	local values = kind.values
+	if kind.attribute then
+		part:SetAttribute(kind.attribute, if values then values[item.variant] else nil)
+	end
+	part.Parent = parent
+	if kind.tag then
+		part:AddTag(kind.tag)
+	end
+	placed += 1
+	return part
+end
+
+local function release(key: number)
+	local parts = built[key]
+	if not parts then
+		return
+	end
+	for _, part in parts do
+		for _, tag in part:GetTags() do
+			part:RemoveTag(tag)
+		end
+		part.Parent = nil
+		table.insert(pool, part)
+	end
+	placed -= #parts
+	built[key] = nil
+	progress[key] = nil
+end
+
+local function cameraPosition(): Vector3
+	local camera = workspace.CurrentCamera
+	return if camera then camera.CFrame.Position else Vector3.zero
+end
+
+-- Re-plans which cells should exist around `origin` (queue + releases).
+local function refresh(origin: Vector3)
+	local current = set
+	if not current then
+		return
+	end
+	local low = ProfileController.getSetting("graphicsLow") == true
+	local radius = if low then CONFIG.lowRadius else CONFIG.radius
+	local keep = radius + CONFIG.hysteresis
+	local flat = Vector3.new(origin.X, 0, origin.Z)
+	for key in built do
+		local cell = current.cells[key]
+		if not cell or (cell.centre - flat).Magnitude > keep then
+			release(key)
+		end
+	end
+	table.clear(queue)
+	local size = current.cellSize
+	for cx = math.floor((origin.X - radius) / size), math.floor((origin.X + radius) / size) do
+		for cz = math.floor((origin.Z - radius) / size), math.floor((origin.Z + radius) / size) do
+			local cell = current.cells[Decor.key(cx, cz)]
+			if cell then
+				local distance = (cell.centre - flat).Magnitude
+				local unfinished = built[cell.key] == nil or (progress[cell.key] or 1) <= #cell.items
+				if distance <= radius and unfinished then
+					cell.distance = distance
+					table.insert(queue, cell)
+				end
+			end
+		end
+	end
+	table.sort(queue, byDistanceDescending)
+end
+
+-- Places up to `budget` parts from the queue, nearest cell first.
+local function buildSome(budget: number)
+	local parent = folder
+	if not parent then
+		return
+	end
+	local remaining = budget
+	while remaining > 0 and #queue > 0 do
+		local cell = queue[#queue]
+		local parts = built[cell.key]
+		if not parts then
+			parts = {}
+			built[cell.key] = parts
+		end
+		local index = progress[cell.key] or 1
+		local items = cell.items
+		while remaining > 0 and index <= #items do
+			table.insert(parts, place(items[index], parent))
+			index += 1
+			remaining -= 1
+		end
+		progress[cell.key] = index
+		if index > #items then
+			queue[#queue] = nil
+		end
+	end
+end
+
+-- One frame of decor work; driven by Heartbeat, exposed for tests. Does not yield.
+function DecorController.update(dt: number)
+	timer += dt
+	if timer >= CONFIG.interval then
+		timer = 0
+		refresh(cameraPosition())
+	end
+	buildSome(CONFIG.partsPerFrame)
+end
+
+-- Counts for tests and the debug overlay: parts placed, pooled, cells live, queued.
+function DecorController.getStats(): { placed: number, pooled: number, cells: number, queued: number }
+	local cells = 0
+	for _ in built do
+		cells += 1
+	end
+	return { placed = placed, pooled = #pool, cells = cells, queued = #queue }
+end
+
+-- The generated decoration set (nil before Start).
+function DecorController.getSet(): Decor.DecorSet?
+	return set
+end
+
+function DecorController.Init(_self: any) end
+
+function DecorController.Start(_self: any)
+	set = Decor.build(WorldData.get().plan)
+	local localFolder = Instance.new("Folder")
+	localFolder.Name = "LocalDecor"
+	localFolder.Parent = workspace
+	folder = localFolder
+	trove:Add(localFolder)
+	trove:Add(RunService.Heartbeat:Connect(DecorController.update))
+end
+
+return DecorController

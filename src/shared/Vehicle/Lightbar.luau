@@ -60,6 +60,10 @@ local function module(kit: Kit, parent: Instance, spec: ModuleSpec, base: CFrame
 		transparency = 0.05,
 	})
 	part:SetAttribute("Group", spec.group)
+	if spec.group == "primary" then
+		-- WorldConfig.Tags.WetReflect: the lit roof bar reflects on wet roads
+		part:AddTag("WetReflect")
+	end
 	part:SetAttribute("Side", spec.side)
 	part:SetAttribute("Index", spec.index)
 	-- physical position: first letter of a bar name (L1), last of an aux name (DeckR)
