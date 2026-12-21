@@ -11,7 +11,8 @@
 	workspace:GetServerTimeNow() plus a per-vehicle phase, so every client
 	shows the same flash. Light modules switch between Neon + OnColor and
 	their dark lens; at most two PointLights per vehicle spill colour onto the
-	road, only for the nearest vehicles and never with reduced flashing.
+	road (with a glow sprite each at night), only for the nearest vehicles and
+	never with reduced flashing.
 	Head, tail, brake and reverse lamps follow the car's velocity (and the
 	local driver's brake input); hazards and headlamp wig-wag come from the
 	pattern. Streaming-safe: models may appear, change (applyLoadout) or
@@ -39,6 +40,7 @@ EmergencyLightsController.FAR_INTERVAL = 4 -- frames between updates past NEAR
 EmergencyLightsController.MAX_LIT_VEHICLES = 6 -- vehicles that get spill lights
 EmergencyLightsController.SPILL_RANGE = 24
 EmergencyLightsController.SPILL_BRIGHTNESS = 3
+EmergencyLightsController.GLOW_SIZE = 3 -- studs, night glow sprites
 EmergencyLightsController.BRAKE_DECEL = 14 -- studs/s^2 of deceleration that lights the brakes
 -- Set by tests (or a settings screen) to force reduced flashing on/off.
 EmergencyLightsController.reducedOverride = nil :: boolean?
@@ -55,6 +57,7 @@ type Tracked = {
 	lamps: { Lamp }?,
 	state: { [BasePart]: number }, -- 0 off, 1 on (L colour), 2 on (alt colour)
 	spill: { PointLight }?,
+	glow: { BillboardGui }?,
 	phase: number,
 	lastSpeed: number,
 	frame: number,
@@ -180,6 +183,33 @@ local function destroySpill(entry: Tracked)
 		end
 		entry.spill = nil
 	end
+	if entry.glow then
+		for _, sprite in entry.glow do
+			sprite:Destroy()
+		end
+		entry.glow = nil
+	end
+end
+
+-- Night glow sprite on a light module (graphics library note 19): a
+-- built-in soft dot, self-lit, sized in studs; bloom does the rest.
+local function newGlow(host: BasePart): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Glow"
+	gui.Size = UDim2.fromScale(EmergencyLightsController.GLOW_SIZE, EmergencyLightsController.GLOW_SIZE)
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 1500
+	gui.Enabled = false
+	local image = Instance.new("ImageLabel")
+	image.Name = "Dot"
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.Image = "rbxasset://textures/glow.png"
+	image.ImageTransparency = 0.25
+	image.Parent = gui
+	gui.Parent = host
+	return gui
 end
 
 local function ensureSpill(entry: Tracked): { PointLight }?
@@ -203,7 +233,9 @@ local function ensureSpill(entry: Tracked): { PointLight }?
 		return nil
 	end
 	local lights: { PointLight } = {}
+	local glows: { BillboardGui } = {}
 	for _, host in hosts do
+		table.insert(glows, newGlow(host))
 		local light = Instance.new("PointLight")
 		light.Name = "SpillLight"
 		light.Range = EmergencyLightsController.SPILL_RANGE
@@ -214,6 +246,7 @@ local function ensureSpill(entry: Tracked): { PointLight }?
 		table.insert(lights, light)
 	end
 	entry.spill = lights
+	entry.glow = glows
 	return lights
 end
 
@@ -271,6 +304,18 @@ function EmergencyLightsController.updateVehicle(entry: Tracked, now: number, dt
 			if spill[2] then
 				spill[2].Enabled = anyR
 				spill[2].Color = colorR
+			end
+			local glow = entry.glow
+			if glow then
+				local night = isNight()
+				for i, sprite in glow do
+					local light = spill[i]
+					sprite.Enabled = night and light ~= nil and light.Enabled
+					local dot = sprite:FindFirstChild("Dot")
+					if dot and dot:IsA("ImageLabel") and light then
+						dot.ImageColor3 = light.Color
+					end
+				end
 			end
 		end
 	else
@@ -338,6 +383,7 @@ local function track(instance: Instance, emergency: boolean)
 		lamps = nil,
 		state = {},
 		spill = nil,
+		glow = nil,
 		phase = LightPatterns.phaseFor(key),
 		lastSpeed = 0,
 		frame = 0,

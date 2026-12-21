@@ -86,6 +86,33 @@ return function(t)
 			end
 		end)
 
+		t.it("adds a glow sprite per spill light at night only", function()
+			local model = car(1007, "wigwag", 3)
+			local lighting = env.game:GetService("Lighting")
+			lighting.ClockTime = 22
+			Controller.Start(Controller)
+			local anyEnabled = false
+			for i = 0, 10 do
+				Controller.update(60 + i * 0.09, 0.09)
+				local sprites = 0
+				for _, d in model:GetDescendants() do
+					if d:IsA("BillboardGui") then
+						sprites += 1
+						anyEnabled = anyEnabled or d.Enabled
+					end
+				end
+				expect(sprites).toBeBetween(1, 2)
+			end
+			expect(anyEnabled).toBe(true)
+			lighting.ClockTime = 12
+			Controller.update(61.5, 0.09)
+			for _, d in model:GetDescendants() do
+				if d:IsA("BillboardGui") then
+					expect(d.Enabled).toBe(false)
+				end
+			end
+		end)
+
 		t.it("shows the same flash on two clients at the same server time", function()
 			local states = {}
 			for run = 1, 2 do
