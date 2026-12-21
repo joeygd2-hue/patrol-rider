@@ -983,8 +983,10 @@ function IncidentService.createScripted(params: ScriptedParams): number?
 		end
 		attach(incident, player)
 		incident.acceptedAt = now()
-		DispatchService.setStatus(player, "EnRoute")
-		DispatchService.call(player, info(incident, player))
+		DispatchService.setStatus(player, if params.flee then "OnScene" else "EnRoute")
+		if not params.flee then
+			DispatchService.call(player, info(incident, player))
+		end
 	end
 	if params.flee then
 		handleEvents(incident, PursuitLogic.engage(incident.state, if player then player.UserId else nil, params.startLevel))
