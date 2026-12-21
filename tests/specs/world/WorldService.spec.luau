@@ -68,7 +68,7 @@ return function(t)
 			WorldService:Init()
 			local lighting = env.game:GetService("Lighting")
 			expect(lighting.GlobalShadows).toBe(true)
-			for _, name in { "Atmosphere", "Sky", "Bloom", "Grade", "SunRays" } do
+			for _, name in { "Atmosphere", "Sky", "Bloom", "Grade", "ToneMap", "SunRays" } do
 				expect(lighting:FindFirstChild(name)).toBeTruthy()
 			end
 			expect(env.workspace.Terrain:FindFirstChild("Clouds")).toBeTruthy()
@@ -76,15 +76,45 @@ return function(t)
 			expect(clock).toBeBetween(0, 24)
 			expect(env.workspace:GetAttribute("Weather")).toBe("clear")
 			expect(env.workspace:GetAttribute("Wetness")).toBe(0)
-			-- an in-game hour passes in DayLength / 24 real seconds
+			-- the published clock is the shared warped clock of server time
+			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
 			local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
 			local before = WorldService.getClockTime()
+			expect(before).toBeNear(Environment.clockAt(env.serverTime()), 1e-9)
 			env.advance(WorldConfig.Time.DayLength / 24, 1)
 			local after = WorldService.getClockTime()
-			expect((after - before) % 24).toBeNear(1, 1e-6)
+			expect(after).toBeNear(Environment.clockAt(env.serverTime()), 1e-9)
+			expect((after - before) % 24).toBeGreaterThan(0.2) -- an hour's worth of real time moves the clock
 			WorldService.update(1.5)
 			expect(env.workspace:GetAttribute("ClockTime")).toBeNear(after, 1e-6)
 			expect(lighting.ClockTime).toBeNear(after, 1e-3)
+		end)
+
+		t.it("boots night-first lighting with the graphics-library values", function()
+			local env = t.newEnv({ side = "server" })
+			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
+			local Enum = env.roblox.Enum
+			WorldService:Init()
+			local lighting = env.game:GetService("Lighting")
+			-- night key (graphics note 02)
+			expect(lighting.Brightness).toBeNear(1.0, 1e-6)
+			expect(lighting.EnvironmentSpecularScale).toBe(1)
+			expect(lighting.EnvironmentDiffuseScale).toBeNear(0.35, 1e-6)
+			expect(lighting.ExposureCompensation).toBeNear(0.35, 1e-6)
+			expect(math.floor(lighting.OutdoorAmbient.B * 255 + 0.5)).toBe(88)
+			local atmosphere = lighting.Atmosphere
+			expect(atmosphere.Density).toBeNear(0.36, 1e-6)
+			expect(atmosphere.Offset).toBeNear(0.05, 1e-6)
+			expect(atmosphere.Haze).toBeNear(1.8, 1e-6)
+			expect(atmosphere.StartDistance).toBe(60)
+			expect(lighting.Bloom.Threshold).toBeNear(0.95, 1e-6)
+			expect(lighting.ToneMap.TonemapperPreset).toBe(Enum.TonemapperPreset.Default)
+			expect(lighting.Sky.SunAngularSize).toBe(12)
+			expect(lighting.Sky.MoonAngularSize).toBe(11)
+			expect(lighting.Sky.StarCount).toBe(2000)
+			local clouds = env.workspace.Terrain.Clouds
+			expect(clouds.Color.R).toBeLessThan(0.5) -- no white clouds at night
+			expect(env.workspace.GlobalWind.Magnitude).toBeGreaterThan(1)
 		end)
 
 		t.it("returns spawns by id with the headquarters as default", function()

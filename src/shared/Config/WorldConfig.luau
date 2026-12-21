@@ -145,6 +145,20 @@ WorldConfig.Time = {
 	StartClock = 21, -- clock time at server time 0 (mod a day)
 	DuskClock = 18.6,
 	DawnClock = 6.2,
+	-- Clock warp (graphics note 03): { day progress 0..1, unwrapped clock }.
+	-- Night 20.5->5 h takes 45 % of the real day (10.8 min), dawn 5->7 h 7 %,
+	-- day 7->16.5 h 12 %, golden hour / sunset / blue hour 16.5->20 h 28 %
+	-- (6.7 min), 20->20.5 h 8 %. Must start at progress 0 and end at 1 with
+	-- the clock 24 h later than it started.
+	Warp = {
+		{ 0.00, 20.5 },
+		{ 0.45, 29.0 },
+		{ 0.52, 31.0 },
+		{ 0.64, 40.5 },
+		{ 0.92, 44.0 },
+		{ 1.00, 44.5 },
+	},
+	WeatherBlend = 8, -- seconds for the client to settle on a new weather look
 }
 
 WorldConfig.Weather = {

@@ -92,9 +92,9 @@ return function(t)
 		tag(band, WorldConfig.Tags.Window)
 		Controller:Init()
 		Controller:Start()
-		local day = WorldConfig.Time.DayLength
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
 		local function timeFor(clock)
-			return ((clock - WorldConfig.Time.StartClock) % 24) / 24 * day
+			return Environment.serverTimeFor(clock)
 		end
 		Controller.update(timeFor(23), 1.1)
 		expect(Controller.isNight()).toBe(true)
@@ -127,12 +127,74 @@ return function(t)
 		local rain = env.workspace:FindFirstChild("LocalRain")
 		expect(rain).toBeTruthy()
 		expect(rain.Rain.Rate).toBeGreaterThan(100)
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local rainDensity = atmosphere.Density
 		env.workspace:SetAttribute("Weather", "clear")
 		for step = 301, 700 do
 			Controller.update(step * 0.1, 0.1)
 		end
 		expect(rain.Rain.Rate).toBe(0)
-		expect(atmosphere.Density).toBeLessThan(0.3)
+		-- settled on the clear look for the current clock (8 s blend, 40 s elapsed)
+		local clearTarget = Environment.lightingFor(Environment.clockAt(70), "clear")
+		expect(atmosphere.Density).toBeNear(clearTarget.atmoDensity, 0.01)
+		expect(atmosphere.Density).toBeLessThan(rainDensity - 0.05)
+		expect(env.errors()).toEqual({})
+	end)
+
+	t.it("applies every lighting preset field and eases into weather changes", function()
+		local lighting = env.game:GetService("Lighting")
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local parts = {}
+		for className, name in
+			{ Atmosphere = "Atmosphere", BloomEffect = "Bloom", ColorCorrectionEffect = "Grade", SunRaysEffect = "SunRays", Sky = "Sky" }
+		do
+			local object = Instance.new(className)
+			object.Name = name
+			object.Parent = lighting
+			parts[name] = object
+		end
+		local clouds = Instance.new("Clouds")
+		clouds.Parent = env.workspace.Terrain
+		Controller:Init()
+		Controller:Start()
+		env.workspace:SetAttribute("Weather", "clear")
+		Controller.update(Environment.serverTimeFor(16.8), 0.1)
+		local want = Environment.lightingFor(16.8, "clear")
+		-- first update snaps to the preset (no fade from engine defaults)
+		expect(lighting.Brightness).toBeNear(want.brightness, 1e-6)
+		expect(lighting.ExposureCompensation).toBeNear(want.exposure, 1e-6)
+		expect(lighting.EnvironmentDiffuseScale).toBeNear(want.diffuse, 1e-6)
+		expect(lighting.EnvironmentSpecularScale).toBeNear(1, 1e-6)
+		expect(lighting.OutdoorAmbient.R).toBeNear(want.outdoor.R, 1e-4)
+		expect(lighting.Ambient.B).toBeNear(want.ambient.B, 1e-4)
+		expect(lighting.ColorShift_Top.G).toBeNear(want.shiftTop.G, 1e-4)
+		expect(parts.Atmosphere.Offset).toBeNear(want.atmoOffset, 1e-6)
+		expect(parts.Atmosphere.Glare).toBeNear(want.atmoGlare, 1e-6)
+		expect(parts.Atmosphere.Color.G).toBeNear(want.atmoColor.G, 1e-4)
+		expect(parts.Atmosphere.Decay.B).toBeNear(want.atmoDecay.B, 1e-4)
+		expect(parts.Atmosphere.StartDistance).toBeNear(60, 1e-6)
+		expect(parts.Bloom.Threshold).toBeNear(want.bloomThreshold, 1e-6)
+		expect(parts.Bloom.Size).toBeNear(want.bloomSize, 1e-6)
+		expect(parts.Grade.Contrast).toBeNear(want.ccContrast, 1e-6)
+		expect(parts.Grade.TintColor.B).toBeNear(want.ccTint.B, 1e-4)
+		expect(parts.SunRays.Intensity).toBeNear(want.sunRays, 1e-6)
+		expect(clouds.Color.R).toBeNear(want.cloudColor.R, 1e-4)
+		expect(clouds.Density).toBeNear(want.cloudDensity, 1e-6)
+		expect(parts.Sky.StarCount).toBe(2000)
+		-- weather change eases in: halfway-ish after one blend time, settled after five
+		env.workspace:SetAttribute("Weather", "fog")
+		local base = Environment.serverTimeFor(16.8)
+		for step = 1, 80 do
+			Controller.update(base + step * 0.1, 0.1)
+		end
+		local fogDensity = Environment.lightingFor(Environment.clockAt(base + 8), "fog").atmoDensity
+		expect(parts.Atmosphere.Density).toBeBetween(want.atmoDensity + 0.05, fogDensity - 0.02)
+		for step = 81, 400 do
+			Controller.update(base + step * 0.1, 0.1)
+		end
+		expect(parts.Atmosphere.Density).toBeNear(0.6, 0.01)
+		expect(parts.Atmosphere.StartDistance).toBeLessThan(2)
+		expect(parts.Sky.StarCount).toBe(0)
 		expect(env.errors()).toEqual({})
 	end)
 end

@@ -6,9 +6,11 @@
 	    workspace:GetServerTimeNow()) (pure function of server time);
 	  * street lights (tag StreetLight) and building window bands switch on at
 	    dusk and off at dawn;
-	  * Lighting.ClockTime follows the shared clock smoothly;
-	  * weather (Workspace attributes Weather / Wetness) blends atmosphere,
-	    colour grade and clouds, and drives rain particles around the camera.
+	  * Lighting.ClockTime follows the shared (warped) clock smoothly;
+	  * at 10 Hz every Lighting / Atmosphere / Clouds / Bloom / ColorCorrection
+	    / SunRays value follows Environment.lightingFor(clock, weather), easing
+	    into weather changes; Sky stars and GlobalWind change only on change;
+	  * rain particles follow the camera.
 
 	Honours the `graphicsLow` setting (no street-light SpotLights, lighter
 	rain). Tolerates streaming: tagged instances are tracked through
@@ -42,7 +44,15 @@ local windows: { [Instance]: boolean } = {}
 local night: boolean? = nil
 local lowGraphics = false
 local signalTimer, lightTimer, weatherTimer = 0, 0, 0
-local blend = { density = 0.3, haze = 0.8, brightness = 0, saturation = 0.05, rain = 0, clouds = 0.4 }
+-- lighting: `target` = preset for the clock and weather now, `current` = what
+-- is shown (eases toward target over WorldConfig.Time.WeatherBlend seconds)
+local target: Environment.LightingPreset = Environment.newPreset()
+local current: Environment.LightingPreset = Environment.newPreset()
+local primed = false
+local targets: Environment.Targets = { lighting = Lighting }
+local skyRef: Sky? = nil
+local shownStars = -1
+local shownWind: Vector3? = nil
 local rainPart: Part? = nil
 local rainEmitter: ParticleEmitter? = nil
 
@@ -151,43 +161,49 @@ local function ensureRain(): ParticleEmitter
 	return particles
 end
 
-local function lerp(a: number, b: number, t: number): number
-	return a + (b - a) * t
+-- Cached Lighting children; re-resolved only when missing or streamed away.
+local function resolve(instance: Instance?, parent: Instance, name: string, className: string): Instance?
+	if instance and instance.Parent then
+		return instance
+	end
+	return parent:FindFirstChild(name) or parent:FindFirstChildOfClass(className :: any)
 end
 
-local function updateWeather(dt: number)
+local function resolveTargets()
+	targets.atmosphere = resolve(targets.atmosphere, Lighting, "Atmosphere", "Atmosphere") :: Atmosphere?
+	targets.bloom = resolve(targets.bloom, Lighting, "Bloom", "BloomEffect") :: BloomEffect?
+	targets.grade = resolve(targets.grade, Lighting, "Grade", "ColorCorrectionEffect") :: ColorCorrectionEffect?
+	targets.rays = resolve(targets.rays, Lighting, "SunRays", "SunRaysEffect") :: SunRaysEffect?
+	targets.clouds = resolve(targets.clouds, workspace.Terrain, "Clouds", "Clouds") :: Clouds?
+	skyRef = resolve(skyRef, Lighting, "Sky", "Sky") :: Sky?
+end
+
+local function updateWeather(now: number, dt: number)
 	local state = workspace:GetAttribute("Weather")
-	local wetness = workspace:GetAttribute("Wetness")
-	local clock = Environment.clockAt(workspace:GetServerTimeNow())
-	local look = Environment.lookFor(if typeof(state) == "string" then state else "clear", clock)
-	local t = math.clamp(dt / 8, 0, 1) -- ~8 s blend
-	blend.density = lerp(blend.density, look.density, t)
-	blend.haze = lerp(blend.haze, look.haze, t)
-	blend.brightness = lerp(blend.brightness, look.brightness, t)
-	blend.saturation = lerp(blend.saturation, look.saturation, t)
-	blend.rain = lerp(blend.rain, look.rain, t)
-	blend.clouds = lerp(blend.clouds, look.clouds, t)
+	local clock = Environment.clockAt(now)
+	Environment.lightingInto(target, clock, if typeof(state) == "string" then state else "clear")
+	if primed then
+		Environment.blendInto(current, current, target, math.clamp(dt / WorldConfig.Time.WeatherBlend, 0, 1))
+	else
+		Environment.blendInto(current, target, target, 0)
+		primed = true
+	end
+	resolveTargets()
+	Environment.apply(current, targets)
+	local sky = skyRef
+	if sky and target.stars ~= shownStars then
+		shownStars = target.stars
+		sky.StarCount = math.floor(target.stars)
+	end
+	local wind = shownWind
+	if wind == nil or (wind - current.wind).Magnitude > 0.5 then
+		shownWind = current.wind
+		workspace.GlobalWind = current.wind
+	end
 
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atmosphere then
-		atmosphere.Density = blend.density
-		atmosphere.Haze = blend.haze
-	end
-	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
-	if grade then
-		grade.Brightness = blend.brightness
-		grade.Saturation = blend.saturation
-	end
-	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
-	if clouds then
-		clouds.Cover = blend.clouds
-	end
-	local wet = if typeof(wetness) == "number" then wetness else 0
-	Lighting.EnvironmentSpecularScale = 0.8 + 0.2 * wet
-
-	if blend.rain > 0.02 then
+	if current.rain > 0.02 then
 		local emitter = ensureRain()
-		emitter.Rate = blend.rain * (if lowGraphics then 120 else 420)
+		emitter.Rate = current.rain * (if lowGraphics then 120 else 420)
 	elseif rainEmitter then
 		(rainEmitter :: ParticleEmitter).Rate = 0
 	end
@@ -197,6 +213,11 @@ local function updateWeather(dt: number)
 		local position = camera.CFrame.Position
 		part.CFrame = CFrame.new(position.X, position.Y + 50, position.Z)
 	end
+end
+
+-- The lighting preset currently shown (read-only; for tests and other visuals).
+function EnvironmentController.getLighting(): Environment.LightingPreset
+	return current
 end
 
 -- One frame of environment work at server time `now`; driven by Heartbeat,
@@ -236,7 +257,7 @@ function EnvironmentController.update(now: number, dt: number)
 	end
 
 	if weatherTimer >= 0.1 then
-		updateWeather(weatherTimer)
+		updateWeather(now, weatherTimer)
 		weatherTimer = 0
 	end
 end
