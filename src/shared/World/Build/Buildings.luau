@@ -154,6 +154,24 @@ local function cells(kit: Kit, rng: Rng.Rng, base: CFrame, x: number, z: number,
 	end
 end
 
+export type TowerShape = { x: number, z: number, height: number, lower: number, ux: number, uz: number }
+
+-- The tower massing tower() builds for `block` (footprint, height, setback),
+-- replaying the same per-block random sequence. Pure; used by the Skyline.
+function Buildings.towerShape(block: Block, seed: number): TowerShape
+	local rng = Rng.new(seed * 31 + block.id * 7919)
+	local x, z = block.size.X - 8, block.size.Z - 8
+	local height = math.max(block.size.Y, 60)
+	rng:Pick(if block.id % 2 == 0 then GLASS_TOWERS else CONCRETE_TOWERS) -- colour draw, as in tower()
+	local podium = B.floor * B.podiumFloors
+	local lower = height
+	if rng:Chance(B.setbackChance) then
+		lower = math.max(podium + B.floor * 4, math.floor(height * 0.68 / B.floor) * B.floor)
+	end
+	local ux, uz = if lower < height then x * 0.7 else x, if lower < height then z * 0.7 else z
+	return { x = x, z = z, height = height, lower = lower, ux = ux, uz = uz }
+end
+
 local function tower(kit: Kit, block: Block, rng: Rng.Rng)
 	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	local x, z = block.size.X - 8, block.size.Z - 8

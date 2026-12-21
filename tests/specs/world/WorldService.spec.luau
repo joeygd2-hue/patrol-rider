@@ -123,6 +123,17 @@ return function(t)
 			expect(math.floor(terrain.WaterColor.B * 255 + 0.5)).toBe(64) -- night water
 		end)
 
+		t.it("turns on frustum streaming for every player", function()
+			local env = t.newEnv({ side = "server" })
+			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
+			local early = env.addPlayer("Early", 11)
+			WorldService:Init()
+			local late = env.addPlayer("Late", 12)
+			local Automatic = env.roblox.Enum.FrustumStreamingMode.Automatic
+			expect(early.FrustumStreaming).toBe(Automatic)
+			expect(late.FrustumStreaming).toBe(Automatic)
+		end)
+
 		t.it("returns spawns by id with the headquarters as default", function()
 			local env = t.newEnv({ side = "server" })
 			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")

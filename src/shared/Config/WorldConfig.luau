@@ -309,6 +309,19 @@ WorldConfig.Vegetation = {
 	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
 }
 
+-- Persistent skyline (notes 13, 27): the `towers` tallest towers' massing,
+-- port cranes and `hills` low hills at the map edge, always streamed in.
+WorldConfig.Skyline = {
+	maxParts = 300,
+	towers = 60,
+	towerColor = Color3.fromRGB(70, 78, 90),
+	craneColor = Color3.fromRGB(200, 112, 44),
+	hills = 16,
+	hillRadius = { 300, 480 },
+	hillRise = 0.28, -- visible cap = rise x radius
+	hillColor = Color3.fromRGB(58, 72, 60),
+}
+
 -- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
 -- generated from the plan on each client and built only in `cellSize` cells
 -- within `radius` studs of the camera (`lowRadius` on graphicsLow), released

@@ -13,6 +13,7 @@
 ]]
 
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -193,8 +194,17 @@ function WorldService.update(dt: number)
 	end
 end
 
+-- Frustum streaming (note 27): designed for fast forward motion; server-only property.
+local function configurePlayer(player: Player)
+	player.FrustumStreaming = Enum.FrustumStreamingMode.Automatic
+end
+
 function WorldService.Init(_self: any)
 	registerCollisionGroups()
+	Players.PlayerAdded:Connect(configurePlayer)
+	for _, player in Players:GetPlayers() do
+		configurePlayer(player)
+	end
 
 	local folder = Instance.new("Folder")
 	folder.Name = GameConfig.Folders.World

@@ -85,6 +85,9 @@ return function(t)
 		t.it("groups geometry into chunk models per category", function()
 			local w = built()
 			for _, category in w.folder:GetChildren() do
+				if category.Name == "Skyline" then
+					continue -- the persistent skyline model (own test)
+				end
 				expect(category.ClassName).toBe("Folder")
 				for _, chunk in category:GetChildren() do
 					expect(chunk.ClassName).toBe("Model")
@@ -432,6 +435,62 @@ return function(t)
 			expect(names.ArchUplight).toBe(4)
 		end)
 
+		t.it("builds a persistent skyline inside the real towers, with hills clear of every road", function()
+			local w = built()
+			local S = w.WorldConfig.Skyline
+			local Enum = w.env.roblox.Enum
+			local CFrame = w.env.roblox.CFrame
+			local skyline = w.folder:FindFirstChild("Skyline")
+			expect(skyline).toBeTruthy()
+			expect(skyline.ClassName).toBe("Model")
+			expect(skyline.ModelStreamingMode).toBe(Enum.ModelStreamingMode.Persistent)
+			local parts = partsIn(skyline)
+			expect(#parts).toBe(w.builder.kit.counts.Skyline)
+			expect(#parts).toBeLessOrEqual(S.maxParts)
+			-- detailed tower shafts, to check every skyline massing sits inside one
+			local shafts = {}
+			for _, part in partsIn(w.folder.Buildings) do
+				if part.Name == "Tower" then
+					table.insert(shafts, part)
+				end
+			end
+			local towers, beacons, hills = 0, 0, 0
+			for _, part in parts do
+				expect(part.CanCollide).toBe(false)
+				expect(part.CanQuery).toBe(false)
+				if part.Name == "SkylineTower" then
+					towers += 1
+					local inside = false
+					for _, shaft in shafts do
+						local offset = shaft.CFrame:PointToObjectSpace(part.CFrame.Position)
+						local room = (shaft.Size - part.Size) / 2
+						if math.abs(offset.X) <= room.X + 1e-3 and math.abs(offset.Y) <= room.Y + 1e-3 and math.abs(offset.Z) <= room.Z + 1e-3 then
+							inside = true
+							break
+						end
+					end
+					expect(inside).toBe(true)
+				elseif part.Name == "SkylineBeacon" then
+					beacons += 1
+					expect(part:HasTag(w.WorldConfig.Tags.Beacon)).toBe(true)
+				elseif part.Name == "SkylineHill" then
+					hills += 1
+					local centre = part.CFrame.Position
+					local radius = part.Size.X / 2
+					for _, lane in w.plan.lanes do
+						for _, point in lane.points do
+							expect((point - centre).Magnitude).toBeGreaterThan(radius + 10)
+						end
+					end
+				end
+			end
+			print(string.format("skyline: %d parts (%d tower pieces, %d beacons, %d hills)", #parts, towers, beacons, hills))
+			expect(towers).toBeGreaterOrEqual(S.towers)
+			expect(beacons).toBeGreaterThan(0)
+			expect(hills).toBe(S.hills)
+			expect(CFrame).toBeTruthy()
+		end)
+
 		t.it("tags every road surface and marking for the wet-road restyle", function()
 			local w = built()
 			local tags = w.WorldConfig.Tags
@@ -602,7 +661,14 @@ return function(t)
 			expect(names.SignBoard).toBe(shops)
 			expect(names.SignTube).toBeBetween(shops * B.signTubes[1], shops * B.signTubes[2])
 			local CollectionService = w.env.game:GetService("CollectionService")
-			expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBe(tall)
+			local tagged = 0
+			for _, part in partsIn(w.folder.Buildings) do
+				if part:HasTag(w.WorldConfig.Tags.Beacon) then
+					tagged += 1
+				end
+			end
+			expect(tagged).toBe(tall) -- (the skyline adds its own, tested separately)
+			expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBeGreaterOrEqual(tall)
 			for _, part in partsIn(w.folder.Buildings) do
 				if part.Name == "WindowCell" or part.Name == "Spandrel" or part.Name == "Fin" or part.Name == "SignTube" then
 					expect(part.CanCollide).toBe(false)
