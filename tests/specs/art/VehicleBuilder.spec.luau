@@ -1,0 +1,210 @@
+-- VehicleBuilder: the part-built car honours the model contract for every
+-- body style, stays inside the instance budget, seats a default character
+-- and gives each style its own silhouette.
+
+return function(t)
+	local expect = t.expect
+	local H = t.load("specs/art/ArtHelpers")
+	local roblox = require("@lune/roblox")
+	local CFrame = roblox.CFrame
+	local Vector3 = roblox.Vector3
+
+	local env
+	local VehicleBuilder, Geometry, Customization, VehicleCatalog
+
+	t.beforeEach(function()
+		env = t.newEnv({ side = "server" })
+		VehicleBuilder = env.require("ReplicatedStorage/Shared/Vehicle/VehicleBuilder")
+		Geometry = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry")
+		Customization = env.require("ReplicatedStorage/Shared/Config/Customization")
+		VehicleCatalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
+	end)
+
+	local function build(style, options)
+		local def = H.def("test_" .. style, H.SPECS[style])
+		return VehicleBuilder.build(def, Customization.defaultLoadout(def), options), def
+	end
+
+	t.describe("model contract per body style", function()
+		for _, style in H.STYLES do
+			t.it(style .. ": contract, budget and symmetry", function()
+				local model, def = build(style, { plate = "MHP 123", unit = "4-12" })
+				local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+				expect(table.concat(problems, "; ")).toBe("")
+				expect(table.concat(H.symmetryProblems(model), "; ")).toBe("")
+				expect(VehicleBuilder.countInstances(model)).toBe(H.count(model))
+				print(string.format("[measure] %s: %d instances, %d parts", style, H.count(model), #H.parts(model)))
+			end)
+		end
+
+		t.it("the chassis is the only mass and sits at the pivot", function()
+			local model, def = build("sedan")
+			local chassis = model.PrimaryPart
+			expect((model:GetPivot().Position - chassis.CFrame.Position).Magnitude).toBeLessThan(1e-6)
+			expect(chassis.Size.X).toBeNear(def.body.width, 1e-4)
+			expect(chassis.Size.Z).toBeNear(def.body.length, 1e-4)
+			expect(chassis.CFrame.Position.Y).toBeNear(Geometry.chassisCentreHeight(def.body), 1e-4)
+			expect(chassis.CollisionGroup).toBe("Vehicle")
+			local massive = 0
+			for _, part in H.parts(model) do
+				if not part.Massless then
+					massive += 1
+				end
+			end
+			expect(massive).toBe(1)
+		end)
+
+		t.it("plates and the unit number carry the requested text", function()
+			local model = build("sedan", { plate = "MHP 123", unit = "4-12" })
+			local Labels = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Labels")
+			expect(Labels.getText(model, "PlateFront")).toBe("MHP 123")
+			expect(Labels.getText(model, "PlateRear")).toBe("MHP 123")
+			expect(Labels.getText(model, "UnitNumber")).toBe("4-12")
+			expect(VehicleBuilder.setText(model, "PlateRear", "XYZ 9")).toBe(true)
+			expect(Labels.getText(model, "PlateRear")).toBe("XYZ 9")
+			expect(VehicleBuilder.setText(model, "Nope", "x")).toBe(false)
+		end)
+
+		t.it("lamps are built dark with their on/off colours recorded", function()
+			local model = build("sport")
+			local lamps = model:FindFirstChild("Lamps")
+			for _, lamp in lamps:GetChildren() do
+				expect(lamp.Color).toEqual(lamp:GetAttribute("OffColor"))
+				expect(lamp:GetAttribute("OnColor")).never.toEqual(lamp:GetAttribute("OffColor"))
+			end
+			expect(lamps.BrakeL:GetAttribute("LampKind")).toBe("brake")
+			expect(lamps.IndicatorRR:GetAttribute("LampKind")).toBe("indicator")
+		end)
+	end)
+
+	t.describe("driver seat", function()
+		for _, style in H.STYLES do
+			t.it(style .. ": a seated default character fits under the roof", function()
+				local model, def = build(style)
+				local g = Geometry.layout(def.body)
+				local seat = model:FindFirstChild("DriveSeat")
+				expect(seat.ClassName).toBe("VehicleSeat")
+				local local_ = model.PrimaryPart.CFrame:PointToObjectSpace(seat.CFrame.Position)
+				local seatTop = local_.Y + g.chassisY + seat.Size.Y / 2
+				expect(seatTop + Geometry.HEAD_ROOM).toBeLessOrEqual(def.body.height - g.roofT + 1e-6)
+				expect(seatTop).toBeGreaterThan(def.body.rideHeight)
+				-- seat inside the greenhouse footprint, on the driver's (left) side
+				expect(math.abs(local_.X) + seat.Size.X / 2).toBeLessOrEqual(g.gw / 2)
+				expect(local_.X).toBeLessThan(0)
+				expect(local_.Z).toBeBetween(g.wsBase, g.rgTop)
+				expect(seat.CanCollide).toBe(false)
+				expect(seat.MaxSpeed).toBe(0)
+			end)
+		end
+	end)
+
+	t.describe("silhouettes", function()
+		t.it("the seven styles are visibly different shapes", function()
+			local sig = {}
+			for _, style in H.STYLES do
+				local g = Geometry.layout(H.SPECS[style])
+				-- side-view signature: cowl, roof start, roof end, deck start (as
+				-- fractions of length), beltline and glass height (of height)
+				sig[style] = {
+					(g.wsBase - g.front) / g.L,
+					(g.wsTop - g.front) / g.L,
+					(g.rgTop - g.front) / g.L,
+					(g.rgBase - g.front) / g.L,
+					g.belt / g.H,
+					g.gh / g.H,
+					g.H / g.L * 4,
+				}
+			end
+			local closest = math.huge
+			local pair = ""
+			for i, a in H.STYLES do
+				for j = i + 1, #H.STYLES do
+					local b = H.STYLES[j]
+					local d = 0
+					for k = 1, #sig[a] do
+						d += (sig[a][k] - sig[b][k]) ^ 2
+					end
+					d = math.sqrt(d)
+					if d < closest then
+						closest, pair = d, a .. "/" .. b
+					end
+				end
+			end
+			print(string.format("[measure] closest silhouettes %s, distance %.3f", pair, closest))
+			expect(closest).toBeGreaterThan(0.08)
+		end)
+
+		t.it("glass is a dark tinted greenhouse and wheel openings are real gaps", function()
+			local model, def = build("sedan")
+			local body = model.Body
+			local g = Geometry.layout(def.body)
+			expect(body.Windscreen.Material).toBe(roblox.Enum.Material.Glass)
+			expect(body.Windscreen.Shape).toBe(roblox.Enum.PartType.Wedge)
+			expect(body.Windscreen.Transparency).toBeBetween(0.15, 0.4)
+			-- nothing painted occupies the space just above the front tyre
+			local probe = Vector3.new(g.W / 2 - 0.1, 2 * g.r + 0.05, g.axleF)
+			for _, part in H.parts(body) do
+				if part:GetAttribute("Skin") == "paint" then
+					local p = part.CFrame:PointToObjectSpace(model.PrimaryPart.CFrame * CFrame.new(0, -g.chassisY, 0) * probe)
+					local inside = math.abs(p.X) < part.Size.X / 2 and math.abs(p.Y) < part.Size.Y / 2 and math.abs(p.Z) < part.Size.Z / 2
+					expect(inside and part.Name or "").toBe("")
+				end
+			end
+		end)
+	end)
+
+	t.describe("display builds and moved cars", function()
+		t.it("a display build is anchored, seatless and jointless", function()
+			local model = build("gt", { display = true })
+			expect(model:FindFirstChild("DriveSeat")).toBeNil()
+			for _, part in H.parts(model) do
+				expect(part.Anchored).toBe(true)
+			end
+			for _, d in model:GetDescendants() do
+				expect(d:IsA("WeldConstraint") or d:IsA("Weld")).toBe(false)
+			end
+			expect(VehicleBuilder.countInstances(model)).toBeLessOrEqual(VehicleBuilder.INSTANCE_BUDGET)
+		end)
+
+		t.it("applyLoadout on a moved car rebuilds accessories relative to the chassis", function()
+			local model, def = build("suv")
+			local loadout = Customization.defaultLoadout(def)
+			local function relative()
+				local out = {}
+				for _, part in model.Lightbar:GetChildren() do
+					out[part.Name] = model.PrimaryPart.CFrame:ToObjectSpace(part.CFrame)
+				end
+				return out
+			end
+			local before = relative()
+			local count = H.count(model)
+			model:PivotTo(CFrame.new(500, 40, -900) * CFrame.Angles(0, 1.1, 0))
+			VehicleBuilder.applyLoadout(model, def, loadout)
+			local after = relative()
+			local n = 0
+			for name, cf in before do
+				n += 1
+				-- float32 CFrames after a far move and rotation: allow a thousandth of a stud
+				expect((after[name].Position - cf.Position).Magnitude).toBeLessThan(1e-3)
+			end
+			expect(n).toBeGreaterThan(0)
+			expect(H.count(model)).toBe(count)
+			local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+			expect(table.concat(problems, "; ")).toBe("")
+		end)
+	end)
+
+	t.describe("real catalog", function()
+		t.it("every catalog vehicle builds within the contract", function()
+			local ids = {}
+			for _, def in VehicleCatalog.all() do
+				local model = VehicleBuilder.build(def, Customization.defaultLoadout(def), { plate = "MHP 1" })
+				local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+				expect(def.id .. ": " .. table.concat(problems, "; ")).toBe(def.id .. ": ")
+				table.insert(ids, def.id .. "=" .. H.count(model))
+			end
+			print("[measure] catalog instance counts: " .. table.concat(ids, " "))
+			expect(#ids).toBeGreaterOrEqual(14)
+		end)
+	end)
+end
