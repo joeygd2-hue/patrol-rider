@@ -1,77 +1,104 @@
 --!strict
--- STUB written by the lead so the project boots end to end. The owning
--- engineer replaces the body; the public signatures are the contract
--- (docs/ARCHITECTURE.md §6) and must stay compatible.
+--[[
+	ProfileTemplate — the shape of a player's persistent profile and what a
+	brand-new one contains.
 
+	This table is what gets saved (as JSON) under the player's DataStore key,
+	so it holds plain data only: numbers, strings, booleans and string-keyed
+	maps or arrays of those. Never put a Vector3, Color3, EnumItem, Instance or
+	NaN in it.
+
+	Derived values are NOT stored: rank comes from `xp` (Progression/RankMath),
+	game-pass ownership is looked up live (it can lapse — research/05 §7.3).
+
+	Validation, clamping and migration of loaded data: Progression/ProfileSchema.
+	Bump VERSION and add a migration there whenever a field changes meaning.
+]]
+
+local Economy = require(script.Parent.Parent.Config.Economy)
+local VehicleCatalog = require(script.Parent.Parent.Config.VehicleCatalog)
 local Types = require(script.Parent.Parent.Types)
+local SettingsSchema = require(script.Parent.SettingsSchema)
+
+-- One leaderboard the player has a value on. For "sum" boards `weekly` is the
+-- count inside week `week` and `total` the all-time count; for "best" boards
+-- they are the best result of that week and the all-time best (encoded
+-- integers, see Progression/Leaderboards).
+export type BoardRecord = { week: number, weekly: number, total: number }
 
 export type Profile = {
 	version: number,
-	createdAt: number,
-	lastSeenAt: number,
-	playtime: number, -- seconds on duty
+	createdAt: number, -- unix time of the first session
+	lastSeenAt: number, -- unix time of the last save
+	playtime: number, -- seconds connected
+	sessions: number, -- times the profile was loaded
 	xp: number,
 	credits: number,
-	prestige: number,
+	prestige: number, -- derived from xp, stored for convenience
 	conduct: number, -- 0..100
 	vehicles: { [string]: Types.OwnedVehicle },
 	activeVehicle: string,
-	items: { [string]: boolean },
+	items: { [string]: boolean }, -- purchased / granted customization items
+	plates: { [string]: string }, -- custom plate text as typed (normalised, unfiltered) per vehicle id
 	settings: Types.Settings,
 	stats: Types.CareerStats,
-	achievements: { [string]: number },
-	daily: { day: number, streak: number, challenges: { Types.DailyChallenge } },
+	achievements: { [string]: number }, -- id -> unlock unix time
+	daily: { day: number, streak: number, lastDutyDay: number, challenges: { Types.DailyChallenge } },
 	tutorial: { completed: boolean, step: string },
+	receipts: { string }, -- developer-product PurchaseIds already granted (most recent last)
+	products: { [string]: number }, -- product key -> times granted
+	boards: { [string]: BoardRecord }, -- leaderboard base id -> own values
 }
 
 local ProfileTemplate = {}
 
-ProfileTemplate.VERSION = 1
+-- Schema version written to new profiles.
+--   1  walking skeleton (in memory only; summed `top_speed`)
+--   2  first persisted schema: plates, receipts, products, boards, sessions,
+--      daily.lastDutyDay; `top_speed` is a maximum
+ProfileTemplate.VERSION = 2
 
+-- Default settings. Every call returns a fresh table.
 function ProfileTemplate.defaultSettings(): Types.Settings
-	return {
-		transmission = "auto",
-		speedUnit = "mph",
-		cameraMode = "chase",
-		masterVolume = 1,
-		engineVolume = 0.8,
-		sirenVolume = 0.7,
-		radioVolume = 0.9,
-		ambientVolume = 0.6,
-		uiVolume = 0.8,
-		radarTheme = "amber",
-		radarAudio = true,
-		radarThreshold = 15,
-		dispatcher = "delta",
-		subtitles = true,
-		reducedFlashing = false,
-		cameraShake = true,
-		steeringAssist = true,
-		graphicsLow = false,
-	}
+	return SettingsSchema.defaults()
 end
 
--- A brand-new profile. Every call returns fresh tables.
-function ProfileTemplate.new(): Profile
+-- An untouched vehicle record.
+function ProfileTemplate.newVehicle(): Types.OwnedVehicle
+	return { loadout = {}, plate = "", odometer = 0, pursuits = 0 }
+end
+
+-- A brand-new profile owning the free starter vehicles. `now` is a unix time
+-- (defaults to 0; DataService passes the real time). Every call returns fresh
+-- tables.
+function ProfileTemplate.new(now: number?): Profile
+	local vehicles: { [string]: Types.OwnedVehicle } = {}
+	for _, vehicleId in VehicleCatalog.starterIds do
+		vehicles[vehicleId] = ProfileTemplate.newVehicle()
+	end
+	local time = now or 0
 	return {
 		version = ProfileTemplate.VERSION,
-		createdAt = 0,
-		lastSeenAt = 0,
+		createdAt = time,
+		lastSeenAt = time,
 		playtime = 0,
+		sessions = 0,
 		xp = 0,
-		credits = 2500,
+		credits = Economy.StartingCredits,
 		prestige = 0,
-		conduct = 70,
-		vehicles = {
-			sentinel = { loadout = {}, plate = "", odometer = 0, pursuits = 0 },
-		},
-		activeVehicle = "sentinel",
+		conduct = Economy.StartingConduct,
+		vehicles = vehicles,
+		activeVehicle = VehicleCatalog.starterIds[1] or "",
 		items = {},
-		settings = ProfileTemplate.defaultSettings(),
+		plates = {},
+		settings = SettingsSchema.defaults(),
 		stats = {},
 		achievements = {},
-		daily = { day = 0, streak = 0, challenges = {} },
+		daily = { day = 0, streak = 0, lastDutyDay = 0, challenges = {} },
 		tutorial = { completed = false, step = "" },
+		receipts = {},
+		products = {},
+		boards = {},
 	}
 end
 
