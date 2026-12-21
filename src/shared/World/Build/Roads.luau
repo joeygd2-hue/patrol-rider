@@ -23,6 +23,7 @@ type Run = { a: Vector3, b: Vector3 }
 
 local C = WorldConfig.Colors
 local HW = WorldConfig.Highway
+local MARK = WorldConfig.Markings
 local LANE = WorldConfig.LaneWidth
 local RIVER = WorldConfig.River
 local ROAD_THICKNESS = 1.2
@@ -119,6 +120,58 @@ local function rightOf(a: Vector3, b: Vector3): Vector3
 	return Vector3.new(-flat.Z, 0, flat.X).Unit
 end
 
+-- Dash intervals { from, to } (distances along a line) of a dash/gap pattern
+-- whose phase is fixed at distance 0, clipped to [start, start + length].
+-- Pieces shorter than `minimum` are dropped. Pure.
+function Roads.dashIntervals(start: number, length: number, dash: number, gap: number, minimum: number?): { { number } }
+	local result: { { number } } = {}
+	local period = dash + gap
+	local finish = start + length
+	local shortest = minimum or 0.5
+	for k = math.floor(start / period), math.floor(finish / period) do
+		local d0 = math.max(k * period, start)
+		local d1 = math.min(k * period + dash, finish)
+		if d1 - d0 >= shortest then
+			table.insert(result, { d0, d1 })
+		end
+	end
+	return result
+end
+
+-- Distances in [start, start + length) of markers every `every` studs at
+-- phase `phase` (fixed at distance 0). Pure.
+function Roads.markerStations(start: number, length: number, every: number, phase: number): { number }
+	local result: { number } = {}
+	local k = math.ceil((start - phase) / every)
+	local s = phase + k * every
+	while s < start + length do
+		table.insert(result, s)
+		k += 1
+		s = phase + k * every
+	end
+	return result
+end
+
+-- Dashed separator along a->b; `travelled` = distance of `a` from the start
+-- of the road (keeps the dash phase continuous across runs).
+local function dashedLine(kit: Kit, a: Vector3, b: Vector3, travelled: number, lateral: number, color: Color3, lineWidth: number)
+	local delta = b - a
+	local length = delta.Magnitude
+	if length < 1e-6 then
+		return
+	end
+	local direction = delta / length
+	for _, piece in Roads.dashIntervals(travelled, length, MARK.dash, MARK.gap) do
+		kit:slab("Markings", a + direction * (piece[1] - travelled), a + direction * (piece[2] - travelled), lineWidth, 0.2, {
+			color = color,
+			material = Enum.Material.SmoothPlastic,
+			lateral = lateral,
+			raise = 0.04,
+			name = "LaneDash",
+		})
+	end
+end
+
 local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 	local width = road.width
 	local half = width / 2
@@ -126,11 +179,13 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 	local elevated = road.elevated == true
 	local thickness = if elevated then DECK_THICKNESS else ROAD_THICKNESS
 	local lanes = road.lanesPerDirection
+	local travelled = 0
 	for _, run in Roads.runs(road.points, 0.6) do
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
 		kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend })
-		-- markings (relative to the road centre line)
+		-- markings (relative to the road centre line): solid edge lines,
+		-- dashed separators, cat's eyes in the gaps, darker shoulder
 		local function line(offsetFromLoop: number, color: Color3, lineWidth: number)
 			kit:slab("Markings", a, b, lineWidth, 0.2, {
 				color = color,
@@ -140,11 +195,25 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 				extend = extend,
 			})
 		end
+		local edge = HW.medianHalf + HW.lanes * LANE + 0.6
 		line(HW.medianHalf - 0.6, C.Yellow, 0.6)
+		line(edge, C.Marking, 0.6)
 		for k = 1, lanes - 1 do
-			line(HW.medianHalf + k * LANE, C.Marking, 0.45)
+			local lateral = HW.medianHalf + k * LANE - half
+			dashedLine(kit, a, b, travelled, lateral, C.Marking, 0.45)
 		end
-		line(HW.medianHalf + HW.lanes * LANE + 0.6, C.Marking, 0.6)
+		local shoulderWidth = half * 2 - edge - 0.3
+		if MARK.shoulderSlab and shoulderWidth > 1 then
+			kit:slab("Markings", a, b, shoulderWidth, 0.2, {
+				color = C.Shoulder,
+				material = Enum.Material.Asphalt,
+				lateral = edge + 0.3 + shoulderWidth / 2 - half,
+				raise = 0.02,
+				extend = extend,
+				name = "Shoulder",
+			})
+		end
+		travelled += (b - a).Magnitude
 		-- concrete median barrier on the loop centre line (each side builds half)
 		kit:slab("Barriers", a, b, 0.9, 4.2, {
 			color = C.Concrete,
@@ -335,6 +404,43 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 	end
 	if elevated then
 		piers(kit, road.points, WorldConfig.Build.pierSpacing, 5, "Pier", highwayCells)
+	end
+end
+
+-- Client-side decoration along the Beltway (built near the camera by
+-- DecorController, never on the server): cat's eyes in the separator gaps
+-- (variant 1 white) and along the median edge line (variant 2 amber).
+-- `emit(kind, cframe, size, variant)`. Pure; same runs as the builder.
+function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
+	local size = MARK.catsEyeSize
+	local function markers(a: Vector3, b: Vector3, travelled: number, lateral: number, every: number, phase: number, variant: number)
+		local delta = b - a
+		local length = delta.Magnitude
+		if length < 1e-6 then
+			return
+		end
+		local direction = delta / length
+		local shift = rightOf(a, b) * lateral
+		for _, s in Roads.markerStations(travelled, length, every, phase) do
+			local centre = a + direction * (s - travelled) + shift + Vector3.new(0, size.Y / 2, 0)
+			emit("CatsEye", CFrame.lookAt(centre, centre + delta), size, variant)
+		end
+	end
+	local period = MARK.dash + MARK.gap
+	for _, road in plan.roads do
+		if road.class ~= "Highway" then
+			continue
+		end
+		local half = road.width / 2
+		local travelled = 0
+		for _, run in Roads.runs(road.points, 0.6) do
+			local a, b = run.a, run.b
+			for k = 1, road.lanesPerDirection - 1 do
+				markers(a, b, travelled, HW.medianHalf + k * LANE - half, MARK.catsEyeEvery, MARK.dash + MARK.gap / 2, 1)
+			end
+			markers(a, b, travelled, HW.medianHalf - 0.6 - half, MARK.catsEyeMedianEvery, period / 2, 2)
+			travelled += (b - a).Magnitude
+		end
 	end
 end
 

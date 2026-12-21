@@ -51,6 +51,7 @@ local distances: { number } = {} -- scratch: distance per lamp index
 local cullMark = 0
 local activeLights = 0
 local windows: { [Instance]: boolean } = {}
+local catsEyes: { [Instance]: boolean } = {}
 local night: boolean? = nil
 local lowGraphics = false
 local signalTimer, lightTimer, weatherTimer = 0, 0, 0
@@ -179,6 +180,19 @@ local function applyWindow(band: Instance)
 	local on = night == true
 	band.Material = if on then Enum.Material.Neon else Enum.Material.Glass
 	band.Color = if on then WorldConfig.Colors.Window else WorldConfig.Colors.WindowDay
+end
+
+-- Raised pavement markers: Neon at night (dim colour values so they read as
+-- reflectors, not lamps), plain plastic by day.
+local function applyCatsEye(marker: Instance)
+	if not marker:IsA("BasePart") then
+		return
+	end
+	local kind = marker:GetAttribute("CatsEye")
+	local look = WorldConfig.CatsEyes[if typeof(kind) == "string" then kind else "white"] or WorldConfig.CatsEyes.white
+	local on = night == true
+	marker.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	marker.Color = if on then look.night else look.day
 end
 
 local function trackSignal(model: Instance)
@@ -340,6 +354,9 @@ function EnvironmentController.update(now: number, dt: number)
 			for band in windows do
 				applyWindow(band)
 			end
+			for marker in catsEyes do
+				applyCatsEye(marker)
+			end
 		end
 		cullStreetLights(cameraPosition())
 	end
@@ -369,6 +386,12 @@ function EnvironmentController.Start(_self: any)
 		signalLights[model] = nil
 	end)
 	watchTag(GameConfig.Tags.StreetLight, trackLamp, untrackLamp)
+	watchTag(WorldConfig.Tags.CatsEye, function(marker: Instance)
+		catsEyes[marker] = true
+		applyCatsEye(marker)
+	end, function(marker: Instance)
+		catsEyes[marker] = nil
+	end)
 	watchTag(WorldConfig.Tags.Window, function(band: Instance)
 		windows[band] = true
 		applyWindow(band)

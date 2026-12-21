@@ -240,6 +240,37 @@ return function(t)
 			expect(blocked).toBe(0)
 		end)
 
+		t.it("dashes the Beltway lane separators 11 on / 33 off, edge lines solid", function()
+			local w = built()
+			local MARK = w.WorldConfig.Markings
+			local dashes, dashLength, longest = 0, 0, 0
+			for _, part in partsIn(w.folder.Markings) do
+				if part.Name == "LaneDash" then
+					dashes += 1
+					dashLength += part.Size.Z
+					longest = math.max(longest, part.Size.Z)
+					expect(part.CanCollide).toBe(false)
+					expect(part.CanQuery).toBe(false)
+					expect(part.CastShadow).toBe(false)
+				end
+			end
+			-- 3 separators x 2 carriageways x ~42,000 studs / 44
+			local beltway = 0
+			for _, road in w.plan.roads do
+				if road.class == "Highway" then
+					for index = 2, #road.points do
+						beltway += (road.points[index] - road.points[index - 1]).Magnitude * (road.lanesPerDirection - 1)
+					end
+				end
+			end
+			print(string.format("lane dashes: %d, mean %.2f studs, longest %.2f, dash share %.3f", dashes, dashLength / dashes, longest, dashLength / beltway))
+			expect(longest).toBeLessOrEqual(MARK.dash + 0.01)
+			expect(dashLength / dashes).toBeGreaterThan(MARK.dash * 0.9)
+			expect(dashLength / beltway).toBeNear(MARK.dash / (MARK.dash + MARK.gap), 0.01)
+			-- cat's eyes are client decor (Decor spec): none on the server
+			expect(w.builder.kit.counts.CatsEyes).toBeNil()
+		end)
+
 		t.it("builds guardrails, median barriers, bridge piers, tunnel tubes and water", function()
 			local w = built()
 			local counts = w.builder.kit.counts

@@ -1,0 +1,219 @@
+-- Decor (client-side decoration generated from the plan) and the
+-- DecorController that builds it near the camera from a pool.
+
+return function(t)
+	local expect = t.expect
+	local Vector3 = require("@lune/roblox").Vector3
+
+	local cache = nil
+	local function generated()
+		if cache then
+			return cache
+		end
+		local env = t.newEnv({ side = "server" })
+		local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+		local Decor = env.require("ReplicatedStorage/Shared/World/Build/Decor")
+		local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+		local world = WorldData.get()
+		local started = os.clock()
+		local set = Decor.build(world.plan)
+		cache = { env = env, set = set, plan = world.plan, graph = world.graph, Decor = Decor, WorldConfig = WorldConfig, elapsed = os.clock() - started }
+		return cache
+	end
+
+	local function beltwaySeparatorLength(plan)
+		local total = 0
+		for _, road in plan.roads do
+			if road.class == "Highway" then
+				for index = 2, #road.points do
+					total += (road.points[index] - road.points[index - 1]).Magnitude * (road.lanesPerDirection - 1)
+				end
+			end
+		end
+		return total
+	end
+
+	t.describe("Decor.build", function()
+		t.it("is deterministic and groups every item into its cell", function()
+			local g = generated()
+			local again = g.Decor.build(g.plan)
+			expect(again.total).toBe(g.set.total)
+			local kinds = {}
+			for name, count in g.set.counts do
+				table.insert(kinds, string.format("%s=%d", name, count))
+			end
+			table.sort(kinds)
+			print(string.format("Decor: %d client items in %.3f s: %s", g.set.total, g.elapsed, table.concat(kinds, " ")))
+			local counted = 0
+			for key, cell in g.set.cells do
+				expect(cell.key).toBe(key)
+				for _, item in cell.items do
+					counted += 1
+					local p = item.cframe.Position
+					expect(math.floor(p.X / g.set.cellSize)).toBe(cell.cx)
+					expect(math.floor(p.Z / g.set.cellSize)).toBe(cell.cz)
+					expect(g.Decor.KINDS[item.kind]).toBeTruthy()
+				end
+			end
+			expect(counted).toBe(g.set.total)
+		end)
+
+		t.it("puts white cat's eyes in every second separator gap and amber ones on the median line", function()
+			local g = generated()
+			local MARK = g.WorldConfig.Markings
+			local beltway = beltwaySeparatorLength(g.plan)
+			local white, amber, worstHeight = 0, 0, 0
+			for _, cell in g.set.cells do
+				for _, item in cell.items do
+					if item.kind == "CatsEye" then
+						expect(item.size).toEqual(MARK.catsEyeSize)
+						if item.variant == 1 then
+							white += 1
+						else
+							amber += 1
+						end
+						-- sits on the road surface: centre = lane height + half its height
+						local p = item.cframe.Position
+						local hit = g.graph:nearest(Vector3.new(p.X, p.Y, p.Z), 40)
+						expect(hit).toBeTruthy()
+						local lanePoint = g.graph:sample(hit.laneId, hit.s)
+						worstHeight = math.max(worstHeight, math.abs(p.Y - MARK.catsEyeSize.Y / 2 - lanePoint.Y))
+					end
+				end
+			end
+			print(string.format("cat's eyes: %d white, %d amber, worst height error %.3f", white, amber, worstHeight))
+			expect(white).toBeNear(beltway / MARK.catsEyeEvery, beltway / MARK.catsEyeEvery * 0.03)
+			expect(amber).toBeGreaterThan(500)
+			expect(worstHeight).toBeLessThan(0.1)
+		end)
+	end)
+
+	t.describe("DecorController", function()
+		local env, Controller, WorldConfig, CFrame
+
+		t.beforeEach(function()
+			env = t.newEnv({ side = "client" })
+			env.addPlayer("Driver", 901)
+			Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/DecorController")
+			WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+			CFrame = env.roblox.CFrame
+		end)
+
+		local function liveParts()
+			local list = {}
+			local folder = env.workspace:FindFirstChild("LocalDecor")
+			for _, child in folder:GetChildren() do
+				table.insert(list, child)
+			end
+			return list
+		end
+
+		t.it("builds only the cells near the camera, a capped number of parts per frame", function()
+			Controller:Init()
+			Controller:Start()
+			local set = Controller.getSet()
+			-- stand on the Beltway at the first cat's eye
+			local origin
+			for _, cell in set.cells do
+				origin = cell.items[1].cframe.Position
+				break
+			end
+			local camera = env.workspace.CurrentCamera
+			camera.CFrame = CFrame.new(origin + Vector3.new(0, 6, 0))
+			local CONFIG = WorldConfig.Decor
+			Controller.update(CONFIG.interval) -- refresh + first batch
+			expect(Controller.getStats().placed).toBeLessOrEqual(CONFIG.partsPerFrame)
+			local frames = 0
+			while Controller.getStats().queued > 0 and frames < 500 do
+				Controller.update(1 / 60)
+				frames += 1
+			end
+			Controller.update(CONFIG.interval)
+			local stats = Controller.getStats()
+			expect(stats.queued).toBe(0)
+			expect(stats.placed).toBeGreaterThan(0)
+			-- every built part is near; every item well inside the radius is built
+			local near = 0
+			local flat = Vector3.new(origin.X, 0, origin.Z)
+			for _, cell in set.cells do
+				for _, item in cell.items do
+					local p = item.cframe.Position
+					if (Vector3.new(p.X, 0, p.Z) - flat).Magnitude < CONFIG.radius - set.cellSize then
+						near += 1
+					end
+				end
+			end
+			local parts = liveParts()
+			expect(#parts).toBe(stats.placed)
+			expect(#parts).toBeGreaterOrEqual(near)
+			for _, part in parts do
+				local p = part.CFrame.Position
+				expect((Vector3.new(p.X, 0, p.Z) - flat).Magnitude).toBeLessThan(CONFIG.radius + set.cellSize * 0.75)
+				expect(part.Anchored).toBe(true)
+				expect(part.CanCollide).toBe(false)
+				expect(part.CanQuery).toBe(false)
+				expect(part.CanTouch).toBe(false)
+			end
+			local first = parts[1]
+			expect(first:HasTag(WorldConfig.Tags.CatsEye)).toBe(true)
+			expect(first:GetAttribute("CatsEye") == "white" or first:GetAttribute("CatsEye") == "amber").toBe(true)
+			print(string.format("decor near the camera: %d parts in %d cells after %d frames", stats.placed, stats.cells, frames + 1))
+
+			-- drive far away: the old cells go back to the pool and are reused
+			local far
+			for _, cell in set.cells do
+				local p = cell.items[1].cframe.Position
+				if (Vector3.new(p.X, 0, p.Z) - flat).Magnitude > 4000 then
+					far = p
+					break
+				end
+			end
+			camera.CFrame = CFrame.new(far + Vector3.new(0, 6, 0))
+			Controller.update(CONFIG.interval)
+			local afterMove = Controller.getStats()
+			expect(afterMove.pooled + afterMove.placed).toBeGreaterOrEqual(stats.placed)
+			for _ = 1, 500 do
+				Controller.update(1 / 60)
+			end
+			local settled = Controller.getStats()
+			for _, part in liveParts() do
+				local p = part.CFrame.Position
+				expect((Vector3.new(p.X, 0, p.Z) - Vector3.new(far.X, 0, far.Z)).Magnitude).toBeLessThan(CONFIG.radius + set.cellSize * 0.75)
+			end
+			-- instances are recycled: never more alive than the larger of the two neighbourhoods
+			expect(settled.placed + settled.pooled).toBeLessOrEqual(math.max(stats.placed, settled.placed) + CONFIG.partsPerFrame)
+			expect(env.errors()).toEqual({})
+		end)
+
+		t.it("shrinks the radius on graphicsLow", function()
+			local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+			Controller:Init()
+			Controller:Start()
+			local set = Controller.getSet()
+			local origin
+			for _, cell in set.cells do
+				origin = cell.items[1].cframe.Position
+				break
+			end
+			env.workspace.CurrentCamera.CFrame = CFrame.new(origin)
+			local function settle()
+				Controller.update(WorldConfig.Decor.interval)
+				for _ = 1, 400 do
+					Controller.update(1 / 60)
+				end
+				Controller.update(WorldConfig.Decor.interval)
+				for _ = 1, 400 do
+					Controller.update(1 / 60)
+				end
+				return Controller.getStats().placed
+			end
+			local full = settle()
+			ProfileController.getSetting = function(key)
+				return key == "graphicsLow"
+			end
+			local low = settle()
+			expect(low).toBeLessThan(full)
+			expect(env.errors()).toEqual({})
+		end)
+	end)
+end

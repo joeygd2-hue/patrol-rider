@@ -96,6 +96,42 @@ WorldConfig.River = {
 -- GameConfig.Tags: TrafficLight, StreetLight, GarageTerminal).
 WorldConfig.Tags = {
 	Window = "BuildingWindow", -- window bands lit at night
+	CatsEye = "CatsEye", -- raised pavement markers, Neon at night
+}
+
+-- Highway markings (graphics note 12): lane separators dashed `dash` on /
+-- `gap` off (edge lines stay solid); cat's eyes in the middle of every
+-- `catsEyeEvery / (dash + gap)`-th gap on each separator, amber ones along the
+-- median edge line every `catsEyeMedianEvery`; a darker shoulder slab.
+WorldConfig.Markings = {
+	dash = 11,
+	gap = 33,
+	catsEyeEvery = 88,
+	catsEyeMedianEvery = 88,
+	catsEyeSize = Vector3.new(0.5, 0.12, 0.35),
+	shoulderSlab = true,
+}
+
+-- Cat's-eye looks by attribute `CatsEye` ("white" / "amber"); Neon at night.
+export type MarkerLook = { night: Color3, day: Color3 }
+local markerLooks: { [string]: MarkerLook } = {
+	white = { night = Color3.fromRGB(150, 150, 140), day = Color3.fromRGB(200, 200, 194) },
+	amber = { night = Color3.fromRGB(160, 110, 30), day = Color3.fromRGB(190, 150, 70) },
+}
+WorldConfig.CatsEyes = markerLooks
+
+-- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
+-- generated from the plan on each client and built only in `cellSize` cells
+-- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
+-- to a pool beyond radius + hysteresis, at most `partsPerFrame` parts built
+-- per frame. None of it collides or exists on the server.
+WorldConfig.Decor = {
+	cellSize = 256,
+	radius = 720,
+	lowRadius = 420,
+	hysteresis = 160,
+	partsPerFrame = 160,
+	interval = 0.25,
 }
 
 -- Traffic-light lamp looks (EnvironmentController switches them locally).
@@ -121,9 +157,9 @@ WorldConfig.Build = {
 
 WorldConfig.Colors = {
 	Asphalt = Color3.fromRGB(46, 48, 52),
-	Shoulder = Color3.fromRGB(58, 60, 64),
-	Marking = Color3.fromRGB(226, 226, 220),
-	Yellow = Color3.fromRGB(232, 190, 50),
+	Shoulder = Color3.fromRGB(66, 66, 68),
+	Marking = Color3.fromRGB(222, 222, 214),
+	Yellow = Color3.fromRGB(226, 180, 40),
 	Concrete = Color3.fromRGB(160, 160, 156),
 	Sidewalk = Color3.fromRGB(150, 148, 142),
 	Grass = Color3.fromRGB(72, 104, 60),
