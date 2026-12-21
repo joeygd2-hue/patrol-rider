@@ -102,11 +102,11 @@ local function flush(player: Player)
 		local key = tostring(player.UserId)
 		local ok, err = pcall(function()
 			if record.week == week and record.weekly > 0 then
-				local weekly = { def = ref.def, base = ref.base, scope = "weekly" :: "weekly" }
+				local weekly: Leaderboards.BoardRef = { def = ref.def, base = ref.base, scope = "weekly" }
 				DataStoreService:GetOrderedDataStore(Leaderboards.storeName(weekly, week)):SetAsync(key, record.weekly)
 			end
 			if record.total > 0 then
-				local alltime = { def = ref.def, base = ref.base, scope = "alltime" :: "alltime" }
+				local alltime: Leaderboards.BoardRef = { def = ref.def, base = ref.base, scope = "alltime" }
 				DataStoreService:GetOrderedDataStore(Leaderboards.storeName(alltime, week)):SetAsync(key, record.total)
 			end
 		end)
