@@ -92,6 +92,21 @@ WorldConfig.River = {
 	waterY = -5,
 }
 
+-- CollectionService tags owned by the world (the shared ones live in
+-- GameConfig.Tags: TrafficLight, StreetLight, GarageTerminal).
+WorldConfig.Tags = {
+	Window = "BuildingWindow", -- window bands lit at night
+}
+
+-- Traffic-light lamp looks (EnvironmentController switches them locally).
+export type LampLook = { on: Color3, off: Color3 }
+local lamps: { [string]: LampLook } = {
+	Red = { on = Color3.fromRGB(255, 50, 35), off = Color3.fromRGB(70, 22, 18) },
+	Yellow = { on = Color3.fromRGB(255, 190, 40), off = Color3.fromRGB(72, 56, 18) },
+	Green = { on = Color3.fromRGB(50, 255, 120), off = Color3.fromRGB(16, 64, 34) },
+}
+WorldConfig.SignalLamps = lamps
+
 -- Fixed-time signal timing (seconds).
 WorldConfig.Signal = { green = 18, yellow = 3.5, allRed = 1.5 }
 
