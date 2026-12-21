@@ -215,4 +215,38 @@ PursuitConfig.Stop = {
 	arrestHoldSeconds = 8, -- arrested car stays put this long (sting)
 }
 
+-- IncidentService bookkeeping.
+PursuitConfig.Service = {
+	maxUnits = 4, -- officers attached to one incident
+	emptyGrace = 10, -- a stop / pursuit with nobody attached is called off after this
+	quietSeconds = 6, -- Busy after Code 4 before the unit is Available again
+	positionInterval = 2, -- seconds between "last reported position" refreshes
+	publicInterval = 0.5, -- least seconds between IncidentUpdate sends of one incident
+	respondTimeout = 240, -- an accepted call nobody engages lapses after this
+	contactRange = 34, -- a reported contact needs the cars this close
+	speedingMargin = 16, -- studs/s over the lane limit that makes a car a violator (10 mph)
+	toastSeconds = 2.5, -- how long a toast stays in the HUD packets
+}
+
+-- Ambient violators and dispatch calls (research/02 §4.7), per player
+-- unless stated.
+PursuitConfig.Schedule = {
+	interval = 1, -- seconds between scheduler passes
+	ambientRadius = 400, -- cars this close to an available unit get rolled once
+	ambientMaxCars = 15, -- rolls per player per pass
+	ambientGap = 45, -- seconds after an ambient violation ends
+	violatorLoseRange = 1000, -- an unattended violator this far from every unit ends silently
+	rookieAidStops = 3, -- until this many stops + arrests the violator is pointed out
+	callInterval = { 90, 180 }, -- seconds between call offers while Available
+	firstCall = { 25, 45 }, -- the first offer of a session comes sooner
+	acceptWindow = 12,
+	requestCooldown = 20, -- "Request call"
+	retryDelay = 15, -- when no suspect could be spawned
+	spawnDistance = { 800, 2500 },
+	-- server-wide limits
+	activePerPlayer = 0.75, -- incidents in progress per player on the server...
+	minActive = 2, -- ...but at least this many
+	playersPerOpenCall = 4, -- unanswered dispatch calls: one per this many players, at least one
+}
+
 return PursuitConfig
