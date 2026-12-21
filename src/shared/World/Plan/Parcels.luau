@@ -188,7 +188,7 @@ function Parcels.fill(plan: Plan, rng: Rng.Rng, reserved: { Rect })
 					t += 60
 					continue
 				end
-				if kind == "Warehouse" and math.abs(probe.X - river.x) < 420 then
+				if kind == "Warehouse" and math.abs(probe.X - river.x) < 520 then
 					kind = "Port"
 				end
 				local style = STYLES[kind]
