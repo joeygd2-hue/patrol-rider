@@ -1,0 +1,188 @@
+--!strict
+--[[
+	RemoteDefs — the single declaration of every remote in the game.
+
+	Adding a remote means adding one entry here; Net creates and validates it.
+	Client-fired remotes MUST declare `args` validators: the server handler
+	only ever runs with arguments that passed them, at or below `rate` calls
+	per second per player.
+
+	Payload shapes for server-fired remotes are documented next to each entry
+	and typed in Shared/Types.
+]]
+
+local Check = require(script.Parent.Parent.Core.Check)
+
+export type RemoteDef = {
+	kind: "Event" | "Unreliable" | "Function",
+	from: "Client" | "Server",
+	args: { Check.Validator }?,
+	rate: number?,
+	burst: number?,
+}
+
+local id = Check.id(48)
+local int = Check.integerRange
+local num = Check.numberRange
+
+-- A vehicle loadout: slot id -> option id (see Config/Customization).
+local loadout = Check.map(Check.id(32), Check.id(48), 40)
+
+-- Partial settings update; values are validated per key by SettingsService.
+local settingsPatch = Check.map(
+	Check.id(32),
+	function(value: any): boolean
+		local kind = type(value)
+		return kind == "boolean" or (kind == "number" and Check.isFinite(value)) or (kind == "string" and #value <= 32)
+	end,
+	24
+)
+
+local defs: { [string]: RemoteDef } = {
+	----------------------------------------------------------------------
+	-- Session
+	----------------------------------------------------------------------
+	-- Client finished loading its controllers; server answers with
+	-- ProfileSync, TrafficInit, IncidentSync, ActivityState.
+	ClientReady = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
+
+	-- (profile: Types.PublicProfile)
+	ProfileSync = { kind = "Event", from = "Server" },
+
+	-- (toast: Types.Toast)
+	Notify = { kind = "Event", from = "Server" },
+
+	-- (patch) e.g. { speedUnit = "kph", engineVolume = 0.8 }
+	UpdateSettings = { kind = "Event", from = "Client", args = { settingsPatch }, rate = 2, burst = 6 },
+
+	----------------------------------------------------------------------
+	-- Vehicles and garage
+	----------------------------------------------------------------------
+	-- (vehicleId, spawnId?) -> ok, errorCode?
+	RequestDeploy = { kind = "Function", from = "Client", args = { id, Check.optional(id) }, rate = 0.5, burst = 2 },
+	-- Return to the station / remove the current vehicle.
+	RequestDespawn = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
+	-- Put the current vehicle back on the nearest road (stuck / flipped).
+	RequestRecover = { kind = "Event", from = "Client", args = {}, rate = 0.25, burst = 1 },
+
+	-- (vehicleId) -> ok, errorCode?
+	PurchaseVehicle = { kind = "Function", from = "Client", args = { id }, rate = 1, burst = 3 },
+	-- (vehicleId) -> ok
+	SelectVehicle = { kind = "Function", from = "Client", args = { id }, rate = 2, burst = 4 },
+	-- (itemId) -> ok, errorCode?
+	PurchaseItem = { kind = "Function", from = "Client", args = { id }, rate = 2, burst = 4 },
+	-- (vehicleId, loadout) -> ok, errorCode?
+	ApplyLoadout = { kind = "Function", from = "Client", args = { id, loadout }, rate = 2, burst = 4 },
+	-- (vehicleId, text) -> ok, filteredText?   (text is filtered server-side)
+	SetPlateText = { kind = "Function", from = "Client", args = { id, Check.string(8) }, rate = 0.5, burst = 2 },
+
+	-- (stage 0..3, tone id) emergency lighting stage + siren tone of own vehicle
+	SetEmergency = { kind = "Event", from = "Client", args = { int(0, 3), id }, rate = 6, burst = 12 },
+	-- (on) horn / air horn held
+	SetHorn = { kind = "Event", from = "Client", args = { Check.boolean() }, rate = 8, burst = 16 },
+
+	----------------------------------------------------------------------
+	-- Traffic replication (server simulated, client rendered)
+	----------------------------------------------------------------------
+	-- (cars: { Types.TrafficCarInfo }) full static list, sent after ClientReady
+	TrafficInit = { kind = "Event", from = "Server" },
+	-- (car: Types.TrafficCarInfo)
+	TrafficSpawn = { kind = "Event", from = "Server" },
+	-- (carId)
+	TrafficDespawn = { kind = "Event", from = "Server" },
+	-- (snapshot: buffer) see Logic/TrafficCodec; ~10 Hz, relevancy filtered
+	TrafficSnapshot = { kind = "Unreliable", from = "Server" },
+	-- (carId, flags) reliable state change (crashed, pulled over, hazards)
+	TrafficFlags = { kind = "Event", from = "Server" },
+
+	-- Client-observed collision of the local vehicle. Server re-validates by
+	-- proximity; only ever costs the reporter or (capped) damages a suspect.
+	-- (kind, targetCarId?, relativeSpeed)
+	ReportContact = {
+		kind = "Event",
+		from = "Client",
+		args = { Check.oneOf({ "traffic", "suspect", "world" }), Check.optional(int(0, 65535)), num(0, 1000) },
+		rate = 4,
+		burst = 8,
+	},
+
+	----------------------------------------------------------------------
+	-- Radar, dispatch, incidents, pursuit
+	----------------------------------------------------------------------
+	-- (carId, antenna) -> ok, verifiedSpeed?, overLimit?   server-side reading
+	RadarLock = {
+		kind = "Function",
+		from = "Client",
+		args = { int(0, 65535), Check.oneOf({ "front", "rear" }) },
+		rate = 3,
+		burst = 6,
+	},
+	-- (carId) -> ok, incidentId? | errorCode   start a stop on a locked violator
+	InitiateStop = { kind = "Function", from = "Client", args = { int(0, 65535) }, rate = 1, burst = 2 },
+
+	-- (incidents: { Types.IncidentPublic }) full list after ClientReady
+	IncidentSync = { kind = "Event", from = "Server" },
+	-- (incident: Types.IncidentPublic) created or changed
+	IncidentUpdate = { kind = "Event", from = "Server" },
+	-- (incidentId, outcome: Types.IncidentOutcome)
+	IncidentClosed = { kind = "Event", from = "Server" },
+	-- (incidentId, accept) respond to / decline a dispatched call
+	RespondIncident = { kind = "Event", from = "Client", args = { int(0, 1e9), Check.boolean() }, rate = 2, burst = 4 },
+	-- (incidentId) leave an incident you are attached to
+	LeaveIncident = { kind = "Event", from = "Client", args = { int(0, 1e9) }, rate = 1, burst = 2 },
+
+	-- (line: Types.DispatchLine) one radio transmission to display / voice
+	DispatchLine = { kind = "Event", from = "Server" },
+
+	-- (state: Types.PursuitHud) ~8 Hz while the player is in a pursuit
+	PursuitHud = { kind = "Unreliable", from = "Server" },
+	-- (incidentId, action) "pulse" = fire the Interceptor Pulse gadget,
+	-- "secure" = confirm the stop once the suspect has pulled over
+	PursuitAction = {
+		kind = "Event",
+		from = "Client",
+		args = { int(0, 1e9), Check.oneOf({ "pulse", "secure" }) },
+		rate = 3,
+		burst = 6,
+	},
+	-- (summary: Types.RewardSummary) end-of-incident breakdown
+	RewardSummary = { kind = "Event", from = "Server" },
+
+	----------------------------------------------------------------------
+	-- Activities (game modes) and squads
+	----------------------------------------------------------------------
+	-- (modeId, variantId?) -> ok, errorCode?
+	StartActivity = { kind = "Function", from = "Client", args = { id, Check.optional(id) }, rate = 0.5, burst = 2 },
+	LeaveActivity = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
+	-- (state: Types.ActivityState?) nil when the player returns to free patrol
+	ActivityState = { kind = "Event", from = "Server" },
+	-- (checkpointIndex) time-attack gate reached; server validates position
+	ActivityCheckpoint = { kind = "Event", from = "Client", args = { int(1, 200) }, rate = 5, burst = 10 },
+
+	-- (targetUserId)
+	SquadInvite = { kind = "Event", from = "Client", args = { int(1, 1e12) }, rate = 0.5, burst = 3 },
+	-- (inviterUserId, accept)
+	SquadRespond = { kind = "Event", from = "Client", args = { int(1, 1e12), Check.boolean() }, rate = 1, burst = 3 },
+	SquadLeave = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
+	-- (state: Types.SquadState?)
+	SquadState = { kind = "Event", from = "Server" },
+	-- (fromUserId, fromName)
+	SquadInvited = { kind = "Event", from = "Server" },
+
+	----------------------------------------------------------------------
+	-- Progression, onboarding, leaderboards
+	----------------------------------------------------------------------
+	-- (stepId) client reports a tutorial step it believes is done; server
+	-- checks it against its own record before advancing.
+	TutorialStep = { kind = "Event", from = "Client", args = { id }, rate = 2, burst = 6 },
+	-- (challengeIndex) -> ok, errorCode?
+	ClaimDaily = { kind = "Function", from = "Client", args = { int(1, 8) }, rate = 1, burst = 3 },
+	-- (boardId) -> ok, entries: { Types.LeaderboardEntry }, ownRank?
+	GetLeaderboard = { kind = "Function", from = "Client", args = { id }, rate = 0.5, burst = 2 },
+	-- (achievementId) newly unlocked
+	AchievementUnlocked = { kind = "Event", from = "Server" },
+}
+
+return {
+	defs = defs,
+}

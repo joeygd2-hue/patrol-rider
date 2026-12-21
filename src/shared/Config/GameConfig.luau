@@ -1,0 +1,90 @@
+--!strict
+--[[
+	GameConfig — cross-cutting constants every system agrees on: names of
+	tags, attributes, collision groups and folders, plus global switches.
+
+	System-specific tuning lives in that system's own Config module
+	(VehicleCatalog, TrafficConfig, IncidentConfig, Economy, ...).
+]]
+
+local GameConfig = {}
+
+GameConfig.Version = "0.1.0"
+GameConfig.GameName = "PATROLRIDER"
+GameConfig.Department = "Meridian Highway Patrol"
+GameConfig.DepartmentShort = "MHP"
+GameConfig.City = "Meridian City"
+
+-- Deterministic world seed. The city layout and road graph are generated
+-- from it on the server and on every client, so they always agree.
+GameConfig.WorldSeed = 20261221
+
+-- Intended server size (set the same value in Game Settings > Places).
+GameConfig.MaxPlayers = 24
+
+-- Workspace folders created by the server at boot.
+GameConfig.Folders = {
+	World = "World", -- generated city geometry
+	Vehicles = "Vehicles", -- player vehicles (server created, client simulated)
+	Traffic = "Traffic", -- client-side rendered traffic (local to each client)
+	Effects = "Effects", -- local visual effects
+}
+
+-- CollectionService tags.
+GameConfig.Tags = {
+	PlayerVehicle = "PlayerVehicle",
+	TrafficCar = "TrafficCar",
+	TrafficLight = "TrafficLight",
+	StreetLight = "StreetLight",
+	GarageTerminal = "GarageTerminal",
+	Checkpoint = "Checkpoint",
+}
+
+-- Attributes on a player vehicle Model (server writes, everyone reads).
+GameConfig.VehicleAttributes = {
+	OwnerUserId = "OwnerUserId",
+	VehicleId = "VehicleId",
+	LightStage = "LightStage", -- 0 off, 1 rear/cruise, 2 code 2 (lights), 3 code 3 (lights + siren)
+	SirenTone = "SirenTone", -- Config/Sirens tone id, "off" when silent
+	Horn = "Horn", -- boolean
+	Plate = "Plate",
+	Callsign = "Callsign",
+}
+
+-- Names inside a player vehicle Model (built by Shared/Vehicle/VehicleBuilder).
+GameConfig.VehicleParts = {
+	Root = "Chassis", -- PrimaryPart: the single collidable, mass-bearing body
+	Seat = "DriveSeat", -- VehicleSeat the driver sits in
+	Body = "Body", -- Model: visual body panels and interior
+	Wheels = "Wheels", -- Model: FL, FR, RL, RR visual wheels
+	Lightbar = "Lightbar", -- Model: emergency lighting modules
+	Lamps = "Lamps", -- Model: head, tail, brake, reverse lamps
+}
+
+GameConfig.CollisionGroups = {
+	Default = "Default",
+	Vehicle = "Vehicle", -- player vehicle bodies
+	VehicleDetail = "VehicleDetail", -- non-colliding vehicle visuals
+	Traffic = "Traffic", -- client-rendered traffic bodies
+	Character = "Character",
+	Sensor = "Sensor", -- query-only volumes
+}
+
+-- Emergency lighting stages (LightStage attribute).
+GameConfig.LightStage = {
+	Off = 0,
+	Cruise = 1,
+	Code2 = 2,
+	Code3 = 3,
+}
+
+-- Studio / test switches. Never branch gameplay rules on these; they only
+-- gate logging and data-store mocking.
+GameConfig.Debug = {
+	LogLevel = "info",
+	-- Use in-memory data instead of DataStores when running in Studio
+	-- without API access.
+	MockDataInStudio = true,
+}
+
+return GameConfig

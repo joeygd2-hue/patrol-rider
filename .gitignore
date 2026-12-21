@@ -1,0 +1,12 @@
+# build outputs
+build/
+sourcemap.json
+
+# local tool binaries (see docs/DEVELOPMENT.md for how to obtain them)
+tools/bin/
+
+# OS / editor
+.DS_Store
+*.rbxl.lock
+*.rbxlx.lock
+.vscode/
