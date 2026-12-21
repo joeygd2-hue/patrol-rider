@@ -1,0 +1,98 @@
+--!strict
+--[[
+	WorldBuilder — turns a Plan into anchored geometry under a root Instance
+	(Workspace.World on the server).
+
+		local builder = WorldBuilder.new(plan, worldFolder, workspace.Terrain)
+		builder:buildAll()                    -- tests: everything at once
+		while not builder:step(300) do        -- server boot: ~300 parts per frame
+			RunService.Heartbeat:Wait()
+		end
+		builder.kit.counts                    -- parts per category
+
+	Geometry is grouped into spatial chunk Models per category
+	(World/<Category>/<cx>_<cz>). Road surfaces lie exactly at lane-point
+	height. The headquarters site (with the character SpawnLocation) and the
+	ground are built first so joining players have somewhere to stand.
+]]
+
+local Buildings = require(script.Parent.Build.Buildings)
+local Kit = require(script.Parent.Build.Kit)
+local Roads = require(script.Parent.Build.Roads)
+local Sites = require(script.Parent.Build.Sites)
+local PlanTypes = require(script.Parent.PlanTypes)
+local StreetFurniture = require(script.Parent.Props.StreetFurniture)
+
+type Plan = PlanTypes.Plan
+type Job = () -> ()
+
+export type Builder = {
+	plan: Plan,
+	kit: Kit.Kit,
+	jobCount: number,
+	done: (self: Builder) -> boolean,
+	progress: (self: Builder) -> number,
+	step: (self: Builder, partBudget: number) -> boolean,
+	buildAll: (self: Builder) -> (),
+}
+
+local WorldBuilder = {}
+WorldBuilder.__index = WorldBuilder
+
+-- Prepares (but does not run) every build job. Does not yield.
+function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builder
+	local kit = Kit.new(root)
+	local jobs: { Job } = {}
+	local function append(list: { Job })
+		for _, job in list do
+			table.insert(jobs, job)
+		end
+	end
+	-- headquarters first (character spawn), then ground, roads, the rest
+	local hqBlocks: { PlanTypes.Block } = {}
+	local otherSites: { PlanTypes.Block } = {}
+	for _, block in plan.blocks do
+		if block.kind == "HQ" then
+			table.insert(hqBlocks, block)
+		else
+			table.insert(otherSites, block)
+		end
+	end
+	append(Sites.jobs(kit, hqBlocks))
+	append(Roads.groundJobs(kit, plan, terrain))
+	append(Roads.jobs(kit, plan))
+	append(Sites.jobs(kit, otherSites))
+	append(StreetFurniture.jobs(kit, plan))
+	append(Buildings.jobs(kit, plan.blocks, plan.seed))
+	local self = setmetatable({ plan = plan, kit = kit, jobCount = #jobs, _jobs = jobs, _next = 1 }, WorldBuilder)
+	return (self :: any) :: Builder
+end
+
+function WorldBuilder.done(self: any): boolean
+	return self._next > #self._jobs
+end
+
+-- Fraction of jobs completed, 0..1.
+function WorldBuilder.progress(self: any): number
+	return math.min((self._next - 1) / math.max(#self._jobs, 1), 1)
+end
+
+-- Runs jobs until about `partBudget` parts were created; true when finished.
+-- Does not yield (the caller yields between steps).
+function WorldBuilder.step(self: any, partBudget: number): boolean
+	local jobs: { Job } = self._jobs
+	local startTotal = self.kit.total
+	while self._next <= #jobs and self.kit.total - startTotal < partBudget do
+		local job = jobs[self._next]
+		self._next += 1
+		job()
+	end
+	return self._next > #jobs
+end
+
+-- Builds everything immediately. Does not yield.
+function WorldBuilder.buildAll(self: any)
+	self:step(math.huge)
+end
+
+return WorldBuilder
