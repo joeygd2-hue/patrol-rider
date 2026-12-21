@@ -120,7 +120,7 @@ function UiEnv.new(t: any, options: { [string]: any }?): any
 			then Enum.UserInputType.Touch
 			elseif device == "gamepad" then Enum.UserInputType.Gamepad1
 			else Enum.UserInputType.Keyboard
-		local key = if device == "gamepad" then Enum.KeyCode.ButtonL3 else Enum.KeyCode.Unknown
+		local key = if device == "gamepad" then Enum.KeyCode.ButtonL3 else Enum.KeyCode.F10
 		local UIS = env.game:GetService("UserInputService")
 		local input = { KeyCode = key, UserInputType = inputType, Position = roblox.Vector3.new(0, 0, 0) }
 		env.signal(UIS, "InputBegan"):Fire(input, false)
