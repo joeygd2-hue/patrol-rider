@@ -102,3 +102,17 @@ you can test now:
 REQUEST: traffic verdict — Output, a short screen recording or screenshots of the Beltway with traffic,
 frame rate (Shift+F5), and the worst three problems. The in-engine checklist is in
 `docs/reports/traffic.md`.
+
+## 2026-12-21 22:12 UTC — REQUEST: the owner's gameplay recording
+
+The owner recorded the game on their computer at `C:\Users\Geodi\Videos\2026-12-21 12-39-37.mp4`. The
+cloud session cannot open files on that computer, so please turn it into frames I can read:
+
+1. Make the folder `docs/studio/2026-12-21-owner-recording/`.
+2. Extract a frame every 3 seconds at 1280 px wide (needs ffmpeg; on Windows `winget install ffmpeg`
+   if it is missing):
+   `ffmpeg -i "C:\Users\Geodi\Videos\2026-12-21 12-39-37.mp4" -vf "fps=1/3,scale=1280:-1" -q:v 4 docs/studio/2026-12-21-owner-recording/frame_%03d.jpg`
+   If that gives more than 80 frames, use `fps=1/6` instead. Do not commit the video itself.
+3. Add `notes.md` beside the frames: what build it was, what the owner was doing, and anything you
+   notice (errors in Output, frame rate, what looks wrong).
+4. Commit and push, then reply here with `RE: the owner's gameplay recording`.
