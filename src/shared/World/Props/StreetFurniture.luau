@@ -33,7 +33,7 @@ end
 -- A lamp at the arm tip: dark housing over a lens (tag StreetLight,
 -- attribute Lamp = kind) carrying a switched-off SpotLight. The client lights
 -- the lens at dusk and enables only the nearest SpotLights.
-local function lampHead(kit: Kit, tip: Vector3, toward: Vector3, kind: string, parent: Instance?): BasePart
+local function lampHead(kit: Kit, tip: Vector3, toward: Vector3, kind: string, roadY: number, parent: Instance?): BasePart
 	local look = WorldConfig.Lights.kinds[kind]
 	local housingAt = tip - Vector3.new(0, 0.1, 0)
 	kit:part("StreetLights", {
@@ -63,12 +63,13 @@ local function lampHead(kit: Kit, tip: Vector3, toward: Vector3, kind: string, p
 	light.Enabled = false
 	light.Parent = head
 	head:SetAttribute("Lamp", kind)
+	head:SetAttribute("RoadY", roadY) -- road height under the lamp (wet-road streaks)
 	head:AddTag(GameConfig.Tags.StreetLight)
 	return head
 end
 
 -- One street light: pole at `foot`, arm reaching `reach` studs toward `toward`.
-local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: number, height: number, kind: string)
+local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: number, height: number, kind: string, roadY: number)
 	local pole = kit:part("StreetLights", {
 		size = Vector3.new(0.8, height, 0.8),
 		cframe = CFrame.new(foot + Vector3.new(0, height / 2, 0)),
@@ -87,7 +88,7 @@ local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: numb
 		name = "LightArm",
 		parent = pole.Parent,
 	})
-	lampHead(kit, tip, toward, kind, pole.Parent)
+	lampHead(kit, tip, toward, kind, roadY, pole.Parent)
 end
 
 local function rampCells(plan: Plan): { [number]: boolean }
@@ -144,7 +145,7 @@ local function lightJobs(kit: Kit, plan: Plan, jobs: { Job })
 					local right = flatRight(direction)
 					local foot = p + right * (road.width / 2 + 2.5)
 					if not nearRamp(cells, foot) then
-						streetLight(kit, foot, -right, 8, 24, "sodium")
+						streetLight(kit, foot, -right, 8, 24, "sodium", p.Y)
 					end
 				end)
 			end)
@@ -154,7 +155,7 @@ local function lightJobs(kit: Kit, plan: Plan, jobs: { Job })
 				along(road.points, WorldConfig.Build.cityLightSpacing, 40, function(p: Vector3, direction: Vector3, index: number)
 					local side = if index % 2 == 0 then 1 else -1
 					local right = flatRight(direction) * side
-					streetLight(kit, p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0), -right, 5, 18, kind)
+					streetLight(kit, p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0), -right, 5, 18, kind, p.Y)
 				end)
 			end)
 		end

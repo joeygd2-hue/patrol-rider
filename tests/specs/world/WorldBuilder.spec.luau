@@ -273,6 +273,30 @@ return function(t)
 			expect(w.builder.kit.counts.CatsEyes).toBeNil()
 		end)
 
+		t.it("tags every road surface and marking for the wet-road restyle", function()
+			local w = built()
+			local tags = w.WorldConfig.Tags
+			local surfaces, markings = 0, 0
+			for _, part in partsIn(w.folder.Roads) do
+				expect(part:HasTag(tags.RoadSurface)).toBe(true)
+				surfaces += 1
+			end
+			for _, part in partsIn(w.folder.Markings) do
+				local tagged = part:HasTag(tags.RoadMarking) or part:HasTag(tags.RoadSurface)
+				expect(tagged).toBe(true)
+				markings += 1
+			end
+			expect(surfaces).toBeGreaterThan(1000)
+			expect(markings).toBeGreaterThan(5000)
+			local CollectionService = w.env.game:GetService("CollectionService")
+			for _, head in CollectionService:GetTagged(w.GameConfig.Tags.StreetLight) do
+				local roadY = head:GetAttribute("RoadY")
+				expect(roadY).toBeType("number")
+				local height = head.CFrame.Position.Y - roadY
+				expect(height).toBeBetween(10, 40)
+			end
+		end)
+
 		t.it("builds guardrails, median barriers, bridge piers, tunnel tubes and water", function()
 			local w = built()
 			local counts = w.builder.kit.counts

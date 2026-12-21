@@ -39,7 +39,7 @@ end
 
 -- Paved apron whose top is at road height.
 local function apron(kit: Kit, base: CFrame, size: Vector3)
-	part(kit, "Sites", base * CFrame.new(0, -0.6, 0), Vector3.new(size.X, 1.2, size.Z), C.Asphalt, Enum.Material.Asphalt, true, "Apron")
+	part(kit, "Sites", base * CFrame.new(0, -0.6, 0), Vector3.new(size.X, 1.2, size.Z), C.Asphalt, Enum.Material.Asphalt, true, "Apron"):AddTag(WorldConfig.Tags.RoadSurface)
 end
 
 local function headquarters(kit: Kit, block: Block)
@@ -58,7 +58,7 @@ local function headquarters(kit: Kit, block: Block)
 	for index = 1, bays do
 		local x = (index - (bays + 1) / 2) * 40
 		part(kit, "Sites", base * CFrame.new(x, 9, front - 0.3), Vector3.new(26, 18, 0.8), Color3.fromRGB(40, 44, 52), Enum.Material.Metal, false, "GarageBay")
-		part(kit, "Markings", base * CFrame.new(x, 0.04, front - 40), Vector3.new(0.5, 0.2, 60), C.Marking, Enum.Material.SmoothPlastic, false, "BayLine")
+		part(kit, "Markings", base * CFrame.new(x, 0.04, front - 40), Vector3.new(0.5, 0.2, 60), C.Marking, Enum.Material.SmoothPlastic, false, "BayLine"):AddTag(WorldConfig.Tags.RoadMarking)
 	end
 	local sign = part(kit, "Sites", base * CFrame.new(0, 30, front - 0.6), Vector3.new(220, 12, 1), MHP_BLUE, Enum.Material.SmoothPlastic, false, "HeadquartersSign")
 	kit:text(sign, Enum.NormalId.Front, string.upper(GameConfig.Department), Color3.new(1, 1, 1))
@@ -155,7 +155,7 @@ local function restLot(kit: Kit, block: Block)
 	local sx, sz = block.size.X, block.size.Z
 	apron(kit, base, Vector3.new(sx, 0, sz))
 	for index = -6, 6 do
-		part(kit, "Markings", base * CFrame.new(-sx / 2 + 20, 0.04, index * 22), Vector3.new(36, 0.2, 0.5), C.Marking, Enum.Material.SmoothPlastic, false, "StallLine")
+		part(kit, "Markings", base * CFrame.new(-sx / 2 + 20, 0.04, index * 22), Vector3.new(36, 0.2, 0.5), C.Marking, Enum.Material.SmoothPlastic, false, "StallLine"):AddTag(WorldConfig.Tags.RoadMarking)
 	end
 	part(kit, "Sites", base * CFrame.new(sx / 2 - 18, 8, 0), Vector3.new(30, 16, 60), Color3.fromRGB(176, 150, 120), Enum.Material.WoodPlanks, true, "RestBuilding")
 	part(kit, "Sites", base * CFrame.new(sx / 2 - 18, 17, 0), Vector3.new(36, 2, 68), Color3.fromRGB(80, 60, 50), Enum.Material.RoofShingles, true, "Roof")

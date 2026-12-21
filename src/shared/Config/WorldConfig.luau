@@ -98,6 +98,43 @@ WorldConfig.Tags = {
 	Window = "BuildingWindow", -- window bands lit at night
 	CatsEye = "CatsEye", -- raised pavement markers, Neon at night
 	Beacon = "AviationBeacon", -- red tower-top lights, blink at night
+	RoadSurface = "RoadSurface", -- asphalt the client darkens with wetness
+	RoadMarking = "RoadMarking", -- paint the client dulls with wetness
+	-- Any lit (Neon) part with this tag streaks on wet roads in its colour:
+	-- vehicle tail/brake lamps and lightbar segments can opt in (art owner).
+	WetReflect = "WetReflect",
+}
+
+-- Wet roads (graphics note 09): road colours scale toward dry x factor in
+-- `steps` quantised wetness steps, restyled `restylePerFrame` parts at a
+-- time; a pool of `streaks` reflection streaks (fewer on graphicsLow) under
+-- the nearest lit lamps / WetReflect parts ahead of the camera within
+-- `streakRange`, transparency 1 - strength x wetness.
+WorldConfig.Wet = {
+	roadFactor = 0.58, -- (52,54,58) -> (30,31,34)
+	markingFactor = 0.9, -- (222,222,214) -> (200,200,193)
+	steps = 4,
+	restylePerFrame = 400,
+	streaks = 32,
+	lowStreaks = 12,
+	streakHz = 20,
+	lowStreakHz = 10,
+	streakRange = 250,
+	streakStrength = 0.45,
+	minWetness = 0.05,
+	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
+}
+
+-- Rain around the camera (note 16): streak particles led forward by the
+-- camera velocity, road splashes scaled by wetness.
+WorldConfig.Rain = {
+	rate = 600,
+	lowRate = 150,
+	splashRate = 200,
+	lead = 0.35, -- seconds of camera velocity the emitter is moved ahead
+	height = 45,
+	texture = "rbxasset://textures/whiteCircle.png", -- look UNVERIFIED; fallback particles/SquareParticle.png
+	splashTexture = "rbxasset://textures/particles/smoke_main.dds",
 }
 
 -- Buildings (graphics notes 08, 13, 25). Towers: podium + shaft with a
@@ -197,7 +234,7 @@ WorldConfig.Build = {
 }
 
 WorldConfig.Colors = {
-	Asphalt = Color3.fromRGB(46, 48, 52),
+	Asphalt = Color3.fromRGB(52, 54, 58),
 	Shoulder = Color3.fromRGB(66, 66, 68),
 	Marking = Color3.fromRGB(222, 222, 214),
 	Yellow = Color3.fromRGB(226, 180, 40),

@@ -37,7 +37,16 @@ local ProfileController = require(script.Parent.ProfileController)
 type SignalLight = { model: Instance, signalId: number, group: number, lamps: { [string]: BasePart }, shown: string? }
 -- A street-light lens; `position` is cached (anchored), `mark` = last cull
 -- pass that selected it.
-type Lamp = { head: BasePart, light: SpotLight?, position: Vector3, kind: string, lit: boolean, index: number, mark: number }
+export type Lamp = {
+	head: BasePart,
+	light: SpotLight?,
+	position: Vector3,
+	roadY: number, -- road height under the lamp (attribute RoadY)
+	kind: string,
+	lit: boolean,
+	index: number,
+	mark: number,
+}
 
 local EnvironmentController = {
 	Priority = 60,
@@ -74,6 +83,11 @@ local shownStars = -1
 local shownWind: Vector3? = nil
 local rainPart: Part? = nil
 local rainEmitter: ParticleEmitter? = nil
+local splashEmitter: ParticleEmitter? = nil
+local lastCamera: Vector3? = nil -- camera position at the last weather update (rain lead)
+local splashRay = RaycastParams.new()
+splashRay.FilterType = Enum.RaycastFilterType.Exclude
+splashRay.IgnoreWater = true
 
 local LAMP_ON: { [string]: string } = { green = "Green", yellow = "Yellow", red = "Red" }
 
@@ -103,10 +117,13 @@ local function trackLamp(head: Instance)
 		return
 	end
 	local kind = head:GetAttribute("Lamp")
+	local position = head.CFrame.Position
+	local roadY = head:GetAttribute("RoadY")
 	local lamp: Lamp = {
 		head = head,
 		light = head:FindFirstChildOfClass("SpotLight"),
-		position = head.CFrame.Position,
+		position = position,
+		roadY = if typeof(roadY) == "number" then roadY else position.Y - 24,
 		kind = if typeof(kind) == "string" then kind else "sodium",
 		lit = false,
 		index = #lamps + 1,
@@ -239,36 +256,49 @@ local function watchTag(tag: string, added: (Instance) -> (), removed: (Instance
 	end
 end
 
-local function ensureRain(): ParticleEmitter
-	local emitter = rainEmitter
-	if emitter and emitter.Parent then
-		return emitter
-	end
+local RAIN = WorldConfig.Rain
+
+local function emitterPart(name: string, size: Vector3): Part
 	local part = Instance.new("Part")
-	part.Name = "LocalRain"
+	part.Name = name
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Transparency = 1
-	part.Size = Vector3.new(160, 1, 160)
+	part.Size = size
 	part.CFrame = CFrame.new(0, 60, 0)
+	return part
+end
+
+-- Rain streaks (note 16): soft dots squashed into long thin streaks, lit by
+-- lamps; plus a road-splash emitter. Created once, on the first rain.
+local function ensureRain(): ParticleEmitter
+	local emitter = rainEmitter
+	if emitter and emitter.Parent then
+		return emitter
+	end
+	local part = emitterPart("LocalRain", Vector3.new(140, 1, 140))
 	local particles = Instance.new("ParticleEmitter")
 	particles.Name = "Rain"
-	particles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	particles.Texture = RAIN.texture
 	particles.EmissionDirection = Enum.NormalId.Bottom
 	particles.Orientation = Enum.ParticleOrientation.VelocityParallel
-	particles.Speed = NumberRange.new(110, 140)
-	particles.Lifetime = NumberRange.new(0.5, 0.8)
-	particles.Size = NumberSequence.new(0.12)
-	particles.Squash = NumberSequence.new(3)
-	particles.Transparency = NumberSequence.new(0.35)
-	particles.Color = ColorSequence.new(Color3.fromRGB(200, 214, 230))
-	particles.LightEmission = 0.2
+	particles.Speed = NumberRange.new(140, 170)
+	particles.Lifetime = NumberRange.new(0.45, 0.6)
+	particles.Size = NumberSequence.new(0.06)
+	particles.Squash = NumberSequence.new(6)
+	particles.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.15, 0.55),
+		NumberSequenceKeypoint.new(1, 0.7),
+	})
+	particles.Color = ColorSequence.new(Color3.fromRGB(190, 204, 222))
+	particles.LightEmission = 0.15
 	particles.LightInfluence = 1
 	particles.SpreadAngle = Vector2.new(4, 4)
-	particles.Acceleration = Vector3.new(0, -60, 0)
+	particles.Acceleration = Vector3.new(0, -40, 0)
 	particles.Rate = 0
 	particles.Enabled = true
 	particles.Parent = part
@@ -276,6 +306,25 @@ local function ensureRain(): ParticleEmitter
 	rainPart = part
 	rainEmitter = particles
 	trove:Add(part)
+
+	local splashPart = emitterPart("LocalSplash", Vector3.new(120, 0.2, 120))
+	local splash = Instance.new("ParticleEmitter")
+	splash.Name = "Splash"
+	splash.Texture = RAIN.splashTexture
+	splash.Shape = Enum.ParticleEmitterShape.Box
+	splash.EmissionDirection = Enum.NormalId.Top
+	splash.Speed = NumberRange.new(2, 5)
+	splash.Lifetime = NumberRange.new(0.2, 0.3)
+	splash.Size = NumberSequence.new(0.4, 1.2)
+	splash.Transparency = NumberSequence.new(0.5, 1)
+	splash.Color = ColorSequence.new(Color3.fromRGB(200, 206, 214))
+	splash.LightInfluence = 1
+	splash.Rate = 0
+	splash.Enabled = true
+	splash.Parent = splashPart
+	splashPart.Parent = workspace
+	splashEmitter = splash
+	trove:Add(splashPart)
 	return particles
 end
 
@@ -319,17 +368,44 @@ local function updateWeather(now: number, dt: number)
 		workspace.GlobalWind = current.wind
 	end
 
+	local wetness = workspace:GetAttribute("Wetness")
+	local wet = if typeof(wetness) == "number" then wetness else 0
 	if current.rain > 0.02 then
 		local emitter = ensureRain()
-		emitter.Rate = current.rain * (if lowGraphics then 120 else 420)
+		emitter.Rate = math.floor(current.rain * (if lowGraphics then RAIN.lowRate else RAIN.rate))
+		emitter.Acceleration = Vector3.new(current.wind.X, -40, current.wind.Z)
+		local splash = splashEmitter
+		if splash then
+			splash.Rate = if lowGraphics then 0 else math.floor(RAIN.splashRate * wet * current.rain)
+		end
 	elseif rainEmitter then
 		(rainEmitter :: ParticleEmitter).Rate = 0
+		local splash = splashEmitter
+		if splash then
+			splash.Rate = 0
+		end
 	end
-	local part = rainPart
+	-- lead the rain volume by the camera's velocity so a fast car drives into it
 	local camera = workspace.CurrentCamera
-	if part and camera then
+	if camera then
 		local position = camera.CFrame.Position
-		part.CFrame = CFrame.new(position.X, position.Y + 50, position.Z)
+		local previous = lastCamera or position
+		lastCamera = position
+		local velocity = (position - previous) / math.max(dt, 1e-3)
+		if velocity.Magnitude > 400 then
+			velocity = velocity.Unit * 400
+		end
+		local part = rainPart
+		if part then
+			local ahead = position + velocity * RAIN.lead
+			part.CFrame = CFrame.new(ahead.X, ahead.Y + RAIN.height, ahead.Z)
+			local splashPart = splashEmitter and (splashEmitter :: ParticleEmitter).Parent
+			if splashPart and splashPart:IsA("BasePart") then
+				local hit = workspace:Raycast(position, Vector3.new(0, -200, 0), splashRay)
+				local roadY = if hit then hit.Position.Y else position.Y - 6
+				splashPart.CFrame = CFrame.new(ahead.X, roadY + 0.2, ahead.Z)
+			end
+		end
 	end
 end
 
@@ -399,6 +475,12 @@ function EnvironmentController.update(now: number, dt: number)
 		updateWeather(now, weatherTimer)
 		weatherTimer = 0
 	end
+end
+
+-- Every tracked street-light lens (read-only; WetRoadController picks streak
+-- sources from it). Lenses glow while isNight() is true.
+function EnvironmentController.getLamps(): { Lamp }
+	return lamps
 end
 
 -- Number of street-light SpotLights enabled by the last cull pass.

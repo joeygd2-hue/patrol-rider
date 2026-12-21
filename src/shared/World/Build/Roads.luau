@@ -24,6 +24,14 @@ type Run = { a: Vector3, b: Vector3 }
 local C = WorldConfig.Colors
 local HW = WorldConfig.Highway
 local MARK = WorldConfig.Markings
+local SURFACE_TAG = WorldConfig.Tags.RoadSurface
+local MARKING_TAG = WorldConfig.Tags.RoadMarking
+
+local function tagAll(parts: { BasePart }, tag: string)
+	for _, part in parts do
+		part:AddTag(tag)
+	end
+end
 local LANE = WorldConfig.LaneWidth
 local RIVER = WorldConfig.River
 local ROAD_THICKNESS = 1.2
@@ -162,13 +170,16 @@ local function dashedLine(kit: Kit, a: Vector3, b: Vector3, travelled: number, l
 	end
 	local direction = delta / length
 	for _, piece in Roads.dashIntervals(travelled, length, MARK.dash, MARK.gap) do
-		kit:slab("Markings", a + direction * (piece[1] - travelled), a + direction * (piece[2] - travelled), lineWidth, 0.2, {
-			color = color,
-			material = Enum.Material.SmoothPlastic,
-			lateral = lateral,
-			raise = 0.04,
-			name = "LaneDash",
-		})
+		tagAll(
+			kit:slab("Markings", a + direction * (piece[1] - travelled), a + direction * (piece[2] - travelled), lineWidth, 0.2, {
+				color = color,
+				material = Enum.Material.SmoothPlastic,
+				lateral = lateral,
+				raise = 0.04,
+				name = "LaneDash",
+			}),
+			MARKING_TAG
+		)
 	end
 end
 
@@ -183,17 +194,20 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 	for _, run in Roads.runs(road.points, 0.6) do
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
-		kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend })
+		tagAll(kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }), SURFACE_TAG)
 		-- markings (relative to the road centre line): solid edge lines,
 		-- dashed separators, cat's eyes in the gaps, darker shoulder
 		local function line(offsetFromLoop: number, color: Color3, lineWidth: number)
-			kit:slab("Markings", a, b, lineWidth, 0.2, {
-				color = color,
-				material = Enum.Material.SmoothPlastic,
-				lateral = offsetFromLoop - half,
-				raise = 0.04,
-				extend = extend,
-			})
+			tagAll(
+				kit:slab("Markings", a, b, lineWidth, 0.2, {
+					color = color,
+					material = Enum.Material.SmoothPlastic,
+					lateral = offsetFromLoop - half,
+					raise = 0.04,
+					extend = extend,
+				}),
+				MARKING_TAG
+			)
 		end
 		local edge = HW.medianHalf + HW.lanes * LANE + 0.6
 		line(HW.medianHalf - 0.6, C.Yellow, 0.6)
@@ -204,14 +218,17 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 		end
 		local shoulderWidth = half * 2 - edge - 0.3
 		if MARK.shoulderSlab and shoulderWidth > 1 then
-			kit:slab("Markings", a, b, shoulderWidth, 0.2, {
-				color = C.Shoulder,
-				material = Enum.Material.Asphalt,
-				lateral = edge + 0.3 + shoulderWidth / 2 - half,
-				raise = 0.02,
-				extend = extend,
-				name = "Shoulder",
-			})
+			tagAll(
+				kit:slab("Markings", a, b, shoulderWidth, 0.2, {
+					color = C.Shoulder,
+					material = Enum.Material.Asphalt,
+					lateral = edge + 0.3 + shoulderWidth / 2 - half,
+					raise = 0.02,
+					extend = extend,
+					name = "Shoulder",
+				}),
+				SURFACE_TAG
+			)
 		end
 		travelled += (b - a).Magnitude
 		-- concrete median barrier on the loop centre line (each side builds half)
@@ -356,15 +373,18 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 	for _, run in Roads.runs(road.points, 0.6) do
 		local a, b = run.a, run.b
 		local extend = if road.oneWay then half * 0.12 + 0.5 else 0
-		kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend })
+		tagAll(kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }), SURFACE_TAG)
 		local function line(lateral: number, color: Color3, lineWidth: number)
-			kit:slab("Markings", a, b, lineWidth, 0.2, {
-				color = color,
-				material = Enum.Material.SmoothPlastic,
-				lateral = lateral,
-				raise = 0.04,
-				extend = extend,
-			})
+			tagAll(
+				kit:slab("Markings", a, b, lineWidth, 0.2, {
+					color = color,
+					material = Enum.Material.SmoothPlastic,
+					lateral = lateral,
+					raise = 0.04,
+					extend = extend,
+				}),
+				MARKING_TAG
+			)
 		end
 		if twoWay then
 			line(0, C.Yellow, 0.9)
@@ -473,7 +493,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 					material = Enum.Material.Asphalt,
 					collide = true,
 					name = "Intersection",
-				})
+				}):AddTag(SURFACE_TAG)
 			end
 		end
 	end)
@@ -490,7 +510,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 					color = C.Marking,
 					material = Enum.Material.SmoothPlastic,
 					name = "StopLine",
-				})
+				}):AddTag(MARKING_TAG)
 			end
 		end
 	end)

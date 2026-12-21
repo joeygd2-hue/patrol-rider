@@ -757,6 +757,33 @@ function Environment.beaconOn(serverTime: number): boolean
 	return (serverTime * WINDOWS.beaconHz) % 1 < WINDOWS.beaconDuty
 end
 
+--------------------------------------------------------------------------
+-- Wet roads (graphics note 09)
+--------------------------------------------------------------------------
+
+local WET = WorldConfig.Wet
+
+-- Wetness (0..1) quantised to WorldConfig.Wet.steps steps (0, .25, .5, ...).
+function Environment.wetStep(wetness: number): number
+	local steps = WET.steps
+	return math.floor(math.clamp(wetness, 0, 1) * steps + 0.5) / steps
+end
+
+-- Colour of a surface whose dry colour is `dry` at a wetness step: blends
+-- toward dry x factor.
+function Environment.wetColor(dry: Color3, factor: number, step: number): Color3
+	return dry:Lerp(Color3.new(dry.R * factor, dry.G * factor, dry.B * factor), step)
+end
+
+-- Transparency of a reflection streak: 1 when dry, 1 - strength x wetness
+-- (0.55 at full wetness for a full-strength source).
+function Environment.streakTransparency(wetness: number, strength: number): number
+	if wetness < WET.minWetness then
+		return 1
+	end
+	return 1 - WET.streakStrength * math.clamp(wetness, 0, 1) * math.clamp(strength, 0, 1)
+end
+
 -- Writes a preset onto Lighting and its effect objects (Sky stars and
 -- GlobalWind are left to the caller, which changes them only on change).
 -- Does not yield; touches only the instances it is given.
