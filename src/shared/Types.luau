@@ -240,6 +240,11 @@ export type IncidentPublic = {
 	difficulty: number, -- 1..5
 	resolve: number, -- 0..1 remaining suspect resolve
 	payout: number, -- base credit reward shown before bonuses
+	-- (added by dispatch/pursuit) user ids the open call is currently offered
+	-- to; the accept card shows while it lists you and `expiresAt` is ahead.
+	offeredTo: { number }?,
+	level: number?, -- pursuit level 1..5 once the suspect flees
+	mode: string?, -- "call" | "stop" | "pursuit"
 }
 
 export type IncidentOutcome = {
@@ -272,6 +277,28 @@ export type PursuitHud = {
 	cleanScore: number, -- 0..1 clean driving bonus still available
 	suspectSpeed: number, -- studs/s
 	unitsInContact: number,
+	-- Added by dispatch/pursuit (all optional so older readers keep working).
+	seq: number?, -- increases per packet; discard anything older
+	mode: string?, -- "pursuit" | "stop"
+	level: number?, -- 1..5
+	arrestProgress: number?, -- 0..1
+	arrestOpen: boolean?, -- Resolve is low enough for Arrest Progress
+	visual: string?, -- "solid" | "grace" | "search"
+	gap: number?, -- 0 in contact .. 1 at the edge of visual range
+	lastKnown: Vector3?, -- last reported suspect position (search)
+	searchRadius: number?, -- studs, expanding search ring
+	air: string?, -- "enroute" | "overhead" | "holding" | "searching"
+	focus: number?, -- 0..1
+	boost: number?, -- seconds of boost window left
+	combo: number?, -- precision combo count
+	multiplier: number?, -- arrest payout multiplier from the combo
+	pulseLock: number?, -- 0..1 lock progress while locking
+	dartReady: boolean?,
+	dartTimer: number?, -- seconds the tracker dart still holds
+	canSecure: boolean?, -- "secure" (pursuit) or warning/citation (stop) is available
+	secureProgress: number?, -- 0..1 standstill confirm
+	-- recent toasts, deduplicated by seq: { seq, label, credits, xp }
+	toasts: { { seq: number, label: string, credits: number, xp: number } }?,
 }
 
 export type RewardLine = { label: string, credits: number, xp: number }
