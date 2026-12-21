@@ -413,6 +413,7 @@ function CivilianBuilder.buildPolice(_plate: string?): Model
 		module:SetAttribute("Group", "primary")
 		module:SetAttribute("Side", side)
 		module:SetAttribute("Index", 1)
+		module:SetAttribute("Pos", side)
 		module:SetAttribute("Color", colorName)
 		module:SetAttribute("OnColor", look.on)
 		module:SetAttribute("OffColor", look.off)

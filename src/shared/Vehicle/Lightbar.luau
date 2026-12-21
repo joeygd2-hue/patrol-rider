@@ -10,6 +10,7 @@
 	         | "warning" (grille, mirror, push) | "takedown" (forward white)
 	  Side   "L" | "R" | "C" (alternates L/R colours) | "W" | "A"
 	  Index  1 = outermost
+	  Pos    physical side "L" | "R" | "C"
 	  Color  colour name from Config/LightPatterns under the car's scheme
 	  OnColor / OffColor  Color3 (OffColor is the dark lens)
 	Built dark; EmergencyLightsController animates them on the client.
@@ -61,6 +62,9 @@ local function module(kit: Kit, parent: Instance, spec: ModuleSpec, base: CFrame
 	part:SetAttribute("Group", spec.group)
 	part:SetAttribute("Side", spec.side)
 	part:SetAttribute("Index", spec.index)
+	-- physical position: first letter of a bar name (L1), last of an aux name (DeckR)
+	local first, last = string.sub(spec.name, 1, 1), string.sub(spec.name, -1)
+	part:SetAttribute("Pos", if last == "L" or last == "R" then last elseif first == "L" or first == "R" then first else "C")
 	colorModule(part, schemeId)
 	return part
 end
