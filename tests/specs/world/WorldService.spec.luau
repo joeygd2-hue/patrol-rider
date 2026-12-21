@@ -115,6 +115,12 @@ return function(t)
 			local clouds = env.workspace.Terrain.Clouds
 			expect(clouds.Color.R).toBeLessThan(0.5) -- no white clouds at night
 			expect(env.workspace.GlobalWind.Magnitude).toBeGreaterThan(1)
+			local terrain = env.workspace.Terrain
+			expect(terrain.WaterReflectance).toBeNear(0.6, 1e-6)
+			expect(terrain.WaterTransparency).toBeNear(0.3, 1e-6)
+			expect(terrain.WaterWaveSize).toBeNear(0.15, 1e-6)
+			expect(terrain.WaterWaveSpeed).toBeNear(6, 1e-6)
+			expect(math.floor(terrain.WaterColor.B * 255 + 0.5)).toBe(64) -- night water
 		end)
 
 		t.it("returns spawns by id with the headquarters as default", function()

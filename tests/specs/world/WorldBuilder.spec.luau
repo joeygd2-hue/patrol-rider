@@ -374,6 +374,57 @@ return function(t)
 			end
 		end)
 
+		t.it("lines tunnels with tiles, a chamfer, a dark TunnelRoof and dense sodium lamp lines", function()
+			local w = built()
+			local T = w.WorldConfig.Tunnel
+			local names = {}
+			for _, part in partsIn(w.folder.Tunnels) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+			end
+			expect(names.TunnelRoof).toBeGreaterThan(10)
+			expect(names.TunnelChamfer).toBe(names.TunnelRoof)
+			expect(names.TunnelTiles).toBe(names.TunnelRoof)
+			local lamps, lit = 0, 0
+			for _, part in partsIn(w.folder.TunnelLights) do
+				lamps += 1
+				expect(part.Color).toEqual(T.lampColor)
+				local light = part:FindFirstChildOfClass("PointLight")
+				if light then
+					lit += 1
+					expect(light.Enabled).toBe(false) -- client culls them
+					expect(light.Range).toBe(T.lightRange)
+					expect(part:HasTag(w.WorldConfig.Tags.TunnelLight)).toBe(true)
+				end
+			end
+			-- two lines every 12 studs over 2 x 1,000 studs per carriageway, denser in the ramps
+			local tunnelLength = 0
+			for _, road in w.plan.roads do
+				if road.tunnel then
+					for index = 2, #road.points do
+						tunnelLength += (road.points[index] - road.points[index - 1]).Magnitude
+					end
+				end
+			end
+			print(string.format("tunnels: %.0f studs of carriageway, %d lamps, %d PointLights", tunnelLength, lamps, lit))
+			expect(lamps).toBeGreaterThan(tunnelLength * 2 / T.lampSpacing)
+			expect(lamps).toBeLessThan(tunnelLength * 2 / T.lampSpacing * 1.3)
+			expect(lit).toBeBetween(lamps / 2 / T.lightEvery, lamps / 2 / T.rampLightEvery)
+		end)
+
+		t.it("details bridges: fascia, hammerhead caps and a landmark arch per river crossing", function()
+			local w = built()
+			local names = {}
+			for _, part in partsIn(w.folder.Bridges) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+			end
+			print(string.format("bridges: fascia %d, caps %d, arch ribs %d, hangers %d, uplights %d", names.Fascia or 0, names.PierCap or 0, names.ArchRib or 0, names.ArchHanger or 0, names.ArchUplight or 0))
+			expect(names.Fascia).toBeGreaterThan(4)
+			expect(names.PierCap).toBeGreaterThan(4)
+			expect(names.ArchRib).toBe(2 * w.WorldConfig.Bridge.archSegments)
+			expect(names.ArchHanger).toBeGreaterThan(10)
+			expect(names.ArchUplight).toBe(4)
+		end)
+
 		t.it("tags every road surface and marking for the wet-road restyle", function()
 			local w = built()
 			local tags = w.WorldConfig.Tags

@@ -370,4 +370,57 @@ return function(t)
 		expect(beacon.Material).toBe(Enum.Material.SmoothPlastic)
 		expect(env.errors()).toEqual({})
 	end)
+
+	t.it("culls tunnel PointLights to the nearest few and lifts exposure under a TunnelRoof", function()
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local CFrame = env.roblox.CFrame
+		local T = WorldConfig.Tunnel
+		local lights = {}
+		for index = 1, 80 do
+			local part = lamp("TunnelLamp", env.workspace)
+			part.CFrame = CFrame.new(0, 20, -index * 12)
+			local light = Instance.new("PointLight")
+			light.Enabled = false
+			light.Parent = part
+			tag(part, WorldConfig.Tags.TunnelLight)
+			table.insert(lights, light)
+		end
+		local roof = lamp("TunnelRoof", env.workspace)
+		Controller:Init()
+		Controller:Start()
+		local camera = env.workspace.CurrentCamera
+		camera.CFrame = CFrame.new(0, 6, -480)
+		-- the harness raycast: a TunnelRoof overhead while inside
+		local inside = true
+		env.setRaycast(function(origin, direction)
+			if direction.Y > 0 and inside then
+				return { Instance = roof, Position = origin + Vector3.new(0, 18, 0), Normal = Vector3.new(0, -1, 0), Distance = 18 }
+			end
+			return nil
+		end)
+		local now = Environment.serverTimeFor(12) -- tunnels are lit by day too
+		for step = 1, 40 do
+			Controller.update(now + step * 0.1, 0.1)
+		end
+		local enabled = 0
+		for index, light in lights do
+			if light.Enabled then
+				enabled += 1
+				expect(math.abs(-index * 12 + 480)).toBeLessOrEqual(T.lightDistance)
+			end
+		end
+		expect(enabled).toBe(T.maxLights)
+		expect(Controller.activeTunnelLights()).toBe(T.maxLights)
+		local lighting = env.game:GetService("Lighting")
+		local preset = Controller.getLighting()
+		expect(Controller.getTunnelBoost()).toBeGreaterThan(T.exposureBoost * 0.9)
+		expect(lighting.ExposureCompensation).toBeNear(preset.exposure + Controller.getTunnelBoost(), 1e-6)
+		-- leaving the tunnel: the boost eases back to 0
+		inside = false
+		for step = 41, 120 do
+			Controller.update(now + step * 0.1, 0.1)
+		end
+		expect(Controller.getTunnelBoost()).toBeLessThan(0.01)
+		expect(env.errors()).toEqual({})
+	end)
 end

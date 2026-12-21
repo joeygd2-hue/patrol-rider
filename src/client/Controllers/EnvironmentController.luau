@@ -39,7 +39,7 @@ type SignalLight = { model: Instance, signalId: number, group: number, lamps: { 
 -- pass that selected it.
 export type Lamp = {
 	head: BasePart,
-	light: SpotLight?,
+	light: Light?,
 	position: Vector3,
 	roadY: number, -- road height under the lamp (attribute RoadY)
 	kind: string,
@@ -61,6 +61,16 @@ local candidates: { number } = {} -- scratch: lamp indices within range
 local distances: { number } = {} -- scratch: distance per lamp index
 local cullMark = 0
 local activeLights = 0
+local tunnelLamps: { Lamp } = {}
+local tunnelLampOf: { [Instance]: Lamp } = {}
+local activeTunnelLights = 0
+local TUNNEL = WorldConfig.Tunnel
+local WATER = WorldConfig.Water
+local tunnelBoost = 0 -- current exposure lift (eases toward TUNNEL.exposureBoost inside a tunnel)
+local roofRay = RaycastParams.new()
+roofRay.FilterType = Enum.RaycastFilterType.Exclude
+roofRay.IgnoreWater = true
+local shownWater: Color3? = nil
 -- window part -> currently shown state (0 dark, else colour index + 1 when lit)
 local windows: { [BasePart]: number } = {}
 local windowTimer = 0
@@ -139,6 +149,40 @@ local function trackLamp(head: Instance)
 	applyLampLook(lamp)
 end
 
+local function trackTunnelLamp(part: Instance)
+	if not part:IsA("BasePart") or tunnelLampOf[part] then
+		return
+	end
+	local light = part:FindFirstChildOfClass("PointLight")
+	local lamp: Lamp = {
+		head = part,
+		light = light,
+		position = part.CFrame.Position,
+		roadY = part.CFrame.Position.Y - 20,
+		kind = "tunnel",
+		lit = false,
+		index = #tunnelLamps + 1,
+		mark = 0,
+	}
+	if light then
+		light.Enabled = false
+	end
+	table.insert(tunnelLamps, lamp)
+	tunnelLampOf[part] = lamp
+end
+
+local function untrackTunnelLamp(part: Instance)
+	local lamp = tunnelLampOf[part]
+	if not lamp then
+		return
+	end
+	tunnelLampOf[part] = nil
+	local last = tunnelLamps[#tunnelLamps]
+	tunnelLamps[lamp.index] = last
+	last.index = lamp.index
+	tunnelLamps[#tunnelLamps] = nil
+end
+
 local function untrackLamp(head: Instance)
 	local lamp = lampOf[head]
 	if not lamp then
@@ -155,30 +199,30 @@ local function byDistance(a: number, b: number): boolean
 	return distances[a] < distances[b]
 end
 
--- Enables the SpotLights of at most `maxActive` lamps, nearest first, within
--- `maxDistance` of `origin` (none by day or on graphicsLow); writes Enabled
--- only where it changes. No allocation in steady state.
-local function cullStreetLights(origin: Vector3)
+-- Enables the lights of at most `maxCount` lamps of `list`, nearest first,
+-- within `maxDistance` of `origin` (none when `enabled` is false); writes
+-- Enabled only where it changes. No allocation in steady state. Returns the
+-- number enabled.
+local function cull(list: { Lamp }, origin: Vector3, maxCount: number, maxDistance: number, enabled: boolean): number
 	table.clear(candidates)
 	cullMark += 1
-	if night == true and not lowGraphics then
-		local limit = LIGHTS.maxDistance
-		for index, lamp in lamps do
+	if enabled then
+		for index, lamp in list do
 			local d = (lamp.position - origin).Magnitude
 			distances[index] = d
-			if d <= limit then
+			if d <= maxDistance then
 				table.insert(candidates, index)
 			end
 		end
-		if #candidates > LIGHTS.maxActive then
+		if #candidates > maxCount then
 			table.sort(candidates, byDistance)
 		end
-		for rank = 1, math.min(#candidates, LIGHTS.maxActive) do
-			lamps[candidates[rank]].mark = cullMark
+		for rank = 1, math.min(#candidates, maxCount) do
+			list[candidates[rank]].mark = cullMark
 		end
 	end
 	local active = 0
-	for _, lamp in lamps do
+	for _, lamp in list do
 		local want = lamp.mark == cullMark
 		if want then
 			active += 1
@@ -191,7 +235,15 @@ local function cullStreetLights(origin: Vector3)
 			end
 		end
 	end
-	activeLights = active
+	return active
+end
+
+-- Street lights: the 48 nearest within 600 studs at night (none on graphicsLow);
+-- tunnel lights: the 16 nearest within 260 studs at any hour (4 on graphicsLow).
+local function cullStreetLights(origin: Vector3)
+	activeLights = cull(lamps, origin, LIGHTS.maxActive, LIGHTS.maxDistance, night == true and not lowGraphics)
+	activeTunnelLights =
+		cull(tunnelLamps, origin, if lowGraphics then TUNNEL.lowMaxLights else TUNNEL.maxLights, TUNNEL.lightDistance, true)
 end
 
 local function cameraPosition(): Vector3
@@ -366,6 +418,23 @@ local function updateWeather(now: number, dt: number)
 	end
 	resolveTargets()
 	Environment.apply(current, targets)
+	-- eye adaptation: brighter exposure while a TunnelRoof is overhead
+	local camera_ = workspace.CurrentCamera
+	local inTunnel = false
+	if camera_ then
+		local hit = workspace:Raycast(camera_.CFrame.Position, Vector3.new(0, 60, 0), roofRay)
+		inTunnel = hit ~= nil and hit.Instance.Name == "TunnelRoof"
+	end
+	local goal = if inTunnel then TUNNEL.exposureBoost else 0
+	tunnelBoost += (goal - tunnelBoost) * math.clamp(dt / TUNNEL.exposureBlend, 0, 1)
+	Lighting.ExposureCompensation = current.exposure + tunnelBoost
+	-- water colour follows daylight (note 14)
+	local water = WATER.night:Lerp(WATER.day, current.daylight)
+	local shown = shownWater
+	if shown == nil or math.abs(shown.R - water.R) + math.abs(shown.G - water.G) + math.abs(shown.B - water.B) > 0.01 then
+		shownWater = water
+		workspace.Terrain.WaterColor = water
+	end
 	local sky = skyRef
 	if sky and target.stars ~= shownStars then
 		shownStars = target.stars
@@ -489,6 +558,16 @@ function EnvironmentController.update(now: number, dt: number)
 	end
 end
 
+-- Number of tunnel PointLights enabled by the last cull pass.
+function EnvironmentController.activeTunnelLights(): number
+	return activeTunnelLights
+end
+
+-- Current tunnel exposure lift (0 outside, eases to Tunnel.exposureBoost inside).
+function EnvironmentController.getTunnelBoost(): number
+	return tunnelBoost
+end
+
 -- Every tracked street-light lens (read-only; WetRoadController picks streak
 -- sources from it). Lenses glow while isNight() is true.
 function EnvironmentController.getLamps(): { Lamp }
@@ -514,6 +593,7 @@ function EnvironmentController.Start(_self: any)
 		signalLights[model] = nil
 	end)
 	watchTag(GameConfig.Tags.StreetLight, trackLamp, untrackLamp)
+	watchTag(WorldConfig.Tags.TunnelLight, trackTunnelLamp, untrackTunnelLamp)
 	watchTag(WorldConfig.Tags.CatsEye, function(marker: Instance)
 		catsEyes[marker] = true
 		applyCatsEye(marker)

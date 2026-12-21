@@ -103,7 +103,8 @@ WorldConfig.Tags = {
 	-- Any lit (Neon) part with this tag streaks on wet roads in its colour:
 	-- vehicle tail/brake lamps and lightbar segments can opt in (art owner).
 	WetReflect = "WetReflect",
-	SignFlood = "SignFlood", -- gantry flood SpotLights, on at night
+	SignFlood = "SignFlood", -- gantry / landmark flood SpotLights, on at night
+	TunnelLight = "TunnelLight", -- tunnel lamps carrying a PointLight (culled nearest-first)
 }
 
 -- Wet roads (graphics note 09): road colours scale toward dry x factor in
@@ -224,6 +225,56 @@ WorldConfig.Furniture = {
 	chevronPanel = Vector3.new(2.5, 3, 0.25),
 	chevronTurn = math.rad(1.2), -- min heading change between runs that counts as a curve
 	signFloodRange = 14,
+}
+
+-- Tunnels (graphics note 14): chamfered upper corner with a sodium lamp line,
+-- a second line over the median, lamps every `lampSpacing` (every
+-- `rampSpacing` in the `rampLength` entrance zones), a PointLight on every
+-- `lightEvery`-th lamp (`rampLightEvery`-th in the ramps); the client enables
+-- only the `maxLights` nearest within `lightDistance` (`lowMaxLights` on
+-- graphicsLow) and lifts exposure by `exposureBoost` inside (blend seconds).
+WorldConfig.Tunnel = {
+	lampSpacing = 12,
+	lampLength = 8,
+	rampLength = 50,
+	rampSpacing = 6,
+	rampLampLength = 4.5,
+	lightEvery = 5,
+	rampLightEvery = 2,
+	lampColor = Color3.fromRGB(255, 160, 70),
+	lightColor = Color3.fromRGB(255, 170, 90),
+	lightRange = 34,
+	lightBrightness = 1.8,
+	tileColor = Color3.fromRGB(210, 206, 196),
+	tileHeight = 6,
+	wallColor = Color3.fromRGB(110, 110, 108),
+	ceilingColor = Color3.fromRGB(50, 50, 52),
+	maxLights = 16,
+	lowMaxLights = 4,
+	lightDistance = 260,
+	exposureBoost = 0.3,
+	exposureBlend = 1.5,
+}
+
+-- Bridges: fascia band under the deck edge, hammerhead caps on river piers,
+-- one landmark steel arch over the median of each river crossing with
+-- hangers and night up-lights; Terrain water colours by daylight.
+WorldConfig.Bridge = {
+	fasciaColor = Color3.fromRGB(150, 150, 146),
+	fasciaHeight = 3,
+	capSize = Vector3.new(24, 3, 6),
+	archHeight = 60,
+	archSegments = 14,
+	hangerEvery = 20,
+	archColors = { Color3.fromRGB(60, 110, 170), Color3.fromRGB(200, 80, 40) },
+}
+WorldConfig.Water = {
+	night = Color3.fromRGB(26, 52, 64),
+	day = Color3.fromRGB(40, 78, 102),
+	reflectance = 0.6,
+	transparency = 0.3,
+	waveSize = 0.15,
+	waveSpeed = 6,
 }
 
 -- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):

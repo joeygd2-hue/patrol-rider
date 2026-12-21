@@ -158,6 +158,14 @@ local function configureLighting()
 	rays.Parent = Lighting
 	clouds.Parent = workspace.Terrain
 	workspace.GlobalWind = Environment.WEATHER.clear.wind
+	-- river water (note 14); the client tints WaterColor by daylight
+	local water = WorldConfig.Water
+	local terrain = workspace.Terrain
+	terrain.WaterColor = water.night
+	terrain.WaterReflectance = water.reflectance
+	terrain.WaterTransparency = water.transparency
+	terrain.WaterWaveSize = water.waveSize
+	terrain.WaterWaveSpeed = water.waveSpeed
 end
 
 -- Publishes clock and weather (Lighting + Workspace attributes).

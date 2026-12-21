@@ -11,6 +11,7 @@
 ]]
 
 local Kit = require(script.Parent.Kit)
+local Structures = require(script.Parent.Structures)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -282,6 +283,14 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 	if not tunnel and lanes == HW.lanes then
 		chevrons(kit, runs, half, cells)
 	end
+	local stations: { Structures.Station } = {}
+	if tunnel then
+		local roadLength = 0
+		for _, run in runs do
+			roadLength += (run.b - run.a).Magnitude
+		end
+		stations = Structures.tunnelStations(roadLength)
+	end
 	for _, run in runs do
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
@@ -343,58 +352,8 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 			shadow = true,
 			name = "BarrierStem",
 		})
-		local right = rightOf(a, b)
 		if tunnel then
-			kit:slab("Tunnels", a, b, 1.5, 24, {
-				color = C.Concrete,
-				material = Enum.Material.Concrete,
-				collide = true,
-				lateral = half + 0.75,
-				raise = 22,
-				extend = extend,
-			})
-			kit:slab("Tunnels", a, b, width + 3, 1.5, {
-				color = C.Concrete,
-				material = Enum.Material.Concrete,
-				collide = true,
-				lateral = 1.5,
-				raise = 23.5,
-				extend = extend,
-			})
-			kit:slab("Tunnels", a, b, width + 80, 26, {
-				color = C.Rock,
-				material = Enum.Material.Rock,
-				collide = true,
-				lateral = 40,
-				raise = 49.5,
-				extend = extend,
-				shadow = true,
-			})
-			-- warm lamps every 60 studs, a light every 120
-			local length = (b - a).Magnitude
-			local direction = (b - a) / math.max(length, 1e-6)
-			local t = 30
-			local index = 0
-			while t < length do
-				local p = a + direction * t + right * (HW.medianHalf + 2.5 * LANE - half) + Vector3.new(0, 22.3, 0)
-				local lamp = kit:part("TunnelLights", {
-					size = Vector3.new(1.4, 0.4, 8),
-					cframe = CFrame.lookAt(p, p + direction),
-					color = C.TunnelLight,
-					material = Enum.Material.Neon,
-					name = "TunnelLamp",
-				})
-				if index % 2 == 0 then
-					local light = Instance.new("PointLight")
-					light.Range = 42
-					light.Brightness = 1.6
-					light.Color = C.TunnelLight
-					light.Shadows = false
-					light.Parent = lamp
-				end
-				index += 1
-				t += 60
-			end
+			Structures.tunnelRun(kit, a, b, half, extend, travelled - (b - a).Magnitude, stations)
 		elseif lanes == HW.lanes then
 			-- W-beam guardrail on the right edge (posts are client decor)
 			local length = (b - a).Magnitude
@@ -427,11 +386,12 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 				raise = 3,
 				extend = extend,
 			})
+			Structures.fascia(kit, a, b, half, extend)
 		end
 	end
 end
 
-local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, name: string, avoid: { [number]: boolean }?)
+local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, name: string, avoid: { [number]: boolean }?, caps: boolean?)
 	local travelled, nextPier = 0, spacing / 2
 	for index = 2, #points do
 		local a, b = points[index - 1], points[index]
@@ -451,6 +411,9 @@ local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: numbe
 					shadow = true,
 					name = name,
 				})
+				if caps and height > 8 then
+					Structures.pierCap(kit, p, top, b - a)
+				end
 			end
 			nextPier += spacing
 		end
@@ -584,12 +547,15 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 			if road.class == "Highway" then
 				highwayRoad(kit, road, cells)
 				if road.elevated then
-					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier")
+					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier", nil, true)
 				end
 			else
 				cityRoad(kit, road, highwayCells)
 			end
 		end)
+	end
+	for _, job in Structures.landmarkJobs(kit, plan) do
+		table.insert(jobs, job)
 	end
 	table.insert(jobs, function()
 		for _, intersection in plan.intersections do
