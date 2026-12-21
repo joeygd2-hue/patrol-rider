@@ -89,6 +89,11 @@ GameConfig.Debug = {
 	-- Use in-memory data instead of DataStores when running in Studio
 	-- without API access.
 	MockDataInStudio = true,
+	-- Until the main menu exists: deploy each player's active vehicle at the
+	-- headquarters spawn as soon as their profile and character are ready, so
+	-- a fresh build is drivable the moment Play is pressed. The menu flow
+	-- turns this off.
+	AutoDeploy = true,
 }
 
 return GameConfig
