@@ -119,6 +119,120 @@ return function(t)
 		end)
 	end)
 
+	t.describe("client cost", function()
+		t.it("keeps the decor near any Beltway camera position within a few thousand parts", function()
+			local g = generated()
+			local CONFIG = g.WorldConfig.Decor
+			local size = g.set.cellSize
+			local worst, total, samples = 0, 0, 0
+			for _, lane in g.plan.lanes do
+				if lane.class == "Highway" then
+					for index = 1, #lane.points, 8 do
+						local origin = lane.points[index]
+						local flat = Vector3.new(origin.X, 0, origin.Z)
+						local count = 0
+						for cx = math.floor((origin.X - CONFIG.radius) / size), math.floor((origin.X + CONFIG.radius) / size) do
+							for cz = math.floor((origin.Z - CONFIG.radius) / size), math.floor((origin.Z + CONFIG.radius) / size) do
+								local cell = g.set.cells[g.Decor.key(cx, cz)]
+								if cell and (cell.centre - flat).Magnitude <= CONFIG.radius then
+									count += #cell.items
+								end
+							end
+						end
+						worst = math.max(worst, count)
+						total += count
+						samples += 1
+					end
+				end
+			end
+			print(string.format("decor parts near a Beltway camera: mean %.0f, worst %d (%d samples)", total / samples, worst, samples))
+			expect(worst).toBeLessThan(3000)
+		end)
+	end)
+
+	t.describe("vegetation", function()
+		t.it("plants 1,200-2,500 trees in clumps, clear of roads, blocks and the river", function()
+			local g = generated()
+			local V = g.WorldConfig.Vegetation
+			local trunks = {}
+			local canopy, far = 0, 0
+			for _, cell in g.set.cells do
+				for _, item in cell.items do
+					if item.kind == "TreeTrunk" then
+						local p = item.cframe.Position
+						table.insert(trunks, Vector3.new(p.X, 0, p.Z))
+						expect(p.Y - item.size.Y / 2).toBeNear(0, 1e-6) -- stands on the ground
+					elseif item.kind == "Canopy" or item.kind == "Conifer" then
+						canopy += 1
+						expect(item.size.X).toBe(item.size.Y) -- balls stay round
+					elseif item.kind == "CanopyFar" or item.kind == "ConiferFar" then
+						far += 1
+					end
+				end
+			end
+			print(string.format("trees: %d (%d near canopies, %d far)", #trunks, canopy, far))
+			expect(#trunks).toBeBetween(1200, 2500)
+			expect(far).toBeGreaterThan(0)
+			-- clear of every road (the graph's nearest lane is beyond the clear zone)
+			local Vegetation = g.env.require("ReplicatedStorage/Shared/World/Build/Vegetation")
+			local blocked = Vegetation.blocked(g.plan)
+			local closest = math.huge
+			for _, p in trunks do
+				local hit = g.graph:nearest(Vector3.new(p.X, 1, p.Z), 60)
+				if hit then
+					closest = math.min(closest, hit.distance)
+				end
+				expect(math.abs(p.X - g.WorldConfig.River.x)).toBeGreaterThan(g.WorldConfig.River.halfWidth)
+				local cx, cz = math.floor(p.X / 16), math.floor(p.Z / 16)
+				expect(blocked[(cx + 32768) * 65536 + (cz + 32768)]).toBeNil()
+			end
+			print(string.format("closest tree to a lane centre: %.1f studs", closest))
+			expect(closest).toBeGreaterThan(g.WorldConfig.LaneWidth / 2 + 8)
+			-- minimum spacing between trunks
+			local grid = {}
+			for _, p in trunks do
+				local k = math.floor(p.X / 16) * 100000 + math.floor(p.Z / 16)
+				grid[k] = grid[k] or {}
+				table.insert(grid[k], p)
+			end
+			for _, p in trunks do
+				local cx, cz = math.floor(p.X / 16), math.floor(p.Z / 16)
+				for dx = -1, 1 do
+					for dz = -1, 1 do
+						for _, other in grid[(cx + dx) * 100000 + (cz + dz)] or {} do
+							if other ~= p then
+								expect((other - p).Magnitude).toBeGreaterOrEqual(V.minGap - 1e-6)
+							end
+						end
+					end
+				end
+			end
+		end)
+
+		t.it("lays a terrain grass verge beside the Beltway, never over the river", function()
+			local g = generated()
+			local Roads = g.env.require("ReplicatedStorage/Shared/World/Build/Roads")
+			local blocks = Roads.vergeBlocks(g.plan)
+			expect(#blocks).toBeGreaterThan(100)
+			for _, block in blocks do
+				local p = block.cframe.Position
+				expect(block.size.X).toBe(g.WorldConfig.Vegetation.vergeWidth)
+				expect(p.Y + block.size.Y / 2).toBeNear(0.4, 1e-6) -- grass surface just above the ground parts
+				expect(math.abs(p.X - g.WorldConfig.River.x)).toBeGreaterThan(g.WorldConfig.River.halfWidth)
+				-- clear of the Beltway lanes; under any other road the grass stays below its surface
+				local hit = g.graph:nearest(Vector3.new(p.X, 1, p.Z), 200)
+				if hit then
+					local lane = g.plan.lanes[hit.laneId]
+					if lane.class == "Highway" then
+						expect(hit.distance).toBeGreaterThan(g.WorldConfig.Vegetation.vergeWidth / 2)
+					else
+						expect(g.graph:sample(hit.laneId, hit.s).Y).toBeGreaterOrEqual(0.9)
+					end
+				end
+			end
+		end)
+	end)
+
 	t.describe("DecorController", function()
 		local env, Controller, WorldConfig, CFrame
 
@@ -185,15 +299,20 @@ return function(t)
 				expect(part.CanQuery).toBe(false)
 				expect(part.CanTouch).toBe(false)
 			end
+			local Decor = env.require("ReplicatedStorage/Shared/World/Build/Decor")
 			local kinds = {}
 			for _, part in parts do
 				kinds[part.Name] = (kinds[part.Name] or 0) + 1
-				if part.Name == "CatsEye" then
-					expect(part:HasTag(WorldConfig.Tags.CatsEye)).toBe(true)
-					expect(part:GetAttribute("CatsEye") == "white" or part:GetAttribute("CatsEye") == "amber").toBe(true)
+				local kind = Decor.KINDS[part.Name]
+				expect(kind).toBeTruthy()
+				if kind.tag then
+					expect(part:HasTag(kind.tag)).toBe(true)
+					expect(part:GetAttribute(kind.attribute) ~= nil).toBe(true)
 				else
-					expect(#part:GetTags()).toBe(0) -- posts carry no tag
+					expect(#part:GetTags()).toBe(0) -- posts and trees carry no tag
 				end
+				expect(part.Shape).toBe(kind.shape or env.roblox.Enum.PartType.Block)
+				expect(part.CastShadow).toBe(kind.shadow == true)
 			end
 			expect(kinds.CatsEye).toBeGreaterThan(0)
 			expect(kinds.GuardrailPost).toBeGreaterThan(0)

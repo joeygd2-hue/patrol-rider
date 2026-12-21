@@ -18,6 +18,7 @@
 
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Roads = require(script.Parent.Roads)
+local Vegetation = require(script.Parent.Vegetation)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Plan = PlanTypes.Plan
@@ -50,11 +51,25 @@ local Decor = {}
 local CATS = WorldConfig.CatsEyes
 
 local F = WorldConfig.Furniture
+local V = WorldConfig.Vegetation
 
 local KINDS: { [string]: Kind } = {
 	GuardrailPost = {
 		material = Enum.Material.Metal,
 		colors = { F.lipColor },
+	},
+	TreeTrunk = { material = Enum.Material.Wood, colors = { V.trunk } },
+	Canopy = { material = Enum.Material.LeafyGrass, colors = V.leavesNear, shape = Enum.PartType.Ball, shadow = true },
+	CanopyFar = { material = Enum.Material.LeafyGrass, colors = V.leavesFar, shape = Enum.PartType.Ball },
+	Conifer = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball, shadow = true },
+	ConiferFar = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball },
+	Delineator = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(226, 226, 220) } },
+	DelineatorCap = { -- reflector: glows like an amber cat's eye at night
+		material = Enum.Material.SmoothPlastic,
+		colors = { CATS.amber.day },
+		tag = WorldConfig.Tags.CatsEye,
+		attribute = "CatsEye",
+		values = { "amber" },
 	},
 	CatsEye = {
 		material = Enum.Material.SmoothPlastic,
@@ -77,7 +92,7 @@ function Decor.defineKind(name: string, kind: Kind)
 end
 
 -- Generators run by Decor.build, in order: each calls emit for its items.
-local generators: { (Plan, Emit) -> () } = { Roads.decor }
+local generators: { (Plan, Emit) -> () } = { Roads.decor, Vegetation.decor }
 
 -- Adds a generator (e.g. vegetation) to Decor.build. Call at require time of
 -- the generator's owner, before Decor.build.

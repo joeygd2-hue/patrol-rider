@@ -277,6 +277,38 @@ WorldConfig.Water = {
 	waveSpeed = 6,
 }
 
+-- Vegetation (graphics note 15), client decor: clumps of broadleaf (4-part)
+-- and conifer (3-part) trees along the Beltway's outer side of each
+-- carriageway, every `clumpSpacing` studs; `denseChance` of clumps sit
+-- `denseBand` studs beyond the road edge with `dense` trees, the rest are
+-- sparse silhouettes `sparseBand` out. Nothing within roads, blocks, the
+-- river or tunnel hills; trees at least `minGap` apart. Leaves darken and
+-- turn bluer with distance (canopy colour variants near -> far).
+WorldConfig.Vegetation = {
+	clumpSpacing = { 90, 220 },
+	denseChance = 0.7,
+	dense = { 4, 10 },
+	sparse = { 1, 3 },
+	denseBand = { 30, 150 },
+	sparseBand = { 150, 600 },
+	clumpRadius = 26,
+	minGap = 8,
+	coniferChance = 0.35,
+	height = { 20, 32 },
+	trunk = Color3.fromRGB(70, 56, 44),
+	leavesNear = { Color3.fromRGB(50, 74, 44), Color3.fromRGB(58, 82, 48), Color3.fromRGB(46, 68, 42) },
+	leavesFar = { Color3.fromRGB(40, 58, 46), Color3.fromRGB(36, 52, 48), Color3.fromRGB(32, 46, 48) },
+	conifer = { Color3.fromRGB(34, 58, 40), Color3.fromRGB(30, 50, 42) },
+	-- roadside dressing
+	delineatorEvery = 100,
+	kmEvery = 3600,
+	vergeWidth = 60, -- Terrain grass band beside the Beltway (animated grass)
+	grassColor = Color3.fromRGB(70, 96, 56),
+	grassLength = 0.7,
+	noiseWallHeight = 14,
+	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
+}
+
 -- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
 -- generated from the plan on each client and built only in `cellSize` cells
 -- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
@@ -320,7 +352,7 @@ WorldConfig.Colors = {
 	Yellow = Color3.fromRGB(226, 180, 40),
 	Concrete = Color3.fromRGB(160, 160, 156),
 	Sidewalk = Color3.fromRGB(150, 148, 142),
-	Grass = Color3.fromRGB(72, 104, 60),
+	Grass = Color3.fromRGB(70, 96, 56), -- desaturated (note 15); terrain grass matches
 	Dirt = Color3.fromRGB(110, 96, 72),
 	Rock = Color3.fromRGB(98, 92, 86),
 	Water = Color3.fromRGB(40, 78, 102),

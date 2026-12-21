@@ -26,6 +26,7 @@ local C = WorldConfig.Colors
 local HW = WorldConfig.Highway
 local MARK = WorldConfig.Markings
 local F = WorldConfig.Furniture
+local VEG = WorldConfig.Vegetation
 local SURFACE_TAG = WorldConfig.Tags.RoadSurface
 local MARKING_TAG = WorldConfig.Tags.RoadMarking
 
@@ -271,7 +272,31 @@ local function chevrons(kit: Kit, runs: { Run }, half: number, cells: { [number]
 	end
 end
 
-local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
+-- 256-stud cells holding a city block (towers, shops, houses, civic halls):
+-- Beltway runs next to one get a noise wall behind the guardrail.
+local function cityCells(plan: Plan): { [number]: boolean }
+	local result: { [number]: boolean } = {}
+	for _, block in plan.blocks do
+		if block.kind == "Tower" or block.kind == "Commercial" or block.kind == "House" or block.kind == "Civic" then
+			result[math.floor(block.center.X / 256) * 100000 + math.floor(block.center.Z / 256)] = true
+		end
+	end
+	return result
+end
+
+local function nearCity(city: { [number]: boolean }, p: Vector3): boolean
+	local cx, cz = math.floor(p.X / 256), math.floor(p.Z / 256)
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			if city[(cx + dx) * 100000 + (cz + dz)] then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, city: { [number]: boolean }?)
 	local width = road.width
 	local half = width / 2
 	local tunnel = road.tunnel == true
@@ -358,8 +383,24 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 			-- W-beam guardrail on the right edge (posts are client decor)
 			local length = (b - a).Magnitude
 			local direction = (b - a) / math.max(length, 1e-6)
+			local wallIndex = 0
+			local urban = city ~= nil and nearCity(city, (a + b) / 2 + rightOf(a, b) * (half + 200))
 			for _, span in guardrailSpans(a, b, half, cells) do
 				local p0, p1 = a + direction * span[1], a + direction * span[2]
+				if urban then
+					-- noise wall behind the rail facing the city (alternating panel colours)
+					wallIndex += 1
+					local colors = VEG.noiseWallColors
+					kit:slab("Guardrails", p0, p1, 0.8, VEG.noiseWallHeight + 1, {
+						color = colors[(wallIndex + math.floor(a.X / 97)) % #colors + 1],
+						material = Enum.Material.Concrete,
+						collide = true,
+						lateral = half + 6,
+						raise = VEG.noiseWallHeight,
+						shadow = true,
+						name = "NoiseWall",
+					})
+				end
 				kit:slab("Guardrails", p0, p1, 0.3, F.railHeight, {
 					color = F.railColor,
 					material = Enum.Material.Metal,
@@ -531,6 +572,15 @@ function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 						s += F.postSpacing
 					end
 				end
+				-- delineator posts behind the rail, reflector cap above it
+				local behind = rightOf(a, b) * (half + 1.2)
+				for _, s in Roads.markerStations(travelled, length, VEG.delineatorEvery, VEG.delineatorEvery / 2) do
+					local foot = a + direction * (s - travelled) + behind
+					local postAt = foot + Vector3.new(0, 1.7, 0)
+					emit("Delineator", CFrame.lookAt(postAt, postAt + direction), Vector3.new(0.3, 3.4, 0.3), 1)
+					local capAt = foot + Vector3.new(0, 3.1, 0)
+					emit("DelineatorCap", CFrame.lookAt(capAt, capAt + direction), Vector3.new(0.34, 0.6, 0.34), 1)
+				end
 			end
 			travelled += (b - a).Magnitude
 		end
@@ -542,10 +592,11 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 	local jobs: { Job } = {}
 	local cells = classCells(plan, "Ramp")
 	local highwayCells = classCells(plan, "Highway")
+	local city = cityCells(plan)
 	for _, road in plan.roads do
 		table.insert(jobs, function()
 			if road.class == "Highway" then
-				highwayRoad(kit, road, cells)
+				highwayRoad(kit, road, cells, city)
 				if road.elevated then
 					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier", nil, true)
 				end
@@ -593,9 +644,50 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 	return jobs
 end
 
--- Jobs for ground tiles (top at Y = 0), the river bed and its water.
+-- Terrain grass blocks { cframe, size } for the verge band beside every
+-- Beltway run (skipping tunnels and the river): 4 studs deep with the
+-- surface 0.4 above the ground parts so animated grass shows. Pure.
+function Roads.vergeBlocks(plan: Plan): { { cframe: CFrame, size: Vector3 } }
+	local blocks: { { cframe: CFrame, size: Vector3 } } = {}
+	local width = VEG.vergeWidth
+	for _, road in plan.roads do
+		if road.class ~= "Highway" or road.tunnel or road.elevated then
+			continue
+		end
+		local half = road.width / 2
+		for _, run in Roads.runs(road.points, 0.6) do
+			local a, b = run.a, run.b
+			local flatA, flatB = Vector3.new(a.X, 0, a.Z), Vector3.new(b.X, 0, b.Z)
+			local length = (flatB - flatA).Magnitude
+			if length < 4 or nearRiver(flatA.X) or nearRiver(flatB.X) then
+				continue
+			end
+			local right = rightOf(a, b)
+			local centre = (flatA + flatB) / 2 + right * (half + 2 + width / 2) + Vector3.new(0, 0.4 - 2, 0)
+			table.insert(blocks, {
+				cframe = CFrame.lookAt(centre, centre + (flatB - flatA)),
+				size = Vector3.new(width, 4, length + 4),
+			})
+		end
+	end
+	return blocks
+end
+
+-- Jobs for ground tiles (top at Y = 0), the river bed and its water, and
+-- the Terrain grass verge along the Beltway.
 function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 	local jobs: { Job } = {}
+	if terrain then
+		local grass = terrain
+		table.insert(jobs, function()
+			grass.Decoration = true
+			grass.GrassLength = VEG.grassLength
+			grass:SetMaterialColor(Enum.Material.Grass, VEG.grassColor)
+			for _, block in Roads.vergeBlocks(plan) do
+				grass:FillBlock(block.cframe, block.size, Enum.Material.Grass)
+			end
+		end)
+	end
 	local tile = 2000
 	local riverMin, riverMax = RIVER.x - RIVER.halfWidth, RIVER.x + RIVER.halfWidth
 	local spans = {

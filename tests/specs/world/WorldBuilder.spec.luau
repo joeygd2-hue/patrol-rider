@@ -301,6 +301,13 @@ return function(t)
 			end
 			expect(rails).toBeGreaterThan(50)
 			expect(lips).toBe(rails)
+			-- noise walls only next to the city, behind the rail, collidable
+			for _, part in partsIn(w.folder.Guardrails) do
+				if part.Name == "NoiseWall" then
+					expect(part.CanCollide).toBe(true)
+					expect(part.Size.Y).toBeNear(w.WorldConfig.Vegetation.noiseWallHeight + 1, 1e-3)
+				end
+			end
 		end)
 
 		t.it("puts 36-stud double-arm lamp poles on the median, never under an overpass", function()
