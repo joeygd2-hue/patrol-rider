@@ -4,6 +4,13 @@ Multiplayer Roblox police highway-pursuit driving game. Luau, built with Rojo.
 Read `docs/ARCHITECTURE.md` (binding contracts and coding rules) before changing code, and
 `docs/GAME_DESIGN.md` for what the game is. API ground truth: `research/05-roblox-platform-docs.md`.
 
+## Two sessions, one repository
+
+The game is built by a **cloud session** (all Luau code, tests, docs) and a **local session** on the
+owner's computer (Roblox Studio, Blender, assets). Which one are you? If you can reach Roblox Studio or
+Blender you are the local session: follow `docs/LOCAL_SESSION.md`. Otherwise you are the cloud session.
+Both talk only through `coordination/` (read `coordination/README.md`): pull before a step, push after.
+
 ## Checks
 
 ```bash
