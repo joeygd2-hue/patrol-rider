@@ -8,13 +8,14 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 |---|---|---|
 | Core, networking, road graph, offline test harness | verified offline | never run in engine |
 | City generator, world builder, lighting, day/night, weather | ready-for-test | first build in `build/`; owner reports it looks poor — see visual plan |
-| Graphics library and visual upgrade plan | doing | lands in `vault/PATROLRIDER/22 - Graphics Library/` and `docs/VISUAL_UPGRADE_PLAN.md` |
-| Vehicle chassis, 14-car catalog, input, camera, vehicle service | doing | |
+| Graphics library and visual upgrade plan | done | `vault/PATROLRIDER/22 - Graphics Library/`, `docs/VISUAL_UPGRADE_PLAN.md` |
+| Visual upgrade track A (code-only world visuals) | doing | |
+| Vehicle chassis, 14-car catalog, input, camera, vehicle service | ready-for-test | merged; first drivable build — see from-cloud.md |
 | Dispatch, incidents, pursuit | verified offline | merged; 226 tests on main; needs vehicles + traffic before it can be played. Checklist in `docs/reports/pursuit.md` |
-| Data, economy, garage, monetization, analytics | doing | |
+| Data, economy, garage, monetization, analytics | ready-for-test | merged; checks in `docs/TESTING.md` §4 |
 | Traffic AI and radar | doing | |
 | Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | doing | follows the mesh contract in `docs/LOCAL_SESSION.md` |
-| UI, HUD, menus, runtime audio | todo | |
+| UI, HUD, menus, runtime audio | doing | |
 | Game modes, squads, tutorial | todo | |
 
 ## Local session (Studio, Blender, assets)

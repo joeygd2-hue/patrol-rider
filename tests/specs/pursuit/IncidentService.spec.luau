@@ -153,7 +153,11 @@ return function(t)
 				sum += line.credits
 			end
 			expect(sum).toBe(summary.totalCredits)
-			expect(DataService.getProfile(player).credits).toBe(creditsBefore + summary.totalCredits)
+			-- a first arrest also unlocks the "first_arrest" commendation, which pays separately
+			local Achievements = env.require("ReplicatedStorage/Shared/Config/Achievements")
+			local commendation = Achievements.get("first_arrest")
+			expect(DataService.getProfile(player).achievements.first_arrest).toBeTruthy()
+			expect(DataService.getProfile(player).credits).toBe(creditsBefore + summary.totalCredits + commendation.credits)
 			expect(DataService.getProfile(player).stats.arrest).toBe(1)
 			expect(DispatchService.getStatus(player)).toBe("Busy")
 			expect(IncidentService.getActiveFor(player)).toBeNil()
@@ -299,8 +303,14 @@ return function(t)
 			expect(#closed).toBe(1)
 			expect(closed[1].outcome.result).toBe("resolved")
 			local summary = env.lastSent("RewardSummary", player).args[1]
-			expect(summary.totalCredits).toBe(record.def.citation.credits)
-			expect(DataService.getProfile(player).credits).toBe(creditsBefore + summary.totalCredits)
+			-- pay is in Economy units: the incident's relative value times Config/Economy
+			local IncidentView = env.require("ReplicatedStorage/Shared/Pursuit/IncidentView")
+			local Economy = env.require("ReplicatedStorage/Shared/Config/Economy")
+			expect(summary.totalCredits).toBe(IncidentView.rewardContext(record.def, nil).citation.credits)
+			expect(IncidentView.rewardContext(record.def, nil).citation.credits).toBe(Economy.Stop.citation.credits)
+			local Achievements = env.require("ReplicatedStorage/Shared/Config/Achievements")
+			local commendation = Achievements.get("first_stop")
+			expect(DataService.getProfile(player).credits).toBe(creditsBefore + summary.totalCredits + commendation.credits)
 			expect(DataService.getProfile(player).stats.stop).toBe(1)
 			-- released back to traffic after a short delay
 			env.advance(0.1, 40)

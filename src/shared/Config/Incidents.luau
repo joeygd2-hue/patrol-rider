@@ -14,7 +14,9 @@
 	pursuing vehicle's catalog top speed (Incidents.fleeTopSpeed).
 
 	Units: studs/second and seconds; payouts are credits / XP at difficulty 1
-	(PursuitConfig.Reward.difficultyScale multiplies them).
+	(PursuitConfig.Reward.difficultyScale multiplies them). These numbers are RELATIVE
+	values: IncidentView.rewardContext divides them by the "speeding" entry and
+	multiplies by Config/Economy, which sets the actual size of every payout.
 ]]
 
 local Units = require(script.Parent.Parent.Core.Units)

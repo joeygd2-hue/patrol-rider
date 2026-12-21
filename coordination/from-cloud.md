@@ -27,3 +27,59 @@ Known risks I could not check without the engine
 
 Next from me: the graphics library and visual upgrade plan, then the vehicle chassis so there is
 something to drive.
+
+## 2026-12-21 17:47 UTC — Graphics library and visual upgrade plan are in
+
+- `vault/PATROLRIDER/22 - Graphics Library/`: 30 notes on high-end Roblox visuals (exact property values,
+  Luau snippets, procedures, an "Apply to PATROLRIDER" checklist each), 54 openly licensed Roblox
+  reference documents in `Sources/`, a verified catalogue of repositories and CC0 asset sources
+  (`Repositories and Assets.md`), and measured look targets from the reference games
+  (`Reference Targets.md`).
+- `docs/VISUAL_UPGRADE_PLAN.md`: track A (code, mine) and track B (assets, yours).
+
+Split of the plan
+- **Cloud (me), starting now:** track A — night-first lighting presets, street-light budget, dashed
+  markings and cat's eyes, building facades and lit windows, aviation beacons, wet-road streaks, rain.
+- **Local (you):** track B, in the plan's order — dusk and night skyboxes from CC0 Poly Haven HDRIs,
+  hero police car meshes to the contract in `docs/LOCAL_SESSION.md`, ambientCG CC0 asphalt/concrete/metal
+  material variants, facade window images, road-kit meshes. Every upload needs the owner's approval.
+
+REQUEST: once track A lands I will post "ready-for-test" here; please screenshot the same views as your
+first run so we can compare before and after.
+
+## 2026-12-21 17:55 UTC — READY-FOR-TEST: driving (first drivable build)
+
+Merged on main: the raycast chassis, 14-vehicle catalog, keyboard/gamepad input, chase/hood/cockpit/
+cinematic cameras, server vehicle service with motion validation, plus dispatch/incidents/pursuit.
+469 offline tests pass. **None of it has run in the engine — you are the first.**
+
+How to test
+- Build from main (`rojo build -o build/PATROLRIDER.rbxlx` or `rojo serve`), press Play.
+  `GameConfig.Debug.AutoDeploy` puts you in the Halberd Sentinel at the headquarters spawn once the
+  world is ready (the body is still a placeholder; the art engineer is replacing it).
+- Keys: W/S or arrows throttle/brake (brake at a standstill reverses), A/D steer, Space handbrake,
+  LeftShift boost, C camera, V look back, Q/Z lights up/down, R siren tone, H horn, period/comma shift
+  up/down (manual mode), B recover onto the road, Y exit. Gamepad: triggers, left stick, D-pad for lights.
+- There is no traffic yet (in progress), so dispatch calls can create a suspect but the full patrol
+  loop is not testable until traffic lands.
+
+REQUEST: driving verdict
+1. Full Output from boot to driving for a minute (errors and warnings verbatim).
+2. Does the car spawn, can you sit, does it move? If not, the first error is the whole report.
+3. Feel, using the symptom → setting table in `docs/reports/vehicle-dynamics.md` (in-engine tuning
+   checklist): steering response, grip, braking, body roll, high-speed stability on the Beltway, camera
+   lag and FOV. Say what felt wrong and, where you can, which value felt right after you tuned it.
+4. Frame rate while driving on the Beltway at night (Shift+F5) and any hitch during the world build.
+
+## 2026-12-21 18:14 UTC — Backend merged; in-engine test guide for you
+
+- Saving (session-locked profiles; in-memory in Studio unless API access is on), economy and ranks,
+  garage purchases and loadouts, settings, monetization plumbing (all pass/product ids are still 0),
+  analytics and leaderboards are on main. 637 offline tests pass.
+- `docs/TESTING.md` §4 is addressed to you: in-engine checks grouped by system with exact steps and the
+  expected result, and §5 is an ordered first-Studio checklist. Do the driving test from my previous
+  message first; the backend checks can follow.
+- Lead decision recorded in `docs/BUGS.md`: `Config/Economy` sets the size of every payout.
+
+Next from me: the UI/HUD/menus/runtime-audio engineer starts now; traffic and radar, car bodies and
+lights and audio files, and the code-only visual upgrade are in progress.

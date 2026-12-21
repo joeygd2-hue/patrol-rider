@@ -1,0 +1,53 @@
+ProfileStore
+============
+
+Session-locked DataStore layer used by Server/Services/DataService. Nothing else in the
+game may require it directly.
+
+Source      https://github.com/MadStudioRoblox/ProfileStore
+File        ProfileStore.luau (single ModuleScript, 2,242 lines upstream)
+Commit      45c9847cbcf1fc260369c50eb335aba7c35aecdd (2025-07-31, "Merge pull request #14")
+Version     1.0.3 (upstream wally.toml)
+Author      MAD STUDIO (loleris)
+License     Apache License 2.0 (full text in LICENSE next to this file)
+Retrieved   2026-12-21 by `git clone --depth 1` of the public repository
+SHA-256     ad43737203688b8e88cab34ebe8c483000c157e53bfb41e35f1b49ee89d0c95f  (upstream file)
+
+Modifications (Apache-2.0 section 4b)
+-------------------------------------
+Four header lines were PREPENDED and nothing else was changed:
+
+    --!nocheck
+    --!nolint
+    -- PATROLRIDER: vendored third-party file, see NOTICE in this directory. These three
+    -- header lines are the only modification to the upstream source below.
+
+They switch off the project's strict type checker and linter for this file (upstream is
+written for nonstrict mode and trips two new-solver false positives). `tail -n +5` of the
+vendored file reproduces the upstream SHA-256 above. The file is excluded from StyLua
+through `.styluaignore` so it stays byte-comparable with upstream.
+
+Audit before vendoring (2026-12-21, whole file read)
+----------------------------------------------------
+- No `require` of any kind (the only occurrence is inside a comment), no `require(assetId)`.
+- No `loadstring`, `getfenv`, `setfenv`.
+- `HttpService` is used for `GenerateGUID(false)` only; no HTTP requests.
+- Services touched: DataStoreService, MessagingService, HttpService, RunService, and
+  `game:BindToClose`.
+- At require time it spawns threads (a Studio API-access probe that writes the key
+  `____PS` to the data store `____PS`, the auto-save Heartbeat loop and the BindToClose
+  registration) but the `require` call itself does not yield.
+
+Behaviour DataService relies on
+-------------------------------
+- `ProfileStore.New(name, template)`, `store:StartSessionAsync(key, { Cancel = fn })`,
+  `store.Mock` (in-memory twin), `profile.Data`, `profile.LastSavedData`,
+  `profile:AddUserId`, `profile:Save`, `profile:EndSession`, `profile:IsActive`,
+  `profile.OnSave`, `profile.OnLastSave`, `profile.OnAfterSave`, `profile.OnSessionEnd`,
+  `ProfileStore.OnError`, `ProfileStore.OnOverwrite`, `ProfileStore.SetConstant`.
+- Auto-save every 300 s per profile, session steal after about 40 s, dead-session
+  takeover after 630 s without an update, final saves repeated until they succeed,
+  all active profiles released from `game:BindToClose`.
+
+The upstream test place (`ProfileStoreTest.server.luau`), docs and wally manifest were not
+vendored.
