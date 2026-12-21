@@ -1,0 +1,275 @@
+--!strict
+--[[
+	TrafficLaneChange — MOBIL-style lane changes for TrafficModel agents.
+
+	A change to a neighbour lane happens when
+	  * it is safe: both new gaps exceed the jam distance plus a margin and
+	    neither the changer nor its new follower would have to brake harder
+	    than TrafficConfig.Model.SafeDecel;
+	  * it pays: own acceleration gain + biases - politeness × follower loss
+	    exceeds the personality's threshold.
+	Biases: keep right (highway), planned exit, moving right for an
+	emergency vehicle, pulling over, leaving an acceleration lane. Cars never
+	change into an acceleration lane, only into a deceleration lane when they
+	take that exit, and hold their lane near fleeing suspects.
+
+	The change is then executed laterally over `changeTime` seconds by the
+	model; during it the car also occupies its old lane (a "ghost" entry).
+]]
+
+local TrafficConfig = require(script.Parent.Parent.Config.TrafficConfig)
+local TrafficLeaders = require(script.Parent.TrafficLeaders)
+
+local MODEL = TrafficConfig.Model
+local FLEE = TrafficConfig.Flee
+local LAT_CLEAR = TrafficConfig.LateralClear
+
+local TrafficLaneChange = {}
+
+local OBSTACLE_MIN_GAP = 8
+
+-- Finds the leader and follower entries in `lane` around `sAt`
+-- (laterally relevant only). Returns entry indices (0 = none) and, for a
+-- follower found on a predecessor lane, the distance to add to its gap.
+local function neighbours(M: any, lane: number, sAt: number, selfIndex: number): (number, number, number)
+	local bucket = M.buckets[lane]
+	local eRef, eS, eLat = M.eRef, M.eS, M.eLat
+	local leader, follower = 0, 0
+	if bucket then
+		for k = 1, #bucket do
+			local e = bucket[k]
+			if eRef[e] ~= selfIndex and math.abs(eLat[e]) < LAT_CLEAR + 3 then
+				if eS[e] > sAt then
+					leader = e
+					break
+				end
+				follower = e
+			end
+		end
+	end
+	if follower ~= 0 then
+		return leader, follower, 0
+	end
+	-- nobody behind on this lane: the closest car still on a predecessor
+	local bestExtra, bestGap = 0, math.huge
+	for _, pred in M.info.preds[lane] do
+		local predBucket = M.buckets[pred]
+		if predBucket then
+			for k = #predBucket, 1, -1 do
+				local e = predBucket[k]
+				if eRef[e] ~= selfIndex and math.abs(eLat[e]) < LAT_CLEAR + 3 then
+					local extra = M.len[pred]
+					local gap = sAt + extra - eS[e]
+					if gap < bestGap then
+						bestGap, bestExtra, follower = gap, extra, e
+					end
+					break
+				end
+			end
+		end
+	end
+	return leader, follower, bestExtra
+end
+
+local function bias(M: any, i: number, laneId: number, side: number): number
+	local info = M.info
+	local p = M.P[M.pers[i]]
+	local b = 0
+	local hw = info.highwayStyle[laneId]
+	if hw and not M.fleeing[i] then
+		b += p.keepRight * side
+		if M.wantsExit[i] then
+			local ahead = info.divergeAhead[laneId] - M.s[i]
+			if ahead < MODEL.ExitPlanDistance then
+				b += 6 * side
+			end
+		end
+	end
+	if M.fleeing[i] and hw and (M.acc[i] < -1 or M.speed[i] < M.v0Now[i] * 0.7) then
+		b += 4 * side -- blocked: head for the right lane and its shoulder
+	end
+	if M.emergencyMode[i] == 1 then
+		b += 8 * side
+	end
+	if M.pullState[i] == 1 then
+		b += 10 * side
+	end
+	if info.mergeLane[laneId] then
+		local remaining = M.len[laneId] - M.s[i]
+		b += -side * (6 + 12 * (1 - math.clamp(remaining / M.len[laneId], 0, 1)))
+	end
+	return b
+end
+
+-- Evaluates (and executes) a lane change for car i. Returns true when the
+-- car changed lanes.
+function TrafficLaneChange.evaluate(M: any, i: number): boolean
+	local laneId = M.laneId[i]
+	local lanes = M.lanes
+	local lane = lanes[laneId]
+	local info = M.info
+	if lane.connector or M.fromLane[i] ~= 0 or M.crashed[i] or M.pullState[i] == 2 then
+		return false
+	end
+	if M.fleeNear[i] > 0 or M.reserved[i] ~= 0 or (M.lcCooldown[i] > 0 and M.pullState[i] == 0) then
+		return false
+	end
+	if M.emergencyMode[i] == 2 then
+		return false
+	end
+	local s = M.s[i]
+	if M.len[laneId] - s < MODEL.LaneChangeMinRemaining and not info.mergeLane[laneId] then
+		return false
+	end
+	local p = M.P[M.pers[i]]
+	local override = M.override[i]
+	local threshold = p.changeThreshold
+	local politeness = p.politeness
+	if M.fleeing[i] then
+		threshold, politeness = FLEE.ChangeThreshold, 0
+	elseif override and override.aggression then
+		threshold *= 1 - 0.8 * math.clamp(override.aggression, 0, 1)
+	end
+	if M.pullState[i] == 1 or M.emergencyMode[i] == 1 then
+		threshold = math.min(threshold, 0.2)
+	end
+
+	local length = M.length[i]
+	local speed = M.speed[i]
+	local currentAcc = M.acc[i]
+	local v0 = M.v0Now[i]
+	local bestGain, bestLane, bestSide, bestS = threshold, 0, 0, 0
+	local bestGapLeader, bestGapFollower = math.huge, math.huge
+
+	for side = -1, 1, 2 do
+		local target: number? = if side < 0 then lane.left else lane.right
+		if target == nil then
+			continue
+		end
+		local targetLane = lanes[target]
+		if targetLane.connector or info.mergeLane[target] then
+			continue
+		end
+		if info.exitLane[target] and not M.wantsExit[i] then
+			continue
+		end
+		if info.mergeLane[laneId] and side > 0 then
+			continue
+		end
+		if info.exitLane[laneId] and side < 0 and M.wantsExit[i] then
+			continue
+		end
+		local sT = M.graph:mapToNeighbour(laneId, s, target)
+		local targetLength = M.len[target]
+		if sT < 8 or targetLength - sT < MODEL.LaneChangeMinRemaining * 0.6 then
+			continue
+		end
+
+		local leader, follower, followerExtra = neighbours(M, target, sT, i)
+		local eS, eLen, eSpeed, eRef = M.eS, M.eLen, M.eSpeed, M.eRef
+		local gapLeader, vLeader = math.huge, 0
+		if leader ~= 0 then
+			gapLeader = eS[leader] - sT - (length + eLen[leader]) * 0.5
+			vLeader = eSpeed[leader]
+		else
+			-- the first car beyond the end of the target lane
+			local beyond = M.buckets[targetLane.next[1]]
+			if beyond and #beyond > 0 then
+				local e = beyond[1]
+				gapLeader = targetLength - sT + eS[e] - (length + eLen[e]) * 0.5
+				vLeader = eSpeed[e]
+			end
+		end
+		local minGap = M.P[M.pers[i]].minGap
+		if M.fleeing[i] then
+			minGap = FLEE.MinGap
+		end
+		if gapLeader < minGap + MODEL.LaneChangeMargin then
+			continue
+		end
+		local newAcc = TrafficLeaders.accelFor(M, i, gapLeader, vLeader, v0)
+		local ownLimit = if M.fleeing[i] then FLEE.Decel * 1.5 else MODEL.SafeDecel
+		if newAcc < -ownLimit then
+			continue
+		end
+
+		local followerLoss = 0
+		local gapFollower = math.huge
+		if follower ~= 0 then
+			gapFollower = sT + followerExtra - eS[follower] - (length + eLen[follower]) * 0.5
+			local ref = eRef[follower]
+			if ref > 0 then
+				local fGap = M.P[M.pers[ref]].minGap
+				if gapFollower < fGap + MODEL.LaneChangeMargin then
+					continue
+				end
+				local fAcc = TrafficLeaders.accelFor(M, ref, gapFollower, speed, M.v0Now[ref])
+				-- a fleeing driver cuts in and makes others brake hard (never beyond the physical limit)
+				local imposeLimit = if M.fleeing[i] then MODEL.MaxDecel * 0.7 else MODEL.SafeDecel
+				if fAcc < -imposeLimit then
+					continue
+				end
+				followerLoss = math.max(0, M.acc[ref] - fAcc)
+			else
+				-- a player vehicle: keep a generous gap, more when it is faster
+				local closing = math.max(0, eSpeed[follower] - speed)
+				if gapFollower < OBSTACLE_MIN_GAP + closing * 1.5 then
+					continue
+				end
+			end
+		end
+
+		local gain = newAcc - currentAcc + bias(M, i, laneId, side) - politeness * followerLoss
+		if M.fleeing[i] then
+			-- threading: prefer the lane with the longest open road ahead
+			local own = neighbours(M, laneId, s, i)
+			local ownGap = if own ~= 0 then eS[own] - s else 400
+			gain += math.clamp((math.min(gapLeader, 400) - ownGap) / 40, -3, 3)
+		end
+		if gain > bestGain then
+			bestGain, bestLane, bestSide, bestS = gain, target, side, sT
+			bestGapLeader, bestGapFollower = gapLeader, gapFollower
+		end
+	end
+
+	if bestLane == 0 then
+		return false
+	end
+	local stats = M.stats
+	stats.minChangeGapLeader = math.min(stats.minChangeGapLeader, bestGapLeader)
+	stats.minChangeGapFollower = math.min(stats.minChangeGapFollower, bestGapFollower)
+	TrafficLaneChange.execute(M, i, bestLane, bestSide, bestS)
+	return true
+end
+
+-- Moves car i into `target` (side -1 left, +1 right) keeping its world
+-- position: the lateral offset then decays to zero over the change time.
+function TrafficLaneChange.execute(M: any, i: number, target: number, side: number, sT: number)
+	local from = M.laneId[i]
+	local width = (M.lanes[from].width + M.lanes[target].width) * 0.5
+	local p = M.P[M.pers[i]]
+	local changeTime = if M.fleeing[i] then FLEE.ChangeTime else p.changeTime
+	local cooldown = if M.fleeing[i] then FLEE.ChangeCooldown else p.changeCooldown
+
+	-- the old entry stays in the old lane as the ghost; add a new entry
+	local oldEntry = M.myEntry[i]
+	M.ghostEntry[i] = oldEntry
+	M.fromLane[i] = from
+	M.lcSide[i] = side
+	M.laneId[i] = target
+	M.s[i] = sT
+	M.lateral[i] -= side * width
+	M.lcRate[i] = width / changeTime
+	M.lcCooldown[i] = cooldown
+	M.indicatorTimer[i] = 1.0
+	M.plan1[i], M.plan2[i], M.plan3[i] = 0, 0, 0
+	M.committed[i] = 0
+	M.stopServed[i] = 0
+	M.stats.laneChanges += 1
+
+	local entry = M.addEntry(i, target, sT, M.lateral[i], M.speed[i], M.length[i])
+	M.myEntry[i] = entry
+	M.insertSorted(target, entry)
+end
+
+return TrafficLaneChange

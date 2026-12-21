@@ -14,6 +14,7 @@
 ]]
 
 local Units = require(script.Parent.Parent.Core.Units)
+local Economy = require(script.Parent.Economy)
 
 local PursuitConfig = {}
 
@@ -188,8 +189,21 @@ PursuitConfig.Credit = {
 	squadCap = 0.2,
 }
 
+-- Arrest pay scale by difficulty is DERIVED from Config/Economy (the single
+-- source of truth for the size of every payout), so live pay and the economy
+-- simulator agree. Per-incident relative value comes from Config/Incidents
+-- (see IncidentView.rewardContext).
+local function ratios(values: { number }): { number }
+	local result: { number } = {}
+	for index, value in values do
+		result[index] = value / values[1]
+	end
+	return result
+end
+
 PursuitConfig.Reward = {
-	difficultyScale = { 1, 1.25, 1.6, 2.0, 2.5 },
+	difficultyScale = ratios(Economy.Arrest.credits), -- credits
+	xpScale = ratios(Economy.Arrest.xp),
 	levelBonus = 0.08, -- of base, per level above 1
 	cleanBonus = 0.35, -- of base, times the clean score
 	speedBonus = 0.25, -- of base at or under par; fades to 0 at 2x par

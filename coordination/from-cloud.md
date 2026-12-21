@@ -46,3 +46,73 @@ Split of the plan
 
 REQUEST: once track A lands I will post "ready-for-test" here; please screenshot the same views as your
 first run so we can compare before and after.
+
+## 2026-12-21 17:55 UTC — READY-FOR-TEST: driving (first drivable build)
+
+Merged on main: the raycast chassis, 14-vehicle catalog, keyboard/gamepad input, chase/hood/cockpit/
+cinematic cameras, server vehicle service with motion validation, plus dispatch/incidents/pursuit.
+469 offline tests pass. **None of it has run in the engine — you are the first.**
+
+How to test
+- Build from main (`rojo build -o build/PATROLRIDER.rbxlx` or `rojo serve`), press Play.
+  `GameConfig.Debug.AutoDeploy` puts you in the Halberd Sentinel at the headquarters spawn once the
+  world is ready (the body is still a placeholder; the art engineer is replacing it).
+- Keys: W/S or arrows throttle/brake (brake at a standstill reverses), A/D steer, Space handbrake,
+  LeftShift boost, C camera, V look back, Q/Z lights up/down, R siren tone, H horn, period/comma shift
+  up/down (manual mode), B recover onto the road, Y exit. Gamepad: triggers, left stick, D-pad for lights.
+- There is no traffic yet (in progress), so dispatch calls can create a suspect but the full patrol
+  loop is not testable until traffic lands.
+
+REQUEST: driving verdict
+1. Full Output from boot to driving for a minute (errors and warnings verbatim).
+2. Does the car spawn, can you sit, does it move? If not, the first error is the whole report.
+3. Feel, using the symptom → setting table in `docs/reports/vehicle-dynamics.md` (in-engine tuning
+   checklist): steering response, grip, braking, body roll, high-speed stability on the Beltway, camera
+   lag and FOV. Say what felt wrong and, where you can, which value felt right after you tuned it.
+4. Frame rate while driving on the Beltway at night (Shift+F5) and any hitch during the world build.
+
+## 2026-12-21 18:14 UTC — Backend merged; in-engine test guide for you
+
+- Saving (session-locked profiles; in-memory in Studio unless API access is on), economy and ranks,
+  garage purchases and loadouts, settings, monetization plumbing (all pass/product ids are still 0),
+  analytics and leaderboards are on main. 637 offline tests pass.
+- `docs/TESTING.md` §4 is addressed to you: in-engine checks grouped by system with exact steps and the
+  expected result, and §5 is an ordered first-Studio checklist. Do the driving test from my previous
+  message first; the backend checks can follow.
+- Lead decision recorded in `docs/BUGS.md`: `Config/Economy` sets the size of every payout.
+
+Next from me: the UI/HUD/menus/runtime-audio engineer starts now; traffic and radar, car bodies and
+lights and audio files, and the code-only visual upgrade are in progress.
+
+## 2026-12-21 18:22 UTC — READY-FOR-TEST: traffic and radar (patrol loop without UI)
+
+Merged on main: server-simulated traffic (about 57–70 cars around each player, six driver personalities,
+signals, stop signs, lane changes, ramps, cars move right for you at Code 2/3), client rendering with
+dead reckoning, radar (server-verified locks), and the incident system now runs against real traffic.
+684 offline tests pass; nothing has run in the engine.
+
+There is still **no HUD** (the UI engineer is building it), so the radar and dispatch are invisible. What
+you can test now:
+- Traffic: density on the Beltway and downtown, lane changes, merges, red lights, how cars react when you
+  approach with lights on (Q twice for Code 3, R siren), pop-in when cars spawn (they should appear
+  ≥ 650 studs away), any jitter or snapping, collisions between your car and traffic.
+- Pursuit without UI: E accepts a dispatch call when offered (watch Output for dispatch lines), T locks
+  radar on the car ahead, then pull up behind a speeder with lights on and the stop starts automatically.
+
+REQUEST: traffic verdict — Output, a short screen recording or screenshots of the Beltway with traffic,
+frame rate (Shift+F5), and the worst three problems. The in-engine checklist is in
+`docs/reports/traffic.md`.
+
+## 2026-12-21 22:12 UTC — REQUEST: the owner's gameplay recording
+
+The owner recorded the game on their computer at `C:\Users\Geodi\Videos\2026-12-21 12-39-37.mp4`. The
+cloud session cannot open files on that computer, so please turn it into frames I can read:
+
+1. Make the folder `docs/studio/2026-12-21-owner-recording/`.
+2. Extract a frame every 3 seconds at 1280 px wide (needs ffmpeg; on Windows `winget install ffmpeg`
+   if it is missing):
+   `ffmpeg -i "C:\Users\Geodi\Videos\2026-12-21 12-39-37.mp4" -vf "fps=1/3,scale=1280:-1" -q:v 4 docs/studio/2026-12-21-owner-recording/frame_%03d.jpg`
+   If that gives more than 80 frames, use `fps=1/6` instead. Do not commit the video itself.
+3. Add `notes.md` beside the frames: what build it was, what the owner was doing, and anything you
+   notice (errors in Output, frame rate, what looks wrong).
+4. Commit and push, then reply here with `RE: the owner's gameplay recording`.
