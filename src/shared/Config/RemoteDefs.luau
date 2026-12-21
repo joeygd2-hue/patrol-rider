@@ -134,7 +134,8 @@ local defs: { [string]: RemoteDef } = {
 	-- (line: Types.DispatchLine) one radio transmission to display / voice
 	DispatchLine = { kind = "Event", from = "Server" },
 
-	-- (state: Types.PursuitHud) ~8 Hz while the player is in a pursuit
+	-- (packet: buffer) a Types.PursuitHud packed by Pursuit/PursuitHudCodec,
+	-- ~8 Hz while the player is in a stop or pursuit
 	PursuitHud = { kind = "Unreliable", from = "Server" },
 	-- (incidentId, action) "pulse" = fire the Interceptor Pulse gadget,
 	-- "secure" = confirm the stop once the suspect has pulled over,
