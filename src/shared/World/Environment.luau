@@ -680,6 +680,83 @@ function Environment.lightingFor(clock: number, state: string?): LightingPreset
 	return Environment.lightingInto(preset({}), clock, state or "clear")
 end
 
+--------------------------------------------------------------------------
+-- Lit windows and beacons (graphics notes 08, 13)
+--------------------------------------------------------------------------
+
+local WINDOWS = WorldConfig.Windows
+
+-- (a * b) mod 2^32, exact in doubles (16-bit split keeps products < 2^53).
+local function mul32(a: number, b: number): number
+	local low, high = a % 65536, a // 65536
+	return (low * b + ((high * b) % 65536) * 65536) % 4294967296
+end
+
+-- 32-bit integer mixer (xor-shift-multiply avalanche).
+local function mix32(x: number): number
+	x = bit32.bxor(x, bit32.rshift(x, 16))
+	x = mul32(x, 0x7feb352d)
+	x = bit32.bxor(x, bit32.rshift(x, 15))
+	x = mul32(x, 0x846ca68b)
+	return bit32.bxor(x, bit32.rshift(x, 16))
+end
+
+-- Deterministic hash of a position (rounded to 0.5 studs) in [0, 1); each
+-- salt gives an independent value. Pure and exact on every peer.
+function Environment.hash01(position: Vector3, salt: number): number
+	local x = math.floor(position.X * 2 + 0.5)
+	local y = math.floor(position.Y * 2 + 0.5)
+	local z = math.floor(position.Z * 2 + 0.5)
+	local h = mix32((x * 73856093 + y * 19349663 + z * 83492791) % 4294967296)
+	h = mix32(bit32.bxor(h, mul32(salt + 1, 0x9e3779b9)))
+	return h / 4294967296
+end
+
+-- Mean fraction of windows lit at `clock` (hours); 0 by day.
+function Environment.litFraction(clock: number): number
+	if not Environment.isNight(clock) then
+		return 0
+	end
+	local table_ = WINDOWS.lit
+	local c = clock
+	if c < table_[1][1] then
+		c += 24
+	end
+	if c <= table_[1][1] then
+		return table_[1][2]
+	end
+	for index = 1, #table_ - 1 do
+		local a, b = table_[index], table_[index + 1]
+		if c <= b[1] then
+			return a[2] + (b[2] - a[2]) * (c - a[1]) / (b[1] - a[1])
+		end
+	end
+	return table_[#table_][2]
+end
+
+-- Whether the window part at `position` is lit at `clock`, and its colour
+-- index into WorldConfig.Windows.colors (warm / cool / TV). The subset is a
+-- pure function of position and clock, so every client agrees.
+function Environment.windowState(position: Vector3, clock: number): (boolean, number)
+	local fraction = Environment.litFraction(clock)
+	if fraction <= 0 then
+		return false, 1
+	end
+	-- buildings vary around the mean: hash of the 64-stud cell the window is in
+	local building = Environment.hash01(Vector3.new(math.floor(position.X / 64), 0, math.floor(position.Z / 64)), 7)
+	local threshold = math.clamp(fraction + WINDOWS.spread * (building - 0.5), 0, 1)
+	local lit = Environment.hash01(position, 1) < threshold
+	local pick = Environment.hash01(position, 2)
+	local mix = WINDOWS.mix
+	local colorIndex = if pick < mix[1] then 1 elseif pick < mix[1] + mix[2] then 2 else 3
+	return lit, colorIndex
+end
+
+-- Aviation beacon phase: true while the beacon is lit (blinks at beaconHz).
+function Environment.beaconOn(serverTime: number): boolean
+	return (serverTime * WINDOWS.beaconHz) % 1 < WINDOWS.beaconDuty
+end
+
 -- Writes a preset onto Lighting and its effect objects (Sky stars and
 -- GlobalWind are left to the caller, which changes them only on change).
 -- Does not yield; touches only the instances it is given.

@@ -63,7 +63,7 @@ function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builde
 	append(Roads.jobs(kit, plan))
 	append(Sites.jobs(kit, otherSites))
 	append(StreetFurniture.jobs(kit, plan))
-	append(Buildings.jobs(kit, plan.blocks, plan.seed))
+	append(Buildings.jobs(kit, plan.blocks, plan.seed, plan))
 	local self = setmetatable({ plan = plan, kit = kit, jobCount = #jobs, _jobs = jobs, _next = 1 }, WorldBuilder)
 	return (self :: any) :: Builder
 end

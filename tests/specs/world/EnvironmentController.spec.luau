@@ -106,7 +106,9 @@ return function(t)
 		expect(Controller.isNight()).toBe(true)
 		expect(spot.Enabled).toBe(true)
 		expect(head.Material).toBe(Enum.Material.Neon)
-		expect(band.Material).toBe(Enum.Material.Neon)
+		-- windows: the deterministic lit subset decides
+		local lit = Environment.windowState(band.CFrame.Position, 23)
+		expect(band.Material).toBe(if lit then Enum.Material.Neon else Enum.Material.Glass)
 		expect(white.Material).toBe(Enum.Material.Neon)
 		expect(white.Color).toEqual(WorldConfig.CatsEyes.white.night)
 		expect(amber.Color).toEqual(WorldConfig.CatsEyes.amber.night)
@@ -285,6 +287,80 @@ return function(t)
 		end
 		expect(heads[1].Material).toBe(Enum.Material.SmoothPlastic)
 		expect(heads[1].Color).toEqual(WorldConfig.Colors.LampOff)
+		expect(env.errors()).toEqual({})
+	end)
+
+	t.it("lights a deterministic 25-55 % of windows at 21 h, 10-20 % at 3 h, with the colour mix", function()
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local CFrame = env.roblox.CFrame
+		local bands = {}
+		for index = 1, 1200 do
+			local band = lamp("WindowCell", env.workspace)
+			band.CFrame = CFrame.new((index % 40) * 37.5, 20 + (index // 40) * 12, (index // 40) * 23.25)
+			tag(band, WorldConfig.Tags.Window)
+			table.insert(bands, band)
+		end
+		Controller:Init()
+		Controller:Start()
+		local function ratioAt(clock)
+			Controller.update(Environment.serverTimeFor(clock), WorldConfig.Windows.refresh + 0.01)
+			local lit, colours = 0, { 0, 0, 0 }
+			for _, band in bands do
+				if band.Material == Enum.Material.Neon then
+					lit += 1
+					for index, colour in WorldConfig.Windows.colors do
+						if band.Color == colour then
+							colours[index] += 1
+						end
+					end
+				end
+			end
+			return lit / #bands, colours, lit
+		end
+		local at21, colours, count = ratioAt(21)
+		local at3 = ratioAt(3)
+		local atNoon = ratioAt(12)
+		print(string.format("lit windows: 21 h %.3f, 3 h %.3f, noon %.3f; warm/cool/tv %d/%d/%d", at21, at3, atNoon, colours[1], colours[2], colours[3]))
+		expect(at21).toBeBetween(0.25, 0.55)
+		expect(at3).toBeBetween(0.10, 0.20)
+		expect(atNoon).toBe(0)
+		expect(colours[1] / count).toBeBetween(0.6, 0.8)
+		expect(colours[2] / count).toBeBetween(0.15, 0.35)
+		expect(colours[3] / count).toBeBetween(0.01, 0.1)
+		-- same answer on every peer: a second controller in a fresh client agrees
+		local first = {}
+		ratioAt(22)
+		for index, band in bands do
+			first[index] = band.Material
+		end
+		for index, band in bands do
+			local want = Environment.windowState(band.CFrame.Position, 22)
+			expect(first[index] == Enum.Material.Neon).toBe(want)
+		end
+		expect(env.errors()).toEqual({})
+	end)
+
+	t.it("blinks aviation beacons at 1 Hz at night only", function()
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local beacon = lamp("Beacon", env.workspace)
+		tag(beacon, WorldConfig.Tags.Beacon)
+		Controller:Init()
+		Controller:Start()
+		local base = Environment.serverTimeFor(23)
+		base = math.floor(base) -- whole second: phase 0
+		local pattern = {}
+		for step = 0, 7 do
+			local now = base + step * 0.25
+			Controller.update(now, 0.25)
+			expect(Environment.beaconOn(now)).toBe((step % 4) < 2)
+			pattern[step + 1] = if beacon.Material == Enum.Material.Neon then "1" else "0"
+		end
+		expect(table.concat(pattern)).toBe("11001100")
+		expect(beacon.Color).toEqual(WorldConfig.Windows.beaconOff)
+		local noon = math.floor(Environment.serverTimeFor(12))
+		Controller.update(noon, 0.3)
+		Controller.update(noon + 0.1, 0.3)
+		expect(beacon.Material).toBe(Enum.Material.SmoothPlastic)
 		expect(env.errors()).toEqual({})
 	end)
 end

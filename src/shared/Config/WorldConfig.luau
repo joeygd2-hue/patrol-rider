@@ -97,6 +97,46 @@ WorldConfig.River = {
 WorldConfig.Tags = {
 	Window = "BuildingWindow", -- window bands lit at night
 	CatsEye = "CatsEye", -- raised pavement markers, Neon at night
+	Beacon = "AviationBeacon", -- red tower-top lights, blink at night
+}
+
+-- Buildings (graphics notes 08, 13, 25). Towers: podium + shaft with a
+-- spandrel band every `bandFloors` floors (`tallBandFloors` above
+-- `tallFloors`), four corner fins, optional setback, crown, mast + beacon
+-- above `beaconHeight`, `cells` inset window cells. Neighbours alternate dark
+-- glass and light concrete. Palettes are desaturated by `desaturate`.
+WorldConfig.Buildings = {
+	floor = 12,
+	podiumFloors = 2,
+	bandFloors = 2,
+	tallBandFloors = 3,
+	tallFloors = 20,
+	setbackChance = 0.45,
+	beaconHeight = 120,
+	mastHeight = 30,
+	cells = { 8, 16 }, -- lit window cells per tower (min, max)
+	signTubes = { 2, 4 }, -- neon tubes per commercial sign
+	desaturate = 0.2,
+	darkGlass = Color3.fromRGB(60, 78, 96),
+	lightConcrete = Color3.fromRGB(170, 166, 156),
+	trimDark = Color3.fromRGB(88, 92, 98),
+	trimLight = Color3.fromRGB(132, 130, 124),
+	backboard = Color3.fromRGB(24, 24, 28),
+}
+
+-- Lit windows at night: fraction of windows lit by clock (hours, unwrapped
+-- past midnight: 27 = 3 h), varied per building by +-`spread`/2; colour mix
+-- warm / cool / TV blue. Beacons blink at `beaconHz` with duty `beaconDuty`.
+WorldConfig.Windows = {
+	lit = { { 18.6, 0.5 }, { 21, 0.42 }, { 24, 0.3 }, { 27, 0.15 }, { 30.2, 0.12 } },
+	spread = 0.2,
+	mix = { 0.7, 0.25, 0.05 },
+	colors = { Color3.fromRGB(255, 214, 150), Color3.fromRGB(205, 225, 255), Color3.fromRGB(150, 170, 255) },
+	refresh = 2, -- seconds between lit-subset updates at night
+	beaconHz = 1,
+	beaconDuty = 0.5,
+	beaconOn = Color3.fromRGB(255, 40, 30),
+	beaconOff = Color3.fromRGB(70, 18, 16),
 }
 
 -- Highway markings (graphics note 12): lane separators dashed `dash` on /
@@ -148,6 +188,7 @@ WorldConfig.Signal = { green = 18, yellow = 3.5, allRed = 1.5 }
 
 -- Builder.
 WorldConfig.Build = {
+	partBudget = 30000, -- replicated world parts (visual-upgrade brief; client decor excluded)
 	maxPartLength = 2048,
 	partsPerStep = 300, -- parts created per chunk when building in steps
 	streetLightSpacing = 180,

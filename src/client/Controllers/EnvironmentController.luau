@@ -4,8 +4,10 @@
 
 	  * traffic-light lamps follow RoadGraph:signalState(SignalId, SignalGroup,
 	    workspace:GetServerTimeNow()) (pure function of server time);
-	  * street-light lenses (tag StreetLight) and building windows switch on at
-	    dusk and off at dawn; only the nearest WorldConfig.Lights.maxActive
+	  * street-light lenses (tag StreetLight) switch on at dusk and off at
+	    dawn; building windows (tag BuildingWindow) light a deterministic
+	    subset by position hash and clock (Environment.windowState), warm /
+	    cool / TV colours; aviation beacons blink at 1 Hz at night; only the nearest WorldConfig.Lights.maxActive
 	    SpotLights within maxDistance of the camera are enabled (4 Hz);
 	  * Lighting.ClockTime follows the shared (warped) clock smoothly;
 	  * at 10 Hz every Lighting / Atmosphere / Clouds / Bloom / ColorCorrection
@@ -50,8 +52,14 @@ local candidates: { number } = {} -- scratch: lamp indices within range
 local distances: { number } = {} -- scratch: distance per lamp index
 local cullMark = 0
 local activeLights = 0
-local windows: { [Instance]: boolean } = {}
+-- window part -> currently shown state (0 dark, else colour index + 1 when lit)
+local windows: { [BasePart]: number } = {}
+local windowTimer = 0
 local catsEyes: { [Instance]: boolean } = {}
+local beacons: { [BasePart]: boolean } = {}
+local beaconShown: boolean? = nil
+local lastNow: number? = nil -- server time of the last update (for late-tagged windows)
+local WINDOWS = WorldConfig.Windows
 local night: boolean? = nil
 local lowGraphics = false
 local signalTimer, lightTimer, weatherTimer = 0, 0, 0
@@ -173,13 +181,22 @@ local function cameraPosition(): Vector3
 	return if camera then camera.CFrame.Position else Vector3.zero
 end
 
-local function applyWindow(band: Instance)
-	if not band:IsA("BasePart") then
+-- Lights the window part if it belongs to tonight's lit subset (a pure
+-- function of its position and the clock); writes only on change.
+local function applyWindow(band: BasePart, clock: number)
+	local lit, colorIndex = Environment.windowState(band.CFrame.Position, clock)
+	local shown = if lit then colorIndex + 1 else 0
+	if windows[band] == shown then
 		return
 	end
-	local on = night == true
-	band.Material = if on then Enum.Material.Neon else Enum.Material.Glass
-	band.Color = if on then WorldConfig.Colors.Window else WorldConfig.Colors.WindowDay
+	windows[band] = shown
+	band.Material = if lit then Enum.Material.Neon else Enum.Material.Glass
+	band.Color = if lit then WINDOWS.colors[colorIndex] else WorldConfig.Colors.WindowDay
+end
+
+local function applyBeacon(beacon: BasePart, on: boolean)
+	beacon.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	beacon.Color = if on then WINDOWS.beaconOn else WINDOWS.beaconOff
 end
 
 -- Raised pavement markers: Neon at night (dim colour values so they read as
@@ -327,6 +344,7 @@ function EnvironmentController.update(now: number, dt: number)
 	signalTimer += dt
 	lightTimer += dt
 	weatherTimer += dt
+	lastNow = now
 
 	Lighting.ClockTime = Environment.clockAt(now)
 
@@ -351,14 +369,30 @@ function EnvironmentController.update(now: number, dt: number)
 			for _, lamp in lamps do
 				applyLampLook(lamp)
 			end
-			for band in windows do
-				applyWindow(band)
-			end
+			windowTimer = math.huge -- re-evaluate the lit subset now
 			for marker in catsEyes do
 				applyCatsEye(marker)
 			end
 		end
 		cullStreetLights(cameraPosition())
+	end
+
+	windowTimer += dt
+	if windowTimer >= WINDOWS.refresh then
+		windowTimer = 0
+		local clock = Environment.clockAt(now)
+		for band in windows do
+			applyWindow(band, clock)
+		end
+	end
+
+	-- aviation beacons blink at night (all in phase, from the shared clock)
+	local beaconLit = night == true and Environment.beaconOn(now)
+	if beaconLit ~= beaconShown then
+		beaconShown = beaconLit
+		for beacon in beacons do
+			applyBeacon(beacon, beaconLit)
+		end
 	end
 
 	if weatherTimer >= 0.1 then
@@ -393,10 +427,20 @@ function EnvironmentController.Start(_self: any)
 		catsEyes[marker] = nil
 	end)
 	watchTag(WorldConfig.Tags.Window, function(band: Instance)
-		windows[band] = true
-		applyWindow(band)
+		if band:IsA("BasePart") then
+			windows[band] = -1
+			applyWindow(band, Environment.clockAt(lastNow or workspace:GetServerTimeNow()))
+		end
 	end, function(band: Instance)
-		windows[band] = nil
+		windows[band :: BasePart] = nil
+	end)
+	watchTag(WorldConfig.Tags.Beacon, function(beacon: Instance)
+		if beacon:IsA("BasePart") then
+			beacons[beacon] = true
+			applyBeacon(beacon, beaconShown == true)
+		end
+	end, function(beacon: Instance)
+		beacons[beacon :: BasePart] = nil
 	end)
 	trove:Add(RunService.Heartbeat:Connect(function(dt: number)
 		EnvironmentController.update(workspace:GetServerTimeNow(), dt)

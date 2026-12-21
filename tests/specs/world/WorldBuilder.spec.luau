@@ -62,7 +62,9 @@ return function(t)
 			end
 			print(string.format("WorldBuilder: %d parts in %.3f s: %s", #parts, w.elapsed, table.concat(lines, " ")))
 			expect(#parts).toBe(w.builder.kit.total)
-			expect(#parts).toBeLessOrEqual(25000)
+			-- the visual-upgrade brief caps the replicated world at 30,000 parts
+			expect(w.WorldConfig.Build.partBudget).toBeLessOrEqual(30000)
+			expect(#parts).toBeLessOrEqual(w.WorldConfig.Build.partBudget)
 			expect(#parts).toBeGreaterThan(5000)
 		end)
 
@@ -375,6 +377,59 @@ return function(t)
 				end
 			end
 			expect(housings).toBe(kinds.sodium + kinds.led)
+		end)
+
+		t.it("gives towers floor rhythm, fins, crowns, window cells and beacons; shops neon tubes", function()
+			local w = built()
+			local B = w.WorldConfig.Buildings
+			local towers, tall, shops = 0, 0, 0
+			for _, block in w.plan.blocks do
+				if block.kind == "Tower" then
+					towers += 1
+					if math.max(block.size.Y, 60) > B.beaconHeight then
+						tall += 1
+					end
+				elseif block.kind == "Commercial" then
+					shops += 1
+				end
+			end
+			local names = {}
+			for _, part in partsIn(w.folder.Buildings) do
+				names[part.Name] = (names[part.Name] or 0) + 1
+			end
+			print(string.format(
+				"buildings: %d towers (%d tall), %d shops; spandrels %d, fins %d, window cells %d, beacons %d, sign tubes %d",
+				towers,
+				tall,
+				shops,
+				names.Spandrel or 0,
+				names.Fin or 0,
+				names.WindowCell or 0,
+				names.Beacon or 0,
+				names.SignTube or 0
+			))
+			expect(names.Fin).toBe(towers * 4)
+			expect(names.Podium).toBe(towers)
+			expect(names.Parapet).toBe(towers)
+			expect(names.Beacon).toBe(tall)
+			expect(names.Mast).toBe(tall)
+			expect(names.Spandrel).toBeGreaterThan(towers * 3)
+			expect(names.WindowCell).toBeBetween(towers * B.cells[1] * 0.9, towers * B.cells[2])
+			expect(names.SignBand).toBeNil() -- no full neon boxes any more
+			expect(names.SignBoard).toBe(shops)
+			expect(names.SignTube).toBeBetween(shops * B.signTubes[1], shops * B.signTubes[2])
+			local CollectionService = w.env.game:GetService("CollectionService")
+			expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBe(tall)
+			for _, part in partsIn(w.folder.Buildings) do
+				if part.Name == "WindowCell" or part.Name == "Spandrel" or part.Name == "Fin" or part.Name == "SignTube" then
+					expect(part.CanCollide).toBe(false)
+					expect(part.CastShadow).toBe(false)
+				end
+				if part.Name == "WindowCell" then
+					expect(part:HasTag(w.WorldConfig.Tags.Window)).toBe(true)
+					expect(math.min(part.Size.X, part.Size.Z)).toBeNear(0.3, 1e-3)
+				end
+			end
 		end)
 
 		t.it("builds the headquarters with garage terminals and a character spawn", function()
