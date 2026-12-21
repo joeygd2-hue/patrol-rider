@@ -28,6 +28,7 @@
 
 local Shared = script.Parent.Parent
 local GameConfig = require(Shared.Config.GameConfig)
+local Log = require(Shared.Core.Log)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local Types = require(Shared.Types)
 local Kit = require(script.Parent.Parts.Kit)
@@ -38,6 +39,7 @@ local Lamps = require(script.Parent.Parts.Lamps)
 local Wheels = require(script.Parent.Parts.Wheels)
 local Labels = require(script.Parent.Parts.Labels)
 local Accessories = require(script.Parent.Parts.Accessories)
+local MeshBody = require(script.Parent.Parts.MeshBody)
 local Lightbar = require(script.Parent.Lightbar)
 local Looks = require(script.Parent.Styles.Looks)
 
@@ -76,6 +78,8 @@ VehicleBuilder.DETAIL_ORDER = {
 
 local Names = GameConfig.VehicleParts
 local BLACK = Color3.fromRGB(22, 23, 26)
+local log = Log.scope("VehicleBuilder")
+local warned: { [string]: boolean } = {}
 
 local detailsByName: { [string]: Exterior.Detail } = {}
 for _, list in { Exterior.details, Interior.details } do
@@ -114,7 +118,7 @@ local function newChassis(def: VehicleDef, display: boolean): Part
 	return chassis
 end
 
-local function newSeat(model: Model, chassis: BasePart, g: Geometry.Layout)
+local function newSeat(model: Model, chassis: BasePart, g: Geometry.Layout, hip: Vector3?)
 	local seat = Instance.new("VehicleSeat")
 	seat.Name = Names.Seat
 	seat.Size = Vector3.new(1.8, 0.4, 1.8)
@@ -128,7 +132,7 @@ local function newSeat(model: Model, chassis: BasePart, g: Geometry.Layout)
 	seat.Torque = 0
 	seat.TurnSpeed = 0
 	seat.CollisionGroup = GameConfig.CollisionGroups.VehicleDetail
-	seat.CFrame = CFrame.new(g.seatX, g.seatTop - 0.2, g.seatZ)
+	seat.CFrame = if hip then CFrame.new(hip.X, hip.Y - 0.2, hip.Z) else CFrame.new(g.seatX, g.seatTop - 0.2, g.seatZ)
 	seat.Parent = model
 	Kit.weld(seat, chassis)
 end
@@ -148,24 +152,57 @@ function VehicleBuilder.build(def: VehicleDef, loadout: Types.Loadout, options: 
 	model.PrimaryPart = chassis
 
 	local g = Geometry.layout(def.body)
-	if not display then
-		newSeat(model, chassis, g)
-	end
 	local body = newGroup(model, Names.Body)
 	local wheels = newGroup(model, Names.Wheels)
 	newGroup(model, Names.Lightbar)
 	local lamps = newGroup(model, Names.Lamps)
-
 	local kit = Kit.new(chassis, display)
-	Exterior.core(kit, body, g)
-	Interior.core(kit, body, g)
-	Lamps.build(kit, lamps, g)
-	Wheels.rig(kit, wheels, chassis, VehicleBuilder.wheelAnchors(def) :: any, Wheels.partVisual(def.body.wheelRadius, def.body.wheelWidth))
-	Labels.build(body, g, plateText, unitText)
 
 	-- lightbar over the front half of the roof (chassis space)
 	local mount = CFrame.new(0, g.H - g.chassisY, g.wsTop + (g.rgTop - g.wsTop) * 0.35)
-	model:SetAttribute("BodySource", "parts")
+	local hip: Vector3? = nil
+	local source = "parts"
+	local template = MeshBody.find("vehicles", def.id)
+	if template then
+		local ok, problems, info = MeshBody.validate(template, def.body)
+		if ok and info then
+			MeshBody.build(template :: Model, info, kit, chassis, body, lamps, wheels, g.chassisY, plateText)
+			source = "mesh"
+			hip = info.empties.SeatDriver
+			local top = info.empties.LightbarMount
+			if top then
+				mount = CFrame.new(top.X, top.Y - g.chassisY, top.Z)
+			end
+			-- unit number on a transparent carrier just behind the lightbar
+			local carrier = Kit.part(
+				kit,
+				body,
+				"UnitNumber",
+				Vector3.new(1.6, 0.05, 0.9),
+				CFrame.new(0, g.chassisY, 0) * mount * CFrame.new(0, 0.03, 1.4),
+				Color3.new(1, 1, 1),
+				Enum.Material.SmoothPlastic,
+				{ transparency = 1, shadow = false }
+			)
+			local gui = Labels.gui("Gui", Enum.NormalId.Top, unitText, Color3.fromRGB(16, 16, 18), 400)
+			gui.Parent = carrier
+		elseif not warned[def.id] then
+			warned[def.id] = true
+			log.warn("mesh model for %s is invalid, using the part-built body: %s", def.id, table.concat(problems, "; "))
+		end
+	end
+	if source == "parts" then
+		Exterior.core(kit, body, g)
+		Interior.core(kit, body, g)
+		Lamps.build(kit, lamps, g)
+		Wheels.rig(kit, wheels, chassis, VehicleBuilder.wheelAnchors(def) :: any, Wheels.partVisual(def.body.wheelRadius, def.body.wheelWidth))
+		Labels.build(body, g, plateText, unitText)
+	end
+	if not display then
+		newSeat(model, chassis, g, hip)
+	end
+
+	model:SetAttribute("BodySource", source)
 	model:SetAttribute("Display", display)
 	model:SetAttribute("LightbarMount", mount)
 
