@@ -139,6 +139,14 @@ Control surface:
 | `env.services.policy.set(userId, fields)`, `.failNext(n)`, `.calls()` | policy overrides |
 | `env.services.shutdown(opts?)`, `env.services.closed()` | fire `PlayerRemoving` for everyone (unless `opts.keepPlayers`) and start the `game:BindToClose` callbacks; advance the clock, then `closed()` tells whether they all returned |
 
+Two behaviours worth knowing: `Services.install` makes `task.wait()` / `task.wait(0)` resume on the
+**next** `env.advance` step, as Roblox resumes them on the next frame (the base scheduler used to run them
+again in the same pass, so `while busy do task.wait() end` spun forever; `docs/BUGS.md` B-002); and the
+virtual `os.clock()` starts at 0, so ProfileStore's 6-second message debounce applies at the start of a
+spec (B-007). Backend specs boot services through `tests/specs/backend/support/Backend.luau`
+(`Backend.start(t, { datastore, services, configure })`), which also sets
+`AnalyticsService.sendInStudio = true` so analytics reach the mock.
+
 Backend specs that need the persistent path set `GameConfig.Debug.MockDataInStudio = false` before the
 services load (the harness reports `RunService:IsStudio() == true`); with the default `true`, `DataService`
 uses its in-memory backend and never touches the DataStore mock.
