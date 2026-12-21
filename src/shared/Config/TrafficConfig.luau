@@ -260,11 +260,12 @@ TrafficConfig.Client = {
 	IndicatorHz = 1.5,
 	CullInterval = 0.5, -- seconds between model assignment passes
 	-- Lamp parts looked up (by name, anywhere in the model) when present.
+	-- Names follow the CivilianBuilder contract; a role may drive several parts.
 	LampParts = {
-		Brake = "BrakeLamp",
-		Left = "IndicatorLeft",
-		Right = "IndicatorRight",
-		Head = "Headlamp",
+		Brake = { "BrakeL", "BrakeR" },
+		Left = { "IndicatorL" },
+		Right = { "IndicatorR" },
+		Head = { "Head" },
 	},
 }
 
