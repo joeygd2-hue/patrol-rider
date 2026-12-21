@@ -4,8 +4,9 @@
 
 	  * traffic-light lamps follow RoadGraph:signalState(SignalId, SignalGroup,
 	    workspace:GetServerTimeNow()) (pure function of server time);
-	  * street lights (tag StreetLight) and building window bands switch on at
-	    dusk and off at dawn;
+	  * street-light lenses (tag StreetLight) and building windows switch on at
+	    dusk and off at dawn; only the nearest WorldConfig.Lights.maxActive
+	    SpotLights within maxDistance of the camera are enabled (4 Hz);
 	  * Lighting.ClockTime follows the shared (warped) clock smoothly;
 	  * at 10 Hz every Lighting / Atmosphere / Clouds / Bloom / ColorCorrection
 	    / SunRays value follows Environment.lightingFor(clock, weather), easing
@@ -32,6 +33,9 @@ local WorldData = require(Shared.World.WorldData)
 local ProfileController = require(script.Parent.ProfileController)
 
 type SignalLight = { model: Instance, signalId: number, group: number, lamps: { [string]: BasePart }, shown: string? }
+-- A street-light lens; `position` is cached (anchored), `mark` = last cull
+-- pass that selected it.
+type Lamp = { head: BasePart, light: SpotLight?, position: Vector3, kind: string, lit: boolean, index: number, mark: number }
 
 local EnvironmentController = {
 	Priority = 60,
@@ -39,7 +43,13 @@ local EnvironmentController = {
 
 local trove = Trove.new()
 local signalLights: { [Instance]: SignalLight } = {}
-local streetLights: { [Instance]: boolean } = {}
+local LIGHTS = WorldConfig.Lights
+local lamps: { Lamp } = {}
+local lampOf: { [Instance]: Lamp } = {}
+local candidates: { number } = {} -- scratch: lamp indices within range
+local distances: { number } = {} -- scratch: distance per lamp index
+local cullMark = 0
+local activeLights = 0
 local windows: { [Instance]: boolean } = {}
 local night: boolean? = nil
 local lowGraphics = false
@@ -72,17 +82,94 @@ local function applySignal(light: SignalLight, state: string)
 	end
 end
 
-local function applyStreetLight(head: Instance)
-	if not head:IsA("BasePart") then
+local function applyLampLook(lamp: Lamp)
+	local on = night == true
+	local look = LIGHTS.kinds[lamp.kind] or LIGHTS.kinds.sodium
+	lamp.head.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	lamp.head.Color = if on then look.lens else WorldConfig.Colors.LampOff
+end
+
+local function trackLamp(head: Instance)
+	if not head:IsA("BasePart") or lampOf[head] then
 		return
 	end
-	local on = night == true
-	head.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	head.Color = if on then WorldConfig.Colors.StreetLight else WorldConfig.Colors.Concrete
-	local spot = head:FindFirstChildOfClass("SpotLight")
-	if spot then
-		spot.Enabled = on and not lowGraphics
+	local kind = head:GetAttribute("Lamp")
+	local lamp: Lamp = {
+		head = head,
+		light = head:FindFirstChildOfClass("SpotLight"),
+		position = head.CFrame.Position,
+		kind = if typeof(kind) == "string" then kind else "sodium",
+		lit = false,
+		index = #lamps + 1,
+		mark = 0,
+	}
+	local light = lamp.light
+	if light then
+		light.Enabled = false -- the next cull pass enables it when it is among the nearest
 	end
+	table.insert(lamps, lamp)
+	lampOf[head] = lamp
+	applyLampLook(lamp)
+end
+
+local function untrackLamp(head: Instance)
+	local lamp = lampOf[head]
+	if not lamp then
+		return
+	end
+	lampOf[head] = nil
+	local last = lamps[#lamps]
+	lamps[lamp.index] = last
+	last.index = lamp.index
+	lamps[#lamps] = nil
+end
+
+local function byDistance(a: number, b: number): boolean
+	return distances[a] < distances[b]
+end
+
+-- Enables the SpotLights of at most `maxActive` lamps, nearest first, within
+-- `maxDistance` of `origin` (none by day or on graphicsLow); writes Enabled
+-- only where it changes. No allocation in steady state.
+local function cullStreetLights(origin: Vector3)
+	table.clear(candidates)
+	cullMark += 1
+	if night == true and not lowGraphics then
+		local limit = LIGHTS.maxDistance
+		for index, lamp in lamps do
+			local d = (lamp.position - origin).Magnitude
+			distances[index] = d
+			if d <= limit then
+				table.insert(candidates, index)
+			end
+		end
+		if #candidates > LIGHTS.maxActive then
+			table.sort(candidates, byDistance)
+		end
+		for rank = 1, math.min(#candidates, LIGHTS.maxActive) do
+			lamps[candidates[rank]].mark = cullMark
+		end
+	end
+	local active = 0
+	for _, lamp in lamps do
+		local want = lamp.mark == cullMark
+		if want then
+			active += 1
+		end
+		if lamp.lit ~= want then
+			lamp.lit = want
+			local light = lamp.light
+			if light then
+				light.Enabled = want
+			end
+		end
+	end
+	activeLights = active
+end
+
+local function cameraPosition(): Vector3
+	local camera = workspace.CurrentCamera
+	return if camera then camera.CFrame.Position else Vector3.zero
 end
 
 local function applyWindow(band: Instance)
@@ -240,26 +327,32 @@ function EnvironmentController.update(now: number, dt: number)
 		end
 	end
 
-	if lightTimer >= 1 then
+	if lightTimer >= LIGHTS.cullInterval then
 		lightTimer = 0
 		local low = ProfileController.getSetting("graphicsLow") == true
 		local isNight = Environment.isNight(Environment.clockAt(now))
 		if isNight ~= night or low ~= lowGraphics then
 			night = isNight
 			lowGraphics = low
-			for head in streetLights do
-				applyStreetLight(head)
+			for _, lamp in lamps do
+				applyLampLook(lamp)
 			end
 			for band in windows do
 				applyWindow(band)
 			end
 		end
+		cullStreetLights(cameraPosition())
 	end
 
 	if weatherTimer >= 0.1 then
 		updateWeather(now, weatherTimer)
 		weatherTimer = 0
 	end
+end
+
+-- Number of street-light SpotLights enabled by the last cull pass.
+function EnvironmentController.activeStreetLights(): number
+	return activeLights
 end
 
 -- Whether street lights and windows are currently lit.
@@ -275,12 +368,7 @@ function EnvironmentController.Start(_self: any)
 	watchTag(GameConfig.Tags.TrafficLight, trackSignal, function(model: Instance)
 		signalLights[model] = nil
 	end)
-	watchTag(GameConfig.Tags.StreetLight, function(head: Instance)
-		streetLights[head] = true
-		applyStreetLight(head)
-	end, function(head: Instance)
-		streetLights[head] = nil
-	end)
+	watchTag(GameConfig.Tags.StreetLight, trackLamp, untrackLamp)
 	watchTag(WorldConfig.Tags.Window, function(band: Instance)
 		windows[band] = true
 		applyWindow(band)

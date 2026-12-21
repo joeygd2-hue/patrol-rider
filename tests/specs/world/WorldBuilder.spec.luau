@@ -315,6 +315,37 @@ return function(t)
 			expect(#windows).toBeGreaterThan(200)
 		end)
 
+		t.it("builds sodium / LED lamps with a dark housing and a culled, unshadowed SpotLight", function()
+			local w = built()
+			local CollectionService = w.env.game:GetService("CollectionService")
+			local LIGHTS = w.WorldConfig.Lights
+			local kinds = {}
+			for _, head in CollectionService:GetTagged(w.GameConfig.Tags.StreetLight) do
+				local kind = head:GetAttribute("Lamp")
+				expect(LIGHTS.kinds[kind]).toBeTruthy()
+				kinds[kind] = (kinds[kind] or 0) + 1
+				local spot = head:FindFirstChildOfClass("SpotLight")
+				local look = LIGHTS.kinds[kind]
+				expect(spot.Angle).toBe(look.angle)
+				expect(spot.Range).toBe(look.range)
+				expect(spot.Brightness).toBeNear(look.brightness, 1e-6)
+				expect(spot.Shadows).toBe(false)
+				expect(spot.Face).toBe(w.env.roblox.Enum.NormalId.Bottom)
+				expect(head.Color).toEqual(w.WorldConfig.Colors.LampOff)
+				expect(head.CastShadow).toBe(false)
+				expect(head.CanCollide).toBe(false)
+			end
+			expect(kinds.sodium).toBeGreaterThan(100)
+			expect(kinds.led).toBeGreaterThan(10)
+			local housings = 0
+			for _, part in partsIn(w.folder.StreetLights) do
+				if part.Name == "LampHousing" then
+					housings += 1
+				end
+			end
+			expect(housings).toBe(kinds.sodium + kinds.led)
+		end)
+
 		t.it("builds the headquarters with garage terminals and a character spawn", function()
 			local w = built()
 			local CollectionService = w.env.game:GetService("CollectionService")

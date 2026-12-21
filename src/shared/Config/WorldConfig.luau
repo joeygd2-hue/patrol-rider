@@ -135,7 +135,28 @@ WorldConfig.Colors = {
 	Window = Color3.fromRGB(255, 214, 150),
 	WindowDay = Color3.fromRGB(70, 90, 110),
 	TunnelLight = Color3.fromRGB(255, 190, 110),
-	StreetLight = Color3.fromRGB(255, 205, 140),
+	StreetLight = Color3.fromRGB(255, 176, 92), -- sodium lamp lens, lit
+	SodiumLight = Color3.fromRGB(255, 190, 120), -- sodium SpotLight colour
+	LedLamp = Color3.fromRGB(236, 242, 255), -- LED lamp lens, lit (downtown)
+	LedLight = Color3.fromRGB(225, 235, 255), -- LED SpotLight colour
+	LampOff = Color3.fromRGB(70, 70, 72), -- unlit lens
+	LampHousing = Color3.fromRGB(42, 44, 48), -- dark housing over every lens
+}
+
+-- Street lights (graphics notes 07, 08): every lens is Neon at night, but
+-- only the `maxActive` nearest SpotLights within `maxDistance` of the camera
+-- are enabled (re-evaluated every `cullInterval` seconds); none on
+-- graphicsLow. `kinds` are selected by the lens attribute `Lamp`.
+export type LampKind = { lens: Color3, light: Color3, range: number, brightness: number, angle: number }
+local lampKinds: { [string]: LampKind } = {
+	sodium = { lens = WorldConfig.Colors.StreetLight, light = WorldConfig.Colors.SodiumLight, range = 55, brightness = 1.6, angle = 110 },
+	led = { lens = WorldConfig.Colors.LedLamp, light = WorldConfig.Colors.LedLight, range = 45, brightness = 1.4, angle = 110 },
+}
+WorldConfig.Lights = {
+	maxActive = 48,
+	maxDistance = 600,
+	cullInterval = 0.25,
+	kinds = lampKinds,
 }
 
 -- Day/night and weather (WorldService). One in-game day lasts `DayLength`

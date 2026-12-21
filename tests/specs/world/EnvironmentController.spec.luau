@@ -197,4 +197,81 @@ return function(t)
 		expect(parts.Sky.StarCount).toBe(0)
 		expect(env.errors()).toEqual({})
 	end)
+
+	t.it("enables only the nearest street lights within range, never more than the cap", function()
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local CFrame = env.roblox.CFrame
+		local LIGHTS = WorldConfig.Lights
+		local heads = {}
+		for index = 1, 300 do
+			local head = lamp("LampHead", env.workspace)
+			head.CFrame = CFrame.new(index * 7, 30, (index % 5) * 3)
+			head:SetAttribute("Lamp", if index % 2 == 0 then "led" else "sodium")
+			local spot = Instance.new("SpotLight")
+			spot.Enabled = true -- built off; the controller must take control
+			spot.Parent = head
+			tag(head, GameConfig.Tags.StreetLight)
+			table.insert(heads, head)
+		end
+		Controller:Init()
+		Controller:Start()
+		local camera = env.workspace.CurrentCamera
+		local function check(origin)
+			camera.CFrame = CFrame.new(origin)
+			Controller.update(Environment.serverTimeFor(23), 0.3)
+			local enabled, worstOn, bestOff = 0, 0, math.huge
+			for _, head in heads do
+				local d = (head.CFrame.Position - origin).Magnitude
+				if head.SpotLight.Enabled then
+					enabled += 1
+					worstOn = math.max(worstOn, d)
+					expect(d).toBeLessOrEqual(LIGHTS.maxDistance)
+				elseif d <= LIGHTS.maxDistance then
+					bestOff = math.min(bestOff, d)
+				end
+			end
+			expect(enabled).toBeLessOrEqual(LIGHTS.maxActive)
+			expect(worstOn).toBeLessOrEqual(bestOff) -- nearest first
+			expect(Controller.activeStreetLights()).toBe(enabled)
+			return enabled
+		end
+		expect(check(Vector3.new(0, 10, 0))).toBe(LIGHTS.maxActive)
+		expect(check(Vector3.new(1050, 10, 0))).toBe(LIGHTS.maxActive)
+		-- near the far end fewer lamps are in range than the cap
+		local edge = check(Vector3.new(2500, 10, 0))
+		expect(edge).toBeGreaterThan(0)
+		expect(edge).toBeLessOrEqual(LIGHTS.maxActive)
+		-- far away: nothing in range
+		expect(check(Vector3.new(0, 10, 9000))).toBe(0)
+		-- lenses glow at night with their kind's colour
+		expect(heads[1].Material).toBe(Enum.Material.Neon)
+		expect(heads[1].Color).toEqual(LIGHTS.kinds.sodium.lens)
+		expect(heads[2].Color).toEqual(LIGHTS.kinds.led.lens)
+		-- a lamp streaming out is dropped without errors
+		local gone = heads[3]
+		gone:RemoveTag(GameConfig.Tags.StreetLight)
+		CollectionService:GetInstanceRemovedSignal(GameConfig.Tags.StreetLight):Fire(gone)
+		gone.Parent = nil
+		table.remove(heads, 3)
+		expect(check(Vector3.new(0, 10, 0))).toBe(LIGHTS.maxActive)
+		-- graphicsLow: no SpotLights at all, lenses still lit
+		local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+		ProfileController.getSetting = function(key)
+			return key == "graphicsLow"
+		end
+		expect(check(Vector3.new(0, 10, 0))).toBe(0)
+		expect(heads[1].Material).toBe(Enum.Material.Neon)
+		ProfileController.getSetting = function()
+			return nil
+		end
+		-- by day: everything off
+		camera.CFrame = CFrame.new(0, 10, 0)
+		Controller.update(Environment.serverTimeFor(12), 0.3)
+		for _, head in heads do
+			expect(head.SpotLight.Enabled).toBe(false)
+		end
+		expect(heads[1].Material).toBe(Enum.Material.SmoothPlastic)
+		expect(heads[1].Color).toEqual(WorldConfig.Colors.LampOff)
+		expect(env.errors()).toEqual({})
+	end)
 end

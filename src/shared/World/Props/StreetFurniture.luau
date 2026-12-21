@@ -30,8 +30,45 @@ local function flatRight(direction: Vector3): Vector3
 	return if flat.Magnitude > 1e-6 then flat.Unit else Vector3.new(1, 0, 0)
 end
 
+-- A lamp at the arm tip: dark housing over a lens (tag StreetLight,
+-- attribute Lamp = kind) carrying a switched-off SpotLight. The client lights
+-- the lens at dusk and enables only the nearest SpotLights.
+local function lampHead(kit: Kit, tip: Vector3, toward: Vector3, kind: string, parent: Instance?): BasePart
+	local look = WorldConfig.Lights.kinds[kind]
+	local housingAt = tip - Vector3.new(0, 0.1, 0)
+	kit:part("StreetLights", {
+		size = Vector3.new(1.8, 0.5, 3.4),
+		cframe = CFrame.lookAt(housingAt, housingAt + toward),
+		color = C.LampHousing,
+		material = Enum.Material.Metal,
+		name = "LampHousing",
+		parent = parent,
+	})
+	local lensAt = tip - Vector3.new(0, 0.5, 0)
+	local head = kit:part("StreetLights", {
+		size = Vector3.new(1.6, 0.35, 3.2),
+		cframe = CFrame.lookAt(lensAt, lensAt + toward),
+		color = C.LampOff,
+		material = Enum.Material.SmoothPlastic,
+		name = "LampHead",
+		parent = parent,
+	})
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = look.angle
+	light.Range = look.range
+	light.Brightness = look.brightness
+	light.Color = look.light
+	light.Shadows = false
+	light.Enabled = false
+	light.Parent = head
+	head:SetAttribute("Lamp", kind)
+	head:AddTag(GameConfig.Tags.StreetLight)
+	return head
+end
+
 -- One street light: pole at `foot`, arm reaching `reach` studs toward `toward`.
-local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: number, height: number)
+local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: number, height: number, kind: string)
 	local pole = kit:part("StreetLights", {
 		size = Vector3.new(0.8, height, 0.8),
 		cframe = CFrame.new(foot + Vector3.new(0, height / 2, 0)),
@@ -50,24 +87,7 @@ local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: numb
 		name = "LightArm",
 		parent = pole.Parent,
 	})
-	local head = kit:part("StreetLights", {
-		size = Vector3.new(1.6, 0.6, 3.2),
-		cframe = CFrame.lookAt(tip - Vector3.new(0, 0.4, 0), tip - Vector3.new(0, 0.4, 0) + toward),
-		color = C.Concrete,
-		material = Enum.Material.SmoothPlastic,
-		name = "LampHead",
-		parent = pole.Parent,
-	})
-	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Bottom
-	light.Angle = 120
-	light.Range = 60
-	light.Brightness = 2
-	light.Color = C.StreetLight
-	light.Shadows = false
-	light.Enabled = false
-	light.Parent = head
-	head:AddTag(GameConfig.Tags.StreetLight)
+	lampHead(kit, tip, toward, kind, pole.Parent)
 end
 
 local function rampCells(plan: Plan): { [number]: boolean }
@@ -124,16 +144,17 @@ local function lightJobs(kit: Kit, plan: Plan, jobs: { Job })
 					local right = flatRight(direction)
 					local foot = p + right * (road.width / 2 + 2.5)
 					if not nearRamp(cells, foot) then
-						streetLight(kit, foot, -right, 8, 24)
+						streetLight(kit, foot, -right, 8, 24, "sodium")
 					end
 				end)
 			end)
 		elseif (road.class == "Arterial" or road.class == "Street") and not road.oneWay and not road.elevated then
+			local kind = if road.district == "Downtown" then "led" else "sodium"
 			table.insert(jobs, function()
 				along(road.points, WorldConfig.Build.cityLightSpacing, 40, function(p: Vector3, direction: Vector3, index: number)
 					local side = if index % 2 == 0 then 1 else -1
 					local right = flatRight(direction) * side
-					streetLight(kit, p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0), -right, 5, 18)
+					streetLight(kit, p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0), -right, 5, 18, kind)
 				end)
 			end)
 		end
