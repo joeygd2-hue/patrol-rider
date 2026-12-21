@@ -14,7 +14,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Dispatch, incidents, pursuit | verified offline | merged; 226 tests on main; needs vehicles + traffic before it can be played. Checklist in `docs/reports/pursuit.md` |
 | Data, economy, garage, monetization, analytics | ready-for-test | merged; checks in `docs/TESTING.md` §4 |
 | Traffic AI and radar | ready-for-test | merged; checklist in `docs/reports/traffic.md` |
-| Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | doing | follows the mesh contract in `docs/LOCAL_SESSION.md` |
+| Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | ready-for-test | follows the mesh contract in `docs/LOCAL_SESSION.md` |
 | UI, HUD, menus, runtime audio | doing | |
 | Game modes, squads, tutorial | todo | |
 
@@ -31,4 +31,4 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Blender: wheels, lightbars, push bar | todo | |
 | Blender: civilian traffic set | todo | |
 | Blender: road kit, building kit | todo | |
-| Import, upload (owner approval), `.rbxm` export, asset registry | todo | |
+| Import, upload (owner approval), `.rbxm` export, asset registry | todo | 64 sound files waiting in `assets/audio/` |

@@ -50,7 +50,7 @@ export type WheelAnchors = { FL: Vector3, FR: Vector3, RL: Vector3, RR: Vector3 
 
 local VehicleBuilder = {}
 
-VehicleBuilder.INSTANCE_BUDGET = 120
+VehicleBuilder.INSTANCE_BUDGET = 220
 VehicleBuilder.ROOT_PRIORITY = 127
 
 -- Optional details, most valuable first (names from Exterior/Interior.details).

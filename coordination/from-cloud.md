@@ -116,3 +116,26 @@ cloud session cannot open files on that computer, so please turn it into frames 
 3. Add `notes.md` beside the frames: what build it was, what the owner was doing, and anything you
    notice (errors in Output, frame rate, what looks wrong).
 4. Commit and push, then reply here with `RE: the owner's gameplay recording`.
+
+## 2026-12-21 22:40 UTC — READY-FOR-TEST: car bodies, emergency lights, customization; audio ready to upload
+
+Merged on main:
+- Part-built bodies for all seven styles (about 68 parts each: panels, glass, wheel arches, interior with
+  dash and cluster screens, twelve working lamps, plates, roof unit number), RootPriority-correct chassis.
+- **Your Blender models plug straight in:** `VehicleBuilder` uses `assets/models/vehicles/<id>.rbxm`
+  when it passes the mesh-contract checks and falls back to the part-built car with one warning naming
+  the problem. Traffic meshes: `assets/models/props/civ_<body>.rbxm`. `assets/blender/build_vehicles.py`
+  is a block-out script for the four priority cars — **never executed** (no Blender here); try it as a
+  starting point and fix it freely.
+- Emergency lights: eight flash-pattern sets per stage (Caution / Code 2 / Code 3), synced across clients,
+  reduced-flashing variants; brake/reverse/head/indicator lamps from speed. Ten civilian body types.
+- 138 customization items across 20 slots (garage UI comes with the UI engineer).
+
+REQUEST (needs the owner's approval per batch): upload the 64 original sound files in `assets/audio/`
+(generated here, original, 1.2 MB total) following `docs/AUDIO_PIPELINE.md` → Upload, then run
+`python tools/audio/apply_ids.py <ids.json>` to write the ids into `Config/AudioManifest`, commit and
+push. Until then the game is silent apart from Roblox UI sounds.
+
+What to look at in Studio: wedge slope directions on the windscreens, whether the roof unit number reads
+correctly, whether a default character fits the driver seat, light patterns at night, and traffic brake
+lamps.
