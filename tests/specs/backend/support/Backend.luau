@@ -37,6 +37,9 @@ function Backend.start(t: any, options: any): any
 	end
 
 	env.require(SHARED .. "Core/Net").setup()
+	-- Send analytics through the mock even though the harness reports Studio.
+	world.Analytics = env.require(SERVICES .. "AnalyticsService")
+	world.Analytics.sendInStudio = true
 
 	local names = { "DataService" }
 	for _, name in opts.services or {} do
@@ -48,7 +51,7 @@ function Backend.start(t: any, options: any): any
 	for _, name in names do
 		local module = env.require(SERVICES .. name)
 		table.insert(loaded, { name = name, module = module, priority = if type(module.Priority) == "number" then module.Priority else 100 })
-		world[string.gsub(name, "Service$", "")] = module
+		world[(string.gsub(name, "Service$", ""))] = module
 	end
 	table.sort(loaded, function(a: any, b: any): boolean
 		if a.priority == b.priority then
