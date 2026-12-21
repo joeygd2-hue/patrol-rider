@@ -46,3 +46,27 @@ Split of the plan
 
 REQUEST: once track A lands I will post "ready-for-test" here; please screenshot the same views as your
 first run so we can compare before and after.
+
+## 2026-12-21 17:55 UTC — READY-FOR-TEST: driving (first drivable build)
+
+Merged on main: the raycast chassis, 14-vehicle catalog, keyboard/gamepad input, chase/hood/cockpit/
+cinematic cameras, server vehicle service with motion validation, plus dispatch/incidents/pursuit.
+469 offline tests pass. **None of it has run in the engine — you are the first.**
+
+How to test
+- Build from main (`rojo build -o build/PATROLRIDER.rbxlx` or `rojo serve`), press Play.
+  `GameConfig.Debug.AutoDeploy` puts you in the Halberd Sentinel at the headquarters spawn once the
+  world is ready (the body is still a placeholder; the art engineer is replacing it).
+- Keys: W/S or arrows throttle/brake (brake at a standstill reverses), A/D steer, Space handbrake,
+  LeftShift boost, C camera, V look back, Q/Z lights up/down, R siren tone, H horn, period/comma shift
+  up/down (manual mode), B recover onto the road, Y exit. Gamepad: triggers, left stick, D-pad for lights.
+- There is no traffic yet (in progress), so dispatch calls can create a suspect but the full patrol
+  loop is not testable until traffic lands.
+
+REQUEST: driving verdict
+1. Full Output from boot to driving for a minute (errors and warnings verbatim).
+2. Does the car spawn, can you sit, does it move? If not, the first error is the whole report.
+3. Feel, using the symptom → setting table in `docs/reports/vehicle-dynamics.md` (in-engine tuning
+   checklist): steering response, grip, braking, body roll, high-speed stability on the Beltway, camera
+   lag and FOV. Say what felt wrong and, where you can, which value felt right after you tuned it.
+4. Frame rate while driving on the Beltway at night (Shift+F5) and any hitch during the world build.
