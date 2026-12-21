@@ -134,17 +134,22 @@ local defs: { [string]: RemoteDef } = {
 	-- (line: Types.DispatchLine) one radio transmission to display / voice
 	DispatchLine = { kind = "Event", from = "Server" },
 
-	-- (state: Types.PursuitHud) ~8 Hz while the player is in a pursuit
+	-- (packet: buffer) a Types.PursuitHud packed by Pursuit/PursuitHudCodec,
+	-- ~8 Hz while the player is in a stop or pursuit
 	PursuitHud = { kind = "Unreliable", from = "Server" },
 	-- (incidentId, action) "pulse" = fire the Interceptor Pulse gadget,
-	-- "secure" = confirm the stop once the suspect has pulled over
+	-- "secure" = confirm the stop once the suspect has pulled over,
+	-- "dart" = tracker dart, "boost" = spend Focus, "warning" / "citation" =
+	-- conclude a traffic stop
 	PursuitAction = {
 		kind = "Event",
 		from = "Client",
-		args = { int(0, 1e9), Check.oneOf({ "pulse", "secure" }) },
+		args = { int(0, 1e9), Check.oneOf({ "pulse", "secure", "dart", "boost", "warning", "citation" }) },
 		rate = 3,
 		burst = 6,
 	},
+	-- Ask dispatch for a call now (server enforces a 20 s cooldown).
+	RequestCall = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
 	-- (summary: Types.RewardSummary) end-of-incident breakdown
 	RewardSummary = { kind = "Event", from = "Server" },
 

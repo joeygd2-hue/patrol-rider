@@ -32,6 +32,17 @@ as original files plus a manifest whose asset ids stay `0` until uploaded.
    mass-bearing part (invisible, `RootPriority` set); everything else non-colliding, massless, welded
    (wheels via the `Hub` + `Mount` Weld contract). ≤ 120 instances per drivable car. The driver seat must
    suit a default Roblox character.
+1b. **Mesh vehicles from the local session.** Read `docs/LOCAL_SESSION.md` → "Vehicle mesh contract v1".
+   A teammate with Blender and Studio will commit `.rbxm` models to `assets/models/vehicles/<vehicleId>.rbxm`
+   (Rojo maps them to `ReplicatedStorage.Assets.vehicles`). `VehicleBuilder.build` must prefer such a
+   model when it exists: clone it, keep the game's own invisible `Chassis` collider, seat and wheel
+   `Hub`/`Mount` rig (place hubs at the model's `WheelFL/FR/RL/RR` empties, instance the `Wheel` mesh four
+   times, mirroring the left side), weld every mesh part as non-colliding and massless, map the named lamp,
+   plate and screen parts to the same names your part-built cars expose, recolour `Body` for paint, and
+   fall back to the part-built body when the model is missing or invalid (log a warning naming what
+   failed). Test it with a small synthetic `.rbxm`-shaped Model built in the spec (the harness cannot load
+   real meshes) covering the happy path and each validation failure. Civilian traffic gets the same
+   treatment from `assets/models/props/civ_<body>.rbxm` when present.
 2. **`CivilianBuilder` + `CivilianVehicles`** (replace the stub; keep its API): 9–10 body types (sedan,
    compact, hatchback, SUV, pickup, van, sports coupe, box truck, bus, semi) × a 12-colour palette, each
    ≤ 16 parts, anchored, `PrimaryPart` `Body` (collision box), pivot on the road surface at the footprint
