@@ -22,6 +22,22 @@ Conventions:
 - **(2025–26)** marks things that were added or changed in 2025 or 2026 (i.e. most likely to be missing from older tutorials, older tooling, and older model knowledge).
 - Offline lint artifact: `research/data/api-dump-min.json` (same dump, compacted: classes → properties/functions/events/callbacks with types, tags, security, defaults; `enums`; `enumsDeprecated`). Inherited members are **not** flattened: walk `superclass`.
 
+## Contents
+
+1. Luau language · 2. Physics for vehicles · 3. Network ownership / Server Authority / vehicle networking model · 4. Remotes, replication, characters · 5. Instance streaming · 6. Data (DataStore, OrderedDataStore, MemoryStore, Messaging) · 7. Monetization · 8. AnalyticsService · 9. Audio (Audio API, TTS, built-in sounds) · 10. Input and camera · 11. UI · 12. World building from code · 13. Chat, filtering, social, badges, teleports, localisation · 14. Performance · 15. Policy · 16. Tooling (Rojo, Open Cloud publish / headless Luau / asset upload) · 17. Gotchas (55 items) · Appendix A: 2025–26 renames and deprecations
+
+## Ten findings that change the plan (details in the sections)
+
+1. **Server Authority is fully released (2026-07-09), opt-in**, with an official Racing template; it needs `StreamingEnabled`, deferred signals, fixed simulation and the Input Action System (§3).
+2. **Input Action System is fully released (2026-06-11)** and is the documented input path for driving games (§10).
+3. **`AudioTextToSpeech` is fully released**: 300 chars/request, `1 + 6×CCU` requests/min per experience, 30 voices by id string; **no oscillator/tone class exists**, and `AudioStreamWriter` (procedural PCM) is Studio-only (§9).
+4. **Only 11 built-in `rbxasset://sounds/` files exist** and Roblox-account store audio has UI sounds but **no engines or sirens** (§9.7).
+5. **Open Cloud can now publish places, run one-shot Luau, run persistent Team Test servers (beta, 2026-12-17), read server logs, upload assets, and create assets from Luau** — a no-Studio verification loop is feasible (§16).
+6. **A wave of renames/deprecations**: `…Async` method names, `PhysicsService` → `workspace:`, `Lighting.Technology` → `LightingStyle`, `HapticService` → `HapticEffect`, reserved servers via `TeleportOptions.ReservedServerId`, `RaycastParams.ExcludeInstances` (Appendix A).
+7. **DataStore limits are now experience-level** (`300 + CCU×k` per minute, shared with Open Cloud; storage `500 MB + 1 MB × lifetime users`); the 6-second same-key cooldown is gone (§6).
+8. **Game-pass free trials (2026-12-02)** make "owns pass" a non-permanent fact; receipts can also be handled with `BindReceiptHandler` (§7).
+9. **New games are visible only to age-checked 16+ accounts until the owner completes verification + the Kids & Select evaluation** (§15.1).
+10. **A Rojo-built place has raw engine defaults** (no template lighting, Adaptive physics, Immediate signals, `Sensor` orientation) and cannot express instance references in JSON (§16.1, §17-A).
 ---
 
 ## 1. Luau language
@@ -742,7 +758,7 @@ engine:Play()
 | Member | Details |
 |---|---|
 | `Text: string` | **max 300 characters** per request; split longer lines |
-| `VoiceId: string` | a **string** (`"1"`, not `1`). Voices: `1` British male, `2` British female, `3` US male #1, `4` US female #1, `5` US male #2, `6` US female #2, `7` Australian male, `8` Australian female, `9` Retro voice #1, `10` Retro voice #2, `11` Host voice; `101`/`102` Spanish m/f, `201`/`202` German, `301`/`302` Italian, `401`/`402` French, `501`/`502` Chinese (Mandarin), `601`/`602` Hindi, `701`/`702` Japanese, `801`/`802` Arabic, `901`/`902` Korean, `1001`/`1002` Portuguese |
+| `VoiceId: string` | a **string** (`"1"`, not `1`); dump default is `""` → always set it. Voices: `1` British male, `2` British female, `3` US male #1, `4` US female #1, `5` US male #2, `6` US female #2, `7` Australian male, `8` Australian female, `9` Retro voice #1, `10` Retro voice #2, `11` Host voice; `101`/`102` Spanish m/f, `201`/`202` German, `301`/`302` Italian, `401`/`402` French, `501`/`502` Chinese (Mandarin), `601`/`602` Hindi, `701`/`702` Japanese, `801`/`802` Arabic, `901`/`902` Korean, `1001`/`1002` Portuguese |
 | `Pitch: number` | semitones, −12..12 (independent of speed) |
 | `Speed: number` | 0.5..2.0 (independent of pitch) |
 | `PlaybackSpeed: number` | 0..20, resampling (changes pitch) |
@@ -866,7 +882,7 @@ Driving layout that follows from this:
 
 - Default on-screen controls live in `PlayerGui.TouchGui` (created by the PlayerModule). Hide them while driving: **`GuiService.TouchControlsEnabled = false`** (documented: "enable and disable touch controls and touch control display UI"), restore on exit. Alternative per-player property: `Player.DevTouchMovementMode = Enum.DevTouchMovementMode.Scriptable` (items: `UserChoice`, `Thumbstick`, `DPad`, `Thumbpad`, `ClickToMove`, `Scriptable`, `DynamicThumbstick`); defaults come from `StarterPlayer.DevTouchMovementMode` / `DevComputerMovementMode` (`UserChoice`, `KeyboardMouse`, `ClickToMove`, `Scriptable`).
 - `require(PlayerScripts:WaitForChild("PlayerModule")):GetControls():Disable()` is the well-known community pattern for freezing character controls; it is **not in the official docs** (UNVERIFIED API of a Roblox-owned script that was rewritten for IAS in 2026). Prefer: sinking `InputContext` + `TouchControlsEnabled = false` + the fact that a seated humanoid cannot walk.
-- `StarterGui.ScreenOrientation: Enum.ScreenOrientation` (`LandscapeSensor` default, `LandscapeLeft`, `LandscapeRight`, `Portrait`, `Sensor`) — lock to landscape for a driving game.
+- `StarterGui.ScreenOrientation: Enum.ScreenOrientation` (`LandscapeLeft`, `LandscapeRight`, `LandscapeSensor`, `Portrait`, `Sensor`). The docs state the default is **`Sensor`** (follows the device, so portrait is possible) — set `LandscapeSensor` explicitly in the project file for a driving game.
 - Custom touch buttons: `GuiButton` with `InputBinding.UIButton`; keep buttons ≥ ~44 px effective size and inside the safe area (§11).
 
 ### 10.7 Gamepad UI navigation and cursor
@@ -875,7 +891,7 @@ Driving layout that follows from this:
 
 ### 10.8 Haptics
 
-- **`HapticEffect`** (instance; current API): `Type: Enum.HapticEffectType` (`UIClick` default, `UIHover`, `UINotification`, `GameplayExplosion`, `GameplayCollision`, `Custom`), `Looped`, `Position: Vector3`, `Radius` (3), `:Play()`, `:Stop()`, `:SetWaveformKeys({FloatCurveKey})`/`:GetWaveformKeys()` (for `Custom`), event `Ended()`. Parent it somewhere in the client DataModel (e.g. under `Workspace` or a part) and play from a LocalScript. Supported: iOS/Android phones with haptics, PlayStation and Xbox gamepads, Quest Touch.
+- **`HapticEffect`** (instance; current API): `Type: Enum.HapticEffectType` (`UIClick` default, `UIHover`, `UINotification`, `GameplayExplosion`, `GameplayCollision`, `Custom`), `Looped`, `Position: Vector3`, `Radius` (3), `:Play()`, `:Stop()`, `:SetWaveformKeys({FloatCurveKey})`/`:GetWaveformKeys()` (for `Custom`), event `Ended()`. Create and `:Play()` it from a client script (where it must be parented is not stated in the reference text read — UNVERIFIED; the `Position`/`Radius` properties suggest a spatial falloff when placed in the world). Supported: iOS/Android phones with haptics, PlayStation and Xbox gamepads, Quest Touch.
 - **`HapticService` is deprecated as a whole** ("superseded by `HapticEffect`"): `:SetMotor(gamepad: Enum.UserInputType, motor: Enum.VibrationMotor, value: number)`, `:IsVibrationSupported`, `:IsMotorSupported`, `:GetMotor`. `Enum.VibrationMotor` = `Large`, `Small`, `LeftTrigger`, `RightTrigger`, `LeftHand`, `RightHand`. Use only if continuous engine rumble with fine amplitude control proves impossible with a looped `Custom` `HapticEffect`.
 
 ### 10.9 Camera
@@ -1012,7 +1028,7 @@ Sources: [DOCS] `environment/lighting.md`, `effects/light-sources.md`, `parts/{i
 ### 12.2 Parts and shapes
 
 - `Part.Shape: Enum.PartType` = `Ball`, `Block`, `Cylinder`, `Wedge`, `CornerWedge`, **(2026) `Capsule`**. **Cylinder axis is the part's X axis** (documented: "a cylinder shape oriented along the X axis"): `Size.X` = length, `Size.Y`/`Size.Z` = diameter. A wheel standing on the ground rolling along world Z therefore has its part X axis pointing sideways (along the axle) — and a `HingeConstraint`/`CylindricalConstraint` attachment X axis along that same part X.
-- Separate classes still exist: `WedgePart`, `CornerWedgePart`, `TrussPart` (`Style`), `SpawnLocation`, `Seat`, `VehicleSeat`. `Instance.new("Part")` defaults to `Size = (4, 1, 2)`, unanchored, studs-era surface types are irrelevant now. WedgePart orientation convention (long-standing engine behaviour, not spelled out in current docs → verify with one probe): the slope rises toward the part's **+Z (Back)** face; the tall vertical face is Back, the thin edge is Front (−Z); `Terrain:FillWedge` "orientation is the same as an equivalent WedgePart".
+- Separate classes still exist: `WedgePart`, `CornerWedgePart`, `TrussPart` (`Style`), `SpawnLocation`, `Seat`, `VehicleSeat`. `Instance.new("Part")` is an unanchored `Block` (long-standing default size 4×1×2 — *(convention)*, not present in the dump); always set `Size`, `Anchored`, `CFrame` explicitly. WedgePart orientation convention (long-standing engine behaviour, not spelled out in current docs → verify with one probe): the slope rises toward the part's **+Z (Back)** face; the tall vertical face is Back, the thin edge is Front (−Z); `Terrain:FillWedge` "orientation is the same as an equivalent WedgePart".
 - Materials (`Enum.Material`, all valid on parts unless noted): `Plastic`, `SmoothPlastic`, `Neon`, `Wood`, `WoodPlanks`, `Marble`, `Basalt`, `Slate`, `CrackedLava`, `Concrete`, `Limestone`, `Granite`, `Pavement`, `Brick`, `Pebble`, `Cobblestone`, `Rock`, `Sandstone`, `CorrodedMetal`, `DiamondPlate`, `Foil`, `Metal`, `Grass`, `LeafyGrass`, `Sand`, `Fabric`, `Snow`, `Mud`, `Ground`, `Asphalt`, `Salt`, `Ice`, `Glacier`, `Glass`, `ForceField`, `Cardboard`, `Carpet`, `CeramicTiles`, `ClayRoofTiles`, `RoofShingles`, `Leather`, `Plaster`, `Rubber`; terrain-only: `Air`, `Water`. Terrain accepts the natural/ground subset (`Asphalt`, `Basalt`, `Brick`, `Cobblestone`, `Concrete`, `CrackedLava`, `Glacier`, `Grass`, `Ground`, `Ice`, `LeafyGrass`, `Limestone`, `Mud`, `Pavement`, `Rock`, `Salt`, `Sand`, `Sandstone`, `Slate`, `Snow`, `WoodPlanks`, `Water`, `Air`) — exact terrain list is UNVERIFIED in the pages read; unsupported materials throw in `Fill*`.
 - Each material has default physical properties (friction etc.); set `CustomPhysicalProperties` on tyres and road rather than relying on material defaults. `MaterialVariant` (in `MaterialService`; `BaseMaterial`, `ColorMap`, `NormalMap`, `RoughnessMap`, `MetalnessMap`, `StudsPerTile`, `MaterialPattern`, `CustomPhysicalProperties`) + `BasePart.MaterialVariant = "Name"` gives custom tiling road/lane materials — the maps need image assets. `MaterialService:SetBaseMaterialOverride(material, variantName)` swaps a base material globally.
 - `Decal` (`Texture: ContentId`, `Face: Enum.NormalId`, `Color3`, `Transparency`, `ZIndex`; 2026 adds PBR/UV fields `ColorMapContent`, `NormalMapContent`, `UVOffset`, `UVScale`, `Rotation`, `EmissiveStrength`) and `Texture` (adds `StudsPerTileU/V`, `OffsetStudsU/V`) need image assets. `SurfaceAppearance` maps are read-only to scripts.
@@ -1113,7 +1129,7 @@ local ok, result = pcall(TeleportService.TeleportAsync, TeleportService, placeId
 
 - `TeleportOptions`: `ReservedServerId: string`, `ServerInstanceId: string` (a specific public server `JobId`), `VipServerId`, `ForcePublicServer`; `ShouldReserveServer` and `ReservedServerAccessCode` are **[DEPR]**, as are `TeleportService:ReserveServer/ReserveServerAsync`, `TeleportToPrivateServer`, `TeleportToPlaceInstance`, `TeleportPartyAsync` (all → `TeleportAsync`).
 - Failures: `TeleportService.TeleportInitFailed(player, teleportResult: Enum.TeleportResult, errorMessage, placeId, teleportOptions)` — retry with backoff for `Flooded`/`Failure`. Teleports do not work in Studio.
-- Arrival: server reads `player:GetJoinData()` → `{SourcePlaceId, SourceGameId, TeleportData, LaunchData, Members, ReservedServerAccessCode?}`; `TeleportData` comes from the client → treat as untrusted (only trust it when `SourceGameId == game.GameId` and still validate); pass authoritative state through DataStore/MemoryStore keyed by user and a server-generated token.
+- Arrival: server reads `player:GetJoinData()` → `{SourcePlaceId, SourceGameId, TeleportData, LaunchData, Members, ReferredByPlayerId}` (fields present only when applicable; `ReferredByPlayerId` = inviter's UserId — usable for referral rewards); `TeleportData` comes from the client → treat as untrusted (only trust it when `SourceGameId == game.GameId` and still validate); pass authoritative state through DataStore/MemoryStore keyed by user and a server-generated token.
 - Server kind: `game.PrivateServerId == ""` → public; `~= ""` and `game.PrivateServerOwnerId ~= 0` → VIP/private server (owner's id); `~= ""` and `PrivateServerOwnerId == 0` → reserved server. `game.JobId` (unique per server; empty in Studio), `game.PlaceId`, `game.GameId` (universe), `game.PlaceVersion`.
 - Game modes as separate places in one universe share DataStores, MemoryStores, MessagingService topics, passes/products. Each place is its own Rojo project/build + publish.
 
@@ -1325,3 +1341,129 @@ Semantics: "We launch a server, load the place, and execute the code"; **changes
 - Using an uploaded mesh in-game: the `Model` upload yields a model asset id → load once on the server with `InsertService:LoadAsset(assetId)` `[Yields]` (assets owned by the experience owner; `AssetService:LoadAssetAsync` also exists in the dump) or `AssetService:CreateMeshPartAsync(Content.fromAssetId(meshId), options)`; `MeshPart.MeshId` cannot be assigned by scripts.
 - Other Open Cloud APIs worth knowing: developer products and game passes (`developer-products-api`, `game-passes` — create/update products from CI), data stores/ordered data stores v2, messaging (`POST /cloud/v2/universes/{id}:publishMessage`), memory-store flush, asset permissions API (grant an asset to a universe), badges, experience config. Scopes are per-API and listed in `reference/cloud/openapi.json` (`x-roblox-scopes`).
 
+---
+
+## 17. Gotchas that will bite a team coding blind
+
+Each item was checked against the source in brackets; "§" points to the section with details. Items marked *(convention)* are long-standing engine behaviour that the current docs do not spell out — confirm each with a one-line probe the first time a headless run is available.
+
+### A. A Rojo-built place is not a Studio template
+
+1. **No template defaults.** `rojo build` produces raw engine defaults: no Baseplate, no `SpawnLocation`, no `Sky`/`Atmosphere`, `Lighting.GlobalShadows = false`, `Lighting.Brightness = 1`, `Workspace.SignalBehavior = Default` (= Immediate today), `PhysicsSteppingMethod = Default` (= **Adaptive**), `SoundService.DefaultListenerLocation = Default`, `StarterGui.ScreenOrientation = Sensor` (portrait allowed). Set every one of these explicitly in `default.project.json` and create spawn/sky/atmosphere in code or JSON. [DUMP defaults; §12.1, §16.1]
+2. **`[NS]` (NotScriptable) properties can only be set in the place file** — `PhysicsSteppingMethod`, `SignalBehavior`, `UseFixedSimulation`, `NextGenerationReplication`, `ModelStreamingBehavior`, `UseNewLuauTypeSolver`, `TouchesUseCollisionGroups`, `LightingStyle` (docs: Properties-window only), `ServerScriptService.LoadStringEnabled`. Assigning them from a script throws. [DUMP tags]
+3. **Rojo JSON cannot express instance references** (`Ref` "Not implemented"): `Model.PrimaryPart`, `Constraint.Attachment0/1`, `WeldConstraint.Part0/1`, `Wire.SourceInstance/TargetInstance`, `ObjectValue.Value`, `Beam.Attachment0/1`, `SurfaceGui.Adornee`. Build those objects in Luau, or ship `.rbxm`. [WEB rojo properties]
+4. **Properties newer than the pinned Rojo's API database need explicit typed values** (`{"Enum": n}`, `{"Bool": true}`) or the build fails; implicit enum values are the item *name string*, explicit ones the *integer*. Rojo `Color3` is 0–1 floats, not 0–255. [WEB rojo; §16.1]
+5. **`Instance.new()` defaults differ from Studio's Insert defaults**: `TextLabel.TextSize = 8`, `SurfaceGui.SizingMode = FixedSize` (800×600 canvas), `ScrollingFrame.CanvasSize = (0,0),(2,0)`, `Sound.Volume = 0.5`, `ProximityPrompt.RequiresLineOfSight = true`, `HingeConstraint.MotorMaxTorque = 0`. Set every layout/behaviour property yourself. [DUMP defaults]
+6. **Publishing with Open Cloud: `"published": true` must be set** in the `PATCH /assets/v1/assets/{placeId}` request or only an unpublished version is saved; the API key must be user-owned; running servers keep the old version until restarted. [DOCS usage-place-publishing]
+
+### B. Geometry and CFrames
+
+7. **`Part.Shape = Cylinder` lies along the part's X axis** (`Size.X` = length, Y/Z = diameter). A wheel's axle is its X axis. [DOCS enums/PartType]
+8. **`HingeConstraint` rotates about the attachments' X axis** (`Attachment.Axis`); `CurrentAngle` is measured between their Y axes (`SecondaryAxis`). `PrismaticConstraint`/`CylindricalConstraint` slide along `Attachment0`'s X; the cylindrical's spin axis is set by `InclinationAngle` (0 = same X axis, 90 = Y). Wrong attachment orientation = wheel spinning like a coin. [DOCS HingeConstraint, CylindricalConstraint, Attachment]
+9. **Mixed units on constraints:** `TargetAngle`, `LowerAngle`, `UpperAngle`, `CurrentAngle` are **degrees**; `AngularVelocity`, `AngularSpeed`, `MotorMaxAcceleration` are **radians**/s(²). `BasePart.AssemblyAngularVelocity` is rad/s; `BasePart.Orientation`/`Rotation` are degrees; `CFrame.Angles` takes radians. [DOCS HingeConstraint]
+10. **Actuators default to "off":** `ActuatorType = None`, `MotorMaxTorque = 0`, `ServoMaxTorque = 0`, servo `AngularSpeed = 0`, mover `AngularVelocity.MaxTorque = 0`, `SpringConstraint.Stiffness = 0` and `Damping = 0`. A constraint with defaults does nothing and raises no error. [DUMP defaults]
+11. **A constraint/weld only works when both attachments/parts are set, parented under `Workspace`, and at least one side is unanchored.** `WeldConstraint` captures the relative offset at the moment both parts are assigned — position parts first. [DOCS mechanical-constraints]
+12. **`CFrame.lookAt(at, lookAt, up = Vector3.yAxis)`** is the explicit constructor; `CFrame.new(pos, lookAt)` still exists (not tagged deprecated in the reference) but has no `up` control. Both degenerate when looking straight along the up vector — guard near-vertical directions. `CFrame * Vector3` transforms a point (includes translation); use `cf:VectorToWorldSpace(v)` for directions. `LookVector` is **−Z**; a part's `Front` face is −Z. [DOCS datatypes/CFrame; *(convention)* for −Z]
+13. **`WedgePart`/`Part.Shape = Wedge` slope orientation** *(convention, UNVERIFIED in docs)*: slope rises toward +Z (Back). Verify once, then encode in one helper; never hand-place wedges by trial and error in different modules.
+14. **`Vector3.Unit` / `vector.normalize` of a zero vector is NaN**, and NaN spreads silently into CFrames, velocities and attributes (a NaN `CFrame` can make a part vanish or break physics). Guard magnitudes; `x ~= x` / `math.isnan(x)` tests. [DOCS libraries/vector; security docs on NaN]
+15. **`Model:PivotTo` / `PVInstance` pivots**: `SetPrimaryPartCFrame` is deprecated → `PivotTo`. A model without `PrimaryPart` pivots around `WorldPivot` (bounding box centre at creation). `Model:MoveTo` snaps upward out of collisions — not a teleport. [DUMP deprecations; §12.5]
+
+### C. Physics and ownership
+
+16. **Ownership decides who may push:** `ApplyImpulse*`, velocity writes, and constraint/force property changes take effect only on the peer that simulates the assembly (server for server-owned, the owning client otherwise). Called from the wrong side they silently do nothing. [DOCS BasePart]
+17. **Seats do not reliably hand the driver ownership.** Documented case: the passenger who sat first owns the whole car. Always `SetNetworkOwner(driver)` on the seat's `Occupant` change, and `SetNetworkOwner(nil)`/Auto on exit. `SetNetworkOwner` throws on anchored assemblies (check `CanSetNetworkOwnership()`). [DOCS physics/network-ownership]
+18. **`VehicleSeat.HeadsUpDisplay` defaults to true** (built-in speedo UI appears), and `VehicleSeat.Throttle`/`Steer` (integers) are deprecated/not replicated — read `ThrottleFloat`/`SteerFloat` or IAS. `MaxSpeed/Torque/TurnSpeed` do nothing for constraint cars. [DUMP; DOCS VehicleSeat]
+19. **`Humanoid.Seated` passes `(active: boolean, currentSeatPart: BasePart?)`**; the seat part is `nil` on exit. `Seat.Occupant` is a `Humanoid`, not a `Player` (`Players:GetPlayerFromCharacter(humanoid.Parent)`). Seat re-sit cooldown ≈ 3 s per character per seat. [DOCS Humanoid, Seat]
+20. **`Touched` needs physical movement and at least one unanchored part**; CFrame-moved/anchored parts do not fire it; it is reported by the network owner (spoofable on client-owned parts); `CanTouch` must be true on both. Prefer overlap queries or `BindToCollisionSummaries` on the simulating peer. [DOCS BasePart.Touched]
+21. **Raycasts return `nil` on a miss, the direction vector's length is the range (max 15,000 studs), and shape casts ignore parts already overlapping at the start.** Exclude the car's own model in `RaycastParams`; parts with `CanQuery = false` are invisible to queries. On clients, unstreamed geometry does not exist → rays pass through. [DOCS WorldRoot]
+22. **`PhysicsService` is deprecated** → `workspace:RegisterCollisionGroup` / `workspace:CollisionGroupSetCollidable`; `part.CollisionGroup = "Name"` (string), max 32 groups, group must be registered before `CollisionGroupSetCollidable` or it throws. Old `SetPartCollisionGroup`/`CreateCollisionGroup` tutorials are obsolete. [DOCS PhysicsService]
+23. **Legacy body movers are deprecated** (`BodyVelocity`, `BodyGyro`, `BodyForce`, `BodyPosition`, `BodyAngularVelocity`, `BodyThrust`) → `LinearVelocity`, `AlignOrientation`, `VectorForce`, `AlignPosition`, `AngularVelocity`. Also deprecated: `FindPartOnRay*`, `Region3` queries, `Model:SetPrimaryPartCFrame`, `Model:BreakJoints/MakeJoints`. [DUMP]
+24. **Client frame rate is not 60:** cap is user-adjustable up to 240 FPS on Windows and phones dip below 30. Anything integrated per frame must use the delta argument; framerate-dependent smoothing (`x += (t - x) * 0.1`) changes handling per device. [DOCS performance-optimization/identify]
+25. **Massless parts only become massless when welded to a part with mass and when they are not the assembly root**; the root is chosen automatically (seats get the biggest multiplier). Set `RootPriority` on the chassis. A seated character adds its mass to the car. [DOCS assemblies, BasePart.Massless]
+26. **Default gravity is 196.2 studs/s² (≈ 5.6 g at 0.28 m/stud).** Real-world spring/tyre numbers do not transfer; tune in studs and RMUs. [DOCS physics/units]
+
+### D. Scripting semantics
+
+27. **`wait`, `spawn`, `delay` are deprecated** → `task.wait/spawn/defer/delay`. `task.wait(n)` resumes on the first Heartbeat after `n` (never earlier, typically one frame later). [DOCS globals, libraries/task]
+28. **Set `Parent` last** (`Instance.new(class, parent)` is explicitly discouraged for performance), and connect events **before** parenting when you need to see the first signals. [DOCS datatypes/Instance]
+29. **`:Destroy()` locks `Parent`, disconnects every connection on the instance and its descendants, and recurses.** References you keep stay non-nil (and readable) — set them to nil. Connections you made on *other* long-lived objects (`Players`, `RunService`, services) are **not** cleaned up → disconnect them (per-character/per-vehicle cleanup list). `Instance.Destroying` fires first. [DOCS Instance:Destroy, performance improve.md]
+30. **Code as if `SignalBehavior = Deferred`:** handlers run later in the frame, not inside the call that fired them; `event:Fire()` followed by reading state the handler sets is a bug; re-entrancy depth limit 10. `signal:Once(fn)`, `signal:Wait()`, `connection.Connected`, `connection:Disconnect()`. [DOCS scripting/events/deferred]
+31. **`PlayerAdded` can fire before your script connects** (always in Studio solo tests): connect, then loop `Players:GetPlayers()`. Same for `CharacterAdded` vs `player.Character`, and for `CollectionService:GetInstanceAddedSignal` vs `GetTagged`. [DOCS players/leaderboards sample pattern; §4.5]
+32. **`Player:LoadCharacter`, `MarketplaceService:GetProductInfo`, `BadgeService:AwardBadge`, `Player:IsInGroup/GetRankInGroup`, `Humanoid:ApplyDescription`, `TeleportService:ReserveServer` are all deprecated (2025–26 "Async" renames)** → `LoadCharacterAsync`, `GetProductInfoAsync`, `AwardBadgeAsync`, `IsInGroupAsync` / `GroupService:GetRolesInGroupAsync`, `ApplyDescriptionAsync`, `TeleportAsync` + `TeleportOptions.ReservedServerId`. Old names still run; lint for them. [DUMP]
+33. **Every `…Async` method and every web-backed call can throw**: wrap in `pcall`, check both the success flag and a nil result, and retry with backoff. `pcall(obj.Method, obj, ...)` or `pcall(function() return obj:Method(...) end)` — not `pcall(obj:Method(...))`. [DOCS data-stores error codes]
+34. **`WaitForChild` without a timeout can hang forever under streaming**, and on the client nothing in `Workspace` is guaranteed to exist; `ReplicatedStorage` content is safe to index only after it has replicated (scripts in `ReplicatedFirst` run before that). Server scripts never need `WaitForChild` for instances that exist at edit time. [DOCS scripting/attributes replication order, streaming techniques]
+35. **Attributes cannot hold tables, instances or EnumItems**; names ≤ 100 chars, no spaces; under Server Authority only 64 per instance and strings ≤ 50 chars replicate. Remotes deep-copy tables, drop metatables, turn non-string keys into strings, and break on mixed/holey tables. [DOCS studio/properties, Instance:SetAttribute, events/remote]
+36. **NaN/inf/negative/huge values from clients pass naive checks** (`NaN < 0` and `NaN > max` are both false). Validate type, finiteness, range, ownership, distance and rate on every remote; never call `RemoteFunction:InvokeClient` (a client can make the server yield forever). `UnreliableRemoteEvent` silently drops payloads > 1,000 bytes. [DOCS security/client-server-boundary, events/remote]
+
+### E. Data and money
+
+37. **`UpdateAsync`'s callback cannot yield, may run several times, and returning `nil` cancels the write**; `GetAsync` is cached for 4 s; values must be JSON-safe UTF-8 (no `Vector3`/`Color3`/`Instance`/NaN, no mixed tables); `OrderedDataStore` values are integers; `GetSortedAsync` budget is only `5 + players×2` per minute per server. `BindToClose` gives 30 s total. [DOCS GlobalDataStore, error-codes-and-limits, DataModel]
+38. **Studio shares production DataStores** (when API access is enabled) and blocks them otherwise; MemoryStores are isolated. Never run test code against the live universe's keys; never fall back to an in-memory mock on a live server. [DOCS data-stores/index, memory-stores/index]
+39. **`ProcessReceipt` must be idempotent on `PurchaseId`, return `PurchaseGranted` only after the grant is durably saved, and tolerate running on two servers at once**; with no handler set, purchases are auto-acknowledged and lost. Do not grant from `PromptProductPurchaseFinished`. [DOCS MarketplaceService.ProcessReceipt]
+40. **Pass ownership is no longer permanent truth** (free trials since 2026-12-02, refunds): `UserOwnsGamePassAsync` is true during a trial and `PromptGamePassPurchaseFinished` fires with `true` when a trial starts. Never persist "owns pass"; use `GetPassOwnershipAsync(...).Owned` before permanent grants. [DOCS passes.md]
+41. **Analytics events are dropped in Studio and from clients**; `transactionType` and custom-field values are strings (`.Name`), custom-field keys are `Enum.AnalyticsCustomFieldKeys.X.Name`. [DOCS analytics]
+
+### F. Audio, UI, input
+
+42. **`AudioPlayer.Asset`, not `AssetId`**; an `AudioPlayer` alone is silent — it needs a `Wire` to an `AudioDeviceOutput` (2D) or to an `AudioEmitter` **plus** a listener→output chain (3D); set `SoundService.DefaultListenerLocation = Camera`. `AudioPlayer:Stop()` does not rewind. `AudioTextToSpeech.VoiceId` is a string, has `Pause()` but no `Stop()`, 300-char limit, `1 + 6×CCU` requests/min per experience, and `AutoLocalize` defaults to true (it will translate your English radio lines). [DOCS audio/objects, AudioTextToSpeech]
+43. **Audio assets must be permitted for the experience**; a private or unmoderated asset id fails silently in production. There are no built-in engine/siren sounds (only 11 character sounds under `rbxasset://sounds/`). `AudioStreamWriter` (procedural PCM) is Studio-only. [DOCS audio/assets, AudioStreamWriter; MANIFEST]
+44. **`ScreenGui.ResetOnSpawn` defaults to true** (HUD rebuilt and scripts' references/connections lost on every respawn) and `ScreenInsets` defaults to `CoreUISafeInsets`; put full-bleed backgrounds in a separate ScreenGui with `ScreenInsets = None`. `StarterGui:SetCore(...)` throws until core scripts register → retry with `pcall`. Buttons: use `Activated`, not `MouseButton1Click`. [DOCS ScreenGui, LayerCollector, StarterGui:SetCore]
+45. **`UserInputService.InputBegan` fires for UI/typing too** — return when `gameProcessedEvent` is true. `TouchEnabled` does not mean "mobile"; use `UserInputService.PreferredInput`. Under Server Authority, gameplay input must come from `InputAction`s, not UIS events. [DOCS UserInputService, server-authority]
+46. **Player-derived strings in RichText must be escaped** (`<`, `>`, `&`, quotes) and **must be filtered** (`TextService:FilterStringAsync` → `GetNonChatStringForBroadcastAsync`) before anyone else sees them — including licence plates and names read back from DataStores. [DOCS ui/rich-text, ui/text-filtering]
+47. **`Highlight`: max 255 per client and disabled ones still occupy slots; `SurfaceGui`/`BillboardGui` buttons only receive input when the GUI lives under `PlayerGui` (with `Adornee` set).** [DOCS Highlight, ui/in-experience-containers]
+48. **`Lighting.Technology` is deprecated and script-inaccessible** → `Lighting.LightingStyle` (`Realistic`/`Soft`) + `PrioritizeLightingQuality`. Tutorials saying "set Technology to Future" are obsolete. `Clouds` must be parented to `Terrain`. [DOCS Lighting, environment/clouds]
+
+### G. Platform / process
+
+49. **`MeshPart.MeshId` cannot be set from scripts**; `SpecialMesh.MeshId` can (visual only, box collision). Runtime meshes come from `AssetService:CreateMeshPartAsync`, `GeometryService`, or `EditableMesh` (which **fails in published games until "Enable Mesh / Image APIs" is turned on**, and is memory-budgeted on clients). [DUMP; DOCS EditableMesh]
+50. **Under Server Authority, bound simulation functions may only touch Simulation-Access members; `Destroy()` and re-parenting throw there; time must come from `time()`;** clients own nothing. Switching `AuthorityMode` is not a late toggle unless the controller was written for it. [DOCS projects/server-authority]
+51. **Open Cloud Luau execution does not save place changes and can reach production DataStores**; each task is a fresh server (no shared state), 5 creates/minute, 10 concurrent per place. Game Server API tasks on `TEAM_CREATE` servers *do* edit the live place and inherit the API key's scopes. [WEB DevForum; openapi.json]
+52. **A new experience is visible only to age-checked 16+ users until the owner completes verification, 2FA, the full maturity questionnaire, the Plus/Premium-or-fee requirement, and the game passes the 100-engaged-plays evaluation.** Chat is unavailable to many accounts — never gate gameplay on it. [DOCS kids-and-select, content-ratings]
+53. **`PolicyService.AllowedExternalLinkReferences` is legacy (always empty)** and off-platform links are prohibited in-game; **paid random items need exact odds disclosure and a `ArePaidRandomItemsRestricted` gate.** [DOCS PolicyService, paid-random-items; Community Standards]
+54. **Very new Luau syntax (`const`, `if local`, value `export`, classes) and new-solver-only type features may not parse in StyLua/selene/older luau-lsp** — one unparsable file blocks linting of that file entirely. Stick to §1.2 syntax until the toolchain is verified. [LUAU 2026 recaps; DOCS luau/variables]
+55. **User ids are becoming per-experience ("scoped")** — fine inside one universe, but do not exchange ids with other experiences or external tools without the upcoming linking APIs. [DOCS datatypes/User; DevForum 4677155]
+
+---
+
+## Appendix A — 2025–26 renames and deprecations (lint list)
+
+Old names still exist and run (tagged Deprecated in [DUMP] unless noted); write the new ones.
+
+| Old | New |
+|---|---|
+| `Player:LoadCharacter()` | `Player:LoadCharacterAsync()` |
+| `Player:LoadCharacterWithHumanoidDescription()` | `Player:LoadCharacterWithHumanoidDescriptionAsync()` |
+| `Player:IsInGroup()`, `:IsFriendsWith()`, `:GetFriendsOnline()` | `:IsInGroupAsync()`, `:IsFriendsWithAsync()`, `:GetFriendsOnlineAsync()` |
+| `Player:GetRankInGroup()`, `:GetRoleInGroup()` (and their `Async` forms) | `GroupService:GetRolesInGroupAsync(userId, groupId)` |
+| `Players:GetHumanoidDescriptionFromUserId()`, `:CreateHumanoidModelFromUserId()` … | `…Async` forms |
+| `Humanoid:ApplyDescription()`, `:PlayEmote()` | `Humanoid:ApplyDescriptionAsync()`, `:PlayEmoteAsync()` |
+| `MarketplaceService:GetProductInfo()`, `:PlayerOwnsAsset()`, `:PlayerOwnsBundle()` | `:GetProductInfoAsync()`, `:PlayerOwnsAssetAsync()`, `:PlayerOwnsBundleAsync()` |
+| `MarketplaceService:PromptPremiumPurchase()` | `:PromptRobloxSubscriptionPurchase()` |
+| `BadgeService:AwardBadge()`, `:UserHasBadge()` | `:AwardBadgeAsync()`, `:UserHasBadgeAsync()` |
+| `TeleportService:ReserveServer()` / `:ReserveServerAsync()` / `:TeleportToPrivateServer()` / `:TeleportToPlaceInstance()` / `:TeleportPartyAsync()` | `:TeleportAsync(placeId, players, teleportOptions)` |
+| `TeleportOptions.ShouldReserveServer`, `.ReservedServerAccessCode` | `TeleportOptions.ReservedServerId` (your own GUID) |
+| `PhysicsService:RegisterCollisionGroup()` etc. (whole service deprecated in docs) | `workspace:RegisterCollisionGroup()`, `workspace:CollisionGroupSetCollidable()` … |
+| `PhysicsService:SetPartCollisionGroup()`, `:CreateCollisionGroup()` | `part.CollisionGroup = name`, `workspace:RegisterCollisionGroup()` |
+| `RaycastParams.FilterDescendantsInstances` + `FilterType` (superseded in docs, still valid) | `RaycastParams.ExcludeInstances` / `IncludeInstances` |
+| `Lighting.Technology` | `Lighting.LightingStyle` + `Lighting.PrioritizeLightingQuality` |
+| `HapticService:SetMotor()` (whole service superseded in docs) | `HapticEffect` instances |
+| `AudioPlayer.AssetId` | `AudioPlayer.Asset` |
+| `Sound`, `SoundGroup`, `SoundEffect` ("discouraged", not deprecated) | `AudioPlayer` + `Wire` + `AudioEmitter`/`AudioDeviceOutput` + `Audio*` effects |
+| `UserInputService.ModalEnabled` | `GuiService.TouchControlsEnabled` |
+| `GuiService:IsTenFootInterface()` | `GuiService.ViewportDisplaySize` |
+| `UserInputService:GetLastInputType()` (still valid) | `UserInputService.PreferredInput` for UI decisions |
+| `InputAction:Fire()` | `InputBinding:Fire()` |
+| `LocalizationService:GetTranslatorForPlayer()` | `:GetTranslatorForPlayerAsync()` |
+| `ContentProvider:Preload()` | `ContentProvider:PreloadAsync()` |
+| `AssetService:CreateAssetAsync()` / `CreateAssetVersionAsync()` (still valid) | `AssetService:CreatePlatformContentAsync()` |
+| `Model:SetPrimaryPartCFrame()`, `:GetPrimaryPartCFrame()` | `Model:PivotTo()`, `:GetPivot()` |
+| `RunService.RenderStepped`, `.Stepped` (superseded in docs, not tagged) | `RunService.PreRender`, `.PreSimulation` |
+| `BodyVelocity`, `BodyGyro`, `BodyForce`, `BodyPosition`, `BodyAngularVelocity`, `BodyThrust` | `LinearVelocity`, `AlignOrientation`, `VectorForce`, `AlignPosition`, `AngularVelocity`, `VectorForce` |
+| `VehicleSeat.Throttle`, `.Steer` | `VehicleSeat.ThrottleFloat`, `.SteerFloat` |
+| `wait()`, `spawn()`, `delay()` | `task.wait()`, `task.spawn()`/`task.defer()`, `task.delay()` |
+| `AnalyticsService:FireCustomEvent()` etc. | `AnalyticsService:LogCustomEvent()` etc. |
+| `GlobalDataStore:OnUpdate()`, `DataStore:RemoveVersionAsync()` | (none; use MessagingService / versions API) |
+| Premium engagement-based payouts | Creator Rewards program (non-API) |
+| Place publish `POST /universes/v1/{universeId}/places/{placeId}/versions` (still in reference, BETA) | `PATCH /assets/v1/assets/{placeId}` with `"assetType": "Place", "published": true` |
+
+Unverified items are marked **UNVERIFIED** inline (search this file for that word: each is a candidate for the first headless probe run).
