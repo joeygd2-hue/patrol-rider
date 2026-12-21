@@ -7,6 +7,7 @@ Working title PATROLRIDER (first-page Roblox search found no experience with thi
 - Architecture (binding contracts): [[ARCHITECTURE]]
 - Research: [[01-reference-games]] · [[02-gta-police-mods]] · [[03-video-research]] · [[04-repository-audit]] · [[05-roblox-platform-docs]]
 - Testing: `docs/TESTING.md`, `tests/README.md`
+- Graphics library (30 expert notes on high-end Roblox visuals): [[00 - Index]] in `22 - Graphics Library`, plan in `docs/VISUAL_UPGRADE_PLAN.md`
 - Status board: [[Feature Status]]
 - Log: [[Development Log]]
 

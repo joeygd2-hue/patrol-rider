@@ -144,7 +144,7 @@ FOLDERS = [
     "07 - Map and Environment", "08 - Dispatch and Radio", "09 - Radar Systems", "10 - AI Traffic",
     "11 - Multiplayer", "12 - Game Modes", "13 - UI and UX", "14 - Audio", "15 - Monetization",
     "16 - Technical Architecture", "17 - MCP and Skills", "18 - Testing", "19 - Bugs",
-    "20 - Release Planning", "21 - Development Logs",
+    "20 - Release Planning", "21 - Development Logs", "22 - Graphics Library",
 ]
 
 STATIC = {
@@ -158,6 +158,7 @@ Working title PATROLRIDER (first-page Roblox search found no experience with thi
 - Architecture (binding contracts): [[ARCHITECTURE]]
 - Research: [[01-reference-games]] · [[02-gta-police-mods]] · [[03-video-research]] · [[04-repository-audit]] · [[05-roblox-platform-docs]]
 - Testing: `docs/TESTING.md`, `tests/README.md`
+- Graphics library (30 expert notes on high-end Roblox visuals): [[00 - Index]] in `22 - Graphics Library`, plan in `docs/VISUAL_UPGRADE_PLAN.md`
 - Status board: [[Feature Status]]
 - Log: [[Development Log]]
 

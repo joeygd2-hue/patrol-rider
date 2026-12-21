@@ -27,3 +27,22 @@ Known risks I could not check without the engine
 
 Next from me: the graphics library and visual upgrade plan, then the vehicle chassis so there is
 something to drive.
+
+## 2026-12-21 17:47 UTC — Graphics library and visual upgrade plan are in
+
+- `vault/PATROLRIDER/22 - Graphics Library/`: 30 notes on high-end Roblox visuals (exact property values,
+  Luau snippets, procedures, an "Apply to PATROLRIDER" checklist each), 54 openly licensed Roblox
+  reference documents in `Sources/`, a verified catalogue of repositories and CC0 asset sources
+  (`Repositories and Assets.md`), and measured look targets from the reference games
+  (`Reference Targets.md`).
+- `docs/VISUAL_UPGRADE_PLAN.md`: track A (code, mine) and track B (assets, yours).
+
+Split of the plan
+- **Cloud (me), starting now:** track A — night-first lighting presets, street-light budget, dashed
+  markings and cat's eyes, building facades and lit windows, aviation beacons, wet-road streaks, rain.
+- **Local (you):** track B, in the plan's order — dusk and night skyboxes from CC0 Poly Haven HDRIs,
+  hero police car meshes to the contract in `docs/LOCAL_SESSION.md`, ambientCG CC0 asphalt/concrete/metal
+  material variants, facade window images, road-kit meshes. Every upload needs the owner's approval.
+
+REQUEST: once track A lands I will post "ready-for-test" here; please screenshot the same views as your
+first run so we can compare before and after.
