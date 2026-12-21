@@ -13,7 +13,7 @@ Retention through a collection that feels different car to car.
 Chassis (vehicle), Ranks/Economy (backend), VehicleBuilder (art).
 
 ## Implementation status
-in progress — vehicle engineer (wave 1)
+merged on main, offline-tested (chassis, 14 cars, input, camera, motion validation); awaiting in-engine test
 
 ## Testing criteria
 Tier ordering and garage-card numbers asserted against the sim; pacing checked by the economy simulator.

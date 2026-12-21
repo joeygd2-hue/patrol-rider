@@ -13,7 +13,7 @@ Original raycast, single-rigid-body chassis. Pure `ChassisSim.step` (suspension 
 VehicleBuilder (art), GarageService (backend), WorldService (world), RoadGraph (lead).
 
 ## Implementation status
-in progress — vehicle engineer (wave 1)
+merged on main, offline-tested (chassis, 14 cars, input, camera, motion validation); awaiting in-engine test
 
 ## Testing criteria
 Offline numeric rig (`tests/sim`): rest stability at 20–240 FPS, 0–60, top speed, braking, skidpad, lane change, slope hold, gearbox behaviour — for every catalog vehicle. In-engine feel: manual checklist in `docs/reports/vehicle-dynamics.md`.

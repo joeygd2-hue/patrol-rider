@@ -13,7 +13,7 @@ Meridian City: divided 4+4-lane highway loop (≥ 40k studs) with interchanges, 
 RoadGraph, GameConfig.
 
 ## Implementation status
-in progress — world engineer (wave 1)
+merged on main, offline-tested (city, roads, lighting, weather, visual upgrade track A); awaiting in-engine test
 
 ## Testing criteria
 Plan validity (strong connectivity, signals, neighbours), determinism, reachability of every POI, part budget, build runs in the harness.

@@ -525,6 +525,7 @@ return function(t)
 				"cameraShake",
 				"steeringAssist",
 				"graphicsLow",
+				"hudScale",
 			}
 			local defaults = Schema.defaults()
 			local count = 0

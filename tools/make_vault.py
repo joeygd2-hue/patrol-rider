@@ -91,7 +91,7 @@ FEATURES = {
         "Free Patrol, Training, Highway Enforcement, Time Attack, Pursuit Challenge, Elite Pursuit, squads. [[GAME_DESIGN]] §5.",
         "`ActivityService` / `ActivityController` running as activities inside the same server.",
         "IncidentService.createScripted, LeaderboardService.",
-        "wave 2",
+        "not started — next wave",
         "Per-mode state machine tests.",
         "—"),
     "UI and HUD": ("13 - UI and UX",
@@ -129,13 +129,13 @@ FEATURES = {
 }
 
 STATUS = {
-    "vehicle": "in progress — vehicle engineer (wave 1)",
-    "world": "in progress — world engineer (wave 1)",
-    "traffic": "in progress — traffic & radar engineer (wave 1)",
-    "pursuit": "in progress — dispatch & pursuit engineer (wave 1)",
-    "art": "in progress — art & audio engineer (wave 1)",
-    "backend": "in progress — backend engineer (wave 1)",
-    "ui": "not started — wave 2",
+    "vehicle": "merged on main, offline-tested (chassis, 14 cars, input, camera, motion validation); awaiting in-engine test",
+    "world": "merged on main, offline-tested (city, roads, lighting, weather, visual upgrade track A); awaiting in-engine test",
+    "traffic": "merged on main, offline-tested (lane-agent traffic, six personalities, radar); awaiting in-engine test",
+    "pursuit": "merged on main, offline-tested (dispatch, incidents, pursuit, rewards); awaiting in-engine test",
+    "art": "merged on main, offline-tested (part-built cars, mesh loader, lights, 138 items, 64 original sounds not yet uploaded)",
+    "backend": "merged on main, offline-tested (session-locked data, economy, garage, monetization plumbing, leaderboards)",
+    "ui": "merged on main, offline-tested (HUD, dispatch, pursuit, radar, minimap, menus, garage, settings, touch, runtime audio)",
 }
 
 FOLDERS = [

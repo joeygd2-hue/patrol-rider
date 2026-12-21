@@ -13,7 +13,7 @@ Free Patrol, Training, Highway Enforcement, Time Attack, Pursuit Challenge, Elit
 IncidentService.createScripted, LeaderboardService.
 
 ## Implementation status
-wave 2
+not started — next wave
 
 ## Testing criteria
 Per-mode state machine tests.

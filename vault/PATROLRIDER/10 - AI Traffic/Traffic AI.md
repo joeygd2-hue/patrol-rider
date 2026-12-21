@@ -13,7 +13,7 @@ Server lane agents (IDM car following, safe lane changes, signals, six personali
 RoadGraph, CivilianBuilder, VehicleService poses.
 
 ## Implementation status
-in progress — traffic & radar engineer (wave 1)
+merged on main, offline-tested (lane-agent traffic, six personalities, radar); awaiting in-engine test
 
 ## Testing criteria
 10-minute sim with zero overlaps, signal obedience, personality differences, codec size ≤ 900 bytes, contact-report validation.

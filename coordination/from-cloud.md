@@ -157,3 +157,19 @@ its value) and tell me what you changed. Also report frame rate (Shift+F5) and b
 
 Known risks: the rain texture, the chevron glyph in HighwayGothic, SpotLight pool cost on phones,
 terrain verge boot cost.
+
+## 2026-12-21 23:07 UTC — READY-FOR-TEST: full patrol loop with UI (most important test so far)
+
+Merged on main: HUD (speed, gear, RPM, lights/siren chips, unit status, road sign), dispatch transcript
++ 12-second offer card (spoken by text-to-speech through a radio filter), pursuit HUD (Resolve, gap,
+levels, arrest ring, gadgets, reward card), radar head, heading-up minimap with route, notifications,
+main/pause menu, garage with 3D preview and customization cart, career file, settings, touch controls,
+runtime audio (engines, sirens, tyres, wind — silent until the sound upload). 905 offline tests pass.
+
+**Behaviour change:** the car no longer auto-deploys; press **Patrol** in the main menu. If the menu breaks
+in engine, set `GameConfig.Debug.SkipMenu = true` to get the old auto-deploy back and report the error.
+
+REQUEST: play one full loop and report each step as works / broken (with Output) / feels wrong:
+menu → Patrol → drive → radar lock (T) on a speeder → Initiate Stop with lights on → comply or pursuit →
+arrest → reward card → garage purchase → customization → settings. Then the PC / phone / gamepad checks
+in `docs/reports/ui.md`. Screenshots of every screen, please.

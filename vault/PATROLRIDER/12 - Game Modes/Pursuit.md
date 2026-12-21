@@ -13,7 +13,7 @@ Resolve + Arrest Progress, pressure zone, levels L1–L5 with dispatch assets, g
 TrafficService suspect API, VehicleService poses, EconomyService, ProgressService.
 
 ## Implementation status
-in progress — dispatch & pursuit engineer (wave 1)
+merged on main, offline-tested (dispatch, incidents, pursuit, rewards); awaiting in-engine test
 
 ## Testing criteria
 Scenario tests: clean tail wins, hanging back never wins, contact never helps, escape path, level timing, co-op scaling, payout sums.

@@ -13,7 +13,7 @@ Exterior, lighting, sirens, interior and balanced setup trade-offs; persisted pe
 VehicleCatalog, DataService, MonetizationService (cosmetic pass items), TextService filtering.
 
 ## Implementation status
-in progress — art & audio engineer (wave 1) / in progress — backend engineer (wave 1)
+merged on main, offline-tested (part-built cars, mesh loader, lights, 138 items, 64 original sounds not yet uploaded) / merged on main, offline-tested (session-locked data, economy, garage, monetization plumbing, leaderboards)
 
 ## Testing criteria
 Every item applies without error; sanitize rejects unknown/unowned/foreign-slot items; plate text filtered.

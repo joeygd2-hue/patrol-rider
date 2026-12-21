@@ -54,6 +54,7 @@ SettingsSchema.specs = {
 	cameraShake = { kind = "boolean", default = true },
 	steeringAssist = { kind = "boolean", default = true },
 	graphicsLow = { kind = "boolean", default = false },
+	hudScale = { kind = "number", default = 1, min = 0.75, max = 1.25, step = 0.05 }, -- UI/Layout.HUD_SCALE_MIN/MAX
 } :: { [string]: Spec }
 
 local function isFinite(value: number): boolean
