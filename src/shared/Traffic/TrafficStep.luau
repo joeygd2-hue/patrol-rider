@@ -83,6 +83,25 @@ local function awareness(M: any, dt: number)
 	end
 end
 
+-- May car i use the right shoulder here (edge lane that stays the edge)?
+local function shoulderOk(M: any, i: number): boolean
+	local laneId = M.laneId[i]
+	local lane = M.lanes[laneId]
+	if lane.right ~= nil or lane.connector or not M.info.highwayStyle[laneId] then
+		return false
+	end
+	if M.len[laneId] - M.s[i] > 150 then
+		return true
+	end
+	local nextLane = M.plan1[i]
+	if nextLane == 0 then
+		return false
+	end
+	local nextObj = M.lanes[nextLane]
+	return nextObj.right == nil and not nextObj.connector and M.info.highwayStyle[nextLane]
+end
+TrafficStep.shoulderOk = shoulderOk
+
 -- Situational desired speed of car i on its current lane.
 local function situationalV0(M: any, i: number, dt: number): number
 	local laneId = M.laneId[i]
@@ -109,7 +128,11 @@ local function situationalV0(M: any, i: number, dt: number): number
 	end
 	if M.pullState[i] >= 1 then
 		if edge then
-			local offset = if M.info.highwayStyle[laneId] then MODEL.ShoulderOffset else MODEL.KerbOffset
+			local hw = M.info.highwayStyle[laneId]
+			local offset = if hw then MODEL.ShoulderOffset else MODEL.KerbOffset
+			if hw and not shoulderOk(M, i) then
+				offset = math.huge -- not here: keep rolling
+			end
 			if math.abs(M.lateral[i] - offset) < 2 then
 				v0 = 0
 			else
@@ -147,16 +170,47 @@ local function laneClearForMerge(M: any, i: number): boolean
 	return true
 end
 
+-- Is there a car in the lane (not on the shoulder) within `distance` ahead?
+local function laneBusyAhead(M: any, i: number, distance: number): boolean
+	local bucket = M.buckets[M.laneId[i]]
+	local entry = M.myEntry[i]
+	if not bucket or entry == 0 then
+		return false
+	end
+	local myS = M.eS[entry]
+	for k = M.posInBucket[entry] + 1, #bucket do
+		local e = bucket[k]
+		local ds = M.eS[e] - myS
+		if ds > distance then
+			return false
+		end
+		if M.eRef[e] ~= i and math.abs(M.eLat[e]) < 5 then
+			return true
+		end
+	end
+	return false
+end
+
+
 local function laneTarget(M: any, i: number): number
 	local laneId = M.laneId[i]
 	local lane = M.lanes[laneId]
 	local edge = lane.right == nil and not lane.connector
 	local hw = M.info.highwayStyle[laneId]
 	if (M.pullState[i] >= 1 or M.crashed[i]) and edge then
-		return if hw then MODEL.ShoulderOffset else MODEL.KerbOffset
+		if not hw then
+			return MODEL.KerbOffset
+		elseif shoulderOk(M, i) then
+			return MODEL.ShoulderOffset
+		end
+		return 0 -- the shoulder ends here (ramp joins): keep going until it is clear
 	end
 	if M.crashed[i] then
 		return M.lateral[i]
+	end
+	local shoulderLook = if M.lateral[i] > 6 then 450 else 220 -- hysteresis once on the shoulder
+	if M.fleeing[i] and shoulderOk(M, i) and laneBusyAhead(M, i, shoulderLook) then
+		return MODEL.ShoulderOffset -- suspects use the shoulder to pass
 	end
 	if M.emergencyMode[i] == 2 and edge then
 		return MODEL.KerbOffset

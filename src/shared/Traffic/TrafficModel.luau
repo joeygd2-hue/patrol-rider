@@ -435,6 +435,7 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 
 	function M.setOverride(slot: number, value: TrafficTypes.DrivingOverride?)
 		M.override[slot] = value or false
+		M.exitTarget[slot] = 0 -- routing preferences changed: decide exits again
 	end
 
 	function M.setFleeing(slot: number, value: boolean)
@@ -445,6 +446,7 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 			M.releaseTimer[slot] = 2.5
 		end
 		M.plan1[slot], M.plan2[slot], M.plan3[slot] = 0, 0, 0
+		M.exitTarget[slot] = 0
 	end
 
 	function M.setSpeedScale(slot: number, factor: number)

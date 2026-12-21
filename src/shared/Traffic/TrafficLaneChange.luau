@@ -85,6 +85,9 @@ local function bias(M: any, i: number, laneId: number, side: number): number
 			end
 		end
 	end
+	if M.fleeing[i] and hw and (M.acc[i] < -1 or M.speed[i] < M.v0Now[i] * 0.7) then
+		b += 4 * side -- blocked: head for the right lane and its shoulder
+	end
 	if M.emergencyMode[i] == 1 then
 		b += 8 * side
 	end
@@ -185,7 +188,8 @@ function TrafficLaneChange.evaluate(M: any, i: number): boolean
 			continue
 		end
 		local newAcc = TrafficLeaders.accelFor(M, i, gapLeader, vLeader, v0)
-		if newAcc < -MODEL.SafeDecel then
+		local ownLimit = if M.fleeing[i] then FLEE.Decel * 1.5 else MODEL.SafeDecel
+		if newAcc < -ownLimit then
 			continue
 		end
 
@@ -200,7 +204,9 @@ function TrafficLaneChange.evaluate(M: any, i: number): boolean
 					continue
 				end
 				local fAcc = TrafficLeaders.accelFor(M, ref, gapFollower, speed, M.v0Now[ref])
-				if fAcc < -MODEL.SafeDecel then
+				-- a fleeing driver cuts in and makes others brake hard (never beyond the physical limit)
+				local imposeLimit = if M.fleeing[i] then MODEL.MaxDecel * 0.7 else MODEL.SafeDecel
+				if fAcc < -imposeLimit then
 					continue
 				end
 				followerLoss = math.max(0, M.acc[ref] - fAcc)
@@ -214,6 +220,12 @@ function TrafficLaneChange.evaluate(M: any, i: number): boolean
 		end
 
 		local gain = newAcc - currentAcc + bias(M, i, laneId, side) - politeness * followerLoss
+		if M.fleeing[i] then
+			-- threading: prefer the lane with the longest open road ahead
+			local own = neighbours(M, laneId, s, i)
+			local ownGap = if own ~= 0 then eS[own] - s else 400
+			gain += math.clamp((math.min(gapLeader, 400) - ownGap) / 40, -3, 3)
+		end
 		if gain > bestGain then
 			bestGain, bestLane, bestSide, bestS = gain, target, side, sT
 			bestGapLeader, bestGapFollower = gapLeader, gapFollower

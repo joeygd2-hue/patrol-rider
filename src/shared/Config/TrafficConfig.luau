@@ -169,6 +169,7 @@ TrafficConfig.Model = {
 	LaneChangeMargin = 4, -- extra studs required in both gaps
 	GhostClear = 3.0, -- |lateral| below which a lane-changer stops occupying its old lane
 	StopServeTime = 1.0, -- seconds stopped at a stop sign before proceeding
+	YellowDecelFactor = 2.0, -- × comfortable decel a driver accepts to stop for a yellow
 	StopLineSetback = 1.0, -- studs between the front bumper and the stop line
 	ExitChance = 0.12, -- per interchange: highway car decides to take the exit
 	ExitPlanDistance = 2200, -- start positioning for a planned exit this far ahead
@@ -194,7 +195,7 @@ TrafficConfig.Emergency = {
 	HighwaySpeedFactor = 0.72, -- highway: slow to this fraction while moving right
 	ResumeDelay = 1.5, -- seconds after the emergency vehicle passed / left
 	FleeAwareness = 160, -- studs: cars this close to a fleeing car brake and hold lane
-	FleeSpeedFactor = 0.6,
+	FleeSpeedFactor = 0.8,
 }
 
 TrafficConfig.Flee = {

@@ -144,7 +144,7 @@ end
 
 -- Must car i stop at the end of lane `laneE` (whose successor on its path
 -- is `nextLane`)? `dist` is from the car centre to the lane end.
-local function mustStop(i: number, laneE: number, nextLane: number, dist: number, isCurrent: boolean): boolean
+local function mustStop(i: number, laneE: number, nextLane: number, dist: number, isCurrent: boolean, behind: boolean): boolean
 	local lanes = M.lanes
 	local lane = lanes[laneE]
 	local nextIsConnector = lanes[nextLane].connector
@@ -152,30 +152,40 @@ local function mustStop(i: number, laneE: number, nextLane: number, dist: number
 	if control == nil and not nextIsConnector then
 		return false
 	end
-	if M.reserved[i] == nextLane then
-		return false
-	end
 	local override = M.override[i]
 	local ignoreControls = M.fleeing[i] or (override and override.runSignals == true)
 	local gapLine = dist - M.length[i] * 0.5 - MODEL.StopLineSetback
 	local brakingDistance = cv * cv / (2 * cB)
+	-- at a yellow, drivers brake harder than comfortable before running it
+	local firmStop = cv * cv / (2 * cB * MODEL.YellowDecelFactor)
+	local holds = M.reserved[i] == nextLane
+
+	local function stopHere(): boolean
+		-- stopping after all: free the intersection for the cross traffic
+		if holds then
+			M.releaseReservation(i)
+		end
+		return true
+	end
 
 	if not ignoreControls then
 		if control == "signal" then
+			local committed = M.committed[i] == laneE
 			local state = M.graph:laneSignal(laneE, M.now)
 			if state == "red" then
-				if M.committed[i] ~= laneE then
-					return true
+				-- even a committed driver stops if it still can (it slowed in a queue)
+				if not committed or gapLine > firmStop + 2 then
+					return stopHere()
 				end
 			elseif state == "yellow" then
-				if M.committed[i] ~= laneE then
-					if gapLine > brakingDistance + 2 then
-						return true
+				if not committed then
+					if gapLine > firmStop + 2 then
+						return stopHere()
 					end
 					M.committed[i] = laneE
 				end
 			end
-		elseif control == "stop" then
+		elseif control == "stop" and not holds then
 			if M.stopServed[i] ~= laneE then
 				if isCurrent and gapLine < 4 and cv < 0.6 then
 					M.stopTimer[i] += M.dt
@@ -191,6 +201,10 @@ local function mustStop(i: number, laneE: number, nextLane: number, dist: number
 		end
 	end
 
+	if holds or behind then
+		-- a car ahead in the lane goes first; only the first car reserves
+		return false
+	end
 	if nextIsConnector then
 		local horizon = brakingDistance + 20
 		if gapLine > horizon then
@@ -202,7 +216,9 @@ local function mustStop(i: number, laneE: number, nextLane: number, dist: number
 			end
 			M.reserved[i] = nextLane
 			M.resCount[nextLane] += 1
-			M.committed[i] = laneE
+			if control ~= "signal" then
+				M.committed[i] = laneE
+			end
 			return false
 		end
 		return true
@@ -363,7 +379,7 @@ function TrafficLeaders.compute(model: any, i: number, freeV0: number): (number,
 	local prev = laneId
 	for k = 1, 3 do
 		local nextLane = if k == 1 then model.plan1[i] elseif k == 2 then model.plan2[i] else model.plan3[i]
-		if not found and mustStop(i, prev, nextLane, dist, k == 1) then
+		if mustStop(i, prev, nextLane, dist, k == 1, found) then
 			-- IDM stops s0 short of a leader: place the virtual one s0 past the line
 			local toLine = dist - model.length[i] * 0.5 - MODEL.StopLineSetback
 			consider(toLine + cS0, 0, true, toLine + HARD)
