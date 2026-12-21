@@ -260,13 +260,57 @@ end
 -- Public API
 --------------------------------------------------------------------------
 
--- Plays a 2D one-shot on the ui bus ("click", "confirm", "error", "toast", ...).
-function AudioController.playUi(soundId: string)
-	local content, entry = AudioController.resolve(soundId)
-	if not content then
+-- Screen cue names -> manifest ids to try in order (the first uploaded one
+-- plays). The Roblox-owned UI sounds in the manifest are always available,
+-- so menus are audible before our own files are uploaded.
+AudioController.UI_ALIASES = {
+	click = { "click", "ui_roblox_click" },
+	hover = { "hover" },
+	confirm = { "confirm", "ui_roblox_click" },
+	cancel = { "cancel", "click", "ui_roblox_click" },
+	open = { "open", "ui_roblox_whoosh" },
+	error = { "error", "ui_roblox_click" },
+	warning = { "warning", "error", "ui_roblox_stinger" },
+	toast = { "toast", "ui_roblox_notify" },
+	offer = { "offer", "radio_alert", "ui_roblox_notify" },
+	reward = { "reward", "ui_roblox_stinger" },
+	purchase = { "purchase", "reward", "ui_roblox_stinger" },
+	rank = { "rankup", "ui_roblox_stinger" },
+	achievement = { "achievement", "rankup", "ui_roblox_stinger" },
+	combo = { "combo", "reward", "ui_roblox_notify" },
+	radar_lock = { "radar_beep", "ui_roblox_click" },
+	radar_bolo = { "radar_alert", "ui_roblox_notify" },
+} :: { [string]: { string } }
+
+-- The manifest id a UI cue resolves to (first available alias), or nil.
+function AudioController.uiSound(name: string): string?
+	local candidates = AudioController.UI_ALIASES[name]
+	if candidates then
+		for _, id in candidates do
+			if AudioController.isAvailable(id) then
+				return id
+			end
+		end
+		return nil
+	end
+	return if AudioController.isAvailable(name) then name else nil
+end
+
+-- Plays a 2D one-shot on the ui bus ("click", "confirm", "error", "toast",
+-- ...; see UI_ALIASES). Silent when nothing for the cue is uploaded.
+function AudioController.playUi(name: string)
+	local found = AudioController.uiSound(name)
+	if not found then
 		stats.skipped += 1
 		return
 	end
+	local soundId: string = found
+	local resolved, entry = AudioController.resolve(soundId)
+	if not resolved then
+		stats.skipped += 1
+		return
+	end
+	local content: string = resolved
 	local player = uiPlayers[soundId]
 	if not player or player.Parent == nil then
 		local container = root()

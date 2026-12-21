@@ -58,6 +58,7 @@ local lastLockId: { [string]: number? } = { front = nil, rear = nil }
 local lastPlate = ""
 local stopping = false
 local themeTimer = 0
+local layoutMode = "default"
 local offerClearedAt = -math.huge -- Respond that just answered an offer must not also start a stop
 
 local function unit(): Format.SpeedUnit
@@ -174,6 +175,9 @@ function RadarUiController.refresh()
 	end
 	applyVisibility()
 	applyTheme()
+	local active = DispatchController.getActive()
+	local pursuit = active ~= nil and (active.phase == "Pursuit" or active.phase == "Escalated")
+	view.frame.Visible = not (layoutMode == "touch" and pursuit)
 	local state = RadarController.getState()
 	local antenna = RadarUiController.shownAntenna(state)
 	local display: Types.RadarAntennaState = (state :: any)[antenna]
@@ -253,6 +257,28 @@ function RadarUiController.refresh()
 			)
 			Components.setButton(stopView.button, nil, InputController.getBindingText("Respond"))
 		end
+	end
+end
+
+-- "default" (bottom centre-left) or "touch" (top left beside the minimap,
+-- clear of the steering pad and the pedals; hidden during a pursuit so the
+-- pursuit HUD has the top of the screen).
+function RadarUiController.setLayout(layout: string)
+	local view, stopView = head, prompt
+	if not view or not stopView then
+		return
+	end
+	layoutMode = layout
+	if layout == "touch" then
+		view.frame.AnchorPoint = Vector2.new(0, 0)
+		view.frame.Position = UDim2.fromOffset(308, 24)
+		stopView.frame.AnchorPoint = Vector2.new(0, 0)
+		stopView.frame.Position = UDim2.fromOffset(308, 24 + RadarViews.SIZE.Y + 8)
+	else
+		view.frame.AnchorPoint = Vector2.new(1, 1)
+		view.frame.Position = UDim2.new(0.5, -60, 1, -24)
+		stopView.frame.AnchorPoint = Vector2.new(1, 1)
+		stopView.frame.Position = UDim2.new(0.5, -60, 1, -(24 + RadarViews.SIZE.Y + 8))
 	end
 end
 

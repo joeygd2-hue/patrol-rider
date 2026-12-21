@@ -58,7 +58,7 @@ RadioController.ENGINE_DUCK = 0.7
 RadioController.SOUNDS = {
 	alert = { "radio_alert", "radio_tone_alert" },
 	squelchOpen = { "radio_squelch", "radio_squelch_open" },
-	squelchClose = { "radio_chirp", "radio_squelch_close", "radio_click" },
+	squelchClose = { "radio_chirp", "radio_squelch_close", "radio_ack", "radio_click" },
 	ptt = { "radio_click", "radio_ptt" },
 	static = { "radio_static", "radio_static_bed" },
 }

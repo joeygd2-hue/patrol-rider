@@ -110,6 +110,42 @@ function HudController.setHidden(reason: string, hidden: boolean)
 	applyVisibility()
 end
 
+local layoutMode = "default"
+
+-- "default" (bottom-right cluster) or "touch" (cluster bottom centre so the
+-- thumbs own both corners; location cluster under the minimap).
+function HudController.setLayout(mode: string)
+	if mode == layoutMode then
+		return
+	end
+	layoutMode = mode
+	local view, stripView, statusView, where = cluster, strip, status, location
+	if not view or not stripView or not statusView or not where then
+		return
+	end
+	local m = HudViews.MARGIN
+	local h = HudViews.CLUSTER_SIZE.Y
+	if mode == "touch" then
+		view.frame.AnchorPoint = Vector2.new(0.5, 1)
+		view.frame.Position = UDim2.new(0.5, 0, 1, -16)
+		stripView.frame.AnchorPoint = Vector2.new(0.5, 1)
+		stripView.frame.Position = UDim2.new(0.5, 0, 1, -(16 + h + 10))
+		statusView.frame.AnchorPoint = Vector2.new(0.5, 1)
+		statusView.frame.Position = UDim2.new(0.5, 0, 1, -(16 + h + 46))
+		where.frame.AnchorPoint = Vector2.new(0, 0)
+		where.frame.Position = UDim2.fromOffset(24, 24 + 272 + 12)
+	else
+		view.frame.AnchorPoint = Vector2.new(1, 1)
+		view.frame.Position = UDim2.new(1, -m, 1, -m)
+		stripView.frame.AnchorPoint = Vector2.new(1, 1)
+		stripView.frame.Position = UDim2.new(1, -m, 1, -(m + h + 10))
+		statusView.frame.AnchorPoint = Vector2.new(1, 1)
+		statusView.frame.Position = UDim2.new(1, -m, 1, -(m + h + 46))
+		where.frame.AnchorPoint = Vector2.new(1, 1)
+		where.frame.Position = UDim2.new(1, -(m + HudViews.CLUSTER_SIZE.X + 14), 1, -m)
+	end
+end
+
 -- True when the HUD is on screen.
 function HudController.isShown(): boolean
 	return gui ~= nil and (gui :: ScreenGui).Enabled
