@@ -25,7 +25,7 @@ export type Pay = { credits: number, xp: number }
 
 export type Context = {
 	title: string, -- incident title, e.g. "Speeding"
-	arrest: Pay, -- base arrest payout at difficulty 1
+	arrest: Pay, -- base arrest payout at difficulty 1, in Economy units (IncidentView.rewardContext)
 	warning: Pay?, -- traffic stop concluded with a warning
 	citation: Pay?,
 	squadMates: number?, -- squadmates on the same incident (bonus hook)
@@ -71,8 +71,10 @@ end
 
 -- Base arrest payout for this incident at its difficulty (before bonuses).
 function PursuitRewards.basePay(state: State, context: Context): Pay
-	local scale = state.config.Reward.difficultyScale[state.difficulty] or 1
-	return { credits = round(context.arrest.credits * scale), xp = round(context.arrest.xp * scale) }
+	local reward = state.config.Reward
+	local scale = reward.difficultyScale[state.difficulty] or 1
+	local xpScale = if reward.xpScale then reward.xpScale[state.difficulty] or scale else scale
+	return { credits = round(context.arrest.credits * scale), xp = round(context.arrest.xp * xpScale) }
 end
 
 local function grade(state: State, officer: Officer): string

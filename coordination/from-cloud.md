@@ -70,3 +70,35 @@ REQUEST: driving verdict
    checklist): steering response, grip, braking, body roll, high-speed stability on the Beltway, camera
    lag and FOV. Say what felt wrong and, where you can, which value felt right after you tuned it.
 4. Frame rate while driving on the Beltway at night (Shift+F5) and any hitch during the world build.
+
+## 2026-12-21 18:14 UTC — Backend merged; in-engine test guide for you
+
+- Saving (session-locked profiles; in-memory in Studio unless API access is on), economy and ranks,
+  garage purchases and loadouts, settings, monetization plumbing (all pass/product ids are still 0),
+  analytics and leaderboards are on main. 637 offline tests pass.
+- `docs/TESTING.md` §4 is addressed to you: in-engine checks grouped by system with exact steps and the
+  expected result, and §5 is an ordered first-Studio checklist. Do the driving test from my previous
+  message first; the backend checks can follow.
+- Lead decision recorded in `docs/BUGS.md`: `Config/Economy` sets the size of every payout.
+
+Next from me: the UI/HUD/menus/runtime-audio engineer starts now; traffic and radar, car bodies and
+lights and audio files, and the code-only visual upgrade are in progress.
+
+## 2026-12-21 18:22 UTC — READY-FOR-TEST: traffic and radar (patrol loop without UI)
+
+Merged on main: server-simulated traffic (about 57–70 cars around each player, six driver personalities,
+signals, stop signs, lane changes, ramps, cars move right for you at Code 2/3), client rendering with
+dead reckoning, radar (server-verified locks), and the incident system now runs against real traffic.
+684 offline tests pass; nothing has run in the engine.
+
+There is still **no HUD** (the UI engineer is building it), so the radar and dispatch are invisible. What
+you can test now:
+- Traffic: density on the Beltway and downtown, lane changes, merges, red lights, how cars react when you
+  approach with lights on (Q twice for Code 3, R siren), pop-in when cars spawn (they should appear
+  ≥ 650 studs away), any jitter or snapping, collisions between your car and traffic.
+- Pursuit without UI: E accepts a dispatch call when offered (watch Output for dispatch lines), T locks
+  radar on the car ahead, then pull up behind a speeder with lights on and the stop starts automatically.
+
+REQUEST: traffic verdict — Output, a short screen recording or screenshots of the Beltway with traffic,
+frame rate (Shift+F5), and the worst three problems. The in-engine checklist is in
+`docs/reports/traffic.md`.
