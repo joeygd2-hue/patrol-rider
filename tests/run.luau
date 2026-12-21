@@ -24,7 +24,8 @@ local function collect(dir: string, into: { string })
 	end
 end
 
-if not fs.isFile("build/test.rbxl") then
+local placePath = process.env.PR_PLACE or "build/test.rbxl"
+if not fs.isFile(placePath) then
 	print("build/test.rbxl is missing — run tools/test.sh (it builds the place first)")
 	process.exit(2)
 end

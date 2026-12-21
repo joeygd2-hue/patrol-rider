@@ -14,6 +14,9 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 
 LUAU_LSP="${LUAU_LSP:-tools/bin/luau-lsp}"
+if [ ! -x "$LUAU_LSP" ] && [ -x /home/user/johnnymorganz/luau-lsp/build/luau-lsp ]; then
+	LUAU_LSP=/home/user/johnnymorganz/luau-lsp/build/luau-lsp
+fi
 STEP="${1:-all}"
 FILTER="${2:-}"
 status=0

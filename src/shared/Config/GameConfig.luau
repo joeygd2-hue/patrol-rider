@@ -78,6 +78,10 @@ GameConfig.LightStage = {
 	Code3 = 3,
 }
 
+-- Siren tone ids (SirenTone attribute). "off" is always valid. Audio for
+-- each tone is mapped in Config/AudioManifest.
+GameConfig.SirenTones = { "wail", "yelp", "phaser", "hilo" }
+
 -- Studio / test switches. Never branch gameplay rules on these; they only
 -- gate logging and data-store mocking.
 GameConfig.Debug = {

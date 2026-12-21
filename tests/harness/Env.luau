@@ -30,7 +30,7 @@ local serde = require("@lune/serde")
 
 local Env = {}
 
-local PLACE_PATH = "build/test.rbxl"
+local PLACE_PATH = process.env.PR_PLACE or "build/test.rbxl"
 
 -- Deserialized once on the main thread: Lune file IO and place decoding
 -- yield to Lune's scheduler, which must not happen inside a test coroutine

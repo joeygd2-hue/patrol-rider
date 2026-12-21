@@ -115,7 +115,7 @@ Sources: [DOCS] `physics/adaptive-timestepping.md`, `physics/units.md`, `physics
 ### 2.1 Units and stepping
 
 - **Units:** 1 stud = 0.28 m; 1 RMU (mass unit) = 21.952 kg; `Workspace.Gravity` default **196.2** studs/s² (that is ≈ 54.9 m/s² at 0.28 m/stud — Roblox's default world is deliberately "heavy"; all spring/torque tuning must be done against the gravity value we actually ship; the docs list **35 studs/s²** as the "realistic" 9.8 m/s² value). Velocity is studs/s: `mph = studs/s × 0.28 × 2.23694 ≈ studs/s × 0.6263`; `km/h = studs/s × 1.008`.
-- **Solver rate:** physics runs at **240 Hz** internally (≈4 "worldsteps" per 60 Hz frame). `Workspace.PhysicsSteppingMethod` (`Enum.PhysicsSteppingMethod`: `Default`, `Fixed`, `Adaptive`) is **[NS]** — set it in the place file. `Adaptive` puts easy assemblies in 60/120 Hz islands (up to 2.5× faster); the docs explicitly say **racing games should use `Fixed` (240 Hz)** for accuracy/stability, and that an island touching a 240 Hz island is promoted to 240 Hz anyway.
+- **Solver rate:** physics runs at **240 Hz** internally (≈4 "worldsteps" per 60 Hz frame). `Workspace.PhysicsSteppingMethod` (`Enum.PhysicsSteppingMethod`: `Default`, `Fixed`, `Adaptive`) is **[NS]** — set it in the place file. `Default` currently means **`Adaptive`** ([DOCS] enum page), so `Fixed` must be chosen explicitly. `Adaptive` puts easy assemblies in 60/120 Hz islands (up to 2.5× faster); the docs explicitly say **racing games should use `Fixed` (240 Hz)** for accuracy/stability, and that an island touching a 240 Hz island is promoted to 240 Hz anyway.
 - **(2025–26)** `Workspace.UseFixedSimulation` (`Enum.RolloutState`, [NS]): enables `RunService:BindToSimulation()` (fixed-frequency callbacks, base 60 Hz), runs character controllers/joint transforms at fixed frequency and makes `time()` return fixed-step frame time. Required by Server Authority (§3).
 - **(Dec 2026)** `Workspace.NextGenerationPhysicsSolver` (`Enum.RolloutState`, scriptable): "experimental next generation physics solver" — Studio Beta announced 2026-12-02 (DevForum topic 5012672). Leave `Default`; do not tune vehicle constants against it yet.
 - `workspace:GetRealPhysicsFPS(): number` (per-peer physics rate; classic client speed-hack check: flag if > ~65–70), `workspace:GetPhysicsThrottling(): number`, `workspace:GetNumAwakeParts(): number`.
@@ -992,4 +992,336 @@ setCoreRetry("ResetButtonCallback", false)
 - `EditableMesh`: `:AddVertex(pos): id`, `:AddTriangle(v0, v1, v2): faceId`, `:AddNormal`, `:AddUV`, `:AddColor`, `:SetPosition(vertexId, pos)`, `:SetFaceNormals/UVs/Colors`, `:RemoveFace`, `:GetVertices()`, `:RaycastLocal(origin, direction)`, `FixedSize [RO]`, `:Destroy()`.
 - **Permissions/limits:** "using EditableImage/EditableMesh **fails by default in published games**" → enable **Creator Dashboard ⟩ Configure ⟩ Settings ⟩ "Enable Mesh / Image APIs"** (Studio: Experience Settings ⟩ Security ⟩ "Allow Mesh / Image APIs"). Strict **client memory budgets** (server/Studio unlimited) — creation can return nil; always nil-check and keep a fallback. Editable content created at runtime is not persistent; treat it as local to the peer that built it (each client builds its own). `AssetService:CreateDataModelContentAsync(content, options?)` creates "ephemeral, DataModel-scoped content" under a server storage budget — replication semantics UNVERIFIED. To make it permanent, publish it as an asset with `AssetService:CreatePlatformContentAsync(object, Enum.AssetType.X, options?)` (Studio/plugin/Open Cloud Luau execution contexts — §16).
 - Practical uses for us: generated licence-plate textures, minimap tiles, decal atlases; procedural low-poly car bodies are possible but must fit the mobile editable-memory budget — prefer building them offline and publishing as real mesh assets.
+
+---
+
+## 12. World building from code
+
+Sources: [DOCS] `environment/lighting.md`, `effects/light-sources.md`, `parts/{index,materials,solid-modeling}.md`, `reference/engine/classes/{Lighting,Terrain,GeometryService,AssetService,Model,PVInstance,MeshPart,SpecialMesh,Part}.yaml`, enums `PartType`, `Material`, `Technology`, `LightingStyle`; [DUMP]; [MANIFEST]; [WEB] DevForum "Let There Be (Unified) Light! Unified Lighting is Fully Live" (2025-01-21, topic 3401512).
+
+### 12.1 Lighting — `Technology` is gone, use `LightingStyle`
+
+- **(2025) Unified Lighting is fully live.** `Lighting.Technology` is **[DEPR]**, and its read/write security is `RobloxScriptSecurity` (scripts cannot touch it). `Enum.Technology` still lists `Voxel`, `Compatibility`, `ShadowMap`, `Future` (`Legacy`, `Unified` deprecated items). The replacement is two properties:
+  - `Lighting.LightingStyle: Enum.LightingStyle` = `Realistic` ("the most advanced and realistic lighting and shadows Roblox can deliver") or `Soft` ("a flat, retro-Roblox look"). Docs: "modifiable only in the Properties window" → set it in the project file (dump default `Realistic`).
+  - `Lighting.PrioritizeLightingQuality: boolean` (true = keep advanced shadows/shaders and drop view distance first as the client's quality level falls; false = keep view distance).
+  - So the answer to "is Future the default?" is: there is no per-place technology choice any more; `Realistic` is the Future-class pipeline that scales down automatically per device. Roblox's own Rojo example still writes `"Technology": "Future"` — harmless legacy; write `LightingStyle` instead.
+- Core properties: `ClockTime` (0–24 hours; also `TimeOfDay: string` "HH:MM:SS"; `:SetMinutesAfterMidnight(n)`), `GeographicLatitude` (default 41.73), `Brightness` (sun/moon direct light), `Ambient` (shadowed-area colour), `OutdoorAmbient` (sky-lit colour), `ColorShift_Top`/`ColorShift_Bottom`, `EnvironmentDiffuseScale` and `EnvironmentSpecularScale` (0–1; ambient/reflections derived from the sky — raise these and lower `Ambient`/`OutdoorAmbient` for PBR looks), `ExposureCompensation`, `ShadowSoftness` (0–1; "only valid when `LightingStyle` is `Realistic`"), `GlobalShadows` (**dump default false; set `true`**), `FogStart/FogEnd/FogColor` (ignored when an `Atmosphere` exists), `LightAttenuationMode`, `AmbientOcclusionIntensity` (2026). Helpers: `:GetSunDirection()`, `:GetMoonDirection()`. A day/night cycle = tween/advance `ClockTime` on the server (replicates) or on each client (smoother).
+- Children of `Lighting`: `Atmosphere` (`Density` 0–1, `Offset`, `Color`, `Decay`, `Glare`, `Haze`), `Sky` (six `Skybox*` faces; defaults are built-in `rbxasset://textures/sky/sky512_*.tex`; `SunTextureId`, `MoonTextureId`, `StarCount`, `CelestialBodiesShown`, `SunAngularSize`), post effects `BloomEffect` (`Intensity`, `Size`, `Threshold`), `ColorCorrectionEffect` (`Brightness`, `Contrast`, `Saturation`, `TintColor`), `SunRaysEffect` (`Intensity`, `Spread`), `DepthOfFieldEffect` (`FocusDistance`, `InFocusRadius`, `NearIntensity`, `FarIntensity`), `BlurEffect` (`Size`); all have `Enabled`. Post effects can also be parented to `workspace.CurrentCamera` for per-client effects (speed blur, damage tint). `Clouds` (`Cover`, `Density`, `Color`, `Enabled`) is parented to **`Workspace.Terrain`**, not Lighting.
+- `Workspace.GlobalWind: Vector3` (studs/s) drives grass/clouds/particle wind; `AirDensity` matters only for aerodynamics (`Workspace.FluidForces`, per-part `EnableFluidForces`).
+
+### 12.2 Parts and shapes
+
+- `Part.Shape: Enum.PartType` = `Ball`, `Block`, `Cylinder`, `Wedge`, `CornerWedge`, **(2026) `Capsule`**. **Cylinder axis is the part's X axis** (documented: "a cylinder shape oriented along the X axis"): `Size.X` = length, `Size.Y`/`Size.Z` = diameter. A wheel standing on the ground rolling along world Z therefore has its part X axis pointing sideways (along the axle) — and a `HingeConstraint`/`CylindricalConstraint` attachment X axis along that same part X.
+- Separate classes still exist: `WedgePart`, `CornerWedgePart`, `TrussPart` (`Style`), `SpawnLocation`, `Seat`, `VehicleSeat`. `Instance.new("Part")` defaults to `Size = (4, 1, 2)`, unanchored, studs-era surface types are irrelevant now. WedgePart orientation convention (long-standing engine behaviour, not spelled out in current docs → verify with one probe): the slope rises toward the part's **+Z (Back)** face; the tall vertical face is Back, the thin edge is Front (−Z); `Terrain:FillWedge` "orientation is the same as an equivalent WedgePart".
+- Materials (`Enum.Material`, all valid on parts unless noted): `Plastic`, `SmoothPlastic`, `Neon`, `Wood`, `WoodPlanks`, `Marble`, `Basalt`, `Slate`, `CrackedLava`, `Concrete`, `Limestone`, `Granite`, `Pavement`, `Brick`, `Pebble`, `Cobblestone`, `Rock`, `Sandstone`, `CorrodedMetal`, `DiamondPlate`, `Foil`, `Metal`, `Grass`, `LeafyGrass`, `Sand`, `Fabric`, `Snow`, `Mud`, `Ground`, `Asphalt`, `Salt`, `Ice`, `Glacier`, `Glass`, `ForceField`, `Cardboard`, `Carpet`, `CeramicTiles`, `ClayRoofTiles`, `RoofShingles`, `Leather`, `Plaster`, `Rubber`; terrain-only: `Air`, `Water`. Terrain accepts the natural/ground subset (`Asphalt`, `Basalt`, `Brick`, `Cobblestone`, `Concrete`, `CrackedLava`, `Glacier`, `Grass`, `Ground`, `Ice`, `LeafyGrass`, `Limestone`, `Mud`, `Pavement`, `Rock`, `Salt`, `Sand`, `Sandstone`, `Slate`, `Snow`, `WoodPlanks`, `Water`, `Air`) — exact terrain list is UNVERIFIED in the pages read; unsupported materials throw in `Fill*`.
+- Each material has default physical properties (friction etc.); set `CustomPhysicalProperties` on tyres and road rather than relying on material defaults. `MaterialVariant` (in `MaterialService`; `BaseMaterial`, `ColorMap`, `NormalMap`, `RoughnessMap`, `MetalnessMap`, `StudsPerTile`, `MaterialPattern`, `CustomPhysicalProperties`) + `BasePart.MaterialVariant = "Name"` gives custom tiling road/lane materials — the maps need image assets. `MaterialService:SetBaseMaterialOverride(material, variantName)` swaps a base material globally.
+- `Decal` (`Texture: ContentId`, `Face: Enum.NormalId`, `Color3`, `Transparency`, `ZIndex`; 2026 adds PBR/UV fields `ColorMapContent`, `NormalMapContent`, `UVOffset`, `UVScale`, `Rotation`, `EmissiveStrength`) and `Texture` (adds `StudsPerTileU/V`, `OffsetStudsU/V`) need image assets. `SurfaceAppearance` maps are read-only to scripts.
+- Colour: `BasePart.Color: Color3` (`Color3.fromRGB(r, g, b)` 0–255, `Color3.new(r, g, b)` 0–1, `Color3.fromHex("#RRGGBB")`). `Transparency` 0–1, `Reflectance`, `CastShadow`.
+
+### 12.3 Meshes and what can be created without Studio
+
+| Route | Works from scripts? | Notes |
+|---|---|---|
+| `MeshPart.MeshId` / `MeshContent` | **read-only** (write security `NotAccessibleSecurity`) | cannot be assigned at runtime |
+| `AssetService:CreateMeshPartAsync(meshContent: Content, options: {CollisionFidelity?, RenderFidelity?, FluidFidelity?}?): MeshPart` `[Yields]` | yes (server or client) | creates a MeshPart from an existing mesh asset id (`Content.fromAssetId(id)` / `Content.fromUri("rbxassetid://id")`) or from an `EditableMesh` (`Content.fromObject(em)`); throws on failure; `meshPart:ApplyMesh(other)` swaps geometry |
+| `SpecialMesh` (child of a `Part`) | **`MeshId` and `TextureId` are scriptable** (plain `ContentId` properties) | `MeshType: Enum.MeshType` = `Head`, `Torso`, `Wedge`, `Sphere`, `Cylinder`, `FileMesh`, `Brick` (+ deprecated items); `Scale: Vector3`, `Offset: Vector3`, `VertexColor`. Visual only — **collision stays the parent part's box**; no PBR/`SurfaceAppearance`. Good for cheap cosmetic meshes on a simple collider. |
+| `GeometryService` (in-experience solid modelling) | yes, `[Yields]` | `UnionAsync(part, parts, options?)`, `SubtractAsync(part, parts, options?)`, `IntersectAsync(part, parts, options?)` → `{PartOperation | MeshPart}` (unparented; options `CollisionFidelity`, `RenderFidelity`, `FluidFidelity`, `SplitApart`); **(2026)** `SweepPartAsync(part, cframes, options?) → MeshPart` (extrude a profile along a path — roads, curbs, guard rails), `CreateBasicMeshPart(shape, options)`, `BakeToMeshAsync`, `FragmentAsync`. Limits: results above 20,000 triangles are simplified/error; client-side use only with client-created parts and no replication. Legacy `BasePart:UnionAsync/SubtractAsync/IntersectAsync(parts, collisionFidelity?, renderFidelity?)` still exist. CSG is slow (tens of ms to seconds) — do it at server start/loading, never per frame; `PartOperation`s are not updated by the Open Cloud place-publish API. |
+| `EditableMesh` / `EditableImage` | yes, with the experience toggle (§11.9) | memory-budgeted on clients |
+| Built-in `rbxasset://` meshes | — | [MANIFEST] has **no general-purpose mesh library**: only avatar body meshes (`rbxasset://avatar/meshes/torso.mesh`, `leftarm.mesh`, …, `rbxasset://avatar/heads/head.mesh` + `headA`…`headP`), `rbxasset://models/MaterialManager/sphere.mesh` / `smooth_sphere.mesh`, and importer preview meshes. Nothing vehicle- or prop-like. |
+| Built-in textures | — | `rbxasset://textures/particles/*` (`smoke_main.dds`, `fire_main.dds`, `sparkles_main.dds`, `explosion01_*`, `forcefield_*`, `SquareParticle.png`), top-level `rbxasset://textures/` files such as `glow.png`, `gradient.png`, `whiteCircle.png`, `smallWhiteCircle.png`, `triangle.png`, `sparkle.png`, `face.png`, `Blank.png`, `noise.dds`, `grid2.png`/`grid4.png`/`grid16.png`, `blackBkg_round.png`/`blackBkg_square.png`, plus ~1,400 files under `rbxasset://textures/ui/` (Roblox core-UI art; subject to change between client versions — do not depend on specific ones without a fallback). Sky: `rbxasset://sky/sun.jpg`, `moon.jpg`. |
+
+Consequence: a fully code-built world is **Parts (+ `SpecialMesh` primitives) + CSG/sweeps + Terrain + procedural EditableMesh**, with real mesh/texture/audio assets arriving only through Open Cloud uploads (§16.4).
+
+### 12.4 Terrain
+
+- `workspace.Terrain` (singleton; a `BasePart`). Voxels are **4 studs**; world limit ±128,000 studs per axis.
+- `Terrain:FillBlock(cframe: CFrame, size: Vector3, material: Enum.Material)`, `:FillWedge(cframe, size, material)`, `:FillBall(center: Vector3, radius: number, material)`, `:FillCylinder(cframe, height, radius, material)`, `:FillRegion(region: Region3, resolution: 4, material)`, `:ReplaceMaterial(region, 4, from, to)`, `:Clear()`. Fill with `Enum.Material.Air` to carve.
+- `Terrain:WriteVoxels(region: Region3, resolution: 4, materials: {{{Enum.Material}}}, occupancy: {{{number}}})` / `:ReadVoxels(region, 4)` — region must be aligned to the 4-stud grid (`Region3:ExpandToGrid(4)`), 3D arrays indexed `[x][y][z]` matching the region size exactly, ≤ 4,194,304 voxels per call. Newer channel APIs: `ReadVoxelChannels`/`WriteVoxelChannels(region, 4, channels)`.
+- `Terrain.WaterColor/WaterTransparency/WaterWaveSize/WaterWaveSpeed/WaterReflectance`, `Decoration` (animated grass), `GrassLength`, `:SetMaterialColor(material, color)`.
+- Terrain is smooth (marching-cubes-like): thin features under ~4 studs vanish and flat roads come out slightly bumpy — **build roads from Parts** (flat, exact collision, cheap) and use terrain for grass/hills/water. Generating large terrain at runtime costs server start time and replicates as voxel data; it cannot be authored by Rojo JSON (binary) — generate in a server bootstrap script or ship a `.rbxm`.
+
+### 12.5 Models, pivots, welding
+
+- `PVInstance:GetPivot(): CFrame`, `:PivotTo(cf: CFrame)` (moves a whole `Model` or a part with all descendants; the replacement for deprecated `SetPrimaryPartCFrame`). `Model.PrimaryPart` (pivot = primary part's `CFrame * PivotOffset`, else bounding-box centre via `WorldPivot`), `BasePart.PivotOffset`.
+- `Model:GetBoundingBox(): (CFrame, Vector3)`, `:GetExtentsSize(): Vector3`, `:ScaleTo(factor: number)` / `:GetScale()` (uniform scale of parts, joints, constraints lengths), `:MoveTo(position)` (moves up to avoid collisions — rarely what you want), `:TranslateBy(delta)`.
+- Moving physics assemblies: `PivotTo` on an unanchored, client-owned car from the server is a teleport the owner may overwrite; pause ownership (`SetNetworkOwner(nil)`), zero velocities, pivot, then re-assign. `workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)` moves many anchored parts cheaply.
+- Joining parts rigidly: **`WeldConstraint`** (`Part0`, `Part1`; preserves current relative placement; parts can be moved later with `PivotTo` on the model) is the default choice. `Weld` (`C0`, `C1` explicit offsets: `Part1.CFrame = Part0.CFrame * C0 * C1:Inverse()`), `Motor6D` (animatable joint; drive `Transform`/animations — for spinning visual wheels or steering-wheel visuals), `RigidConstraint` (attachment based). An assembly with any anchored part is entirely static. Welds between an anchored and an unanchored part pin the unanchored one.
+- `Instance.new(className)` then set properties, **parent last**; `Instance.fromExisting(inst)` (shallow clone without children), `:Clone()` (deep; returns nil if `Archivable = false`), `:Destroy()` (locks parent, disconnects all connections on the instance and descendants), `Debris:AddItem(inst, lifetime)`.
+- `PathfindingService` (`:CreatePath(agentParams)`, `Path:ComputeAsync(a, b)`, `Path:GetWaypoints()`) builds a walk nav-mesh for humanoid-shaped agents; it has no notion of lanes, direction of travel, turn radius or vehicle width — **not suitable for road traffic**. Use our own road graph (nodes/lanes as data) for AI vehicles; keep PathfindingService for pedestrians if any. (Dec 2026: an "Improved Navigation … for NPCs of every size" early-access exists — not relevant to v1.)
+- `CollectionService` tags and attributes: see §4.4.
+
+---
+
+## 13. Chat, text filtering, social, badges, teleports, localisation
+
+Sources: [DOCS] `chat/*.md`, `ui/text-filtering.md`, `ui/temporary-limits.md`, `players/leaderboards.md`, `production/publishing/badges.md`, `production/promotion/invite-prompts.md`, `projects/teleport.md`, `reference/engine/classes/{TextChatService,TextChannel,TextChatCommand,TextService,TextFilterResult,SocialService,BadgeService,TeleportService,TeleportOptions,Players,GroupService,LocalizationService,DataModel}.yaml`, `reference/engine/datatypes/User.yaml`; [DUMP]; [WEB] DevForum "Introducing Scoped User Identifiers" (2026-06-10, topic 4677155), "Teleports to Private VIP Servers Are Now Allowed" (2026-10-28).
+
+### 13.1 TextChatService
+
+- `TextChatService.ChatVersion` ([RO] to scripts; set `TextChatService` in the place file — legacy `Chat` service is the old system), `CreateDefaultTextChannels` (true → creates `TextChatService.TextChannels.RBXGeneral`, `RBXSystem`, team channels), `CreateDefaultCommands` (true), `ChatTranslationEnabled`.
+- `TextChannel`: `:SendAsync(message: string, metadata: string?)` `[Yields]` (client; sends as the local player; text is filtered by Roblox), **`:DisplaySystemMessage(systemMessage: string, metadata: string?)`** (client-only, local-only system line — fire a RemoteEvent to show it for everyone), `:AddUserAsync(userId)` `[Yields]` (server) → returns `(TextSource, boolean)`, event `MessageReceived(textChatMessage)`, callbacks `OnIncomingMessage` / `ShouldDeliverCallback` (server: return false to block delivery to a given `TextSource` — proximity/team radio logic). `TextSource.CanSend` (server-set mute), `TextSource.UserId`.
+- **Team "radio" channel:** create a `TextChannel` under `TextChatService` on the server, `:AddUserAsync(userId)` for members; only added users see/send in it. Messages remain Roblox-filtered and respect each user's chat eligibility.
+- `TextChatCommand`: `PrimaryAlias` (e.g. `"/dispatch"`), `SecondaryAlias`, `Enabled`, `AutocompleteVisible`; event `Triggered(originTextSource: TextSource, unfilteredText: string)` — parent under `TextChatService`; handle on the server and **do not rebroadcast the unfiltered text**.
+- `TextChatService.SendingMessage` / `MessageReceived(textChatMessage)` (client), `OnIncomingMessage`, `OnBubbleAdded`, `OnChatWindowAdded` callbacks (client-side formatting: return `TextChatMessageProperties` with `PrefixText`/`Text` using rich text), `:CanUserChatAsync(userId)` `[Yields]`, `:CanUsersChatAsync(a, b)`, `:DisplayBubble(partOrCharacter, message)`. `TextChatMessage.Status: Enum.TextChatMessageStatus`.
+- **Many users cannot chat at all** (2026 account tiers: chat is off by default for Roblox Kids, off for un-age-checked accounts; §15). Never make chat required for gameplay; canned "radio codes" (10-4, pursuit in progress…) as buttons work for everyone and need no filtering because they are developer-authored.
+- "If Roblox detects players holding conversations through a text feature other than `TextChatService`, it temporarily limits text features in your game" ([DOCS] `ui/text-filtering.md`, `ui/temporary-limits.md`) → do not build custom chat on RemoteEvents.
+
+### 13.2 Filtering user-entered text (licence plates, callsigns, garage names)
+
+**Rule:** any player-authored text shown to anyone (including the author on another session) must go through Roblox filtering; unfiltered text gets the game removed.
+
+```lua
+-- Server
+local ok, result = pcall(TextService.FilterStringAsync, TextService, rawText, player.UserId, Enum.TextFilterContext.PublicChat)
+--   FilterStringAsync(stringToFilter: string, fromUserId: number, textContext: Enum.TextFilterContext = PrivateChat): TextFilterResult  [Yields]
+if not ok then return rejectAndKeepOldValue() end           -- never fall back to showing raw text
+local ok2, filtered = pcall(result.GetNonChatStringForBroadcastAsync, result)   -- text visible to everyone (plates) [Yields]
+-- per-viewer variant: result:GetNonChatStringForUserAsync(toUserId)            -- strictness depends on the viewer
+```
+
+- `Enum.TextFilterContext`: `PublicChat`, `PrivateChat`. The remaining `TextFilterResult` methods are `GetNonChatStringForBroadcastAsync()` and `GetNonChatStringForUserAsync(toUserId)` (the chat-string variants are no longer in the non-deprecated API).
+- Filter **on the server**, after submission (not per keystroke). Filter again **when loading saved text** from a DataStore (store the raw string + author id; filter at display time, because results depend on current rules and viewer) — the author must be online for `FilterStringAsync` to succeed with their UserId is the classic limitation (UNVERIFIED in current docs): on failure show a default plate.
+- Filtered output replaces characters with `#`. For licence plates, reduce risk and filter load by constraining input to `[A-Z0-9 ]`, ≤ 7–8 chars, and still filter. Randomly generated letter plates can form words → the docs list "generates words from random characters" as a filter scenario; avoid vowels in generated plates or filter them.
+- Also filter before using player text in `AudioTextToSpeech` (§9.3). `TextService:GetTextBoundsAsync(params: GetTextBoundsParams)` `[Yields]` / `GetTextSize(...)` measure text.
+
+### 13.3 Players, thumbnails, friends, invites
+
+- `Players:GetUserThumbnailAsync(userId: number, thumbnailType: Enum.ThumbnailType, thumbnailSize: Enum.ThumbnailSize): (contentUrl: string, isReady: boolean)` `[Yields]`; types `HeadShot`, `AvatarBust`, `AvatarThumbnail`; sizes `Size48x48`, `Size60x60`, `Size100x100`, `Size150x150`, `Size180x180`, `Size352x352`, `Size420x420`. No-yield alternative usable directly in `Image` properties: `"rbxthumb://type=AvatarHeadShot&id=<userId>&w=150&h=150"` (documented as supported by EditableImage loading; widely used; exact supported sizes UNVERIFIED here).
+- `Players:GetNameFromUserIdAsync(userId)`, `:GetUserIdFromNameAsync(name)`, `:GetPlayerByUserId(userId)`, `:GetFriendsAsync(userId): FriendPages`; `player:IsFriendsWithAsync(userId)`, `player:GetFriendsOnlineAsync(max)`, `player:IsInGroupAsync(groupId)` (the non-`Async` names are [DEPR]). Group rank: `player:GetRankInGroup`/`GetRankInGroupAsync`/`GetRoleInGroup*` are all [DEPR] → **`GroupService:GetRolesInGroupAsync(userId, groupId)`** `[Yields]` (2026); `GroupService:GetGroupsAsync(userId)`, `:GetGroupInfoAsync(groupId)`.
+- **Scoped user identifiers (2026, rolling out):** many signatures now take a `User` datatype (`Player.User`; `User.fromId`, `:ToString()`); user ids are becoming **per-experience ("domain") ids**. Roblox states "you do not have to do any code updates … DataStores migrations" for single-experience games; cross-experience sharing (progress, ban lists) is affected. For us: key all data by `player.UserId` inside one universe (all game-mode places in the same universe share the domain); do not assume a UserId means the same person in another universe or on the website.
+- Invites: `SocialService:CanSendGameInviteAsync(player: Player, recipientId: number?): boolean` `[Yields]` then `SocialService:PromptGameInvite(player: Player, options: ExperienceInviteOptions?)` (client or server); `ExperienceInviteOptions`: `InviteUser: number`, `InviteMessageId: string`, `PromptMessage: string`, `LaunchData: string` (read on join via `player:GetJoinData().LaunchData`); event `GameInvitePromptClosed(player, recipientIds)`. Also `SocialService:PromptRateExperienceAsync()`, `GetUpcomingExperienceEventsAsync()`.
+- `Players.BanningEnabled`, `Players:BanAsync({UserIds = {...}, Duration = seconds | -1, DisplayReason = "...", PrivateReason = "...", ApplyToUniverse = true, ExcludeAltAccounts = false})`, `:UnbanAsync`, `:GetBanHistoryAsync(userId)` — first-party ban API (server).
+
+### 13.4 Teams and leaderstats
+
+- `Teams` service with `Team` instances: `TeamColor: BrickColor`, `AutoAssignable: boolean`, `:GetPlayers()`, events `PlayerAdded/PlayerRemoved`. `Player.Team: Team?`, `Player.TeamColor`, `Player.Neutral`. Spawns: `SpawnLocation.TeamColor`, `.Neutral`, `.AllowTeamChangeOnTouch`.
+- **leaderstats convention:** a `Folder` named exactly `leaderstats` parented to the `Player` (server-created), containing `IntValue`/`NumberValue`/`StringValue` children; each child shows as a column in the default player list (first few only; a child named with `IsPrimary` attribute/ordering details UNVERIFIED). Values are server-authoritative, replicate automatically. Keep it to 2–3 columns (e.g. Rank, Arrests, Cash).
+
+### 13.5 Badges
+
+`BadgeService:AwardBadgeAsync(userId, badgeId): boolean` `[Yields]` (server only; player must be in the server; **`AwardBadge` is [DEPR] → `AwardBadgeAsync`**), `:UserHasBadgeAsync(userId, badgeId): boolean` (cached; server for anyone, client for the local user), `:GetUserBadgesAsync(userId, {badgeIds})` (batch), `:GetBadgeInfoAsync(badgeId)` → `{Name, Description, IconImageId, IsEnabled}`. All can throw → `pcall`; rate-limited (roughly per-server budgets; exact numbers not in the pages read — UNVERIFIED). Creating badges: 5 free per 24 h per game, then 100 Robux each; creation/icons via Creator Hub or Open Cloud.
+
+### 13.6 Teleports and server types
+
+```lua
+local opts = Instance.new("TeleportOptions")
+opts.ReservedServerId = HttpService:GenerateGUID(false)     -- (2026) reserved server = any GUID you choose; reuse the same id to send more players to that server
+opts:SetTeleportData({ mode = "PursuitRace" })              -- client-visible, untrusted: validate on arrival
+local ok, result = pcall(TeleportService.TeleportAsync, TeleportService, placeId, { player1, player2 }, opts)   -- server only; up to 50 players per call
+--   TeleportAsync(placeId: number, players: {Player}, teleportOptions: TeleportOptions?): TeleportAsyncResult  [Yields]
+```
+
+- `TeleportOptions`: `ReservedServerId: string`, `ServerInstanceId: string` (a specific public server `JobId`), `VipServerId`, `ForcePublicServer`; `ShouldReserveServer` and `ReservedServerAccessCode` are **[DEPR]**, as are `TeleportService:ReserveServer/ReserveServerAsync`, `TeleportToPrivateServer`, `TeleportToPlaceInstance`, `TeleportPartyAsync` (all → `TeleportAsync`).
+- Failures: `TeleportService.TeleportInitFailed(player, teleportResult: Enum.TeleportResult, errorMessage, placeId, teleportOptions)` — retry with backoff for `Flooded`/`Failure`. Teleports do not work in Studio.
+- Arrival: server reads `player:GetJoinData()` → `{SourcePlaceId, SourceGameId, TeleportData, LaunchData, Members, ReservedServerAccessCode?}`; `TeleportData` comes from the client → treat as untrusted (only trust it when `SourceGameId == game.GameId` and still validate); pass authoritative state through DataStore/MemoryStore keyed by user and a server-generated token.
+- Server kind: `game.PrivateServerId == ""` → public; `~= ""` and `game.PrivateServerOwnerId ~= 0` → VIP/private server (owner's id); `~= ""` and `PrivateServerOwnerId == 0` → reserved server. `game.JobId` (unique per server; empty in Studio), `game.PlaceId`, `game.GameId` (universe), `game.PlaceVersion`.
+- Game modes as separate places in one universe share DataStores, MemoryStores, MessagingService topics, passes/products. Each place is its own Rojo project/build + publish.
+
+### 13.7 Localisation
+
+- Automatic text capture/translation is configured in Creator Hub (Localization); GUI text is auto-translated on clients when `GuiBase2d.AutoLocalize = true` (default) and a `LocalizationTable` has entries. `ProximityPrompt.AutoLocalize`, `AudioTextToSpeech.AutoLocalize` likewise.
+- Scripted: `LocalizationService:GetTranslatorForPlayerAsync(player): Translator` `[Yields]` (`GetTranslatorForPlayer` is [DEPR]), `Translator:Translate(contextInstance, sourceText)`, `Translator:FormatByKey(key, args)`; `LocalizationService.RobloxLocaleId` (client), `:GetCountryRegionForPlayerAsync(player)`.
+- Build strings with whole-sentence templates and parameters (`"{1} arrests"`) rather than concatenation so they can be translated; keep numbers/units out of translated source strings; set `AutoLocalize = false` on labels showing player names, plates, numbers.
+
+---
+
+## 14. Performance guidance (official docs)
+
+Sources: [DOCS] `performance-optimization/{design,identify,improve,test-on-hardware,monitor}.md`, `performance-optimization/microprofiler/*.md`, `physics/sleep-system.md`, `scripting/multithreading.md`, `workspace/streaming/*.md`, `reference/engine/classes/Stats.yaml`; [DUMP].
+
+- **Audience hardware** ([DOCS] `test-on-hardware.md`): "The majority of Roblox players are on lower-spec mobile devices". Android ≈ 65% of a typical game's players; of those ~60% have **2–4 GB RAM**, ~35% 4–8 GB, ~5% > 8 GB; over half the player base is on devices scoring 10,000–20,000 Passmark. No fixed per-device memory limit is published — the OS kills the client under memory pressure; streaming is "the highest impact mechanism … to improve client memory usage". Budget for a 2–3 GB Android phone: design target ≤ ~1 GB client memory (our own target, not a Roblox number).
+- **Frame rate:** default client cap 60 FPS, user-adjustable up to 240 FPS on Windows; mobile often 30 and below. Server heartbeat target is 60 Hz; heavier servers can buy more CPU via Extended Services for Compute.
+- **Tools:** MicroProfiler (`Ctrl+F6` / `Cmd+F6`; `Ctrl+P` pause; works on device and for servers via the Developer Console), Developer Console (`F9` or `/console`: Log, Memory, Network, Scripts, DataStores, ServerJobs…), Render Stats (`Shift+F2`: draw calls/triangles), `Shift+F3`/`F5` summary/physics overlays (UNVERIFIED shortcuts), Creator Hub Performance/Crashes/Error dashboards, Open Cloud server-log endpoints (§16.3c). Add our own scopes: `debug.profilebegin("VehicleStep")` … `debug.profileend()`; tag allocations with `debug.setmemorycategory("Traffic")`.
+- **`Stats` service** (read-only numbers for an in-game debug HUD/telemetry): `HeartbeatTime`, `FrameTime`, `PhysicsStepTime`, `RenderCPUFrameTime`, `RenderGPUFrameTime`, `SceneDrawcallCount`, `SceneTriangleCount`, `ShadowsDrawcallCount`, `UI2DDrawcallCount`, `InstanceCount`, `PrimitivesCount`, `MovingPrimitivesCount`, `ContactsCount`, `DataSendKbps`, `DataReceiveKbps`, `PhysicsSendKbps`, `PhysicsReceiveKbps`; `:GetTotalMemoryUsageMb()`, `:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag.X)` (tags include `Instances`, `LuaHeap`, `Script`, `PhysicsCollision`, `BaseParts`, `GraphicsMeshParts`, `GraphicsParts`, `GraphicsTexture`, `Sounds`, `Gui`, `TerrainVoxels`, `Signals`, `GeometryCSG`, `GraphicsSlimModels`). `workspace:GetRealPhysicsFPS()`, `Player:GetNetworkPing()`.
+- **Draw calls** dominate render cost. The engine **instances** identical meshes (same `MeshContent` + same texture/material/appearance) into one draw call → build the city from a small kit of repeated parts/meshes with shared materials; unique textures/`SurfaceAppearance` per building break instancing. Transparent parts, decals/`SurfaceGui`s, particles, and each shadow-casting light add draw calls. "Property changes to ParticleEmitters can have a dramatic impact".
+- **Shadows/lights:** `BasePart.CastShadow = false` on small/interior/roadside clutter; `Light.Shadows = false` unless essential; limit `Range`/`Angle`; few lights. `Lighting.PrioritizeLightingQuality` chooses what degrades first.
+- **Physics cost:** anchor everything static ("anchor all parts that don't need to be driven by physics"); `CanCollide = false`, `CanTouch = false`, `CanQuery = false` on non-interactive decoration (also removes them from raycasts — wheels' ground raycasts get cheaper and safer); minimise constraints/joints per mechanism; simple collision: `CollisionFidelity` = `Box`/`Hull` for meshes ("Precise… has the most expensive performance cost"; `PreciseConvexDecomposition` only where the shape matters, e.g. the track surface); `RenderFidelity = Automatic`/`Performance` for distant LOD. The docs' generic advice is adaptive stepping, but for racing-type physics they recommend `Fixed` (§2.1) — keep the number of simultaneously **awake** assemblies low instead.
+- **Sleep system:** assemblies not moving/accelerating fall asleep and cost nothing; a sleeping assembly wakes on contact, constraint change, property/velocity writes, or ownership change. Parked/AI cars far from players should be anchored or left asleep (do not write velocities/forces every frame to idle cars — that keeps them awake). `workspace:GetNumAwakeParts()` to monitor.
+- **Traffic AI at scale:** do not simulate full constraint-based cars for ambient traffic. Cheap tiers: (1) far: no instance, pure data on the road graph; (2) mid: one anchored model moved with `workspace:BulkMoveTo` or `PivotTo` along the lane (kinematic, no physics), on the client where possible (server sends lane id + distance + speed); (3) near/interactive: promote to a physical vehicle. Instance churn ("creation or removal of complex instance trees") is expensive → pool vehicle models.
+- **Parallel Luau:** code under an `Actor` can run in parallel after `task.desynchronize()` or via `signal:ConnectParallel(fn)`; `task.synchronize()` returns to serial. In parallel phases only members tagged thread-safe may be used (`ts: "Safe"`/`"ReadSafe"` in `api-dump-min.json`: reads and `workspace:Raycast` are fine; **writes to instances are not**). Scripts in the same Actor never run concurrently with each other → one Actor per worker. Communicate with `Actor:SendMessage(topic, ...)` / `actor:BindToMessage(topic, fn)` / `BindToMessageParallel`, `SharedTable` for shared data; each Actor has its own Luau VM (separate `require` caches). Worth it for batched raycasts / lane-following maths over hundreds of AI vehicles on the **server** (also where `--!native` works); not worth it for the handful of physical cars, and it adds complexity that cannot be tested blind — design the traffic update as a pure function over arrays first, parallelise later behind the same interface.
+- **Scripts:** disconnect connections you no longer need (connections on destroyed instances are cleaned up; connections on long-lived services/`Players` are not — classic leak: per-character connections not cleaned on respawn); avoid per-frame `Instance.new`/`FindFirstChild` chains/string building; cache service and child lookups; throttle UI text updates; avoid `while true do task.wait()` polling when an event exists.
+- **Network:** property changes on replicated instances are sent to every client that has them streamed; unanchored moving parts replicate physics at the network owner's rate. Do cosmetic animation (wheel spin visuals, light bars, door swings) on clients. `UnreliableRemoteEvent` for high-rate state (≤ ~20–30 Hz), batched into `buffer`s.
+- **Streaming/LOD:** §5. Keep unique-asset count and texture resolution low; texture memory is usually the largest client category.
+---
+
+## 15. Policy: Community Standards and publishing rules that touch a police-pursuit game
+
+Sources: [WEB] Roblox Community Standards https://about.roblox.com/community-standards (fetched 2026-12-21); Restricted/Age-Restricted Content Policy https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy (linked, not fetched); Advertising Standards https://en.help.roblox.com/hc/en-us/articles/13722260778260-Advertising-Standards (linked, not fetched); Terms of Use https://en.help.roblox.com/hc/articles/115004647846 (linked, not fetched); [DOCS] `production/promotion/content-ratings.md`, `production/publishing/{kids-and-select,ip-guidelines,account-verification,publish-games-and-places}.md`, `production/monetization/paid-random-items.md`, `ui/text-filtering.md`, `audio/objects.md`.
+
+### 15.1 Who can play a new game at all (2026 audience framework — read this first)
+
+Accounts are tiered ([DOCS] `kids-and-select.md`): **Roblox Kids** (5–8; content Minimal/Mild; chat off by default), **Roblox Select** (9–15 or not yet age-checked; Minimal/Mild/Moderate; chat off until age-checked), **Roblox** (age-checked 16+; everything except Restricted).
+
+- **To reach 16+ only:** account in good standing and ≥ 2 days old, creator age verification, and answering the age-restricted content question ("No" ⇒ rating "Content May Vary", released only to age-checked 16+).
+- **To reach under-16s (the bulk of the audience) the creator/group owner must:** be in good standing; be verified (facial age estimation if < 18, government ID if 18+); have **2FA**; complete the full **Content Ratings Questionnaire** and get **Minimal, Mild or Moderate**; **either** hold Roblox Plus/Premium for 2 consecutive months **or** pay a one-time refundable publishing fee; and the game must pass **evaluation**: trial phase with age-checked 16+ users only → engagement analysis → safety review → threshold of **100 unique plays by highly engaged age-checked users within 60 days**. Progress is shown in Creator Hub ⟩ Publish Settings ⟩ Manage Audience. An expedited review option exists.
+- Consequence for the roadmap: launch day reaches only age-checked 16+ players; the first-session experience must convert that small audience to unlock the rest. These are owner-account actions that cannot be automated.
+
+### 15.2 Content maturity (questionnaire) — what a pursuit game must disclose
+
+Rating descriptors ([DOCS] `content-ratings.md`): **Minimal** "occasional mild violence and/or light unrealistic blood"; **Mild** "repeated mild violence, heavy unrealistic blood, mild fear-based content, and/or mild crude humor"; **Moderate** "moderate violence, light realistic blood, moderate fear-based content, moderate crude humor, and/or unplayable gambling content"; **Restricted** (18+ verified only) strong violence, realistic blood, alcohol, strong language, romantic themes. Ratings now follow the IARC questionnaire.
+
+Questionnaire categories: violence/blood/gore (who it is against — humans vs non-humans; realistic vs fantastical setting; style; frequency; how characters react), fear, sexuality, gambling, language, controlled substances, crude humor, digital purchases, social/communication; Roblox-specific: social hangout, free-form user creation, sensitive issues, cross-experience content, **AI interaction**, media sharing, continuous media feed/autoplay.
+
+Design to stay **Minimal/Mild** (needed for Kids + Select reach): vehicle-vs-vehicle contact only; no weapons fired at people, no blood, no visible injury/death of human characters (suspects surrender/stop; no ragdolled bodies on the road), no pedestrians being run over (make pedestrians absent or un-hittable), no drugs/alcohol themes in dispatch calls (DUI call types would raise "controlled substance" questions — use neutral offences: speeding, reckless driving, stolen vehicle), no gambling-style mechanics, mild language only. Uploaded assets are moderated separately: "Realistic or excessive depictions of violence, blood, crude humor, or romantic themes may be moderated regardless of your game's content ratings."
+
+### 15.3 Community Standards items relevant to police/pursuit themes
+
+- **Real-World Sensitive Events:** "Roblox prohibits content that recreates or imitates real-world sensitive events; mocks the victims…; supports, glorifies, or promotes the perpetrators or outcome…", including acts of mass violence, specific real-world disasters/catastrophic accidents, human or civil rights violations, **sensational crimes**, and inflammatory border/territorial content. ⇒ fictional city, fictional agency, generic incidents; never recreate a real pursuit, shooting, riot, or named case; no protest/riot-control scenarios.
+- **Political Figures and Entities:** no depiction of current/recent real government officials, candidates, parties, or desecration of political symbols ⇒ no real officials' names/likenesses, no real flags burning; keep agency insignia fictional.
+- The standards text fetched contains **no rule specific to depicting police or law enforcement**; police role-play is a long-established genre on the platform. The applicable limits are the violence, sensitive-events, discrimination/harassment and regulated-goods rules. (Statement about genre prevalence is general knowledge, not from a policy page.)
+- **Violent content and gore:** weapons/violence can exist, but not "extreme violence", torture, or "realistic or real-world depictions of extreme gore, graphic violence, or death".
+- **Illegal and regulated goods/activities:** no depiction/promotion of drugs, alcohol, tobacco etc. (affects contraband-style call types and props).
+- **Gambling:** simulated or real gambling activities are prohibited; only unplayable references allowed.
+- **Directing users off-platform:** no external URLs or prompts to go to other sites/apps in-game, except through the Social Links feature on the game/group page (and only for eligible 16+ age-checked users). `PolicyService.AllowedExternalLinkReferences` is legacy (always empty) — do not render Discord/YouTube links or handles in-game.
+- **Personal information / impersonation:** do not collect or display real names, contact info, locations; do not let players impersonate real agencies or people in ways that harm.
+- **Cheating and scams, misleading content:** no misleading thumbnails/titles or fake rewards.
+- **Advertising:** paid promotion or calls-to-action for off-platform brands are "Advertising" under the Advertising Standards (disclosure, eligibility) — avoid sponsored real-brand placements without the ad products.
+
+### 15.4 Intellectual property: real vehicles, brands, agencies
+
+- Community Standards → **Intellectual Property Violations**: Roblox removes infringing content on valid copyright/trademark takedown requests and "may also proactively delete or archive assets if we suspect that the content may be infringing". [DOCS] `ip-guidelines.md` describes trademark reporting (a trademark is "a name, logo, or design that identifies the source of goods").
+- ⇒ No real car makes/models/badges/grille logos, no real police department names, seals, liveries or mottos, no real siren-manufacturer names, no real radio brand names, no real city/agency patches. Use original fictional manufacturers and model names, generic body styles, an invented city/state and agency. Avoid lookalike badges. Audio must be self-made or licensed (uploading someone else's siren recording is an IP risk as well as a moderation one).
+- Name choice ("…RIDER") should be checked for trademark conflicts before launch (out of scope here).
+
+### 15.5 Paid items, text, voice/TTS rules (cross-references)
+
+- Paid random items: full odds disclosure + `ArePaidRandomItemsRestricted` gating; paid item trading gated by `IsPaidItemTradingAllowed` (§7.6). Subscriptions: no off-platform purchase steering; no extra tasks to unlock paid benefits. Rewarded ads: reward must be a developer product, ads must not disadvantage the player's character.
+- User text: must be filtered with `TextService` before display; unfiltered text or a custom chat that bypasses `TextChatService` leads to takedown/temporary text limits (§13.1–13.2).
+- **Text-to-speech:** "All text for `AudioTextToSpeech` objects must adhere to Roblox's Community Standards and Terms of Use"; input is filtered and output moderated; no violating content, and do not voice unfiltered player text. Generated TTS **assets** are attributed to the uploader's account for moderation. An experience with *unlimited* user↔AI conversation gets a Restricted rating; scripted TTS lines do not affect the rating.
+- **Voice chat / speech-to-text:** optional platform features with their own eligibility (age-checked users); `AudioSpeechToText` audio must also comply with the standards. Not needed for v1.
+- Data/privacy: honour right-to-be-forgotten requests (delete a user's DataStore keys on request — keep keys per-user and pass `userIds` metadata on writes; [DOCS] `cloud-services/data-stores/right-to-be-forgotten.md`).
+---
+
+## 16. Tooling: Rojo, Open Cloud publish, headless execution, asset upload
+
+Sources: [DOCS] `projects/rojo/{index,fully-managed,partially-managed,syncback}.md`, `projects/file-based-workflows.md`, `cloud/guides/{usage-place-publishing,usage-assets}.md`, `reference/cloud/openapi.json`, `reference/cloud/{universes-api,assets}/v1.json`, `studio/{cli,mcp,mcp-open-cloud}.md`; [WEB] https://rojo.space/docs/v7/project-format/ , https://rojo.space/docs/v7/sync-details/ , https://rojo.space/docs/v7/properties/ ; DevForum "[Beta] Open Cloud Engine API for Executing Luau" (2024-09-25) https://devforum.roblox.com/t/beta-open-cloud-engine-api-for-executing-luau/3172185 , "[Beta] Game Server APIs for Team Test and Team Create" (2026-12-17) https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788 , "[Full Release] Luau Asset Creation APIs for Plugins, MCP, Open-Cloud" (2026-12-16) https://devforum.roblox.com/t/full-release-luau-asset-creation-apis-for-plugins-mcp-open-cloud/5035325 , "[Early Access Program] Headless Roblox Studio MCP" (2026-12-18) https://devforum.roblox.com/t/early-access-program-headless-roblox-studio-mcp/5038555 .
+
+### 16.1 Rojo (community tool; Roblox's own docs now describe Rojo workflows and pin `rojo-rbx/rojo@7.7.1` in their `rokit.toml` example)
+
+**Project file** (`default.project.json`):
+
+| Field | Meaning |
+|---|---|
+| `name` (required) | project/place name |
+| `tree` (required) | root Instance Description; for a place: `{"$className": "DataModel", ...}` |
+| `servePort` (34872), `serveAddress`, `servePlaceIds`, `placeId`, `gameId` | live-sync settings |
+| `globIgnorePaths` | globs to skip, e.g. `["**/*.spec.luau"]` |
+| `emitLegacyScripts` (default **true**) | true → `*.server.luau` = `Script`, `*.client.luau` = `LocalScript`; false → both become `Script` with `RunContext` set (`Server`/`Client`) |
+
+**Instance Description keys:** `$className` (optional when `$path` is given or the key is a known service name), `$path` (relative to the project file), `$properties`, `$attributes`, `$ignoreUnknownInstances` (default **false when `$path` is set, else true**; relevant to live sync only), and every other key = child instance named by the key.
+
+**Property values:** *implicit* (Rojo infers the type from its bundled API database) or *explicit* (`{"TypeName": value}`; required for properties/classes newer than the Rojo build's database):
+
+```json
+{
+  "name": "PATROLRIDER",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 1024,
+        "Gravity": 196.2,
+        "PhysicsSteppingMethod": "Fixed",
+        "SignalBehavior": "Deferred",
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "ModelStreamingBehavior": "Improved"
+      }
+    },
+    "Lighting": { "$className": "Lighting", "$properties": { "ClockTime": 14 } },
+    "SoundService": { "$className": "SoundService", "$properties": { "DefaultListenerLocation": "Camera", "RespectFilteringEnabled": true } },
+    "ReplicatedStorage": { "$className": "ReplicatedStorage", "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "$className": "ServerScriptService", "Server": { "$path": "src/server" } },
+    "StarterPlayer": { "$className": "StarterPlayer",
+      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "Client": { "$path": "src/client" } } },
+    "StarterGui": { "$className": "StarterGui", "$properties": { "ScreenOrientation": "LandscapeSensor" } }
+  }
+}
+```
+
+- Formats ([WEB] rojo properties page): **Enum** — implicit = the item **name string** (`"Face": "Front"`), explicit = `{"Enum": <integer value>}`; **Bool/number/String** plain JSON; **Vector3** `[x, y, z]`; **Color3** `[r, g, b]` floats 0–1 (not 0–255); **CFrame** implicit 12 numbers `[x,y,z, r00,r01,r02, r10,…]`; **UDim2**/**Vector2** arrays; **Content** string (`"rbxassetid://123"`); **Font** `{"family": "rbxasset://fonts/families/Michroma.json", "weight": "Regular", "style": "Normal"}`; **Tags** `["a","b"]`; **Attributes** `{"Foo": {"Bool": true}, "Bar": {"Vector3": [1,2,3]}}` (attribute values always explicit); explicit-only: **BrickColor** `{"BrickColor": 194}`, **NumberRange** `{"NumberRange": [min, max]}`, **NumberSequence**, **ColorSequence**, **PhysicalProperties** (`{"PhysicalProperties": "Default"}` or `{"density":…, "friction":…, "elasticity":…, "frictionWeight":…, "elasticityWeight":…}`). **`Ref` (instance references) is "Not implemented"** in project/meta/model JSON on that page — properties like `Model.PrimaryPart`, `Constraint.Attachment0`, `Wire.SourceInstance`, `ObjectValue.Value` cannot be set there → build such models **in code at runtime**, or ship them as `.rbxm`/`.rbxmx`.
+- If a property is unknown to the pinned Rojo (new 2025–26 properties such as `Workspace.AuthorityMode`, `UseFixedSimulation`, `NextGenerationReplication`, `UseNewLuauTypeSolver`, `PlayerScriptsUseInputActionSystem`), the implicit form fails the build with an "unknown property" error; use the explicit form with the enum's integer value (e.g. `"AuthorityMode": {"Enum": 0}` for `Server`; `Enum.RolloutState.Enabled` = 2 — take values from `api-dump-min.json` order **only after confirming the numeric values** in `reference/engine/enums/*.yaml`). Whether a place file with unknown-to-Rojo properties round-trips is UNVERIFIED → validate with a Luau-execution probe that reads the property back.
+- Non-scriptable (`[NS]`) properties can **only** be set this way (place file), never from scripts.
+
+**File → instance mapping** ([WEB] sync-details; `.luau` and `.lua` are both accepted by current Rojo — Roblox's docs use `.luau`):
+
+| File | Instance |
+|---|---|
+| directory | `Folder` (or the class given by `init.meta.json`'s `className`) |
+| `Foo.server.luau` / `Foo.client.luau` / `Foo.luau` | `Script` / `LocalScript` / `ModuleScript` named `Foo` |
+| `init.server.luau` / `init.client.luau` / `init.luau` in a directory | the **directory itself** becomes that script; other files become its children (only one init file per directory) |
+| `Foo.model.json` | instance tree: `{"ClassName": "Folder", "Children": [{"Name": "Remote", "ClassName": "RemoteEvent"}, {"Name": "P", "ClassName": "Part", "Properties": {"Size": [4,4,4]}}]}` (note capitalised keys, no `$`) |
+| `Foo.meta.json` next to `Foo.luau` / `init.meta.json` in a directory | `{"properties": {...}, "ignoreUnknownInstances": true, "className": "Tool"}` (`className` only in `init.meta.json`; not usable on `.rbxm/.rbxmx/.model.json`) — e.g. `{"properties": {"RunContext": "Client"}}` |
+| `Foo.rbxm` / `Foo.rbxmx` | model file contents |
+| `Foo.json` / `Foo.toml` | `ModuleScript` returning the data as a table |
+| `Foo.txt` | `StringValue`; `Foo.csv` → `LocalizationTable` |
+| `default.project.json` in a directory | nested project (must describe a model, not a place) |
+
+**Commands:** `rojo build default.project.json -o build/place.rbxl` (binary; smaller/faster) or `-o build/place.rbxlx` (XML; diffable), `rojo serve` (live sync to the Studio plugin), `rojo sourcemap default.project.json -o sourcemap.json` (for luau-lsp), `rojo syncback` (place file → files; documented by Roblox). Rojo cannot write binary-only data (terrain voxels, CSG/`PartOperation` geometry, `MeshPart` physics data) from JSON — those come from `.rbxm` files or are generated at runtime. "The place publishing API doesn't update certain instance types (`EditableImage`, `EditableMesh`, `PartOperation`, `SurfaceAppearance`, `BaseWrap`)".
+
+CI recipe from the docs: on PR `rojo build` + `stylua --check` + `selene`; on merge build and publish with Open Cloud.
+
+### 16.2 Publishing a place file with Open Cloud
+
+All calls: header `x-api-key: <key>`; keys are created at Creator Hub ⟩ Open Cloud ⟩ API Keys with per-API scopes restricted to the universe; **for publishing the key must be owned by a user, not a group** ("group-owned API keys can't be granted the publish permission").
+
+| | Endpoint | Scope | Notes |
+|---|---|---|---|
+| **Current guide (2026)** | `PATCH https://apis.roblox.com/assets/v1/assets/{placeId}` — multipart form: `request={"assetId": {placeId}, "assetType": "Place", "published": true}` and `fileContent=@place.rbxl;type=application/octet-stream` (or `.rbxlx` with `type=application/xml`) | `universe:publish` (add `universe-places:write` to save a version without publishing) | **must set `"published": true`**, otherwise it only saves an unpublished version. Returns an operation: poll `GET https://apis.roblox.com/assets/v1/operations/{operationId}` until `done == true`. |
+| **Legacy (still in the reference, marked BETA)** | `POST https://apis.roblox.com/universes/v1/{universeId}/places/{placeId}/versions?versionType=Published` (or `Saved`), body = raw file, `Content-Type: application/octet-stream` (`.rbxl`) or `application/xml` (`.rbxlx`) | `universe-places:write` | returns `{"versionNumber": N}`. The reference lists a size limit field of 10,485,760 bytes (10 MB) for this operation — a large generated city can exceed it; prefer `.rbxl` (binary) and procedural generation at runtime. |
+
+- The place and universe must already exist (create the experience once in Creator Hub/Studio; there is no "create universe" call here). A newly published version only reaches **new** servers; `POST https://apis.roblox.com/cloud/v2/universes/{universeId}:restartServers` (scope `universe:write`) restarts running ones.
+- Publishing a place file does **not** change experience-level settings (name, genre, maturity questionnaire, "Enable Studio Access to API Services", "Enable Mesh / Image APIs", passes/products): those are Creator Hub / other Open Cloud APIs.
+
+### 16.3 Running Luau without Studio
+
+**(a) Luau Execution API** — `STABLE`; one-shot script against a place version, in a fresh server with DataModel + engine API access:
+
+| Step | Call |
+|---|---|
+| create | `POST https://apis.roblox.com/cloud/v2/universes/{universeId}/places/{placeId}/luau-execution-session-tasks` (head version) or `.../places/{placeId}/versions/{versionId}/luau-execution-session-tasks`; JSON body `{"script": "<luau source>", "timeout": "300s"}` (+ optional `binaryInput`, `enableBinaryOutput`) |
+| poll | `GET https://apis.roblox.com/cloud/v2/<task path>` → `state`: `QUEUED`, `PROCESSING`, `CANCELLED`, `COMPLETE`, `FAILED`; on success `output.results` = the script's **return values** (JSON-serialisable only; instances come back as null); on failure `error.code` (`SCRIPT_ERROR`, `DEADLINE_EXCEEDED`, `OUTPUT_SIZE_LIMIT_EXCEEDED`, `INTERNAL_ERROR`) + `error.message` |
+| logs | `GET https://apis.roblox.com/cloud/v2/<task path>/logs?view=FLAT|STRUCTURED` → every `print()`/warn is one entry (max page 10,000) |
+| scopes | `universe.place.luau-execution-session:write` (create), `:read` (get/logs) |
+| limits | create: **5 requests/minute** per key owner; get: 200/min; logs: 45/min; **10 concurrent tasks per place**; timeout default 5 minutes (configurable `timeout`); each task = new server (no state between tasks); binary input ≤ 100 MiB |
+
+Semantics: "We launch a server, load the place, and execute the code"; **changes to the place are not saved**; DataStore/HttpService access is allowed (original block list removed) — so a test script can touch production data: use a test universe; `Script.Source` is readable. **Whether the place's own scripts auto-run, whether physics steps, and what `RunService:IsRunning()`/`IsStudio()` return in this context is UNVERIFIED** — first task to run should be a probe that returns those values and drops an unanchored part for 1 s. Asset creation (`AssetService:CreateAssetAsync`, `CreatePlatformContentAsync`) is allowed from Luau execution tasks as of 2026-12-16 → procedural meshes/images/TTS audio can be turned into real assets from CI.
+
+**(b) Game Server API** — **beta (2026-12-17), paths marked EXPERIMENTAL**; a persistent Team Test (real playtest server: place scripts run) or Team Create server you can send many scripts to:
+
+| Step | Call (base `https://apis.roblox.com/game-runtime/v1`) |
+|---|---|
+| start | `POST /universes/{universeId}/places/{placeId}/game-servers` (or `/places/{placeId}/versions/{placeVersion}/game-servers`), body `{"serverType": "TEAM_TEST"}` or `"TEAM_CREATE"` → `jobId` (may 404 for a few seconds after create; retry) |
+| run script | `POST .../game-servers/{jobId}/tasks` body `{"script": "...", "timeoutSeconds": N}` |
+| result / logs | `GET .../game-servers/{jobId}/tasks/{taskId}` (`state`, `output.results`, `error`), `GET .../tasks/{taskId}/logs` (message + severity; no stack traces yet), `GET .../tasks` |
+| list / stop | `GET .../game-servers`, `GET .../game-servers/{jobId}`, `DELETE .../game-servers/{jobId}` |
+| scopes | same as Luau execution: `universe.place.luau-execution-session:read` / `:write`; edit access to the place; Team Create needs a **user-owned** key |
+| limits | start ≤ 1/s and 12/min; other calls 45/min; ≤ 5 concurrent Team Test servers per place; 1 Team Create server per place (shared with Studio); server stops after **3 minutes idle** |
+
+`TEAM_CREATE` tasks can edit the live place and call `AssetService:SavePlaceAsync` (needs `universe:write` to save, `universe:publish` to publish; key scopes are *forwarded* to engine APIs — use least-privilege keys). This is the closest thing to "press Play" for a team without Studio: publish a build → start `TEAM_TEST` on that version → run assertion scripts (spawn a car, step, read speeds) → read logs. No simulated clients, so client scripts/UI/input are not exercised.
+
+**(c) Live server logs** (BETA): `GET https://apis.roblox.com/server-management/v1/universes/{universeId}/places/{placeId}/versions/{versionNumber}/game-servers` and `.../game-servers/{jobId}/logs` (scope `universe:read`) — read prints/errors of real servers; `.../client-sessions/{sessionId}/logs` for client logs.
+
+**(d) Studio itself:** command-line arguments are documented ([DOCS] `studio/cli.md`), a built-in **Studio MCP server** exists, and **headless Studio** (`--headless`, driven over MCP; Mac/Windows only; Early Access since 2026-12-18) can open, edit, playtest and save places without a window. Not available in a Linux container.
+
+### 16.4 Uploading assets with the Open Cloud Assets API
+
+- Create: `POST https://apis.roblox.com/assets/v1/assets` — multipart: `request={"assetType": "Audio", "displayName": "...", "description": "...", "creationContext": {"creator": {"userId": "<id>"}}}` (use `"groupId"` for group-owned) + `fileContent=@file;type=<content type>`. Scopes **`asset:read` + `asset:write`**. Returns `{"path": "operations/<operationId>"}`; poll `GET https://apis.roblox.com/assets/v1/operations/{operationId}` until `done`; `response.assetId` is the new id, plus moderation state.
+- Update content: `PATCH https://apis.roblox.com/assets/v1/assets/{assetId}` (not available for Audio, Decal/Image, Mesh). Read: `GET /v1/assets/{assetId}?readMask=...`; versions: `GET /v1/assets/{assetId}/versions`; `POST /v1/assets/{assetId}:archive` / `:restore`.
+- Supported types ([DOCS] `cloud/guides/usage-assets.md`):
+
+| `assetType` | Files / content type | Restrictions |
+|---|---|---|
+| `Audio` | `.mp3` `audio/mpeg`, `.ogg` `audio/ogg`, `.wav` `audio/wav`, `.flac` `audio/flac` | ≤ 7 min; **via this API: 100 uploads/month if ID-verified, 10/month if not** (the general audio page says 2,000/100 per 30 days for imports — the Open Cloud table is the stricter, relevant one); cannot be updated |
+| `Decal`, `Image` | `.png`, `.jpeg`, `.bmp`, `.tga` | < 8000×8000 px; upload as **`Image`** to get an id usable in texture/`ImageLabel` properties (a `Decal` upload creates a separate image asset whose id is what properties need); cannot be updated |
+| `Model` | `.fbx` `model/fbx`, `.gltf` `model/gltf+json`, `.glb` `model/gltf-binary`, `.rbxm`/`.rbxmx` `model/x-rbxm` | imported as a `Model` of `MeshPart`s, uploaded as a package; "`.rbxm`/`.rbxmx` files edited outside of Roblox Studio might not upload or function" (so Rojo-built `.rbxm` is risky — FBX/glTF is the documented path for meshes) |
+| `Mesh` | Roblox-internal mesh format only (re-upload of asset-delivery downloads) | not for authoring |
+| `Animation` | `.rbxm`/`.rbxmx` | |
+| `Video` | (see doc) | |
+
+- Every uploaded asset goes through **moderation** before others can see/hear it (delay is not specified; usually minutes, can be longer; an asset can be rejected) — poll the operation / `moderationResult`, and never block gameplay on a fresh asset.
+- Using an uploaded mesh in-game: the `Model` upload yields a model asset id → load once on the server with `InsertService:LoadAsset(assetId)` `[Yields]` (assets owned by the experience owner; `AssetService:LoadAssetAsync` also exists in the dump) or `AssetService:CreateMeshPartAsync(Content.fromAssetId(meshId), options)`; `MeshPart.MeshId` cannot be assigned by scripts.
+- Other Open Cloud APIs worth knowing: developer products and game passes (`developer-products-api`, `game-passes` — create/update products from CI), data stores/ordered data stores v2, messaging (`POST /cloud/v2/universes/{id}:publishMessage`), memory-store flush, asset permissions API (grant an asset to a universe), badges, experience config. Scopes are per-API and listed in `reference/cloud/openapi.json` (`x-roblox-scopes`).
 

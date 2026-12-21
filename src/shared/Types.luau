@@ -19,6 +19,23 @@ export type Tier = number -- 1 Rookie, 2 Patrol, 3 Highway, 4 Specialized, 5 Eli
 -- Valid slots and options live in Config/Customization.
 export type Loadout = { [string]: string }
 
+export type BodyStyle = "sedan" | "compact" | "suv" | "muscle" | "sport" | "gt" | "super"
+
+-- Dimensions the vehicle builder needs (studs). The chassis collider, the
+-- wheel anchors and the visual body are all derived from these.
+export type BodySpec = {
+	style: BodyStyle,
+	length: number,
+	width: number,
+	height: number, -- roof height above the ground at rest
+	wheelbase: number,
+	trackFront: number, -- distance between left and right wheel centres
+	trackRear: number,
+	wheelRadius: number,
+	wheelWidth: number,
+	rideHeight: number, -- ground clearance under the floor at rest
+}
+
 -- What every system may know about a catalog vehicle. The catalog entry
 -- itself (VehicleCatalog.VehicleDef) extends this with chassis and body data.
 export type VehicleSummary = {
@@ -106,6 +123,7 @@ export type PublicProfile = {
 	xpForNextRank: number,
 	credits: number,
 	prestige: number,
+	conduct: number, -- 0..100
 	vehicles: { [string]: OwnedVehicle },
 	activeVehicle: string,
 	items: { [string]: boolean }, -- owned customization items

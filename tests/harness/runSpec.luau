@@ -9,13 +9,26 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
+local luneTask = require("@lune/task")
 
 local Env = require("./Env")
 
--- Optional shim extensions (service mocks). Loaded when present.
+-- Optional shim extensions (service mocks, area-specific engine shims).
+-- tests/harness/Services.luau and every file in tests/harness/ext/ may
+-- return { install = function(Env) ... end } and call Env.extend inside.
 if fs.isFile("tests/harness/Services.luau") then
 	local Services = require("./Services")
 	Services.install(Env)
+end
+if fs.isDir("tests/harness/ext") then
+	local names = fs.readDir("tests/harness/ext")
+	table.sort(names)
+	for _, name in names do
+		if string.sub(name, -5) == ".luau" then
+			local extension = (require)("./ext/" .. string.sub(name, 1, -6))
+			extension.install(Env)
+		end
+	end
 end
 
 local specPath = process.args[1]
@@ -243,6 +256,14 @@ function t.newEnv(options: any): any
 	return currentEnv
 end
 
+-- Loads a Lune helper module from the tests directory, e.g.
+-- t.load("sim/VehicleRig") -> tests/sim/VehicleRig.luau. Helpers are plain
+-- Lune modules (they may require "@lune/roblox"). Prefer calling this at the
+-- top of the spec function rather than inside a test body.
+function t.load(name: string): any
+	return (require)("../" .. name)
+end
+
 -- Call inside a test that intentionally triggers errors in spawned threads.
 function t.expectErrors()
 	expectingErrors = true
@@ -293,11 +314,20 @@ local function runBody(fn: () -> ()): (boolean, string?)
 	end
 	local steps = 0
 	while coroutine.status(thread) == "suspended" do
+		-- The body may be waiting on real Lune IO (a helper being required) or
+		-- on the virtual clock. Let Lune's scheduler run first, then advance
+		-- virtual time.
+		luneTask.wait()
+		if coroutine.status(thread) ~= "suspended" then
+			break
+		end
 		steps += 1
-		if steps > MAX_PUMP_STEPS or not currentEnv then
+		if steps > MAX_PUMP_STEPS then
 			return false, "test still yielded after " .. tostring(MAX_PUMP_STEPS / 60) .. " virtual seconds"
 		end
-		currentEnv.advance(1 / 60)
+		if currentEnv then
+			currentEnv.advance(1 / 60)
+		end
 	end
 	return true, nil
 end
