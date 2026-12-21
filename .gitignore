@@ -10,3 +10,4 @@ tools/bin/
 *.rbxl.lock
 *.rbxlx.lock
 .vscode/
+research/media/

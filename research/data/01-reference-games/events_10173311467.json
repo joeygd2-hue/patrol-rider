@@ -1,0 +1,552 @@
+{
+ "nextPageCursor": "",
+ "previousPageCursor": "",
+ "data": [
+  {
+   "id": "5076700946696897294",
+   "title": "NEW UPDATE!",
+   "displayTitle": "NEW UPDATE!",
+   "subtitle": "UPDATE!",
+   "displaySubtitle": "UPDATE!",
+   "description": "",
+   "displayDescription": "",
+   "eventTime": {
+    "startUtc": "2026-10-04T23:00:06.515+00:00",
+    "endUtc": "2026-10-10T17:30:06.515+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-10-01T04:04:58.585+00:00",
+   "updatedUtc": "2026-10-04T18:33:23.707+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 119905131380606,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "4917475070647075444",
+   "title": "NEW UPDATE",
+   "displayTitle": "NEW UPDATE",
+   "subtitle": "???",
+   "displaySubtitle": "???",
+   "description": "",
+   "displayDescription": "",
+   "eventTime": {
+    "startUtc": "2026-10-17T18:30:18.657+00:00",
+    "endUtc": "2026-10-18T18:30:18.657+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-10-11T20:02:24.664+00:00",
+   "updatedUtc": "2026-10-11T20:11:43.213+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 82367803007367,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "5418912477389914723",
+   "title": "HALLOWEEN UPDATE",
+   "displayTitle": "HALLOWEEN UPDATE",
+   "subtitle": "2 cars + more",
+   "displaySubtitle": "2 cars + more",
+   "description": "",
+   "displayDescription": "",
+   "eventTime": {
+    "startUtc": "2026-10-24T19:15:56.78+00:00",
+    "endUtc": "2026-10-25T19:30:56.78+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-10-20T21:16:19.628+00:00",
+   "updatedUtc": "2026-10-24T19:06:52.041+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 109986102347433,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "2759165139688227483",
+   "title": "Halloween Part 2",
+   "displayTitle": "Halloween Part 2",
+   "subtitle": "Spooky Season",
+   "displaySubtitle": "Spooky Season",
+   "description": "2 new cars\nHalloween Event!\nNew...",
+   "displayDescription": "2 new cars\nHalloween Event!\nNew...",
+   "eventTime": {
+    "startUtc": "2026-10-31T20:30:51.67+00:00",
+    "endUtc": "2026-11-01T18:30:51.67+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-10-26T12:53:39.399+00:00",
+   "updatedUtc": "2026-10-31T13:14:22.516+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 118498067099723,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "2100524078980006460",
+   "title": "NEW UPDATE!",
+   "displayTitle": "NEW UPDATE!",
+   "subtitle": "UPDATE!",
+   "displaySubtitle": "UPDATE!",
+   "description": "- NEW ????",
+   "displayDescription": "- NEW ????",
+   "eventTime": {
+    "startUtc": "2026-11-07T18:30:04.113+00:00",
+    "endUtc": "2026-11-08T18:30:04.113+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-10-07T14:38:27.477+00:00",
+   "updatedUtc": "2026-11-02T15:16:17.14+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 107585960074164,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "3569189574433440387",
+   "title": "NEW LIMITED",
+   "displayTitle": "NEW LIMITED",
+   "subtitle": "New Update",
+   "displaySubtitle": "New Update",
+   "description": "2 new cars",
+   "displayDescription": "2 new cars",
+   "eventTime": {
+    "startUtc": "2026-11-14T18:30:32.492+00:00",
+    "endUtc": "2026-11-15T18:30:32.492+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-11-09T15:14:52.713+00:00",
+   "updatedUtc": "2026-11-12T14:27:52.601+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 118888426865289,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "7653163187585549066",
+   "title": "Limited Drop",
+   "displayTitle": "Limited Drop",
+   "subtitle": "Hypercar",
+   "displaySubtitle": "Hypercar",
+   "description": "",
+   "displayDescription": "",
+   "eventTime": {
+    "startUtc": "2026-11-21T19:30:49.712+00:00",
+    "endUtc": "2026-11-23T18:30:49.712+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-11-17T13:59:48.292+00:00",
+   "updatedUtc": "2026-11-21T16:32:17.523+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 119797809351305,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "4839420543971230364",
+   "title": "New Limited",
+   "displayTitle": "New Limited",
+   "subtitle": "???",
+   "displaySubtitle": "???",
+   "description": "???",
+   "displayDescription": "???",
+   "eventTime": {
+    "startUtc": "2026-11-28T18:30:01.397+00:00",
+    "endUtc": "2026-11-29T18:30:01.397+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-11-26T16:28:06.456+00:00",
+   "updatedUtc": "2026-11-26T16:28:06.621+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 83657230550347,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "1076563362334245474",
+   "title": "New Limited",
+   "displayTitle": "New Limited",
+   "subtitle": "???",
+   "displaySubtitle": "???",
+   "description": "???",
+   "displayDescription": "???",
+   "eventTime": {
+    "startUtc": "2026-12-05T21:30:18.339+00:00",
+    "endUtc": "2026-12-06T18:30:18.339+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-12-01T22:21:06.739+00:00",
+   "updatedUtc": "2026-12-05T13:45:03.26+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 74220235749121,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "6845230555213202073",
+   "title": "NEW LIMITED",
+   "displayTitle": "NEW LIMITED",
+   "subtitle": "???",
+   "displaySubtitle": "???",
+   "description": "???",
+   "displayDescription": "???",
+   "eventTime": {
+    "startUtc": "2026-12-12T20:30:06.384+00:00",
+    "endUtc": "2026-12-13T20:30:06.384+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-12-08T15:27:37.699+00:00",
+   "updatedUtc": "2026-12-12T14:15:41.029+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 135038270562435,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "1010262759354532400",
+   "title": "New Limited + Garages",
+   "displayTitle": "New Limited + Garages",
+   "subtitle": "???",
+   "displaySubtitle": "???",
+   "description": "",
+   "displayDescription": "",
+   "eventTime": {
+    "startUtc": "2026-12-19T18:30:37.515+00:00",
+    "endUtc": "2026-12-20T21:16:37.515+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-12-15T19:17:18.776+00:00",
+   "updatedUtc": "2026-12-15T19:17:18.912+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 94389253637977,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "1048771746173420098",
+   "title": "Holiday Drop 2 of 3",
+   "displayTitle": "Holiday Drop 2 of 3",
+   "subtitle": "New Licensed Car",
+   "displaySubtitle": "New Licensed Car",
+   "description": "???",
+   "displayDescription": "???",
+   "eventTime": {
+    "startUtc": "2026-12-24T16:00:05.967+00:00",
+    "endUtc": "2026-12-24T17:00:05.967+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-12-18T19:21:42.04+00:00",
+   "updatedUtc": "2026-12-18T19:25:07.98+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 88852350371898,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "2966422829351961248",
+   "title": "Holiday Drop 3 of 3",
+   "displayTitle": "Holiday Drop 3 of 3",
+   "subtitle": "NEW LICENSED CAR",
+   "displaySubtitle": "NEW LICENSED CAR",
+   "description": "",
+   "displayDescription": "",
+   "eventTime": {
+    "startUtc": "2026-12-25T16:00:10.719+00:00",
+    "endUtc": "2026-12-25T17:00:10.719+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-12-18T19:23:35.958+00:00",
+   "updatedUtc": "2026-12-18T19:25:21.971+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 139890210230327,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  },
+  {
+   "id": "7387296370079695426",
+   "title": "Holiday Drop 1 of 3",
+   "displayTitle": "Holiday Drop 1 of 3",
+   "subtitle": "New Licensed Car",
+   "displaySubtitle": "New Licensed Car",
+   "description": "Three days, three new licensed cars",
+   "displayDescription": "Three days, three new licensed cars",
+   "eventTime": {
+    "startUtc": "2026-12-26T16:00:05.967+00:00",
+    "endUtc": "2026-12-26T17:00:05.967+00:00"
+   },
+   "host": {
+    "hostName": "Tilted Vehicles",
+    "hasVerifiedBadge": true,
+    "hostType": "group",
+    "hostId": 90273342
+   },
+   "universeId": 10173311467,
+   "placeId": 137228775845999,
+   "eventStatus": "active",
+   "eventVisibility": "public",
+   "createdUtc": "2026-12-18T19:17:35.441+00:00",
+   "updatedUtc": "2026-12-19T16:30:22.985+00:00",
+   "eventCategories": [
+    {
+     "category": "newContent",
+     "rank": 0
+    }
+   ],
+   "thumbnails": [
+    {
+     "mediaId": 137171592836877,
+     "rank": 0
+    }
+   ],
+   "allThumbnailsCreated": false,
+   "featuringStatus": "disabled"
+  }
+ ]
+}

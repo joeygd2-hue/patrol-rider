@@ -1,0 +1,8606 @@
+[
+ {
+  "universeId": 10173311467,
+  "placeId": 137228775845999,
+  "name": "[GARAGES] Ghost Driver",
+  "creator": "Tilted Vehicles",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:36:11Z",
+  "playing": 8335,
+  "visits": 161381673,
+  "favorites": 1118286,
+  "maxPlayers": 15,
+  "upVotes": 608979,
+  "downVotes": 18297,
+  "likePct": 97.1,
+  "created": "2026-05-16",
+  "updated": "2026-12-20",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Mobile Customization",
+    79
+   ],
+   [
+    "RGB Lighting",
+    99
+   ],
+   [
+    "Police Sirens",
+    99
+   ],
+   [
+    "Global Radio",
+    149
+   ],
+   [
+    "Custom License Plates",
+    149
+   ],
+   [
+    "Underglow Pass",
+    199
+   ],
+   [
+    "VIP",
+    199
+   ],
+   [
+    "Stage 4 Tuning",
+    399
+   ]
+  ],
+  "nPassesOnSale": 8,
+  "devProducts": [
+   [
+    "1.2 MIL Cash",
+    1399
+   ],
+   [
+    "580K Cash",
+    639
+   ],
+   [
+    "280K Cash",
+    319
+   ],
+   [
+    "130K Cash",
+    159
+   ],
+   [
+    "30K Cash",
+    49
+   ],
+   [
+    "3.5 MIL Cash",
+    3699
+   ],
+   [
+    "Skip All Quests",
+    15
+   ],
+   [
+    "Reroll Quests",
+    14
+   ],
+   [
+    "Castellani Specchiera",
+    999
+   ],
+   [
+    "Save Streak",
+    14
+   ],
+   [
+    "Save Streak 2",
+    25
+   ],
+   [
+    "Save Streak 3",
+    49
+   ],
+   [
+    "Save Streak 4",
+    99
+   ],
+   [
+    "Save Streak 5",
+    199
+   ],
+   [
+    "Starter Pack [OP]",
+    199
+   ],
+   [
+    "x2 Cash Boost (20 Minutes)",
+    49
+   ],
+   [
+    "x2 XP Boost (20 Minutes)",
+    29
+   ],
+   [
+    "x2 Cash Boost & x2 XP Boost (20 Minutes)",
+    60
+   ],
+   [
+    "Takama F10 GT",
+    1550
+   ],
+   [
+    "Granadino Tocinero GT2",
+    null
+   ],
+   [
+    "Stratton 585 TS",
+    599
+   ],
+   [
+    "Shark Teeth (Stratton 585 TS)",
+    99
+   ],
+   [
+    "Widebody (Stratton 585 TS)",
+    49
+   ],
+   [
+    "Granadino Relámpago Fox Spec Gift",
+    null
+   ],
+   [
+    "Vector W8 Gift",
+    649
+   ],
+   [
+    "Granadino Relámpago Fox Spec",
+    null
+   ],
+   [
+    "Vector W8",
+    649
+   ],
+   [
+    "[★] Police Save",
+    9
+   ],
+   [
+    "[★★] Police Save",
+    9
+   ],
+   [
+    "[★★★] Police Save",
+    14
+   ],
+   [
+    "[★★★★] Police Save",
+    24
+   ],
+   [
+    "[★★★★★] Police Save",
+    24
+   ],
+   [
+    "Stage 4 Tuning (GIFT)",
+    399
+   ],
+   [
+    "RGB Lighting (GIFT)",
+    80
+   ],
+   [
+    "Underglow Pass (GIFT)",
+    199
+   ],
+   [
+    "Mobile Customization (GIFT)",
+    79
+   ],
+   [
+    "Global Radio (Gift)",
+    149
+   ],
+   [
+    "Custom License Plates (GIFT)",
+    149
+   ],
+   [
+    "Police Sirens (GIFT)",
+    99
+   ],
+   [
+    "Save cash",
+    14
+   ],
+   [
+    "Valhalla GT",
+    1499
+   ],
+   [
+    "Valhalla GT (GIFT)",
+    1499
+   ],
+   [
+    "Kaiju Spec-Z",
+    999
+   ],
+   [
+    "Kaiju Spec-Z (GIFT)",
+    999
+   ],
+   [
+    "Reinhardt Sturm 920 Evo",
+    899
+   ],
+   [
+    "Reinhardt Sturm 920 Evo (GIFT)",
+    899
+   ],
+   [
+    "Saleen S7 LM",
+    1299
+   ],
+   [
+    "Saleen S7 LM (GIFT)",
+    1299
+   ],
+   [
+    "VIP (GIFT)",
+    199
+   ],
+   [
+    "Veloure Veyrix",
+    1999
+   ],
+   [
+    "Veloure Veyrix (GIFT)",
+    1999
+   ],
+   [
+    "Reinhardt 918Z",
+    999
+   ],
+   [
+    "Reinhardt 918Z (GIFT)",
+    999
+   ],
+   [
+    "Varnstrom Vildra",
+    1199
+   ],
+   [
+    "Varnstrom Vildra (GIFT)",
+    1199
+   ],
+   [
+    "Shock Speedster",
+    999
+   ],
+   [
+    "Shock Speedster (GIFT)",
+    999
+   ],
+   [
+    "Shock Speedster (Standard)",
+    1299
+   ],
+   [
+    "Shock Speedster (Standard GIFT)",
+    1299
+   ],
+   [
+    "Halloween Unlock All",
+    2499
+   ],
+   [
+    "Matsuro XR-7",
+    720
+   ],
+   [
+    "Matsuro XR-7 (Gift)",
+    720
+   ],
+   [
+    "SCV Arat",
+    1300
+   ],
+   [
+    "SCV Arat (Gift)",
+    1300
+   ],
+   [
+    "Weinchen H83",
+    649
+   ],
+   [
+    "Weinchen H83 (Gift)",
+    649
+   ],
+   [
+    "Varnstrom AR",
+    999
+   ],
+   [
+    "Varnstrom AR (Gift)",
+    999
+   ],
+   [
+    "Weinchen H83 (Black Friday)",
+    519
+   ],
+   [
+    "Weinchen H83 (Black Friday Gift)",
+    519
+   ],
+   [
+    "30K Cash (Black Friday)",
+    44
+   ],
+   [
+    "130K Cash (Black Friday)",
+    143
+   ],
+   [
+    "280K Cash (Black Friday)",
+    287
+   ],
+   [
+    "580K Cash (Black Friday)",
+    575
+   ],
+   [
+    "1.3 MIL Cash (Black Friday)",
+    1119
+   ],
+   [
+    "3.5 MIL Cash (Black Friday)",
+    2959
+   ],
+   [
+    "Weinchen H83 AUTUMN Livery (Black Friday)",
+    null
+   ],
+   [
+    "Ashcombe Vanguard",
+    999
+   ],
+   [
+    "Ashcombe Vanguard (Gift)",
+    999
+   ],
+   [
+    "Advent Calendar Unlock",
+    40
+   ],
+   [
+    "Limited Car",
+    2299
+   ],
+   [
+    "Limited Car (Gift)",
+    2299
+   ],
+   [
+    "Reinhardt Corrida GT",
+    949
+   ],
+   [
+    "Reinhardt Corrida GT (Gift)",
+    949
+   ],
+   [
+    "Voss RT6 GT",
+    649
+   ],
+   [
+    "Voss RT6 GT (Gift)",
+    649
+   ]
+  ],
+  "nDevProducts": 86,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Level 10",
+    1460307
+   ],
+   [
+    "Level 20",
+    324533
+   ],
+   [
+    "Level 30",
+    109888
+   ],
+   [
+    "Level 40",
+    44985
+   ],
+   [
+    "Level 50",
+    22859
+   ],
+   [
+    "Joined Ghost Driver",
+    38746908
+   ],
+   [
+    "Get Certified",
+    1736
+   ]
+  ],
+  "places": [
+   "Ghost Driver - High Density Traffic",
+   "Ghost Driver - Tokyo",
+   "Ghost Driver - LA Map",
+   "Coast USA",
+   "Ghost Driver - Custom Servers",
+   "Ghost Driver - AFK Zone",
+   "[GARAGES] Ghost Driver"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 10.8,
+   "max": 15
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 45219,
+   "avg_ccu_7d": 7726,
+   "avg_session_min": 11.9,
+   "earning_rank": 112,
+   "age_rating": "Minimal"
+  },
+  "description": "Are you ready to risk it all?\nWelcome to the ultimate underground traffic cutting experience. Hop in, redline your engine, and swerve through heavy highway traffic at insane speeds. No hesi. No rules. Just pure adrenaline.\n\n🎮 CONTROLS:\n\nW, A, S, D or Arrow Keys to Drive\n\nV to Change Camera / First Person\n\nShift to Handbrake / Drift\n\nL for Headlights\n\n👍 Make sure to LIKE and FAVORITE the game for more updates and new cars!\n\nAll rights reserved. Other trademarks referenced are the property of their respective owners. Use of these marks does not imply affiliation."
+ },
+ {
+  "universeId": 10770284142,
+  "placeId": 71335623205843,
+  "name": "[❄️UPD] Night Rider 🏍️",
+  "creator": "Night Rider Official",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:36:21Z",
+  "playing": 2927,
+  "visits": 49503914,
+  "favorites": 192831,
+  "maxPlayers": 15,
+  "upVotes": 62527,
+  "downVotes": 4077,
+  "likePct": 93.9,
+  "created": "2026-10-11",
+  "updated": "2026-12-20",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Passive Money",
+    64
+   ],
+   [
+    "Customize Anywhere",
+    79
+   ],
+   [
+    "RGB Lighting",
+    99
+   ],
+   [
+    "Underglow",
+    129
+   ],
+   [
+    "Custom Plates",
+    129
+   ],
+   [
+    "VIP [👑]",
+    199
+   ],
+   [
+    "2x XP [PERMANENT]",
+    349
+   ],
+   [
+    "2x Cash [PERMANENT]",
+    499
+   ]
+  ],
+  "nPassesOnSale": 8,
+  "devProducts": [
+   [
+    "Cash Pack 1",
+    49
+   ],
+   [
+    "Cash Pack 2",
+    149
+   ],
+   [
+    "Cash Pack 3",
+    319
+   ],
+   [
+    "Cash Pack 4",
+    629
+   ],
+   [
+    "Cash Pack 5",
+    1379
+   ],
+   [
+    "Cash Pack 6",
+    3499
+   ],
+   [
+    "Starter Pack",
+    49
+   ],
+   [
+    "Skip Quests",
+    29
+   ],
+   [
+    "2x Cash Boost [1HR]",
+    49
+   ],
+   [
+    "2x XP Boost [1HR]",
+    49
+   ],
+   [
+    "Cash Bounty 1",
+    9
+   ],
+   [
+    "Cash Bounty 2",
+    19
+   ],
+   [
+    "Cash Bounty 3",
+    29
+   ],
+   [
+    "Double Cash",
+    499
+   ],
+   [
+    "Double XP",
+    349
+   ],
+   [
+    "VIP",
+    199
+   ],
+   [
+    "Mobile Customization",
+    79
+   ],
+   [
+    "Custom Plates",
+    129
+   ],
+   [
+    "Underglow",
+    129
+   ],
+   [
+    "RGB Lighting",
+    99
+   ],
+   [
+    "EXCLUSIVE J2R [PERMANENT]",
+    999
+   ],
+   [
+    "Passive Income",
+    64
+   ],
+   [
+    "EXCLUSIVE SURGE [PERMANENT]",
+    999
+   ],
+   [
+    "Cash Bounty 4",
+    49
+   ],
+   [
+    "EXCLUSIVE V10 SHANK [PERMANENT]",
+    null
+   ],
+   [
+    "EXCLUSIVE TURBO XRR-1K [PERMANENT]",
+    999
+   ],
+   [
+    "EXCLUSIVE SLV4 [PERMANENT]",
+    999
+   ],
+   [
+    "150 Snowflakes",
+    99
+   ],
+   [
+    "400 Snowflakes",
+    249
+   ],
+   [
+    "850 Snowflakes",
+    499
+   ],
+   [
+    "1,800 Snowflakes",
+    999
+   ],
+   [
+    "4,000 Snowflakes",
+    1999
+   ],
+   [
+    "Club Boost",
+    19
+   ],
+   [
+    "EXCLUSIVE XTREMA [PERMANENT]",
+    999
+   ],
+   [
+    "EXCLUSIVE TURBO SX-1300R [PERMANENT]",
+    999
+   ],
+   [
+    "3 EXCLUSIVES BUNDLE [33% OFF]",
+    1999
+   ]
+  ],
+  "nDevProducts": 36,
+  "devProductsTruncated": false,
+  "badges": [],
+  "places": [
+   "[❄️UPD] Night Rider 🏍️",
+   "AFK Place",
+   "Endless Night Rider 🏍️",
+   "MAP"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 10.2,
+   "max": 13
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 22891,
+   "avg_ccu_7d": 2398,
+   "avg_session_min": 10.4,
+   "earning_rank": 421,
+   "age_rating": "Minimal"
+  },
+  "description": "🌙 WELCOME TO NIGHT RIDER\n\nRide down & cut through an endless, busy highway with city, industrial, farm, and suburban views.\n\nHop on your motorcycle and swerve through highway traffic at crazy speeds, pop wheelies & crazy tricks, and watch out for death wobbles.\n\nCODE \"RELEASE\" FOR +$5K\n\n👍 Make sure to LIKE and FAVORITE the game for more updates!\n\n🌆 Super large highway map, stunning views\n🏍️ Purchase bikes at the dealership, and do tricks\n🔧 Customize your motorcycles with our detailed customization system\n🎁 Daily rewards and quests\n👥 Ride out with your friends\n🎮 PC, Controller, Mobile\n\nBuilt with quality over quantity. Updates planned by the people, for the people.\n\n🚧 This game is still in early development + testing, expect bugs.\n⚠️ Do not attempt to recreate or perform these stunts yourself."
+ },
+ {
+  "universeId": 10768372261,
+  "placeId": 99890824883215,
+  "name": "Patrol Sim",
+  "creator": "Blackbox Express",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:40:15Z",
+  "playing": 31277,
+  "visits": 41697741,
+  "favorites": 173714,
+  "maxPlayers": 12,
+  "upVotes": 53113,
+  "downVotes": 3302,
+  "likePct": 94.1,
+  "created": "2026-09-27",
+  "updated": "2026-12-21",
+  "genre": "Simulation/",
+  "passesOnSale": [
+   [
+    "K9 Unit",
+    399
+   ],
+   [
+    "Custom Server+",
+    699
+   ],
+   [
+    "S.W.A.T 💥",
+    999
+   ],
+   [
+    "Helicopter",
+    1799
+   ]
+  ],
+  "nPassesOnSale": 4,
+  "devProducts": [
+   [
+    "Camaro",
+    null
+   ],
+   [
+    "Police Motorcycle",
+    299
+   ],
+   [
+    "Vehicle Unlock I",
+    49
+   ],
+   [
+    "Vehicle Unlock II",
+    99
+   ],
+   [
+    "Vehicle Unlock III",
+    199
+   ],
+   [
+    "Vehicle Unlock IV",
+    349
+   ],
+   [
+    "Highway Patrol",
+    599
+   ],
+   [
+    "FHP Challenger",
+    299
+   ],
+   [
+    "K9 Unit",
+    399
+   ],
+   [
+    "FHP Corvette",
+    299
+   ],
+   [
+    "[GIFT] SWAT DLC",
+    999
+   ],
+   [
+    "[GIFT] Police Motorcycle",
+    299
+   ],
+   [
+    "[GIFT] Custom Server+",
+    699
+   ],
+   [
+    "[GIFT] K9 Unit",
+    399
+   ],
+   [
+    "[GIFT] Highway Patrol",
+    599
+   ],
+   [
+    "Grappler",
+    299
+   ],
+   [
+    "[GIFT] Grappler",
+    299
+   ],
+   [
+    "[GIFT] Helicopter",
+    1799
+   ],
+   [
+    "Detective",
+    699
+   ],
+   [
+    "[GIFT] Detective",
+    699
+   ]
+  ],
+  "nDevProducts": 20,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "First Call",
+    6496302
+   ],
+   [
+    "Veteran",
+    286155
+   ],
+   [
+    "Legend",
+    985
+   ],
+   [
+    "First Arrest",
+    3391407
+   ],
+   [
+    "By The Book",
+    24331
+   ],
+   [
+    "Clean Catch",
+    33703
+   ],
+   [
+    "Peacekeeper",
+    304710
+   ],
+   [
+    "Lifeline",
+    270296
+   ],
+   [
+    "Recovered",
+    61322
+   ],
+   [
+    "Parking Patrol",
+    1054
+   ],
+   [
+    "Guardian",
+    0
+   ],
+   [
+    "Sergeant",
+    614276
+   ],
+   [
+    "Top Of The Ladder",
+    11485
+   ]
+  ],
+  "places": [
+   "Patrol Sim",
+   "Custom Server"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 10.1,
+   "max": 12
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 48539,
+   "avg_ccu_7d": 35503,
+   "avg_session_min": 17.8,
+   "earning_rank": 32,
+   "age_rating": "Minimal"
+  },
+  "description": "🚔 Be a police officer! Answer 911 calls, light up the sirens, and patrol Miami in first person with your squad.\n\n🚨 Respond to 911 calls and decide how each one ends\n🛑 Pull drivers over, check IDs, and catch the liars\n🏃 Chase suspects on foot or by car, cuff them, and book them\n⭐ Rank up from Cadet to Chief\n🚓 20+ police vehicles with custom lights and sirens\n👮 Customize your officer\n\n🎮 Play with friends on PC, mobile, and controller!\n\nFREE PRIVATE SERVERS!\n\n👍 Like and favorite for updates!"
+ },
+ {
+  "universeId": 10575295323,
+  "placeId": 128808728984345,
+  "name": "Highway Patrol",
+  "creator": "1reality",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:40:23Z",
+  "playing": 382,
+  "visits": 30502728,
+  "favorites": 116333,
+  "maxPlayers": 28,
+  "upVotes": 14622,
+  "downVotes": 3571,
+  "likePct": 80.4,
+  "created": "2026-07-26",
+  "updated": "2026-12-20",
+  "genre": "Action/Open World Action",
+  "passesOnSale": [
+   [
+    "Dual Revolvers",
+    199
+   ],
+   [
+    "Spike Strip Launcher",
+    249
+   ],
+   [
+    "Harpoon Gun",
+    299
+   ],
+   [
+    "Attack Drone",
+    449
+   ],
+   [
+    "Freeze Ray",
+    449
+   ],
+   [
+    "Lightning Taser",
+    449
+   ],
+   [
+    "SWAT Truck",
+    499
+   ],
+   [
+    "Flamethrower",
+    499
+   ],
+   [
+    "SWAT Class",
+    599
+   ],
+   [
+    "Railgun",
+    599
+   ],
+   [
+    "Helicopter Airstrike",
+    699
+   ],
+   [
+    "Cruiser Minigun",
+    799
+   ],
+   [
+    "PCT-01 Truck",
+    1500
+   ]
+  ],
+  "nPassesOnSale": 13,
+  "devProducts": [
+   [
+    "RPG [OP]",
+    79
+   ],
+   [
+    "Revive",
+    39
+   ],
+   [
+    "Revive All",
+    99
+   ],
+   [
+    "Traffic Warden Class",
+    49
+   ],
+   [
+    "Sergeant Class",
+    149
+   ],
+   [
+    "Mechanic Class",
+    99
+   ],
+   [
+    "Old Sheriff Class",
+    199
+   ],
+   [
+    "Combat Medic Class",
+    199
+   ],
+   [
+    "Riot Police Class",
+    399
+   ],
+   [
+    "Ninja Class",
+    349
+   ],
+   [
+    "Demolitionist Class",
+    949
+   ],
+   [
+    "Juggernaut Class",
+    999
+   ],
+   [
+    "Military Class",
+    1199
+   ],
+   [
+    "10,000 Coins",
+    49
+   ],
+   [
+    "30,000 Coins",
+    129
+   ],
+   [
+    "75,000 Coins",
+    299
+   ],
+   [
+    "150,000 Coins",
+    549
+   ],
+   [
+    "250,000 Coins",
+    849
+   ],
+   [
+    "500,000 Coins",
+    1499
+   ],
+   [
+    "Emergency Resupply",
+    49
+   ],
+   [
+    "Helicopter Support",
+    99
+   ],
+   [
+    "Fuel Supply",
+    50
+   ],
+   [
+    "Weapon Supply",
+    99
+   ],
+   [
+    "Repair & Health",
+    35
+   ],
+   [
+    "SWAT Vehicle",
+    499
+   ],
+   [
+    "Starter Pack",
+    99
+   ],
+   [
+    "Police Van",
+    99
+   ],
+   [
+    "Sports Car",
+    299
+   ],
+   [
+    "Riot Response Bundle",
+    650
+   ],
+   [
+    "Breach Team Bundle",
+    900
+   ],
+   [
+    "Overwatch Bundle",
+    1100
+   ],
+   [
+    "Heavy Artillery Bundle",
+    1600
+   ],
+   [
+    "Explosive Team Bundle",
+    699
+   ],
+   [
+    "Midnight Enforcer Class",
+    777
+   ],
+   [
+    "Midnight Mobile",
+    1600
+   ],
+   [
+    "Interceptor 6x6",
+    499
+   ],
+   [
+    "Vanguard",
+    149
+   ],
+   [
+    "Tactical Case x1",
+    39
+   ],
+   [
+    "Tactical Case x3",
+    109
+   ],
+   [
+    "Tactical Case x5",
+    169
+   ],
+   [
+    "Tactical Case x10",
+    299
+   ],
+   [
+    "Halloween Pass Premium",
+    399
+   ],
+   [
+    "Halloween Case x1",
+    49
+   ],
+   [
+    "Halloween Case x3",
+    139
+   ],
+   [
+    "Halloween Case x5",
+    219
+   ],
+   [
+    "Halloween Case x10",
+    399
+   ],
+   [
+    "Halloween Bundle",
+    839
+   ],
+   [
+    "Pumpkin Phantom Skin",
+    399
+   ],
+   [
+    "Nightfang Skin",
+    349
+   ],
+   [
+    "Gremlin Skin",
+    299
+   ],
+   [
+    "Torero",
+    399
+   ],
+   [
+    "EXPLOSIVE HALLOWEEN",
+    1200
+   ],
+   [
+    "Flying Car",
+    1499
+   ],
+   [
+    "Gift: Railgun",
+    599
+   ],
+   [
+    "Gift: Lightning Taser",
+    449
+   ],
+   [
+    "Gift: Spike Strip Launcher",
+    249
+   ],
+   [
+    "Gift: Freeze Ray",
+    449
+   ],
+   [
+    "Gift: Flamethrower",
+    499
+   ],
+   [
+    "Gift: Harpoon Gun",
+    299
+   ],
+   [
+    "Gift: Dual Revolvers",
+    199
+   ],
+   [
+    "Gift: Attack Drone",
+    449
+   ],
+   [
+    "Gift: Helicopter Airstrike",
+    699
+   ],
+   [
+    "Gift: Cruiser Minigun",
+    799
+   ],
+   [
+    "Gift: SWAT Truck",
+    499
+   ],
+   [
+    "Gift: PCT-01 Truck",
+    1500
+   ],
+   [
+    "Gift: Midnight Mobile",
+    1600
+   ],
+   [
+    "Gift: Starter Pack",
+    99
+   ],
+   [
+    "Gift: 10,000 Coins",
+    49
+   ],
+   [
+    "Gift: 30,000 Coins",
+    129
+   ],
+   [
+    "Gift: 150,000 Coins",
+    549
+   ],
+   [
+    "Gift: 500,000 Coins",
+    1499
+   ],
+   [
+    "Weapon Spin x1",
+    49
+   ],
+   [
+    "Weapon Spin x10",
+    399
+   ],
+   [
+    "Gift Weapon Spin x10",
+    399
+   ],
+   [
+    "Gift Weapon Spin x1",
+    49
+   ]
+  ],
+  "nDevProducts": 75,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "First Arrest",
+    10356002
+   ],
+   [
+    "1st Checkpoint",
+    6928883
+   ],
+   [
+    "2nd Checkpoint",
+    2165341
+   ],
+   [
+    "3rd Checkpoint",
+    891727
+   ],
+   [
+    "4th Checkpoint",
+    384309
+   ],
+   [
+    "5th Checkpoint",
+    191178
+   ],
+   [
+    "Mafia Savior",
+    43739
+   ],
+   [
+    "Welcome",
+    16541574
+   ],
+   [
+    "6th Checkpoint",
+    114719
+   ],
+   [
+    "7th Checkpoint",
+    86488
+   ],
+   [
+    "Rogue Cop",
+    0
+   ]
+  ],
+  "places": [
+   "Highway",
+   "Highway Patrol"
+  ],
+  "serverSample": {
+   "n": 4,
+   "mean": 10.5,
+   "max": 15
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 15897,
+   "avg_ccu_7d": 536,
+   "avg_session_min": 11.4,
+   "earning_rank": null,
+   "age_rating": "Mild"
+  },
+  "description": "Patrol & Police the Highway! Reach the end to save the Hostages! But watch out for the Mafia Criminals...\n\nLike game = UPDATES ❤️\n\n\nInspired by Runaways & Deadrails"
+ },
+ {
+  "universeId": 10777983965,
+  "placeId": 91812224031202,
+  "name": "Police: District 911",
+  "creator": "Right Action",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:40:32Z",
+  "playing": 1525,
+  "visits": 2041938,
+  "favorites": 13230,
+  "maxPlayers": 8,
+  "upVotes": 4612,
+  "downVotes": 244,
+  "likePct": 95.0,
+  "created": "2026-11-20",
+  "updated": "2026-12-18",
+  "genre": "Simulation/",
+  "passesOnSale": [
+   [
+    "International Livery Pack",
+    39
+   ],
+   [
+    "Private Server Admin",
+    49
+   ],
+   [
+    "Beanbag Shotgun",
+    59
+   ],
+   [
+    "Snipers Pack",
+    59
+   ],
+   [
+    "Custom ELS",
+    72
+   ],
+   [
+    "K9 Unit",
+    199
+   ],
+   [
+    "VIP Access",
+    199
+   ],
+   [
+    "Exotic Vehicles Pack",
+    249
+   ],
+   [
+    "FBI Access",
+    299
+   ],
+   [
+    "SWAT Access",
+    349
+   ]
+  ],
+  "nPassesOnSale": 10,
+  "devProducts": [
+   [
+    "Coffee Money ($500)",
+    19
+   ],
+   [
+    "Overtime Pay ($1,250)",
+    49
+   ],
+   [
+    "Shift Bonus ($3,000)",
+    119
+   ],
+   [
+    "Hazard Pay ($6,000)",
+    199
+   ],
+   [
+    "Year-End Bonus ($17,500)",
+    499
+   ],
+   [
+    "Early Retirement ($45,000)",
+    999
+   ],
+   [
+    "Gift: SWAT Access",
+    349
+   ],
+   [
+    "Gift: FBI Access",
+    299
+   ],
+   [
+    "Gift: VIP Access",
+    199
+   ],
+   [
+    "Gift: Exotic Vehicles Pack",
+    249
+   ],
+   [
+    "Gift: Snipers Pack",
+    59
+   ],
+   [
+    "Gift: Beanbag Shotgun",
+    59
+   ],
+   [
+    "Gift: Private Server Admin",
+    49
+   ],
+   [
+    "Gift: K9 Unit",
+    199
+   ],
+   [
+    "Gift: Coffee Money ($500)",
+    19
+   ],
+   [
+    "Gift: Overtime Pay ($1,250)",
+    49
+   ],
+   [
+    "Gift: Shift Bonus ($3,000)",
+    119
+   ],
+   [
+    "Gift: Hazard Pay ($6,000)",
+    199
+   ],
+   [
+    "Gift: Year-End Bonus ($17,500)",
+    499
+   ],
+   [
+    "Gift: Early Retirement ($45,000)",
+    999
+   ],
+   [
+    "Gift: Custom ELS",
+    89
+   ],
+   [
+    "Christmas: Late Gift",
+    25
+   ]
+  ],
+  "nDevProducts": 22,
+  "devProductsTruncated": false,
+  "badges": [],
+  "places": [
+   "Police: District 911"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 6.1,
+   "max": 8
+  },
+  "rotrends": {
+   "alltime_peak_ccu": null,
+   "avg_ccu_7d": null,
+   "avg_session_min": null,
+   "earning_rank": null,
+   "age_rating": "Mild"
+  },
+  "description": "Welcome to Police: District 911!\n\nPatrol the streets, respond to emergency callouts, arrest suspects and work your way through the ranks. Play as Police, Sheriff, SWAT or FBI, each with their own assignments, vehicles and equipment.\n\n🚔 Patrol and respond to incidents\n🚨 Complete dynamic callouts\n🔓 Unlock vehicles, equipment and ranks\n\nJoin our group for in-game rewards!"
+ },
+ {
+  "universeId": 7396511690,
+  "placeId": 121832258967987,
+  "name": "Racer Vs Police",
+  "creator": "R_obotz",
+  "creatorType": "User",
+  "fetched_utc": "2026-12-21T03:40:40Z",
+  "playing": 115,
+  "visits": 43747834,
+  "favorites": 1481436,
+  "maxPlayers": 7,
+  "upVotes": 96215,
+  "downVotes": 15807,
+  "likePct": 85.9,
+  "created": "2025-03-18",
+  "updated": "2026-10-15",
+  "genre": "Survival/1 vs All",
+  "passesOnSale": [
+   [
+    "Custom Paint",
+    60
+   ],
+   [
+    "Orb Tracker",
+    75
+   ],
+   [
+    "Early Police Nitro",
+    120
+   ],
+   [
+    "VIP",
+    150
+   ],
+   [
+    "Unlimited Flips",
+    199
+   ],
+   [
+    "Super Nitro",
+    299
+   ],
+   [
+    "2x Coins",
+    349
+   ],
+   [
+    "Megatruck",
+    350
+   ],
+   [
+    "Stolen Sheriff Car",
+    500
+   ],
+   [
+    "VC Dalore Mega",
+    650
+   ],
+   [
+    "2x Racer Chance",
+    800
+   ]
+  ],
+  "nPassesOnSale": 11,
+  "devProducts": [
+   [
+    "Become Racer Next Round",
+    99
+   ],
+   [
+    "+500 coins",
+    45
+   ],
+   [
+    "+2,000 coins",
+    175
+   ],
+   [
+    "+5,000 coins",
+    300
+   ],
+   [
+    "+10,000 coins",
+    600
+   ],
+   [
+    "+50,000 coins",
+    2500
+   ],
+   [
+    "+100,000 coins",
+    4500
+   ]
+  ],
+  "nDevProducts": 7,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Racer vs Police - You Played!",
+    14423027
+   ],
+   [
+    "Racer Win",
+    2160309
+   ],
+   [
+    "Boxed In!",
+    8247294
+   ],
+   [
+    "Busted!",
+    8341561
+   ],
+   [
+    "Police MVP",
+    5723780
+   ],
+   [
+    "Specialized Racer",
+    329223
+   ],
+   [
+    "Condition 4",
+    732275
+   ],
+   [
+    "Condition 5",
+    117935
+   ]
+  ],
+  "places": [
+   "Racer Vs Police"
+  ],
+  "serverSample": {
+   "n": 26,
+   "mean": 4.0,
+   "max": 6
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 5258,
+   "avg_ccu_7d": 120,
+   "avg_session_min": 7.9,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "Each round, one player is chosen randomly as the racer, and the rest play as cops. \n\n🚗 RACER: Complete 3 tasks before time runs out.\n🚓 POLICE: Work together to arrest the racer.\n\n⚠️ The more chaos you create in the city, the more aggressive the cops become!\n\n⭐ Earn coins by playing to unlock new vehicles and customize your ride for style and performance.\n\n🎮 Controls:\nAbility - Q / ButtonY\nNitro - LSHIFT / ButtonB\nHandbrake - SPACE / ButtonA\n\nPrivate server owners have admin."
+ },
+ {
+  "universeId": 3844103380,
+  "placeId": 10586650298,
+  "name": "City Police AI ",
+  "creator": "viony789",
+  "creatorType": "User",
+  "fetched_utc": "2026-12-21T03:40:49Z",
+  "playing": 262,
+  "visits": 25878628,
+  "favorites": 29435,
+  "maxPlayers": 6,
+  "upVotes": 3127,
+  "downVotes": 1373,
+  "likePct": 69.5,
+  "created": "2022-08-14",
+  "updated": "2026-12-20",
+  "genre": "Survival/Escape",
+  "passesOnSale": [
+   [
+    "machine gun",
+    35
+   ],
+   [
+    "Auto Shotgun",
+    129
+   ],
+   [
+    "Magical Sword",
+    250
+   ],
+   [
+    "Great Katana",
+    399
+   ],
+   [
+    "[LIMITED] Blackhole Gun",
+    1399
+   ]
+  ],
+  "nPassesOnSale": 5,
+  "devProducts": [
+   [
+    "Grenade Launcher (1 Life)",
+    25
+   ],
+   [
+    "100 Cash",
+    25
+   ],
+   [
+    "550 Cash",
+    125
+   ],
+   [
+    "1000 Cash",
+    250
+   ],
+   [
+    "10000 Cash",
+    1000
+   ],
+   [
+    "bomber heliopter",
+    1299
+   ],
+   [
+    "Meteor Staff",
+    799
+   ],
+   [
+    "Grenade Launcher",
+    499
+   ],
+   [
+    "M249",
+    299
+   ],
+   [
+    "Double Grenade Launcher",
+    599
+   ],
+   [
+    "SMG 2",
+    49
+   ],
+   [
+    "Medkit",
+    25
+   ],
+   [
+    "Powerful Rifler",
+    149
+   ],
+   [
+    "Sniper 2",
+    299
+   ],
+   [
+    "Timer Skip",
+    24
+   ],
+   [
+    "Great Katana",
+    499
+   ],
+   [
+    "Reroll",
+    49
+   ],
+   [
+    "CAKE bomb",
+    20
+   ]
+  ],
+  "nDevProducts": 18,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Welcome!",
+    10005065
+   ],
+   [
+    "Escape",
+    963332
+   ],
+   [
+    "Get 7 wanted stars",
+    2121350
+   ],
+   [
+    "Tutorial Completed",
+    2146386
+   ],
+   [
+    "Complete a Mission (Quest)",
+    126015
+   ]
+  ],
+  "places": [
+   "City Police AI "
+  ],
+  "serverSample": {
+   "n": 69,
+   "mean": 3.6,
+   "max": 6
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 2569,
+   "avg_ccu_7d": 260,
+   "avg_session_min": 12.8,
+   "earning_rank": null,
+   "age_rating": "Mild"
+  },
+  "description": "Welcome to City Police AI\n\nThe game is the police cars chasing you with a wanted system (up to 5 to 6 to 7 stars) and you can cause trouble, commit crimes, and survive the city’s AI police force\n\nAll weapons and cash are saved!\n\nCommit Crimes to be Wanted\n\nA Town Police AI sequel\n\nAll vehicles are from Roblox\nPrivate servers are free\n\nTags: City Police AI, City, Crime Police, Suburban, Racer, Police AI, Criminal, Wanted"
+ },
+ {
+  "universeId": 10774761250,
+  "placeId": 115015965869678,
+  "name": "911 operator simulator",
+  "creator": "CineStars",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:42:07Z",
+  "playing": 16783,
+  "visits": 9125077,
+  "favorites": 88680,
+  "maxPlayers": 6,
+  "upVotes": 25634,
+  "downVotes": 1840,
+  "likePct": 93.3,
+  "created": "2026-11-05",
+  "updated": "2026-12-21",
+  "genre": "Simulation/",
+  "passesOnSale": [],
+  "nPassesOnSale": 0,
+  "devProducts": [
+   [
+    "$2000",
+    15
+   ],
+   [
+    "$4000",
+    25
+   ],
+   [
+    "$10000",
+    60
+   ],
+   [
+    "Donation 10",
+    10
+   ],
+   [
+    "Donation 20",
+    20
+   ],
+   [
+    "Donation 50",
+    50
+   ],
+   [
+    "Donation 500",
+    500
+   ],
+   [
+    "Unlock all days",
+    25
+   ]
+  ],
+  "nDevProducts": 8,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Let him go",
+    651010
+   ],
+   [
+    "Send him to jail",
+    378709
+   ],
+   [
+    "Worse than satan",
+    35710
+   ],
+   [
+    "Ragebaited",
+    13376
+   ],
+   [
+    "Tax Collector",
+    21166
+   ],
+   [
+    "911 iq",
+    45477
+   ]
+  ],
+  "places": [
+   "911 operator simulator"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 5.5,
+   "max": 6
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 31820,
+   "avg_ccu_7d": 5978,
+   "avg_session_min": 15.7,
+   "earning_rank": null,
+   "age_rating": "Mild"
+  },
+  "description": "911 operator allow you to become a operator of emergency response\nAnswer calls, send police, firefighters, ambulance, wherever needed\nManage your units and your budget\n\nMost of voices are AI\nWe are hiring voice actors to replace some AI calls by real ones, join the community server"
+ },
+ {
+  "universeId": 903807016,
+  "placeId": 2534724415,
+  "name": "Emergency Response: Liberty County",
+  "creator": "Police Roleplay Community",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:04Z",
+  "playing": 3714,
+  "visits": 1626758317,
+  "favorites": 2882702,
+  "maxPlayers": 60,
+  "upVotes": 1196036,
+  "downVotes": 121960,
+  "likePct": 90.7,
+  "created": "2018-11-01",
+  "updated": "2026-12-14",
+  "genre": "Roleplay & Avatar Sim/Life",
+  "passesOnSale": [
+   [
+    "Instant Refuel",
+    75
+   ],
+   [
+    "Permanent Scanner",
+    85
+   ],
+   [
+    "Premium Housing",
+    135
+   ],
+   [
+    "Electric Vehicles",
+    175
+   ],
+   [
+    "Big Guns",
+    185
+   ],
+   [
+    "Classic Cars",
+    200
+   ],
+   [
+    "Unlawful Upgrades",
+    250
+   ],
+   [
+    "Detective Pass",
+    300
+   ],
+   [
+    "Police K-9",
+    400
+   ],
+   [
+    "Emergency Vehicle Customization",
+    400
+   ],
+   [
+    "FD Special Operations",
+    400
+   ],
+   [
+    "Premium Jobs",
+    400
+   ],
+   [
+    "SWAT Team",
+    750
+   ]
+  ],
+  "nPassesOnSale": 13,
+  "devProducts": [
+   [
+    "Jail Bail",
+    18
+   ],
+   [
+    "Fill Stamina",
+    12
+   ],
+   [
+    "7,500 Cash",
+    35
+   ],
+   [
+    "25,000 Cash",
+    90
+   ],
+   [
+    "70,000 Cash",
+    230
+   ],
+   [
+    "200,000 Cash",
+    580
+   ],
+   [
+    "750,000 Cash",
+    1800
+   ],
+   [
+    "2,000,000 Cash",
+    3500
+   ],
+   [
+    "Rank 2 Vehicle",
+    60
+   ],
+   [
+    "Rank 3 Vehicle",
+    70
+   ],
+   [
+    "Rank 4 Vehicle",
+    80
+   ],
+   [
+    "Rank 5 Vehicle",
+    92
+   ],
+   [
+    "Rank 6 Vehicle",
+    105
+   ],
+   [
+    "Rank 7 Vehicle",
+    120
+   ],
+   [
+    "Rank 8 Vehicle",
+    145
+   ],
+   [
+    "Rank 9 Vehicle",
+    175
+   ],
+   [
+    "Private Server",
+    100
+   ],
+   [
+    "Helicopter Call-In",
+    30
+   ],
+   [
+    "Nil3",
+    null
+   ],
+   [
+    "NIl4",
+    null
+   ],
+   [
+    "Premium Settings Pack",
+    250
+   ],
+   [
+    "Rank 2 Gear",
+    30
+   ],
+   [
+    "Rank 3 Gear",
+    35
+   ],
+   [
+    "Rank 4 Gear",
+    40
+   ],
+   [
+    "Rank 5 Gear",
+    46
+   ],
+   [
+    "Rank 6 Gear",
+    53
+   ],
+   [
+    "Rank 7 Gear",
+    60
+   ],
+   [
+    "Rank 8 Gear",
+    73
+   ],
+   [
+    "Rank 9 Gear",
+    88
+   ],
+   [
+    "[broken]",
+    null
+   ],
+   [
+    "Pro Server Pack",
+    200
+   ],
+   [
+    "Custom Livery Pack",
+    650
+   ],
+   [
+    "Roleplay Pack",
+    300
+   ],
+   [
+    "Custom ELS Pack",
+    350
+   ],
+   [
+    "[broken 2]",
+    1
+   ],
+   [
+    "API Pack",
+    600
+   ],
+   [
+    "Sponsored Ad",
+    1200
+   ],
+   [
+    "Map Editor Pack",
+    500
+   ],
+   [
+    "Reduce Jail Timer",
+    null
+   ],
+   [
+    "Gift: Big Guns",
+    185
+   ],
+   [
+    "Gift: Permanent Scanner",
+    85
+   ],
+   [
+    "Gift: FD Special Operations",
+    400
+   ],
+   [
+    "Gift: Premium Jobs",
+    400
+   ],
+   [
+    "Gift: Electric Vehicles",
+    175
+   ],
+   [
+    "Gift: Unlawful Upgrades",
+    250
+   ],
+   [
+    "Gift: Instant Refuel",
+    75
+   ],
+   [
+    "Gift: Classic Cars",
+    200
+   ],
+   [
+    "Gift: Premium Housing",
+    180
+   ],
+   [
+    "Gift: Emergency Vehicle Customization",
+    400
+   ],
+   [
+    "Gift: SWAT Team",
+    750
+   ],
+   [
+    "Gift: Detective Pass",
+    300
+   ],
+   [
+    "Gift: Police K-9",
+    400
+   ]
+  ],
+  "nDevProducts": 52,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Most Wanted",
+    2705034
+   ],
+   [
+    "Hard Worker",
+    932396
+   ],
+   [
+    "Fearless Firefighter",
+    796216
+   ],
+   [
+    "Honorable Crime Fighter",
+    656046
+   ],
+   [
+    "Veteran",
+    4421218
+   ],
+   [
+    "Paid Access Supporter",
+    1375783
+   ],
+   [
+    "I Met A PRC Admin!",
+    5780
+   ],
+   [
+    "Murder Mystery 2026",
+    53552
+   ]
+  ],
+  "places": [
+   "Emergency Response: Liberty County",
+   "Livery Approval",
+   "[NOT USED]",
+   "Tester Applications",
+   "Asset Approval",
+   "Secondary Testing Site"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 18.1,
+   "max": 57
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 45678,
+   "avg_ccu_7d": 2922,
+   "avg_session_min": 14.3,
+   "earning_rank": 218,
+   "age_rating": "Umiarkowany"
+  },
+  "description": "🚔 Chase criminals, rescue civilians, race through the streets, and make a name for yourself in Liberty County!\n\nEmergency Response: Liberty County is an emergency services simulation game. Play as a Civilian, criminal, transportation worker, police officer, sheriff deputy, or firefighter! On the civilian team, work jobs from a farmer to a hospital worker. Police, fire, and DOT roleplay simulator."
+ },
+ {
+  "universeId": 2992873140,
+  "placeId": 7711635737,
+  "name": "Emergency Hamburg",
+  "creator": "Emergency Hamburg",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:13Z",
+  "playing": 1700,
+  "visits": 1531651100,
+  "favorites": 1408781,
+  "maxPlayers": 50,
+  "upVotes": 528982,
+  "downVotes": 85172,
+  "likePct": 86.1,
+  "created": "2021-10-11",
+  "updated": "2026-12-17",
+  "genre": "Roleplay & Avatar Sim/Life",
+  "passesOnSale": [
+   [
+    "Athlete",
+    199
+   ],
+   [
+    "Classic Cars",
+    249
+   ],
+   [
+    "Quads",
+    249
+   ],
+   [
+    "Convertible Vehicles",
+    299
+   ],
+   [
+    "Undercover Police",
+    349
+   ],
+   [
+    "Electric Vehicles",
+    349
+   ],
+   [
+    "Crime Boss",
+    399
+   ],
+   [
+    "Advanced Tuning Garage",
+    399
+   ],
+   [
+    "Motorcycles",
+    399
+   ],
+   [
+    "Special Operations Command",
+    799
+   ]
+  ],
+  "nPassesOnSale": 10,
+  "devProducts": [
+   [
+    "Release from Prison",
+    29
+   ],
+   [
+    "Stuttgart Kasten Police Unlock",
+    79
+   ],
+   [
+    "Stuttgart Executive Police Unlock",
+    119
+   ],
+   [
+    "Avantismo A6 Police Unlock",
+    189
+   ],
+   [
+    "Stuttgart Jogger Police Unlock",
+    249
+   ],
+   [
+    "Stuttgart Landschaft Police Unlock",
+    499
+   ],
+   [
+    "Stuttgart Lastkraft XL Truck Company Unlock",
+    79
+   ],
+   [
+    "MEN TMG Truck Company Unlock",
+    149
+   ],
+   [
+    "MEN TMG XL Truck Company Unlock",
+    249
+   ],
+   [
+    "Stuttgart Lastkraft HT Truck Company Unlock",
+    349
+   ],
+   [
+    "Stuttgart Jogger Otaris RTW Rescue Service Unlock",
+    89
+   ],
+   [
+    "MEN TMG LF Fire Department Unlock",
+    99
+   ],
+   [
+    "Stuttgart Lastkraft DLK Fire Department Unlock",
+    199
+   ],
+   [
+    "Avantismo A6 NEF Emergency Doctor Unlock",
+    169
+   ],
+   [
+    "Stuttgart Landschaft ELW Fire Commander Unlock",
+    139
+   ],
+   [
+    "MEN TMG ELW Fire Commander Unlock",
+    519
+   ],
+   [
+    "Avantismo A6 HARS Unlock",
+    189
+   ],
+   [
+    "Stuttgart Lastkraft Tow Truck HARS Unlock",
+    299
+   ],
+   [
+    "BKM X3 Police Unlock",
+    649
+   ],
+   [
+    "BKM X3 ELW Fire Commander Unlock",
+    619
+   ],
+   [
+    "BKM X3 NEF Emergency Doctor Unlock",
+    419
+   ],
+   [
+    "Brazil Paradise G7 Bus Company Unlock",
+    59
+   ],
+   [
+    "Stuttgart Jogger Bus Company Unlock",
+    179
+   ],
+   [
+    "Armored Truck SEK Unlock",
+    299
+   ],
+   [
+    "Stuttgart Executive Bus Company Unlock",
+    289
+   ],
+   [
+    "4.000 €",
+    49
+   ],
+   [
+    "8.500 €",
+    99
+   ],
+   [
+    "18.000 €",
+    199
+   ],
+   [
+    "38.000 €",
+    399
+   ],
+   [
+    "100.000 €",
+    999
+   ],
+   [
+    "210.000 €",
+    1999
+   ],
+   [
+    "550.000 €",
+    4999
+   ],
+   [
+    "BKM M5 Police Unlock",
+    849
+   ],
+   [
+    "Avantismo Q5 Police Unlock",
+    349
+   ],
+   [
+    "Stuttgart GMA Commute Police Unlock",
+    1349
+   ],
+   [
+    "Avantismo Q5 ELW Fire Commander Unlock",
+    399
+   ],
+   [
+    "Avantismo Q5 NEF Emergency Doctor Unlock",
+    319
+   ],
+   [
+    "Falcon Traveller Police Unlock",
+    439
+   ],
+   [
+    "Stuttgart Omnibus Articulated Bus Company Unlock",
+    129
+   ],
+   [
+    "Stuttgart E-Omnibus Articulated Bus Company Unlock",
+    129
+   ],
+   [
+    "Stuttgart Coach Bus Company Unlock",
+    89
+   ],
+   [
+    "Private Server",
+    199
+   ],
+   [
+    "Stuttgart Coach Police Unlock",
+    999
+   ],
+   [
+    "Stuttgart Coach ELW Fire Commander Unlock",
+    899
+   ],
+   [
+    "Stuttgart Coach NEF Emergency Doctor Unlock",
+    699
+   ],
+   [
+    "Ferdinand 911 Police Unlock",
+    5999
+   ],
+   [
+    "Avantismo RS4 Police Unlock",
+    1699
+   ],
+   [
+    "Admin Vehicles",
+    349
+   ],
+   [
+    "Avantismo Q4 Electron Police Unlock",
+    259
+   ],
+   [
+    "Avantismo Q4 Electron ELW Fire Commander Unlock",
+    199
+   ],
+   [
+    "Avantismo Q4 Electron NEF Emergency Doctor Unlock",
+    219
+   ],
+   [
+    "Avantismo Q4 Electron HARS Unlock",
+    229
+   ],
+   [
+    "Stuttgart GMA Sport Police Unlock",
+    2499
+   ],
+   [
+    "BKM M3 G80 Police Unlock",
+    1199
+   ],
+   [
+    "2.000 €",
+    null
+   ],
+   [
+    "Stuttgart Kasten Emergency Doctor Unlock",
+    69
+   ],
+   [
+    "Stuttgart eKasten Emergency Doctor Unlock",
+    69
+   ],
+   [
+    "Cuvora Atric Police Unlock",
+    329
+   ],
+   [
+    "Starter Pack",
+    99
+   ],
+   [
+    "Police Pack",
+    299
+   ],
+   [
+    "Firefighter Pack",
+    299
+   ],
+   [
+    "Holiday Pack",
+    299
+   ],
+   [
+    "25% XP Boost for 1 Day",
+    99
+   ],
+   [
+    "25% XP Boost for 3 Days",
+    199
+   ],
+   [
+    "25% XP Boost for 7 Days",
+    399
+   ],
+   [
+    "Roleplay Server",
+    349
+   ],
+   [
+    "Building System",
+    599
+   ],
+   [
+    "Advanced Tuning Garage",
+    399
+   ],
+   [
+    "Crime Boss",
+    399
+   ],
+   [
+    "Athlete",
+    199
+   ],
+   [
+    "Motorcycles",
+    399
+   ],
+   [
+    "Special Operations Command",
+    799
+   ],
+   [
+    "Electric Vehicles",
+    349
+   ],
+   [
+    "Classic Cars",
+    249
+   ],
+   [
+    "Convertible Vehicles",
+    299
+   ],
+   [
+    "Quads",
+    249
+   ],
+   [
+    "Falcon Grinder Police Unlock",
+    399
+   ],
+   [
+    "Instant Vehicle Repair",
+    59
+   ],
+   [
+    "Instant Vehicle Refuel",
+    29
+   ],
+   [
+    "Bus Driver Pack",
+    299
+   ],
+   [
+    "Elite Police Pack",
+    699
+   ],
+   [
+    "Sports Car Pack",
+    1499
+   ],
+   [
+    "MEN TX Hauler Truck Company Unlock",
+    99
+   ],
+   [
+    "Nordvik H7 Truck Company Unlock",
+    369
+   ],
+   [
+    "Stuttgart Colossus Truck Company Unlock",
+    179
+   ],
+   [
+    "BKM 3 Series Police Unlock",
+    399
+   ],
+   [
+    "BKM 3 Series Emergency Doctor Unlock",
+    369
+   ],
+   [
+    "Falcon Scout Police Unlock",
+    549
+   ],
+   [
+    "5.000 €",
+    49
+   ],
+   [
+    "10.500 €",
+    99
+   ],
+   [
+    "22.000 €",
+    199
+   ],
+   [
+    "45.000 €",
+    399
+   ],
+   [
+    "115.000 €",
+    999
+   ],
+   [
+    "235.000 €",
+    1999
+   ],
+   [
+    "600.000 €",
+    4999
+   ],
+   [
+    "1.250.000 €",
+    9999
+   ],
+   [
+    "Boleslav Ottava Police Unlock",
+    349
+   ],
+   [
+    "Custom Server Code",
+    799
+   ],
+   [
+    "Christmas Market Pack",
+    499
+   ],
+   [
+    "Ferdinand 911 FT3 SR",
+    899
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "Welcome to Hamburg",
+    94810839
+   ],
+   [
+    "Career Criminal",
+    3338051
+   ],
+   [
+    "Great Officer",
+    2084745
+   ],
+   [
+    "Life Saver",
+    1901051
+   ],
+   [
+    "Truck Veteran",
+    620873
+   ],
+   [
+    "Master Mechanic",
+    423218
+   ],
+   [
+    "Bus Buddy ",
+    370981
+   ],
+   [
+    "Millionaire",
+    215034
+   ]
+  ],
+  "places": [
+   "Emergency Hamburg"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 8.4,
+   "max": 40
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 84097,
+   "avg_ccu_7d": 10954,
+   "avg_session_min": 14.9,
+   "earning_rank": 50,
+   "age_rating": "Łagodny"
+  },
+  "description": "Emergency Hamburg is an emergency services roleplay (RP) game set in the German city of Hamburg. Play as a police officer, firefighter, medic, criminal, car mechanic, bus driver, truck driver, or civilian - team up with friends in a huge open city with realistic vehicles, robberies, and emergency callouts.\n\n🔰 NEW TO THE GAME? Read our Beginner's Guide: devforum.roblox.com/t/4812499\n\n👮 Enforce the law, respond to calls, and arrest criminals - unlock Traffic Police, Undercover, and SEK.\n💰 Rob the bank, jeweler, and harbor containers, escape the police, and get rich as a criminal.\n🚒 Extinguish fires as a firefighter, revive downed players as a medic.\n🔧 Tow broken vehicles and repair traffic lights as a car mechanic.\n🚚 Deliver cargo as a truck driver. \n🚌 Drive city and rural bus routes.\n🚗 Earn money, buy your dream car, and tune it your way.\n🗺️ Explore Hamburg and write your own story as a civilian."
+ },
+ {
+  "universeId": 1525626450,
+  "placeId": 4637668954,
+  "name": "Rensselaer County",
+  "creator": "Rensselaer County Official",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:41:32Z",
+  "playing": 3901,
+  "visits": 369190841,
+  "favorites": 946910,
+  "maxPlayers": 27,
+  "upVotes": 420266,
+  "downVotes": 24194,
+  "likePct": 94.6,
+  "created": "2020-01-28",
+  "updated": "2026-12-20",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Music Phone Application",
+    40
+   ],
+   [
+    "DOT Vehicle Access",
+    100
+   ],
+   [
+    "Racing+",
+    150
+   ],
+   [
+    "Friendly Premium",
+    150
+   ],
+   [
+    "Spawn 2 Vehicles",
+    175
+   ],
+   [
+    "Premium Law Enforcement",
+    175
+   ],
+   [
+    "Premium Vehicle Access",
+    200
+   ],
+   [
+    "House Premium",
+    200
+   ],
+   [
+    "Extra Garage Space",
+    300
+   ],
+   [
+    "Performance Vehicles Access",
+    400
+   ],
+   [
+    "Premium Customization",
+    400
+   ]
+  ],
+  "nPassesOnSale": 11,
+  "devProducts": [
+   [
+    "+5,000 Cash",
+    50
+   ],
+   [
+    "+10,000 Cash",
+    100
+   ],
+   [
+    "+30,000 Cash",
+    200
+   ],
+   [
+    "+50,000 Cash",
+    350
+   ],
+   [
+    "+150,000 Cash",
+    1000
+   ],
+   [
+    "+75,000 Cash",
+    500
+   ],
+   [
+    "Game Donation",
+    60
+   ],
+   [
+    "1 Month of Premium",
+    1
+   ],
+   [
+    "2 Months of Premium",
+    2
+   ],
+   [
+    "3 Months of Premium",
+    3
+   ],
+   [
+    "+500,000 Cash",
+    3000
+   ],
+   [
+    "50 Snowflakes",
+    30
+   ],
+   [
+    "100 Snowflakes",
+    50
+   ],
+   [
+    "8000 Snowflakes",
+    3200
+   ],
+   [
+    "500 Snowflakes",
+    250
+   ],
+   [
+    "1000 Snowflakes",
+    500
+   ],
+   [
+    "3000 Snowflakes",
+    1350
+   ],
+   [
+    "Friendly Premium",
+    150
+   ],
+   [
+    "July 4th Daily Rewards Booster",
+    300
+   ],
+   [
+    "+Superlike",
+    15
+   ],
+   [
+    "???",
+    200
+   ],
+   [
+    "????",
+    300
+   ],
+   [
+    "Skip 1 Day",
+    50
+   ],
+   [
+    "Skip 2 Days",
+    100
+   ],
+   [
+    "Skip 3 Days",
+    150
+   ],
+   [
+    "Skip 4 Days",
+    200
+   ],
+   [
+    "Skip 5 Days",
+    250
+   ],
+   [
+    "Skip 6 Days",
+    300
+   ],
+   [
+    "Skip 7 Days",
+    350
+   ],
+   [
+    "Skip 8 Days",
+    400
+   ],
+   [
+    "Skip 9 Days",
+    450
+   ],
+   [
+    "Create Suggestion",
+    15
+   ],
+   [
+    "+3 Likes",
+    5
+   ],
+   [
+    "Server - Basic Plan",
+    50
+   ],
+   [
+    "Server - Standard Plan",
+    140
+   ],
+   [
+    "Server - Community Plan",
+    275
+   ],
+   [
+    "Server - Enterprise Plan",
+    500
+   ],
+   [
+    "Create Community",
+    500
+   ],
+   [
+    "Premium Server Pack",
+    200
+   ],
+   [
+    "Roleplay Server Pack",
+    300
+   ],
+   [
+    "Basic Plan",
+    50
+   ],
+   [
+    "Standard Plan",
+    140
+   ],
+   [
+    "Community Plan",
+    275
+   ],
+   [
+    "Enterprise Plan",
+    500
+   ],
+   [
+    "Bronze Sponsor",
+    50
+   ],
+   [
+    "Silver Sponsor",
+    100
+   ],
+   [
+    "Gold Sponsor",
+    200
+   ],
+   [
+    "Platinum Sponsor",
+    300
+   ],
+   [
+    "(2X XP) Quick Boost",
+    19
+   ],
+   [
+    "(2X XP) Coffee Break",
+    45
+   ],
+   [
+    "(2X XP) Rush Hour",
+    85
+   ],
+   [
+    "(2X XP) Double Shift",
+    199
+   ],
+   [
+    "(2X XP) Overtime",
+    349
+   ],
+   [
+    "(2X XP) Day Pass",
+    549
+   ],
+   [
+    "Extra Garage Slot",
+    9999999
+   ],
+   [
+    "D Class Car Loan",
+    5
+   ],
+   [
+    "C Class Car Loan",
+    9
+   ],
+   [
+    "B Class Car Loan",
+    15
+   ],
+   [
+    "A Class Car Loan",
+    19
+   ],
+   [
+    "S Class Car Loan",
+    25
+   ],
+   [
+    "SS Class Car Loan",
+    35
+   ],
+   [
+    "SSS Class Car Loan",
+    49
+   ],
+   [
+    "[Christmas Event] Revive",
+    30
+   ]
+  ],
+  "nDevProducts": 63,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Welcome!",
+    31313177
+   ],
+   [
+    "Mailman Egg",
+    80126
+   ],
+   [
+    "Bridge Egg",
+    78920
+   ],
+   [
+    "Demon Egg",
+    32490
+   ],
+   [
+    "Maze Egg",
+    41847
+   ],
+   [
+    "Tunnel Egg",
+    43144
+   ],
+   [
+    "Night Egg",
+    46564
+   ],
+   [
+    "Parkour Egg",
+    40431
+   ],
+   [
+    "Clown Egg",
+    29745
+   ],
+   [
+    "Jumpy Egg",
+    124423
+   ],
+   [
+    "Firefighter Egg",
+    46033
+   ],
+   [
+    "Stealth Egg",
+    32306
+   ],
+   [
+    "Cemetery Egg",
+    31857
+   ],
+   [
+    "Heist Egg",
+    57568
+   ],
+   [
+    "Dumpster Egg",
+    86915
+   ],
+   [
+    "Race Egg",
+    120675
+   ],
+   [
+    "Garden Egg",
+    66807
+   ],
+   [
+    "Rooftop Egg",
+    55670
+   ],
+   [
+    "Pool Egg",
+    62685
+   ],
+   [
+    "Meow Egg",
+    148151
+   ],
+   [
+    "Gas Station Egg",
+    150887
+   ],
+   [
+    "Mimic Egg",
+    48451
+   ],
+   [
+    "Billboard Egg",
+    50374
+   ],
+   [
+    "Bench Egg",
+    48835
+   ],
+   [
+    "Friendly Egg",
+    328250
+   ],
+   [
+    "Photo Egg",
+    53674
+   ],
+   [
+    "DJ Egg",
+    50285
+   ],
+   [
+    "Copy Egg",
+    53190
+   ],
+   [
+    "Honk Egg",
+    224846
+   ],
+   [
+    "Emote Egg",
+    94948
+   ],
+   [
+    "Crosswalk Egg",
+    100846
+   ],
+   [
+    "Trivia Egg",
+    57501
+   ],
+   [
+    "Rain Egg",
+    28207
+   ],
+   [
+    "Passenger Egg",
+    82442
+   ],
+   [
+    "Speedy Egg",
+    998593
+   ],
+   [
+    "Junkyard Egg",
+    48629
+   ],
+   [
+    "Lightning Egg",
+    29613
+   ],
+   [
+    "Music Egg",
+    88170
+   ],
+   [
+    "Invisible Egg",
+    54313
+   ],
+   [
+    "Backwards Egg",
+    29913
+   ],
+   [
+    "Fisch Egg ",
+    33473
+   ]
+  ],
+  "places": [
+   "Rensselaer County",
+   "Update Teleport Hub",
+   "april fools sound testing ignore",
+   "Police Academy",
+   "Rensselaer County - Server Hub"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 19.2,
+   "max": 27
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 20320,
+   "avg_ccu_7d": 2981,
+   "avg_session_min": 13.8,
+   "earning_rank": 241,
+   "age_rating": "Minimal"
+  },
+  "description": "Welcome to Rensselaer County! Located in New York, hit the road and embark on an immersive driving adventure. This open-world driving game offers lots of opportunities for exploration, with a vast network of roads, an interstate, and charming houses to discover.\n\nIf you're on PC, when in vehicle, press 'E' three times to set your gearing to Drive. 'E' and 'Q' are used to switch gears.\n\nJoin our Community Group: https://www.roblox.com/communities/5499489/Rensselaer-County-Official"
+ },
+ {
+  "universeId": 1202096104,
+  "placeId": 3351674303,
+  "name": "Driving Empire [🎁WINTERFEST EVENT🎄]",
+  "creator": "Driving Empire by Voldex",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:22Z",
+  "playing": 44239,
+  "visits": 3556557486,
+  "favorites": 31918131,
+  "maxPlayers": 22,
+  "upVotes": 2601955,
+  "downVotes": 197699,
+  "likePct": 92.9,
+  "created": "2019-06-23",
+  "updated": "2026-12-18",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Car Radio",
+    15
+   ],
+   [
+    "Bus Access",
+    25
+   ],
+   [
+    "Premium Boost",
+    125
+   ],
+   [
+    "Water Fun Gamepass",
+    199
+   ],
+   [
+    "Luxury Gamepass",
+    399
+   ],
+   [
+    "Delivery Pass",
+    399
+   ],
+   [
+    "Track Pass",
+    450
+   ],
+   [
+    "VIP",
+    500
+   ]
+  ],
+  "nPassesOnSale": 8,
+  "devProducts": [
+   [
+    "1500 Candy",
+    1950
+   ],
+   [
+    "2.5k Cash",
+    20
+   ],
+   [
+    "10k Cash",
+    50
+   ],
+   [
+    "250k Cash",
+    800
+   ],
+   [
+    "1 Million Cash",
+    2450
+   ],
+   [
+    "100k Cash",
+    350
+   ],
+   [
+    "15k Cash",
+    50
+   ],
+   [
+    "140k Cash",
+    400
+   ],
+   [
+    "##############",
+    4500
+   ],
+   [
+    "2 Million Cash",
+    4500
+   ],
+   [
+    "250 Candy",
+    1
+   ],
+   [
+    "############################",
+    800
+   ],
+   [
+    "2xboosts",
+    45
+   ],
+   [
+    "1951 Jaguar C-Type",
+    300
+   ],
+   [
+    "2020 McLaren Speedtail Special Edition",
+    1800
+   ],
+   [
+    "2003 Nissan 350Z",
+    300
+   ],
+   [
+    "1963 Chevrolet Corvette Sting Ray",
+    1200
+   ],
+   [
+    "20000 Cookies",
+    1000
+   ],
+   [
+    "2015 Porsche 918 Spyder Salzburg Racing - OLD",
+    600
+   ],
+   [
+    "2023 Pininfarina Battista edition Nino Farina",
+    1500
+   ],
+   [
+    "2X: 30 Minutes",
+    50
+   ],
+   [
+    "1966 Ford GT40",
+    2400
+   ],
+   [
+    "2003 Bentley Speed 8",
+    4500
+   ],
+   [
+    "2018 Porsche 911 GT2 RS Weissach Package",
+    1600
+   ],
+   [
+    "2024 Cadillac CT4-V Blackwing",
+    400
+   ],
+   [
+    "2025 Hennessey F5-M Roadster (Texas Edition)",
+    2000
+   ],
+   [
+    "2009 Spyker C8 Aileron Spyder",
+    400
+   ],
+   [
+    "2015 Lotus 3-Eleven",
+    250
+   ],
+   [
+    "##########",
+    1
+   ],
+   [
+    "10 Tuning Kits [Gift]",
+    500
+   ],
+   [
+    "2021 Lamborghini Huracan STO",
+    1700
+   ],
+   [
+    "2025 Lamborghini Temerario GT3",
+    2500
+   ],
+   [
+    "2010 Alfa Romeo 8C Spider",
+    500
+   ],
+   [
+    "2025 Lamborghini Fenomeno - 20th Anniversary",
+    6000
+   ],
+   [
+    "2025 Lamborghini Fenomeno",
+    3000
+   ],
+   [
+    "2023 Camaro ZL1 - Wayfort Police Livery & Props",
+    911
+   ],
+   [
+    "2020 Ultima RS 2020",
+    800
+   ],
+   [
+    "2025 Czinger 21C Blackbird",
+    1100
+   ],
+   [
+    "2023 KTM X-Bow GT-XR",
+    686
+   ],
+   [
+    "2017 Pagani Zonda Fantasma EVO",
+    2800
+   ],
+   [
+    "2025 Bentley Batur Convertible",
+    1650
+   ],
+   [
+    "012 Placeholder",
+    1
+   ],
+   [
+    "2001 Volkswagen W12 Nardo",
+    300
+   ],
+   [
+    "2023 Aston Martin Valour",
+    2300
+   ],
+   [
+    "15k cash (SALE)",
+    35
+   ],
+   [
+    "140k Cash (SALE)",
+    280
+   ],
+   [
+    "2 Million Cash (SALE)",
+    3150
+   ],
+   [
+    "2024 Shelby Series Two",
+    500
+   ],
+   [
+    "1965 Shelby Cobra Daytona Coupe",
+    1500
+   ],
+   [
+    "1 potato super",
+    1
+   ],
+   [
+    "2006 Audi R10 TDI",
+    2800
+   ],
+   [
+    "2015 Porsche 918 Spyder Salzburg Racing Design",
+    2800
+   ],
+   [
+    "2012 Lexus LFA Nürburgring",
+    2700
+   ],
+   [
+    "2010 Pagani Zonda Tricolore",
+    7200
+   ],
+   [
+    "2019 Apollo Intensa Emozione Orange Dragon",
+    4500
+   ],
+   [
+    "2015 Ultima EVO Convertible",
+    600
+   ],
+   [
+    "2023 Pagani Huayra Dinamica EVO",
+    8300
+   ],
+   [
+    "2022 W Motors Fenyr SuperSport - DE Edition",
+    4900
+   ],
+   [
+    "2026 Porsche 911 GT3 R Le Mans",
+    1500
+   ],
+   [
+    "2025 Hennessey F5-M Roadster - Texas Edition",
+    3000
+   ],
+   [
+    "2026 Devel Sixty - Armored Edition",
+    1700
+   ],
+   [
+    "15K Cash Pack",
+    25
+   ],
+   [
+    "140K Cash Pack",
+    200
+   ],
+   [
+    "2 Million Cash Pack",
+    2250
+   ],
+   [
+    "22.5K Cash",
+    75
+   ],
+   [
+    "210K Cash",
+    600
+   ],
+   [
+    "1+ Million Cash",
+    2550
+   ],
+   [
+    "3+ Million Cash",
+    6750
+   ],
+   [
+    "22.5K Cash Pack",
+    50
+   ],
+   [
+    "210K Cash Pack",
+    400
+   ],
+   [
+    "1+ Million Cash Pack",
+    1700
+   ],
+   [
+    "130K Cash",
+    200
+   ],
+   [
+    "280K Cash",
+    400
+   ],
+   [
+    "1.3 Million Cash",
+    1700
+   ],
+   [
+    "2008 Spyker C8 Laviolette GT2-R",
+    800
+   ],
+   [
+    "1957 Chevrolet Corvette",
+    1600
+   ],
+   [
+    "1969 Dodge Charger Daytona HEMI",
+    7200
+   ],
+   [
+    "2025 Subaru Performance-E STI Concept",
+    3000
+   ],
+   [
+    "2027 Ram 1500 SRT® TRX Bloodshot Night Edition",
+    777
+   ],
+   [
+    "2017 Ford GT DE Edition",
+    3000
+   ],
+   [
+    "2026 Driving Empire Gold Rush Scooter",
+    400
+   ],
+   [
+    "2,000 Candy",
+    500
+   ],
+   [
+    "10,000 Candy",
+    2000
+   ],
+   [
+    "2017 Dodge Challenger R/T Mopar",
+    2017
+   ],
+   [
+    "2025 Lamborghini Temerario GT31",
+    1500
+   ],
+   [
+    "2018 Koenigsegg Agera RS1",
+    4100
+   ],
+   [
+    "2021 Lamborghini Huracan STO1",
+    1400
+   ],
+   [
+    "2025 Lamborghini Fenomeno1",
+    3000
+   ],
+   [
+    "2025 Lamborghini Temerario GT32",
+    900
+   ],
+   [
+    "2018 Koenigsegg Agera RS2",
+    2500
+   ],
+   [
+    "2021 Lamborghini Huracan STO2",
+    700
+   ],
+   [
+    "2025 Lamborghini Fenomeno2",
+    2000
+   ],
+   [
+    "2025 Lamborghini Temerario GT33",
+    1800
+   ],
+   [
+    "2018 Koenigsegg Agera RS3",
+    4900
+   ],
+   [
+    "2021 Lamborghini Huracan STO3",
+    1600
+   ],
+   [
+    "2025 Lamborghini Fenomeno3",
+    4000
+   ],
+   [
+    "2025 Extreme H Pioneer 25 Hydrogen Powered SUV",
+    3400
+   ],
+   [
+    "2023 SSC Tuatara Striker DE Edition",
+    6006
+   ],
+   [
+    "2026 Veycor Fang",
+    3499
+   ],
+   [
+    "18,000 Presents",
+    2500
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "1,000 Miles in Driving Empire!",
+    3101686
+   ],
+   [
+    "5,000 Miles in Driving Empire!",
+    286434
+   ],
+   [
+    "10,000 Miles in Driving Empire!",
+    99178
+   ],
+   [
+    "25,000 Miles in Driving Empire!",
+    25329
+   ],
+   [
+    "50,000 Miles in Driving Empire!",
+    9423
+   ],
+   [
+    "100,000 Miles in Driving Empire!",
+    3132
+   ],
+   [
+    "$1,000,000 In Driving Empire!",
+    9581751
+   ],
+   [
+    "Won your first race!",
+    59961845
+   ],
+   [
+    "You played!",
+    417174665
+   ],
+   [
+    "Completed The Hunt Event",
+    1909644
+   ],
+   [
+    "TIX #1",
+    624338
+   ],
+   [
+    "TIX #2",
+    611395
+   ],
+   [
+    "TIX #3",
+    594168
+   ],
+   [
+    "TIX #4",
+    437785
+   ],
+   [
+    "TIX #5",
+    462262
+   ],
+   [
+    "TIX #6",
+    627045
+   ],
+   [
+    "TIX #7",
+    475184
+   ],
+   [
+    "TIX #8",
+    1668004
+   ],
+   [
+    "TIX #9",
+    504525
+   ],
+   [
+    "TIX #10",
+    727981
+   ],
+   [
+    "TOKEN #1",
+    342261
+   ],
+   [
+    "TOKEN #2",
+    261534
+   ],
+   [
+    "TOKEN #3",
+    150608
+   ],
+   [
+    "TOKEN #4",
+    137780
+   ],
+   [
+    "TOKEN #5",
+    128356
+   ],
+   [
+    "New Brand Treasure Hunt",
+    7195
+   ],
+   [
+    "Driving Empire's 5th Birthday Badge",
+    234282
+   ],
+   [
+    "Silver #1",
+    709038
+   ],
+   [
+    "Silver #2",
+    487156
+   ],
+   [
+    "Silver #3",
+    360407
+   ],
+   [
+    "Shine #1",
+    468398
+   ],
+   [
+    "Shine #2",
+    321329
+   ],
+   [
+    "Shine #3",
+    466479
+   ],
+   [
+    "Shine #4",
+    471358
+   ],
+   [
+    "Shine #5",
+    512027
+   ],
+   [
+    "Own 5 Cars!",
+    90311099
+   ],
+   [
+    "Own 10 Cars!",
+    28517791
+   ],
+   [
+    "Own 20 Cars!",
+    8449424
+   ],
+   [
+    "Own 50 Cars!",
+    812606
+   ],
+   [
+    "Own 100 Cars!",
+    166935
+   ],
+   [
+    "Roblox Winter Spotlight - Five Races of Winter",
+    1136257
+   ],
+   [
+    "Roblox Winter Spotlight - The Cookies Crumble",
+    267208
+   ],
+   [
+    "...",
+    105145
+   ],
+   [
+    "DARK KNIGHT PURSUIT - LEGO® Batman™ Game EVENT",
+    5612555
+   ],
+   [
+    "DARK KNIGHT RISES - LEGO® Batman™ Game EVENT",
+    232092
+   ]
+  ],
+  "places": [
+   "Driving Empire [🎁WINTERFEST EVENT🎄]",
+   "Lots of Players!",
+   "Driving Empire",
+   "Staging",
+   "Private Testing Server 1",
+   "LIVE: Global Matchmaking",
+   "AFK",
+   "Custom Servers"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 17.4,
+   "max": 22
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 89566,
+   "avg_ccu_7d": 37230,
+   "avg_session_min": 13.5,
+   "earning_rank": 28,
+   "age_rating": "Minimal"
+  },
+  "description": "Welcome to Driving Empire, the #1 driving experience on Roblox! \n\n❗Latest Update | December 18, 2026❗\n🎄 WINTERFEST 2026 IS HERE!\n🎁 Smash presents all around the map to earn rewards!\n🎅 Chase Santa to steal his gifts!\n✈️ Help Santa deliver presents by plane!\n🏁 Race your friends\n\n🏁 Realistic open-world driving, racing simulation & RP experience\n🏎️ 300+ cars and boats to choose\n🪪 Licensed brands like Lamborghini, McLaren, Porsche, Audi & more!\n🎨 Deep car customization, tuning & roleplay possibilities\n🏅 Race & compete with your friends \n🏆 Show off your cars at community events & car meets\n\nThe Driving Empire experience is brought to you exclusively by Voldex (owners of Brookhaven RP & NFL Universe Football) . Except where expressly indicated, no feature of the Driving Empire experience, including the designs of our vehicles, indicates the endorsement, sponsorship, or license of any trademark owner.\n\nAll rights reserved. All other trademarks are property of their respective owners."
+ },
+ {
+  "universeId": 371263894,
+  "placeId": 891852901,
+  "name": "Greenville RP (⛄SNOW + VOLKSWAGEN!)",
+  "creator": "Greenville, Wisconsin",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:31Z",
+  "playing": 7077,
+  "visits": 1507069750,
+  "favorites": 2733373,
+  "maxPlayers": 30,
+  "upVotes": 1078282,
+  "downVotes": 147471,
+  "likePct": 88.0,
+  "created": "2017-06-28",
+  "updated": "2026-12-19",
+  "genre": "Roleplay & Avatar Sim/Life",
+  "passesOnSale": [
+   [
+    "Public Services Access",
+    75
+   ],
+   [
+    "Classic Vehicles Access",
+    75
+   ],
+   [
+    "Premium Customize Pass",
+    110
+   ],
+   [
+    "Zero Emissions Vehicles Access",
+    125
+   ],
+   [
+    "More Vehicle Storage",
+    150
+   ],
+   [
+    "Luxury Vehicles Access",
+    250
+   ],
+   [
+    "Sports Vehicles Access",
+    500
+   ]
+  ],
+  "nPassesOnSale": 7,
+  "devProducts": [
+   [
+    "200,000",
+    1000
+   ],
+   [
+    "112,500",
+    750
+   ],
+   [
+    "75,000",
+    375
+   ],
+   [
+    "31,250",
+    250
+   ],
+   [
+    "12,500",
+    75
+   ],
+   [
+    "3,000 Cash",
+    50
+   ],
+   [
+    "600,000",
+    3000
+   ],
+   [
+    "30 Day Server",
+    35
+   ],
+   [
+    "6 Month Server (1 Month Free!)",
+    175
+   ],
+   [
+    "1 Year Server (2 1/2 Months Free!)",
+    335
+   ],
+   [
+    "Change Server Code",
+    null
+   ],
+   [
+    "Skip Tasks (1)",
+    30
+   ],
+   [
+    "Skip Tasks (2)",
+    50
+   ],
+   [
+    "Skip Tasks (3)",
+    75
+   ],
+   [
+    "Skip Tasks (4)",
+    90
+   ],
+   [
+    "Skip Tasks (5)",
+    130
+   ],
+   [
+    "temp",
+    30
+   ],
+   [
+    "30 Day Server Renewal",
+    35
+   ],
+   [
+    "6 Month Server Renewal (1 Month Free!)",
+    175
+   ],
+   [
+    "1 Year Server Renewal (2 1/2 Months Free!)",
+    335
+   ],
+   [
+    "Luxury Vehicles Access (Gift)",
+    250
+   ],
+   [
+    "Sports Vehicles Access (Gift)",
+    500
+   ],
+   [
+    "More Vehicle Storage (Gift)",
+    150
+   ],
+   [
+    "Classic Vehicles Access (Gift)",
+    75
+   ],
+   [
+    "Premium Customize Pass (Gift)",
+    110
+   ],
+   [
+    "Zero Emissions Vehicles Access (Gift)",
+    125
+   ],
+   [
+    "Public Services Access (Gift)",
+    75
+   ],
+   [
+    "Revive (Nightmare)",
+    25
+   ],
+   [
+    "Revive",
+    25
+   ],
+   [
+    "200,000 Gift",
+    1000
+   ],
+   [
+    "112,500 Gift",
+    750
+   ],
+   [
+    "75,000 Gift",
+    375
+   ],
+   [
+    "31,250 Gift",
+    250
+   ],
+   [
+    "12,500 Gift",
+    75
+   ],
+   [
+    "600,000 Gift",
+    3000
+   ]
+  ],
+  "nDevProducts": 35,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "Welcome!",
+    119542528
+   ],
+   [
+    "Met Greenville's Creator!",
+    32509
+   ],
+   [
+    "Easter Egg Experienced!",
+    129867
+   ],
+   [
+    "Halloween 2026 Normal Mode Completed",
+    121749
+   ],
+   [
+    "Halloween 2026 Nightmare Mode Completed",
+    81840
+   ]
+  ],
+  "places": [
+   "Greenville RP (⛄SNOW + VOLKSWAGEN!)",
+   "Greenville Data Handler",
+   "Chapter 2: Frosty Forest",
+   "Chapter 2",
+   "Chapter 1: Inverno",
+   "Chapter 1",
+   "Halloween 2026",
+   "Chapter 3: The Fortress",
+   "Chapter 3"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 22.2,
+   "max": 30
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 74670,
+   "avg_ccu_7d": 7265,
+   "avg_session_min": 17.0,
+   "earning_rank": 157,
+   "age_rating": "Minimal"
+  },
+  "description": "🏡 🚗 Greenville is one of the biggest, most realistic car & roleplay games on Roblox, with hundreds of cars of all types for you to choose and drive! Set in a small American town, Greenville is the perfect place to drive your favorite cars and roleplay with friends!\n\n🖌️ Greenville's widespread car selection allows you to customize each and every one to your liking, with parts, wheels, colors, plates, and real life options replicated on our licensed cars!\n\n💼 Roleplay options include interactive jobs, roleplay tools, houses, a large detailed map, and many other systems you'll only find available here!\n\nLast Update Changelogs:\n‼️We are introducing NEW Volkswagen cars DAILY as part of our Christmas advent calendar!\n🔢 Added the ability to buy multiple of the same vehicle & trim!\n+ More!\n\n⚠️ Running into problems? Shoot us a message with the details, and we'll do our best to help you.\n\nAll rights reserved. All other trademarks are property of their respective owners."
+ },
+ {
+  "universeId": 1769712451,
+  "placeId": 5104202731,
+  "name": "[❄️WINTER!☃️] Southwest Florida",
+  "creator": "Strigid",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:40:06Z",
+  "playing": 5597,
+  "visits": 789841768,
+  "favorites": 1786470,
+  "maxPlayers": 40,
+  "upVotes": 751346,
+  "downVotes": 84453,
+  "likePct": 89.9,
+  "created": "2020-05-28",
+  "updated": "2026-12-21",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Custom Plates",
+    49
+   ],
+   [
+    "Paint Pro",
+    75
+   ],
+   [
+    "Tuning Pro",
+    99
+   ],
+   [
+    "Fire Pro",
+    99
+   ],
+   [
+    "2x Robbery",
+    125
+   ],
+   [
+    "LEO Pro",
+    149
+   ],
+   [
+    "Garage Pro",
+    249
+   ],
+   [
+    "2x Promotion",
+    499
+   ],
+   [
+    "Firearms Pro",
+    499
+   ],
+   [
+    "2x Earnings",
+    599
+   ],
+   [
+    "2x Pay Speed",
+    599
+   ]
+  ],
+  "nPassesOnSale": 11,
+  "devProducts": [
+   [
+    "+1,000 MONEY",
+    5
+   ],
+   [
+    "+5,000 MONEY",
+    25
+   ],
+   [
+    "+10,000 MONEY",
+    45
+   ],
+   [
+    "+50,000 MONEY",
+    209
+   ],
+   [
+    "+25,000 MONEY",
+    109
+   ],
+   [
+    "+100,000 MONEY",
+    405
+   ],
+   [
+    "+250,000 MONEY",
+    975
+   ],
+   [
+    "+500,000 MONEY",
+    1899
+   ],
+   [
+    "+1,000,000 MONEY",
+    3499
+   ],
+   [
+    "Pay Bail",
+    15
+   ]
+  ],
+  "nDevProducts": 10,
+  "devProductsTruncated": false,
+  "badges": [],
+  "places": [
+   "[❄️WINTER!☃️] Southwest Florida",
+   "Halloween 2023"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 28.7,
+   "max": 40
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 29536,
+   "avg_ccu_7d": 2549,
+   "avg_session_min": 22.1,
+   "earning_rank": 238,
+   "age_rating": "Łagodny"
+  },
+  "description": "Welcome to Southwest Florida!\n\n⚠️ Southwest Florida is designed to be played on higher end devices with a fast, stable internet connection. If you are having performance issues, we recommend turning your ROBLOX graphics settings to Auto, and utilizing the graphical setting options accessed by the gear icon at the top right of your screen.\n\nBuy and customize a wide range of vehicles, work interactive jobs, and explore one of the most detailed large-scale maps ever created on ROBLOX.\n\nPlease reach out through our official channels if you are experiencing any problems.\n\n⚠️ Any and all forms of exploiting will result in a PERMANENT ban from the experience."
+ },
+ {
+  "universeId": 3876150506,
+  "placeId": 10704789056,
+  "name": "🎁 Drive World",
+  "creator": "Drive World | Twin Atlas",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:49Z",
+  "playing": 3929,
+  "visits": 531493145,
+  "favorites": 6789737,
+  "maxPlayers": 30,
+  "upVotes": 619495,
+  "downVotes": 43018,
+  "likePct": 93.5,
+  "created": "2022-08-24",
+  "updated": "2026-12-19",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Police",
+    99
+   ],
+   [
+    "Starter Pack",
+    99
+   ],
+   [
+    "Underglow",
+    169
+   ],
+   [
+    "Nitro Color Tuning",
+    169
+   ],
+   [
+    "VIP",
+    399
+   ],
+   [
+    "Cinema Classic Pack",
+    599
+   ],
+   [
+    "Quantum Leap Pack",
+    649
+   ],
+   [
+    "Speed & Wind Pack",
+    799
+   ],
+   [
+    "Widebody Car Pack",
+    1199
+   ],
+   [
+    "Legendary Car Pack",
+    1699
+   ],
+   [
+    "Contemporary Mansion",
+    1700
+   ]
+  ],
+  "nPassesOnSale": 11,
+  "devProducts": [
+   [
+    "(old) +5,000 Cash",
+    30
+   ],
+   [
+    "(old) +50,000 Cash",
+    250
+   ],
+   [
+    "(old) +100,000 Cash",
+    400
+   ],
+   [
+    "(old) +250,000 Cash",
+    1000
+   ],
+   [
+    "(old) +2 million Cash",
+    4900
+   ],
+   [
+    "(old) +3 million Cash",
+    7350
+   ],
+   [
+    "(old) +4 million Cash",
+    9800
+   ],
+   [
+    "(old) +5 million Cash",
+    12250
+   ],
+   [
+    "+12,000 Cash",
+    30
+   ],
+   [
+    "+55,000 Cash",
+    140
+   ],
+   [
+    "+135,000 Cash",
+    320
+   ],
+   [
+    "+255,000 Cash",
+    560
+   ],
+   [
+    "+600,000 Cash",
+    1200
+   ],
+   [
+    "+2.5 million Cash",
+    3600
+   ],
+   [
+    "+5 MILLION CASH",
+    8750
+   ],
+   [
+    "+17 MILLION CASH",
+    10000
+   ],
+   [
+    "(GIFT) Widebody Car Pack",
+    899
+   ],
+   [
+    "(GIFT) Track Legends Car Pack",
+    699
+   ],
+   [
+    "(GIFT) Legendary Car Pack",
+    1599
+   ],
+   [
+    "(GIFT) Speed & Wind Pack",
+    699
+   ],
+   [
+    "(GIFT) VIP Pass",
+    399
+   ],
+   [
+    "(GIFT) Police Pass",
+    99
+   ],
+   [
+    "(GIFT) Underglow Pass",
+    199
+   ],
+   [
+    "(GIFT) Nitro Flame Tuning Pass",
+    199
+   ],
+   [
+    "(GIFT) Starter Pack Pass",
+    399
+   ],
+   [
+    "Diavolo Evo - Repeat Purchase",
+    999
+   ],
+   [
+    "+25 GOLD",
+    50
+   ],
+   [
+    "+175 GOLD",
+    200
+   ],
+   [
+    "+400 GOLD",
+    425
+   ],
+   [
+    "+1000 GOLD",
+    900
+   ],
+   [
+    "+2500 GOLD",
+    2200
+   ],
+   [
+    "Cybervolo Bundle",
+    300
+   ],
+   [
+    "Cirrus 441 Rally Bundle",
+    500
+   ],
+   [
+    "Altus 411 RS - Unlock Weekly Car",
+    699
+   ],
+   [
+    "Augusta Bundle",
+    900
+   ],
+   [
+    "Bastion Bundle",
+    1099
+   ],
+   [
+    "Bastion Repeat",
+    799
+   ],
+   [
+    "Boatmobile - Unlock Weekly Car",
+    399
+   ],
+   [
+    "+40K CASH",
+    50
+   ],
+   [
+    "+170K CASH",
+    200
+   ],
+   [
+    "+370K CASH",
+    400
+   ],
+   [
+    "+800K CASH",
+    800
+   ],
+   [
+    "+1.8 MILLION CASH",
+    1700
+   ],
+   [
+    "+5.5 MILLION CASH",
+    4500
+   ],
+   [
+    "Bavette Evo",
+    900
+   ],
+   [
+    "Blade Evo Bundle",
+    900
+   ],
+   [
+    "Bullet GTR Bundle",
+    1000
+   ],
+   [
+    "Cortanze Evo",
+    799
+   ],
+   [
+    "Couchmobile Bundle",
+    67
+   ],
+   [
+    "Couchmobile Repeat",
+    67
+   ],
+   [
+    "BunnyPal Bundle",
+    399
+   ],
+   [
+    "BunnyPal Repeat",
+    299
+   ],
+   [
+    "Akuma",
+    49
+   ],
+   [
+    "Akio Z",
+    75
+   ],
+   [
+    "Ace",
+    40
+   ],
+   [
+    "Contender RT",
+    30
+   ],
+   [
+    "Century",
+    1100
+   ],
+   [
+    "Avenger 3700",
+    25
+   ],
+   [
+    "Blade",
+    1649
+   ],
+   [
+    "Cyan",
+    1149
+   ],
+   [
+    "Costello VT",
+    1099
+   ],
+   [
+    "Bomber",
+    749
+   ],
+   [
+    "Bastion",
+    949
+   ],
+   [
+    "AeroOne",
+    699
+   ],
+   [
+    "Cavallo",
+    599
+   ],
+   [
+    "Cavallo Sporco",
+    749
+   ],
+   [
+    "Cavallo Trofeo",
+    1199
+   ],
+   [
+    "Aero GT",
+    349
+   ],
+   [
+    "Aero",
+    249
+   ],
+   [
+    "Carbon",
+    949
+   ],
+   [
+    "Carbon RS",
+    1099
+   ],
+   [
+    "Ardente",
+    535
+   ],
+   [
+    "Comet",
+    180
+   ],
+   [
+    "Comet RS",
+    549
+   ],
+   [
+    "Condor",
+    89
+   ],
+   [
+    "Chapman R",
+    724
+   ],
+   [
+    "Apex GT",
+    30
+   ],
+   [
+    "Blip JTI",
+    19
+   ],
+   [
+    "Civil",
+    24
+   ],
+   [
+    "Blip R",
+    29
+   ],
+   [
+    "Cyberpunk",
+    74
+   ],
+   [
+    "Camo",
+    44
+   ],
+   [
+    "Camo RS",
+    89
+   ],
+   [
+    "Contender Fiend",
+    325
+   ],
+   [
+    "Contender",
+    65
+   ],
+   [
+    "Cyphisonia Bundle",
+    1099
+   ],
+   [
+    "Cyphisonia Repeat",
+    949
+   ],
+   [
+    "290 ST",
+    424
+   ],
+   [
+    "Apex S4",
+    64
+   ],
+   [
+    "Apex S4 Cabriolet",
+    94
+   ],
+   [
+    "Cruiser",
+    79
+   ],
+   [
+    "Cutter",
+    69
+   ],
+   [
+    "Cherry Sunburst",
+    59
+   ],
+   [
+    "Arisaka",
+    69
+   ],
+   [
+    "Brick 260",
+    64
+   ],
+   [
+    "Aero GT RS",
+    325
+   ],
+   [
+    "Apex RS",
+    149
+   ],
+   [
+    "Allegro Evo",
+    399
+   ],
+   [
+    "Aero LT",
+    374
+   ],
+   [
+    "Aerial Summit",
+    600
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "Beta Tester",
+    107994786
+   ],
+   [
+    "Own 5 Cars",
+    3503448
+   ],
+   [
+    "Own 20 Cars",
+    420383
+   ],
+   [
+    "Own 45 Cars",
+    101416
+   ],
+   [
+    "Earn 1 Million Cash",
+    1957101
+   ],
+   [
+    "Earn 5 Million Cash",
+    352775
+   ],
+   [
+    "Earn 10 Million Cash",
+    145012
+   ],
+   [
+    "Complete 50 Jobs",
+    1400351
+   ],
+   [
+    "Complete 100 Jobs",
+    659558
+   ],
+   [
+    "Complete 250 Jobs",
+    194628
+   ],
+   [
+    "Drive 1K Miles",
+    831289
+   ],
+   [
+    "Drive 5K Miles",
+    93280
+   ],
+   [
+    "Drive 10K Miles",
+    31239
+   ],
+   [
+    "Win 25 Races",
+    1090840
+   ],
+   [
+    "Win 50 Races",
+    596204
+   ],
+   [
+    "Win 100 Races",
+    296786
+   ]
+  ],
+  "places": [
+   "🎁 Drive World",
+   "Morikawa City - 森側町",
+   "Race World",
+   "Marketplace",
+   "Iacon City - Cybertron"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 21.3,
+   "max": 30
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 24613,
+   "avg_ccu_7d": 3405,
+   "avg_session_min": 15.0,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "The ultimate driving adventure!\n\n🏎️ Compete in intense racing with other players!\n🔧 Upgrades: Turbos, Tires, Exhausts, Gearboxes and more\n🎨 In-depth visual customization with interiors, underglow and bodykits\n🏡 Customize your dream house and fill it with your car collection\n\n🎉525K LIKES! Use code \"525klikes\" for the Offroad Sport tires! 👍\n❗ NEW FREE CODE AT 625K LIKES! ❗\n\n🏆2023 Innovation Award Winner for Best Immersive Experience\n\n🔔FOLLOW us to know about new updates!\n⭐ Favorite the game & join group for in-game rewards!\n\nTags: Drive, Driving, Vehicles, Car Simulation, Car, Supercar, Races, Drift, Drifting, Rally"
+ },
+ {
+  "universeId": 605887098,
+  "placeId": 1554960397,
+  "name": "Car Dealership Tycoon ",
+  "creator": "Foxzie",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:57Z",
+  "playing": 2581,
+  "visits": 2551614892,
+  "favorites": 3749762,
+  "maxPlayers": 15,
+  "upVotes": 1536047,
+  "downVotes": 117303,
+  "likePct": 92.9,
+  "created": "2018-03-27",
+  "updated": "2026-12-19",
+  "genre": "Simulation/Tycoon",
+  "passesOnSale": [
+   [
+    "Special Colors",
+    80
+   ],
+   [
+    "3x Vehicles",
+    299
+   ],
+   [
+    "VIP",
+    500
+   ]
+  ],
+  "nPassesOnSale": 3,
+  "devProducts": [
+   [
+    "+$25,000,000 Money",
+    3000
+   ],
+   [
+    "+$50,000 Money",
+    50
+   ],
+   [
+    "+$250,000 Money",
+    200
+   ],
+   [
+    "Agorro IE",
+    650
+   ],
+   [
+    "+$1M Money",
+    400
+   ],
+   [
+    "+$5M Money",
+    1500
+   ],
+   [
+    "+$10,000 Money",
+    10
+   ],
+   [
+    "Buckati Noire",
+    880
+   ],
+   [
+    "Buckati Boldie",
+    1399
+   ],
+   [
+    "Buckati Centici",
+    700
+   ],
+   [
+    "2,000 Stars",
+    599
+   ],
+   [
+    "500 Stars",
+    169
+   ],
+   [
+    "Buckati Siron Pure",
+    649
+   ],
+   [
+    "Astin Valkie",
+    600
+   ],
+   [
+    "Buckati 300+",
+    999
+   ],
+   [
+    "Buckati EB011",
+    550
+   ],
+   [
+    "Cavette R",
+    250
+   ],
+   [
+    "5,000 Stars",
+    1299
+   ],
+   [
+    "056 Wrap",
+    399
+   ],
+   [
+    "995 Evo",
+    399
+   ],
+   [
+    "Arctic",
+    999
+   ],
+   [
+    "Car Factory",
+    149
+   ],
+   [
+    "2000 Trophies",
+    499
+   ],
+   [
+    "Agorro Prevo",
+    799
+   ],
+   [
+    "Agorro Pumpkinter",
+    500
+   ],
+   [
+    "Broman 26TB",
+    599
+   ],
+   [
+    "ALL-SEASON",
+    1599
+   ],
+   [
+    "Bayern R0001S",
+    399
+   ],
+   [
+    "Classic Cars Pack",
+    333
+   ],
+   [
+    "1",
+    100
+   ],
+   [
+    "CTest",
+    100
+   ],
+   [
+    "8",
+    1600
+   ],
+   [
+    "$1M-Money",
+    450
+   ],
+   [
+    "$1M Money!",
+    500
+   ],
+   [
+    "500-Stars",
+    199
+   ],
+   [
+    "500 Stars!",
+    249
+   ],
+   [
+    "-HyperCars-",
+    1000
+   ],
+   [
+    "-VIP-",
+    700
+   ],
+   [
+    "2X Money",
+    399
+   ],
+   [
+    "2X-Money",
+    299
+   ],
+   [
+    "2X-Money!",
+    499
+   ],
+   [
+    "-2X Money-",
+    599
+   ],
+   [
+    "-Race Cars-",
+    600
+   ],
+   [
+    "-Special Colors-",
+    100
+   ],
+   [
+    "CDT_Dev_Product",
+    180
+   ],
+   [
+    "10x Deluxe Kits",
+    2000
+   ],
+   [
+    "1 Deluxe Upgrade Kit",
+    200
+   ],
+   [
+    "3 Deluxe Upgrade Kits",
+    500
+   ],
+   [
+    "10 Deluxe Upgrade Kits",
+    1350
+   ],
+   [
+    "Claim Now!",
+    499
+   ],
+   [
+    "250 Eggs",
+    100
+   ],
+   [
+    "500 Eggs",
+    180
+   ],
+   [
+    "1,000 Eggs",
+    320
+   ],
+   [
+    "3,000 Eggs",
+    900
+   ],
+   [
+    "1+1",
+    999
+   ],
+   [
+    "Audi R8 Collector's Ed.",
+    1000
+   ],
+   [
+    "Audi RS 7 Collector Ed.",
+    1000
+   ],
+   [
+    "ABT Stage 1",
+    149
+   ],
+   [
+    "ABT Stage 2",
+    149
+   ],
+   [
+    "ABT Stage 3",
+    149
+   ],
+   [
+    "ABT Stage 4",
+    149
+   ],
+   [
+    "ABT Stage 5",
+    149
+   ],
+   [
+    "ABT Car Bundle",
+    1500
+   ],
+   [
+    "Complete Beat the Best Event",
+    599
+   ],
+   [
+    "Beetlemania Event Buyout",
+    399
+   ],
+   [
+    "2",
+    100
+   ],
+   [
+    "AD 2",
+    100
+   ],
+   [
+    "Claim Early!",
+    499
+   ],
+   [
+    "+50 Tickets",
+    20
+   ],
+   [
+    "+50 Eggs",
+    299
+   ],
+   [
+    "+1,000 Tickets",
+    400
+   ],
+   [
+    "+3,000 Tickets",
+    800
+   ],
+   [
+    "2X Cash Boost (15m)",
+    29
+   ],
+   [
+    "2X Delivery Boost (15m)",
+    19
+   ],
+   [
+    "2X Race Boost (15m)",
+    19
+   ],
+   [
+    "Bundle",
+    2349
+   ],
+   [
+    "10,000 Cash",
+    10
+   ],
+   [
+    "1 SPIN",
+    79
+   ],
+   [
+    "10 SPINS",
+    590
+   ],
+   [
+    "1 HYPER SPIN",
+    499
+   ],
+   [
+    "10 HYPER SPINS",
+    3475
+   ],
+   [
+    "Cash Boost 25%",
+    9
+   ],
+   [
+    "Cash Boost 50%",
+    89
+   ],
+   [
+    "Cash Boost 2X",
+    199
+   ],
+   [
+    "Cash Boost 150%",
+    329
+   ],
+   [
+    "Cash Boost 3x",
+    499
+   ],
+   [
+    "Buy Collection Reward 1",
+    499
+   ],
+   [
+    "250 Trade Tokens",
+    10
+   ],
+   [
+    "1250 Trade Tokens",
+    99
+   ],
+   [
+    "Buy Collection Reward 2",
+    399
+   ],
+   [
+    "Buy Collection Reward 3",
+    349
+   ],
+   [
+    "Buy Collection Reward 4",
+    299
+   ],
+   [
+    "Cavette  R",
+    159
+   ],
+   [
+    "Candy Cane | Small",
+    49
+   ],
+   [
+    "Candy Cane | Medium",
+    99
+   ],
+   [
+    "Candy Cane | Large",
+    249
+   ],
+   [
+    "Candy Cane | Very Large",
+    499
+   ],
+   [
+    "Candy Cane | Huge",
+    999
+   ],
+   [
+    "AERO LIMITED",
+    599
+   ],
+   [
+    "Candy Cane | MEGA",
+    1999
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "You played Car Dealership Tycoon!",
+    221129806
+   ],
+   [
+    "Deployed house!",
+    12992517
+   ],
+   [
+    "You own 1 car!",
+    219799694
+   ],
+   [
+    "You own 10 cars!",
+    23088481
+   ],
+   [
+    "You own 25 cars!",
+    7815292
+   ],
+   [
+    "You own 50 cars!",
+    3104864
+   ],
+   [
+    "You have 10K money!",
+    122295653
+   ],
+   [
+    "You have 100K money!",
+    59231371
+   ],
+   [
+    "You have 1M money!",
+    13970246
+   ],
+   [
+    "You have 10M money!",
+    1572754
+   ],
+   [
+    "You have driven 1 mile!",
+    123101834
+   ],
+   [
+    "You have driven 10 miles!",
+    61531977
+   ],
+   [
+    "You have driven 100 miles!",
+    33234983
+   ],
+   [
+    "You have driven 1,000 miles!",
+    7896142
+   ],
+   [
+    "You have 1 car equipped at your dealership!",
+    118907659
+   ],
+   [
+    "You have 4 cars equipped at your dealership!",
+    24589138
+   ],
+   [
+    "You have 8 cars equipped at your dealership!",
+    7396671
+   ],
+   [
+    "You hit 65 mph!",
+    117661502
+   ],
+   [
+    "You hit 150 mph!",
+    48038871
+   ],
+   [
+    "You hit 225 mph!",
+    9799206
+   ],
+   [
+    "Your dealership is 50% completed!",
+    36377569
+   ],
+   [
+    "Your dealership is 100% completed!",
+    13660645
+   ],
+   [
+    "Drag Race driver!",
+    12323634
+   ],
+   [
+    "Circuit Race driver!",
+    15208207
+   ],
+   [
+    "Dirt Race driver!",
+    8479410
+   ],
+   [
+    "Ice Race driver!",
+    2782621
+   ],
+   [
+    "You equipped spike tires!",
+    11213034
+   ],
+   [
+    "City Race driver!",
+    2766852
+   ],
+   [
+    "Street Race driver!",
+    8540691
+   ],
+   [
+    "Highway Race driver!",
+    6061777
+   ],
+   [
+    "SpongeBob's 25th Anniversary",
+    205841
+   ],
+   [
+    "Coldplay MOON MUSiC Event",
+    140127
+   ],
+   [
+    "Unlocked Legendary Audi R8",
+    8448
+   ],
+   [
+    "Old Navy Event",
+    41009
+   ],
+   [
+    "Continental Champion!",
+    326444
+   ],
+   [
+    "Complete Season 31",
+    8328
+   ],
+   [
+    "Complete Season 32",
+    5759
+   ],
+   [
+    "Complete Season 33",
+    27956
+   ],
+   [
+    "Monster Jam x Car Dealership Tycoon",
+    274271
+   ]
+  ],
+  "places": [
+   "Car Dealership Tycoon ",
+   "Autodrive Hub",
+   "ProdTest: Main",
+   "ProdTest: TradingHub",
+   "BrawlhallaBattleArena",
+   "TradingHub"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 10.2,
+   "max": 15
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 57313,
+   "avg_ccu_7d": 2693,
+   "avg_session_min": 16.8,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "👋 Welcome to Roblox’s #1 driving game — Car Dealership Tycoon! 🚗\n\n🏢 Build & grow your dream car dealership\n🚘 Collect 600+ cars and vehicles\n🏎️ Drive supercars, hypercars, motorcycles, police cars & more\n🎨 Customize your cars with colors, gloss, performance upgrades & more\n🏁 Race other players, complete challenges & compete in special events\n🌎 Explore an open world, engage in GTA and build the ultimate car dealership!\n\n🚗 5 New Christmas Vehicles\n⛄ Giant Snowman Boss\n🍪 Christmas Cookie Hunt\n❄️ New Frozen Lake Race\n🎁 Advent Calendar & 6 Quests\n✨ 51 New Cosmetics & Decorations\n\n🎟️ CODE: WINTERISCOMING — 100 Candy Canes!\n\n🎄 Join the six-game holiday event across CDT, Twilight Daycare, Easy Obby, Easy Teamwork Obby, Team Stepmon Run, and Untitled Fling Game!\n\n© 2026 Feld Motor Sports, Inc.\n\n🎁 Join our community for news, updates, events, giveaways, & special rewards!\n👍 Thanks for playing & have a great time!\n⭐ Like, Favorite & Follow to support Car Dealership Tycoon!"
+ },
+ {
+  "universeId": 1198533421,
+  "placeId": 3339374541,
+  "name": "[HUGE UPDATE!]Midnight Racing: Tokyo",
+  "creator": "devGem",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:39:40Z",
+  "playing": 849,
+  "visits": 189825992,
+  "favorites": 743156,
+  "maxPlayers": 8,
+  "upVotes": 260246,
+  "downVotes": 29294,
+  "likePct": 89.9,
+  "created": "2019-06-20",
+  "updated": "2026-12-16",
+  "genre": "Sports & Racing/Racing",
+  "passesOnSale": [
+   [
+    "Electronic Toll System",
+    49
+   ],
+   [
+    "Foldable Chair",
+    90
+   ],
+   [
+    "U.S / Canada Plates",
+    150
+   ],
+   [
+    "Skateboard",
+    159
+   ],
+   [
+    "Boombox Tool",
+    250
+   ],
+   [
+    "Mobile Showrooms",
+    269
+   ],
+   [
+    "Custom Light Colors",
+    300
+   ]
+  ],
+  "nPassesOnSale": 7,
+  "devProducts": [
+   [
+    "+1 Million Yen",
+    115
+   ],
+   [
+    "+5 Million Yen",
+    565
+   ],
+   [
+    "+10 Million Yen",
+    1130
+   ],
+   [
+    "+15 Million Yen",
+    1695
+   ],
+   [
+    "+20 Million Yen",
+    2260
+   ],
+   [
+    "+25 Million Yen",
+    2825
+   ],
+   [
+    "+50 Million Yen",
+    5500
+   ],
+   [
+    "30 Min XP Boost",
+    72
+   ],
+   [
+    "3 Hour 2X XP Boost",
+    377
+   ],
+   [
+    "1 Hour 2X XP Boost",
+    134
+   ],
+   [
+    "test product",
+    1
+   ],
+   [
+    "Create Club",
+    100
+   ],
+   [
+    "Extra Club Slot",
+    100
+   ],
+   [
+    "Monthly Club Membership",
+    100
+   ],
+   [
+    "Revive Daily Rewards Streak",
+    10
+   ]
+  ],
+  "nDevProducts": 15,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "You Played One Hour!",
+    937427
+   ],
+   [
+    "You Visited the Campground!",
+    123517
+   ],
+   [
+    "You Visited the Shrine!",
+    123122
+   ],
+   [
+    "You Visited!",
+    19736150
+   ],
+   [
+    "Novice Racer",
+    237701
+   ],
+   [
+    "Experienced Racer",
+    124950
+   ],
+   [
+    "Professional Racer",
+    48109
+   ],
+   [
+    "Expert Racer",
+    34467
+   ],
+   [
+    "Legend Racer",
+    25408
+   ],
+   [
+    "???",
+    443727
+   ],
+   [
+    "Abandoned Supreme",
+    75134
+   ],
+   [
+    "UFO?",
+    0
+   ],
+   [
+    "Midnight Tokyo Lore Participant",
+    82115
+   ],
+   [
+    "Yurei",
+    98837
+   ],
+   [
+    "Scythe",
+    37803
+   ],
+   [
+    "Satoshi",
+    44093
+   ],
+   [
+    "Velira",
+    152970
+   ],
+   [
+    "Kurayami",
+    71033
+   ],
+   [
+    "Sunji",
+    42553
+   ],
+   [
+    "Kaito",
+    53169
+   ],
+   [
+    "More than you can afford, pal",
+    53160
+   ],
+   [
+    "Four Spooky Wheels",
+    36434
+   ],
+   [
+    "Ancient Mystery of Ashikaga Takauji",
+    3241
+   ]
+  ],
+  "places": [
+   "[HUGE UPDATE!]Midnight Racing: Tokyo",
+   "MR:T - Mount Otsuki",
+   "MR:T - Classic Tokyo",
+   "Update Lobby",
+   "MR:T - Shuto Expressway",
+   "Test Server 1",
+   "Test Server 2 [menu update]",
+   "MR:T - Tokyo City",
+   "MR:T - Secret Mountain",
+   "MR:T - Shirakawa Touge",
+   "MR:T - Edit Data Place",
+   "MR:T - Ichikawa Region",
+   "MR:T - Shiro Racing Center",
+   "MR:T - Tsukuba Circuit",
+   "MR:T - Tokyo Bay Area",
+   "Tokyo City QA",
+   "MR:T - 150 Player Server",
+   "MR:T - Secret Pier",
+   "MR:T - Secret Highway",
+   "Revert Data Lobby",
+   "MR:T - AI Traffic Test",
+   "MRT: The Train",
+   "Otsuki Beta TEST",
+   "MR:T - EnumBobbert Tokyo City"
+  ],
+  "serverSample": {
+   "n": 7,
+   "mean": 4.7,
+   "max": 6
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 8104,
+   "avg_ccu_7d": 843,
+   "avg_session_min": 18.0,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "Ton of bug fixes!, New features, 2 new remodels and 1 new car!\n\nVersion: Alpha v.1.1.\n\n• Over 180+ unique cars to buy! \n• Great car customization!\n• Advanced tuning!\n• 7 different maps! \n• Challenge different players! \n__\nMRT is a racing sim-cade where you can buy and customize between 180+ different unique cars to drive in a virtual recreation of Tokyo, Japan with its large highways and twisting mountain passes. Upgrade and modify your vehicle to advance in the ranks, communicate with your friends and compete with other players for money and status! This game is still in development. Expect bugs and unfinished features.\n\nFollow the devs!\n@bigcrazycarboy - https://www.roblox.com/users/29794179\n@sixpenceRBX - https://www.roblox.com/users/111578179\n@RedTerminator3000 - https://www.roblox.com/users/22243473\n@AviaTuned - https://www.roblox.com/users/620479\n@EnumBobbert - https://www.roblox.com/users/1989438211\n\nCredits and Attribution available on DevForum"
+ },
+ {
+  "universeId": 4793836769,
+  "placeId": 13822562292,
+  "name": "[❄️WINTER!]🚗Midnight Chasers: Highway Racing",
+  "creator": "Midnight In-dev",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:41:07Z",
+  "playing": 2987,
+  "visits": 330794553,
+  "favorites": 6869217,
+  "maxPlayers": 14,
+  "upVotes": 1016758,
+  "downVotes": 25655,
+  "likePct": 97.5,
+  "created": "2023-06-21",
+  "updated": "2026-12-19",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Mobile Customization",
+    75
+   ],
+   [
+    "Police Pass",
+    125
+   ],
+   [
+    "Track Pass",
+    175
+   ],
+   [
+    "VIP",
+    200
+   ]
+  ],
+  "nPassesOnSale": 4,
+  "devProducts": [
+   [
+    "2021 Dutti Vaion Tur Grand",
+    1250
+   ],
+   [
+    "1,000 Presents",
+    60
+   ],
+   [
+    "20,000 Presents",
+    800
+   ],
+   [
+    "2006 Parasite Career GT Bumt",
+    600
+   ],
+   [
+    "2010 Physche Kronos Zinq Tri",
+    1500
+   ],
+   [
+    "2021 Sigma Revurtics Bailuo MPR Nurb",
+    300
+   ],
+   [
+    "2022 Hawk Tua Strike",
+    1250
+   ],
+   [
+    "2020 Blair Zienna GTR",
+    1250
+   ],
+   [
+    "2018 Ferelli TRCK X RFO",
+    1350
+   ],
+   [
+    "2021 Physche Iona",
+    1500
+   ],
+   [
+    "2019 UA Agua Total 1000 Orio",
+    500
+   ],
+   [
+    "2019 Können Egeta Boost",
+    1150
+   ],
+   [
+    "2002 Macadamia  TPS GTR",
+    2500
+   ],
+   [
+    "2012 Plexy PTE Nuorb",
+    700
+   ],
+   [
+    "2020 Aux T8 'Green Pain'",
+    200
+   ],
+   [
+    "2023 Aux T8 GT",
+    150
+   ],
+   [
+    "2021 Dutti Vaion XX",
+    1250
+   ],
+   [
+    "2017 Charlette Cameo Haunted",
+    125
+   ],
+   [
+    "2004 Hassan P34 Z Power",
+    700
+   ],
+   [
+    "2015 Können One to One",
+    3000
+   ],
+   [
+    "1997 Blair T1 GTR Spedteel",
+    6300
+   ],
+   [
+    "2019 Blair 500RL PSR",
+    200
+   ],
+   [
+    "1997 Blair T1 LP Spedteel",
+    4800
+   ],
+   [
+    "1996 Ferelli T50 RT",
+    2400
+   ],
+   [
+    "2022 Blair Scimitar",
+    1300
+   ],
+   [
+    "1998 Parasite RT1 Flyyen",
+    3000
+   ],
+   [
+    "2018 Dutti Vaion 220 Anniv",
+    1800
+   ],
+   [
+    "1992 Milly TQ7 Togawa",
+    800
+   ],
+   [
+    "2014 Parasite 418 Wurzburg 'Midnight'",
+    800
+   ],
+   [
+    "2019 Duc S4 TR",
+    400
+   ],
+   [
+    "2021 Ferelli 714 Comp",
+    650
+   ],
+   [
+    "2020 Hassan NT-X75 Anniv",
+    450
+   ],
+   [
+    "2019 Parasite Convertible 48",
+    250
+   ],
+   [
+    "2010 Können GGQS Dream",
+    1500
+   ],
+   [
+    "2023 Ferelli Livorno 1-Seat",
+    1300
+   ],
+   [
+    "1988 Parasite 646",
+    500
+   ],
+   [
+    "2003 Physche Kronos S21 C Speedster",
+    1300
+   ],
+   [
+    "2018 Aleem X1",
+    499
+   ],
+   [
+    "1,000 Pumpkins",
+    50
+   ],
+   [
+    "15,000 Pumpkins",
+    600
+   ],
+   [
+    "1,000 Pumpkins [GIFT]",
+    50
+   ],
+   [
+    "15,000 Pumpkins [GIFT]",
+    600
+   ],
+   [
+    "2019 Montrann GW92",
+    1050
+   ],
+   [
+    "2019 Dutti Zantiano",
+    4900
+   ],
+   [
+    "1970 Deter Nighterma",
+    1400
+   ],
+   [
+    "2008 Milly Aeris Winged",
+    5500
+   ],
+   [
+    "2017 Spearion B4 Inventor",
+    350
+   ],
+   [
+    "2019 Hollow IV Orange Snake",
+    1100
+   ],
+   [
+    "2016 Yia LU09",
+    750
+   ],
+   [
+    "2,500 Candy Canes",
+    1600
+   ],
+   [
+    "2,500 Candy Canes [GIFT]",
+    1600
+   ],
+   [
+    "2019 Dutti QOR",
+    4500
+   ],
+   [
+    "1997 Parasite T12 RR STW",
+    200
+   ],
+   [
+    "2023 Ainbre 57S UI MAX",
+    1000
+   ],
+   [
+    "2022 Parasite 920 RC",
+    300
+   ],
+   [
+    "2021 Ainbre 57S",
+    1500
+   ],
+   [
+    "2023 Deter Fallen Drag",
+    300
+   ],
+   [
+    "2016 Reyzor Peir Exclusive",
+    800
+   ],
+   [
+    "2007 Können GGQRE",
+    1500
+   ],
+   [
+    "2018 Lily Power TR450",
+    200
+   ],
+   [
+    "1987 Parasite 664 S",
+    7500
+   ],
+   [
+    "2015 Zentleb Antinon PT15R",
+    200
+   ],
+   [
+    "1993 Panther KH570",
+    500
+   ],
+   [
+    "2015 Wuh XS 10 R",
+    450
+   ],
+   [
+    "1954 Macadamia 722RO",
+    1000
+   ],
+   [
+    "1979 Charlette Claimed X89",
+    125
+   ],
+   [
+    "2004 Physche Kronos S21 S 7.3 Corsa",
+    7500
+   ],
+   [
+    "1998 Hassan T450",
+    2500
+   ],
+   [
+    "2022 Physche Dontora Quantazel",
+    2200
+   ],
+   [
+    "2015 Nayoro PQ3 First",
+    650
+   ],
+   [
+    "1968 Deter Muscle Widebody",
+    500
+   ],
+   [
+    "1959 Gentaor Hurricane",
+    4000
+   ],
+   [
+    "1972 Milly Galaxy",
+    150
+   ],
+   [
+    "1992 Blair LP-One",
+    6000
+   ],
+   [
+    "2022 Blair Roofless Special",
+    600
+   ],
+   [
+    "1970 Parasite 230R",
+    5500
+   ],
+   [
+    "2023 Können Monster",
+    700
+   ],
+   [
+    "2015 Wuh XSG 6",
+    500
+   ],
+   [
+    "1969 Nayoro 5442FH",
+    400
+   ],
+   [
+    "1955 Macadamia 722ROG",
+    12500
+   ],
+   [
+    "2020 Blair Zienna GTR LM",
+    1200
+   ],
+   [
+    "2017 Physche Kronos Tardenta",
+    6000
+   ],
+   [
+    "1985 Parasite 646 Rally",
+    1000
+   ],
+   [
+    "1986 Nayoro Leather 93",
+    50
+   ],
+   [
+    "2012 Marsine Toosery",
+    200
+   ],
+   [
+    "2012 Parasite 999 DS2MR",
+    450
+   ],
+   [
+    "2017 Können Quarts ASKA",
+    2500
+   ],
+   [
+    "2022 Parasite Quest S",
+    2100
+   ],
+   [
+    "2019 Parasite 801 Racing",
+    800
+   ],
+   [
+    "2019 Panther Level 9",
+    150
+   ],
+   [
+    "2016 Extreme Downforce Coupe",
+    150
+   ],
+   [
+    "2004 Saleen S7",
+    1500
+   ],
+   [
+    "2006 Saleen S7 Twin Turbo Competition",
+    3000
+   ],
+   [
+    "1990 Axim Freno GS 620HP",
+    3500
+   ],
+   [
+    "1992 Datial Gratte",
+    150
+   ],
+   [
+    "2019 Aux Sane RCR Race",
+    900
+   ],
+   [
+    "2009 Notherami SanStario Comp",
+    625
+   ],
+   [
+    "2005 Falkenwerk Phantom GT",
+    8000
+   ],
+   [
+    "2023 MSR S80",
+    9500
+   ],
+   [
+    "1997 Blair T1 LSR Spedteel Golf",
+    25000
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "Welcome!",
+    50685520
+   ],
+   [
+    "Richie",
+    1120359
+   ],
+   [
+    "Win a Race",
+    2972152
+   ],
+   [
+    "The Hatch",
+    33432
+   ]
+  ],
+  "places": [
+   "[❄️WINTER!]🚗Midnight Chasers: Highway Racing",
+   "AFK Server",
+   "Jacksonville Florida",
+   "Jacksonville [CUSTOM]",
+   "Boneville Salt Flats [CUSTOM]",
+   "Shutoko Expressway [CUSTOM]",
+   "Boneville Salt Flats"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 9.8,
+   "max": 12
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 16822,
+   "avg_ccu_7d": 2242,
+   "avg_session_min": 19.9,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "✨Thank you for 1,010,000! Next code at 1.02M Likes!\n✨Current Code: \"ThanksFor1M01\" \n\nWelcome to Midnight Chasers! This is a vehicle focused game where the goal is to swerve in and out of traffic with fast supercars, hyper-cars, or even regular cars! You can cut up through traffic, or go on a regular drive! We have a large choice of vehicles, cars, motorcycles, and much more! Join for the best highway cut up simulator on Roblox!🏍️\n\n🥇Joining the group will give you 25% cash boost!\n🥇VIP Gamepass will give you 50% cash boost!\n🥇Premium members will get a tag in-game!\n\n🚗Swerve in and out of traffic without hesitation!\n🏁Race and reach speeds while pushing the limits of your cars!\n🥇Explore highways and cities with your friends!\n✨Host meetups & showcase your prized vehicles!\n\nAll rights reserved. Other trademarks referenced are the property of their respective owners. Use of these marks does not imply affiliation."
+ },
+ {
+  "universeId": 10768476566,
+  "placeId": 120511086614436,
+  "name": "DRIVE: Highway",
+  "creator": "Cinnamon Cars",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:40:58Z",
+  "playing": 2071,
+  "visits": 18115282,
+  "favorites": 476618,
+  "maxPlayers": 20,
+  "upVotes": 113624,
+  "downVotes": 2643,
+  "likePct": 97.7,
+  "created": "2026-09-28",
+  "updated": "2026-12-18",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "RGB Lighting",
+    99
+   ],
+   [
+    "Police Sirens",
+    99
+   ],
+   [
+    "Custom License Plate",
+    149
+   ],
+   [
+    "Underglow",
+    199
+   ],
+   [
+    "VIP",
+    199
+   ],
+   [
+    "Nitrous",
+    199
+   ],
+   [
+    "Stage 4 Tuning",
+    399
+   ]
+  ],
+  "nPassesOnSale": 7,
+  "devProducts": [
+   [
+    "Fuel Money - $115,000",
+    69
+   ],
+   [
+    "Weekend Budget - $300,000",
+    159
+   ],
+   [
+    "Track Day - $800,000",
+    399
+   ],
+   [
+    "Build Fund - $1,550,000",
+    699
+   ],
+   [
+    "Collector - $3,000,000",
+    1249
+   ],
+   [
+    "The Vault - $10,000,000",
+    3999
+   ],
+   [
+    "2x Cash - 1 Hour",
+    49
+   ],
+   [
+    "2x Cash - 3 Hours",
+    99
+   ],
+   [
+    "Restore Streak (x30-x45)",
+    9
+   ],
+   [
+    "Restore Streak (x50-x65)",
+    19
+   ],
+   [
+    "Restore Streak (x70-x85)",
+    29
+   ],
+   [
+    "Restore Streak (x90-x100)",
+    59
+   ],
+   [
+    "Premium Crate",
+    39
+   ],
+   [
+    "Gold Crate",
+    99
+   ],
+   [
+    "Diamond Crate",
+    199
+   ],
+   [
+    "Starter Pack",
+    99
+   ],
+   [
+    "Tessera Modus Y",
+    199
+   ],
+   [
+    "Brenner Marke 2",
+    229
+   ],
+   [
+    "Tomoda Suzaku 3.0",
+    249
+   ],
+   [
+    "Nisaka Skyvale 33 Works",
+    279
+   ],
+   [
+    "Honjo Nexus R",
+    299
+   ],
+   [
+    "Auden Rasant 3",
+    399
+   ],
+   [
+    "Auden Rasant 6 Estate",
+    449
+   ],
+   [
+    "Dodgson Charter Hellhound",
+    499
+   ],
+   [
+    "Dodgson Champion Redline",
+    549
+   ],
+   [
+    "Nisaka Skyvale 34 Ultra",
+    599
+   ],
+   [
+    "Dodgson Vixen GTS",
+    899
+   ],
+   [
+    "Porsena Novena GT2",
+    999
+   ],
+   [
+    "Auden Ritter V10 GT",
+    1149
+   ],
+   [
+    "Mertens Amsel GT Blackline",
+    1799
+   ],
+   [
+    "Porsena Novena GT3 SR",
+    1999
+   ],
+   [
+    "Macklin Severn LT",
+    2199
+   ],
+   [
+    "Mertens Eins",
+    3299
+   ],
+   [
+    "Mertens Kalk GTR",
+    3499
+   ],
+   [
+    "Pallari Libeccio CB",
+    3699
+   ],
+   [
+    "Yamane MX 450",
+    129
+   ],
+   [
+    "Starke Ulf EX",
+    129
+   ],
+   [
+    "Hartwell-Dawes Heavy Boy",
+    199
+   ],
+   [
+    "Honjo Hiken 1000RR",
+    399
+   ],
+   [
+    "Yamane YRF-6",
+    899
+   ],
+   [
+    "Kawabe Shinobi K2",
+    1799
+   ],
+   [
+    "Mertens Amsel GT 63",
+    649
+   ],
+   [
+    "Hennelly Toxin F5",
+    4199
+   ],
+   [
+    "Forsyth GT",
+    2399
+   ],
+   [
+    "Chevrier Covert C6",
+    999
+   ],
+   [
+    "Chevrier Covert C8",
+    899
+   ],
+   [
+    "Livery Crate",
+    25
+   ],
+   [
+    "5 Livery Crates",
+    109
+   ],
+   [
+    "10 Livery Crates",
+    199
+   ]
+  ],
+  "nDevProducts": 49,
+  "devProductsTruncated": false,
+  "badges": [],
+  "places": [
+   "DRIVE: Highway - Race",
+   "DRIVE: Highway - Private Server",
+   "DRIVE: Highway"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 13.7,
+   "max": 18
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 5971,
+   "avg_ccu_7d": 1623,
+   "avg_session_min": 13.5,
+   "earning_rank": 252,
+   "age_rating": "Minimal"
+  },
+  "description": "Pick your ride, hit the open road and weave through rush-hour traffic flat out. Every near miss pays, collect cash and unlock your favourite cars!\n\n🕹️ CONTROLS\nWASD – Drive / Brake\nSpace – Handbrake\nShift – Nitro\nC – Switch Camera\nL – Headlights\nM – Radio\nP – Car Menu\nHold F (while stopped) – Get Out\n\nController and mobile supported.\n⭐ Drop a LIKE and FAVORITE to keep up with new cars and updates!\n\nAll cars in DRIVE: Highway are fictional."
+ },
+ {
+  "universeId": 5272606478,
+  "placeId": 15288629078,
+  "name": "[NEW CARS🚗] Highway Legends",
+  "creator": "osddxx",
+  "creatorType": "User",
+  "fetched_utc": "2026-12-21T03:41:24Z",
+  "playing": 887,
+  "visits": 144570278,
+  "favorites": 9119851,
+  "maxPlayers": 12,
+  "upVotes": 235096,
+  "downVotes": 18861,
+  "likePct": 92.6,
+  "created": "2023-11-06",
+  "updated": "2026-12-13",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Car Radio Pass",
+    99
+   ],
+   [
+    "Livery Customization",
+    149
+   ],
+   [
+    "Stage 4 Tuning Access",
+    199
+   ],
+   [
+    "Tuner Vehicle Pass",
+    249
+   ],
+   [
+    "2x Money!",
+    249
+   ],
+   [
+    "Extra Customization",
+    299
+   ],
+   [
+    "2x XP!",
+    299
+   ],
+   [
+    "Track Vehicle Pass",
+    349
+   ],
+   [
+    "Hyper Vehicle Pass",
+    399
+   ],
+   [
+    "VIP Pass",
+    399
+   ]
+  ],
+  "nPassesOnSale": 10,
+  "devProducts": [
+   [
+    "$10,000",
+    39
+   ],
+   [
+    "$35,000",
+    69
+   ],
+   [
+    "$75,000",
+    129
+   ],
+   [
+    "$150,000",
+    199
+   ],
+   [
+    "$300,000",
+    369
+   ],
+   [
+    "$600,000",
+    669
+   ],
+   [
+    "$1,000,000",
+    999
+   ],
+   [
+    "2x Money",
+    249
+   ],
+   [
+    "Car Radio Pass",
+    99
+   ],
+   [
+    "Hyper Vehicle Pass",
+    399
+   ],
+   [
+    "Livery Customization",
+    149
+   ],
+   [
+    "Gift $10,000",
+    39
+   ],
+   [
+    "Gift $35,000",
+    69
+   ],
+   [
+    "Gift $75,000",
+    129
+   ],
+   [
+    "Gift $150,000",
+    199
+   ],
+   [
+    "Gift $300,000",
+    369
+   ],
+   [
+    "Gift $600,000",
+    669
+   ],
+   [
+    "Gift $1,000,000",
+    999
+   ],
+   [
+    "2x XP",
+    299
+   ],
+   [
+    "Furrocco VX25 Trackday",
+    399
+   ],
+   [
+    "Konada Falcon X",
+    999
+   ],
+   [
+    "$3,000,000",
+    2499
+   ],
+   [
+    "Gift $3,000,000",
+    2499
+   ],
+   [
+    "Baguette Apex",
+    1499
+   ],
+   [
+    "Konada Vortex SX",
+    899
+   ],
+   [
+    "2x Money Booster (20 Minutes)",
+    35
+   ],
+   [
+    "Gift 2x Money Booster (20 Minutes)",
+    35
+   ],
+   [
+    "2x XP Booster (20 Minutes)",
+    30
+   ],
+   [
+    "Gift 2x XP Booster (20 Minutes)",
+    30
+   ],
+   [
+    "2x Money + XP Booster (20 Minutes)",
+    50
+   ],
+   [
+    "Gift 2x Money + XP Booster (20 Minutes)",
+    50
+   ],
+   [
+    "Konada Falcon Hydro",
+    999
+   ],
+   [
+    "ION X10",
+    1499
+   ],
+   [
+    "HLHC Specter Fury",
+    1299
+   ],
+   [
+    "Beam G45 V12 Edition",
+    4999
+   ],
+   [
+    "Furrocco DaFurco Twin Turbo",
+    4999
+   ],
+   [
+    "Mercury Z180",
+    9999
+   ],
+   [
+    "Mercury EMG GC83 6x6",
+    499
+   ],
+   [
+    "Furrocco STX",
+    599
+   ],
+   [
+    "Furrocco XTTE",
+    599
+   ],
+   [
+    "Extra Customization",
+    299
+   ],
+   [
+    "Baguette Maelstra",
+    1299
+   ],
+   [
+    "Aetheron X-12",
+    899
+   ],
+   [
+    "Maverick Tempest H1 RS",
+    1299
+   ],
+   [
+    "Karen Sumo Trackday",
+    699
+   ],
+   [
+    "Beam C3 B20 Tuner",
+    399
+   ],
+   [
+    "Baguette Cobra S+",
+    1299
+   ],
+   [
+    "Adar Sport V10 Tuner",
+    699
+   ],
+   [
+    "Beam C3 B56 Trackday",
+    299
+   ],
+   [
+    "Mantis GP-11",
+    1499
+   ],
+   [
+    "Karen M10 Trackday",
+    899
+   ],
+   [
+    "Konada SC450",
+    1499
+   ],
+   [
+    "Donk Marker GT",
+    399
+   ],
+   [
+    "Da Couch",
+    699
+   ],
+   [
+    "Adar DC16 GTS",
+    599
+   ],
+   [
+    "Konada Javelin",
+    1299
+   ],
+   [
+    "Baguette Grizzly S+",
+    1299
+   ],
+   [
+    "Mejito 877H",
+    999
+   ],
+   [
+    "Mejito JX400 Yurei",
+    399
+   ],
+   [
+    "Maverick Inquisitor",
+    599
+   ],
+   [
+    "Donk Competitor Heretic",
+    599
+   ],
+   [
+    "Baguette Eclipse",
+    1499
+   ],
+   [
+    "Mejito Kazekiri",
+    1299
+   ],
+   [
+    "Broadwood HT26",
+    999
+   ],
+   [
+    "Baguette Cobra P",
+    1299
+   ],
+   [
+    "Mercury Apex G3",
+    599
+   ],
+   [
+    "Get All Starter Cars",
+    29
+   ],
+   [
+    "Konada Equinox",
+    1299
+   ],
+   [
+    "Mercury 450TK",
+    499
+   ],
+   [
+    "HLHC Specter Raptor",
+    1299
+   ],
+   [
+    "Mantis Exceed T1 RV",
+    399
+   ],
+   [
+    "Adar GTX EBT",
+    699
+   ],
+   [
+    "Finetto 612 Outlaw",
+    799
+   ],
+   [
+    "Hyeon P-47",
+    399
+   ],
+   [
+    "Mercury EMG Silberpfeil-1",
+    999
+   ],
+   [
+    "Karen Elysia",
+    599
+   ],
+   [
+    "Hayato Kizuna R Tuner",
+    299
+   ],
+   [
+    "Adar Q-Tron R14 Hybrid",
+    1399
+   ],
+   [
+    "Crestwood F20 Tuner",
+    799
+   ],
+   [
+    "DiTorrenza H-60 Leggera",
+    1299
+   ],
+   [
+    "Jasper KX-680",
+    399
+   ],
+   [
+    "Marlow S600",
+    699
+   ],
+   [
+    "Karen Scythe",
+    699
+   ],
+   [
+    "Karen M10 Trackday Profiled",
+    1099
+   ],
+   [
+    "Lugor Carbon N",
+    699
+   ],
+   [
+    "Mercury EMG ZN 56 Blackline",
+    399
+   ],
+   [
+    "Adar R11+",
+    1299
+   ],
+   [
+    "MRN Hellhound 21",
+    999
+   ],
+   [
+    "Keep Streak",
+    14
+   ],
+   [
+    "Keep Streak 2",
+    25
+   ],
+   [
+    "Karen KP 8/4",
+    1299
+   ],
+   [
+    "Konada Dominion",
+    999
+   ],
+   [
+    "Kavro Arbalest Trackday",
+    399
+   ],
+   [
+    "Donk Dagger Tuner",
+    599
+   ],
+   [
+    "Konada Ravn GT",
+    499
+   ],
+   [
+    "Benlei T9 Ultima",
+    1299
+   ],
+   [
+    "HLHC Zephyr",
+    899
+   ],
+   [
+    "Brammer R-800 Taurus",
+    599
+   ],
+   [
+    "DiTorrenza Artiglio GTW",
+    449
+   ],
+   [
+    "Bexlar 7.9 Litre",
+    349
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "Played Highway Legends!",
+    34360717
+   ],
+   [
+    "Level 5",
+    9362646
+   ],
+   [
+    "Level 10",
+    3678015
+   ],
+   [
+    "Level 15",
+    1478410
+   ],
+   [
+    "Level 20",
+    625132
+   ],
+   [
+    "Highway Legend",
+    25637
+   ],
+   [
+    "1000 Cuts",
+    2513397
+   ],
+   [
+    "5000 Cuts",
+    557721
+   ],
+   [
+    "10,000 Cuts",
+    208771
+   ]
+  ],
+  "places": [
+   "[NEW CARS🚗] Highway Legends",
+   "Desert",
+   "Highway Legends DEV",
+   "Highway Legends Event",
+   "Highway Legends DEV Testing",
+   "osddxx's Place: 08222024_1",
+   "Green Ring",
+   "osddxx's Place: 11282026_3",
+   "OG Highway",
+   "Green Ring DEV"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 7.5,
+   "max": 10
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 10859,
+   "avg_ccu_7d": 799,
+   "avg_session_min": 11.3,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "Welcome to Highway Legends! Experience the ultimate highway cut up simulator where the goal is to swerve in and out of traffic. Push iconic supercars, hypercars, tuners, track cars and JDM classics to their limits in this high-speed highway driving experience, or just go for a cruise with friends.\n\n⭐ Leave a Like and Favorite to support future updates!\n🚗 Join our group to unlock exclusive group cars!\n📣 Follow the game to get update notifications!\n\n💨 Game Features\n• Swerve through dense traffic at top speeds to earn cash.\n• Build your garage with a huge roster of detailed cars.\n• Visit the customization shop to tune and upgrade your ride's performance.\n• Race your friends and see who has the best reflexes!\n\n🎮 Controls (PC / Console)\nFirst Person: V / RSB\nHandbrake: L Shift / LB\nClutch: L Ctrl / RB\nLights: L / B\nL Blinker: Z / Dpad L\nR Blinker: C / Dpad R\nHazards: X / Unbound\nTMode: M / Dpad Down\nTCS: T / LSB\nABS: Y / Unbound\nPopups: B / Unbound"
+ },
+ {
+  "universeId": 10272451142,
+  "placeId": 126449877295308,
+  "name": "[🎁DAY 20] Rush | Highway Racing (BETA)",
+  "creator": "Rift Studios-",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:41:15Z",
+  "playing": 1711,
+  "visits": 3242963,
+  "favorites": 134194,
+  "maxPlayers": 12,
+  "upVotes": 8801,
+  "downVotes": 706,
+  "likePct": 92.6,
+  "created": "2026-06-05",
+  "updated": "2026-12-20",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Customization+",
+    149
+   ],
+   [
+    "Mobile Customization",
+    199
+   ],
+   [
+    "Double Spawn",
+    199
+   ],
+   [
+    "2x Drive to Earn",
+    249
+   ],
+   [
+    "Test Drive Pass",
+    299
+   ],
+   [
+    "Garage Expansion",
+    299
+   ],
+   [
+    "Double XP",
+    350
+   ],
+   [
+    "VIP",
+    500
+   ]
+  ],
+  "nPassesOnSale": 8,
+  "devProducts": [
+   [
+    "50,000 Cash",
+    79
+   ],
+   [
+    "150,000 Cash",
+    219
+   ],
+   [
+    "350,000 Cash",
+    469
+   ],
+   [
+    "750,000 Cash",
+    899
+   ],
+   [
+    "1,500,000 Cash",
+    1699
+   ],
+   [
+    "3,000,000 Cash",
+    3199
+   ],
+   [
+    "2x Cash Boost - 30 min",
+    99
+   ],
+   [
+    "2x XP Boost - 30 min",
+    79
+   ],
+   [
+    "2x Cash Boost - 2 hours",
+    299
+   ],
+   [
+    "2x XP Boost - 2 hours",
+    249
+   ],
+   [
+    "1 Revive",
+    12
+   ],
+   [
+    "3 Revives",
+    29
+   ],
+   [
+    "Gift: 50,000 Cash",
+    79
+   ],
+   [
+    "Gift: 150,000 Cash",
+    219
+   ],
+   [
+    "Gift: 350,000 Cash",
+    469
+   ],
+   [
+    "Gift: 750,000 Cash",
+    899
+   ],
+   [
+    "Gift: 1,500,000 Cash",
+    1699
+   ],
+   [
+    "Gift: 3,000,000 Cash",
+    3199
+   ],
+   [
+    "Gift: 2x Cash Boost - 30 min",
+    99
+   ],
+   [
+    "Gift: 2x XP Boost - 30 min",
+    79
+   ],
+   [
+    "Gift: 2x Cash Boost - 2 hours",
+    299
+   ],
+   [
+    "Gift: 2x XP Boost - 2 hours",
+    249
+   ],
+   [
+    "Gift: 1 Revive",
+    12
+   ],
+   [
+    "Gift: 3 Revives",
+    29
+   ],
+   [
+    "Gift: Double XP",
+    350
+   ],
+   [
+    "Gift: Mobile Customization",
+    149
+   ],
+   [
+    "Gift: Test Drive Pass",
+    299
+   ],
+   [
+    "Advanced Painter (Super)",
+    null
+   ],
+   [
+    "Advanced Painter (Hyper)",
+    null
+   ],
+   [
+    "Advanced Painter (Sport)",
+    null
+   ],
+   [
+    "Gift: Lanzo Avengador SVR (Limited)",
+    899
+   ],
+   [
+    "3,000 XP",
+    null
+   ],
+   [
+    "13,000 XP",
+    null
+   ],
+   [
+    "28,000 XP",
+    null
+   ],
+   [
+    "60,000 XP",
+    null
+   ],
+   [
+    "136,000 XP",
+    null
+   ],
+   [
+    "405,000 XP",
+    null
+   ],
+   [
+    "Gift: 3,000 XP",
+    null
+   ],
+   [
+    "Gift: 13,000 XP",
+    null
+   ],
+   [
+    "Gift: 28,000 XP",
+    null
+   ],
+   [
+    "Gift: 60,000 XP",
+    null
+   ],
+   [
+    "Gift: 136,000 XP",
+    null
+   ],
+   [
+    "Gift: 405,000 XP",
+    null
+   ],
+   [
+    "All Starter Cars",
+    99
+   ],
+   [
+    "Gift: Double Spawn",
+    199
+   ],
+   [
+    "1 Garage Token",
+    75
+   ],
+   [
+    "5 Garage Tokens",
+    325
+   ],
+   [
+    "12 Garage Tokens",
+    699
+   ],
+   [
+    "Backfire Color (Sport)",
+    null
+   ],
+   [
+    "Backfire Color (Super)",
+    null
+   ],
+   [
+    "Backfire Color (Hyper)",
+    null
+   ],
+   [
+    "Colored DRLs (Sport)",
+    null
+   ],
+   [
+    "Colored DRLs (Super)",
+    null
+   ],
+   [
+    "Colored DRLs (Hyper)",
+    null
+   ],
+   [
+    "Air Suspension (Sport)",
+    null
+   ],
+   [
+    "Air Suspension (Super)",
+    null
+   ],
+   [
+    "Air Suspension (Hyper)",
+    null
+   ],
+   [
+    "Gift: Sport Car Ticket",
+    149
+   ],
+   [
+    "Gift: Super Car Ticket",
+    499
+   ],
+   [
+    "Gift: Hyper Car Ticket",
+    799
+   ],
+   [
+    "Custom License Plate",
+    49
+   ],
+   [
+    "Custom Server Slot",
+    199
+   ],
+   [
+    "2x Cash (5 min)",
+    19
+   ],
+   [
+    "Double Reward",
+    25
+   ],
+   [
+    "Daily Quest Skip",
+    9
+   ],
+   [
+    "Car Level 10 (99)",
+    99
+   ],
+   [
+    "Car Level 10 (79)",
+    79
+   ],
+   [
+    "Car Level 10 (49)",
+    49
+   ],
+   [
+    "Car Level 10 (25)",
+    25
+   ],
+   [
+    "Car Level 25 (249)",
+    249
+   ],
+   [
+    "Car Level 25 (189)",
+    189
+   ],
+   [
+    "Car Level 25 (129)",
+    129
+   ],
+   [
+    "Car Level 25 (69)",
+    69
+   ],
+   [
+    "Car Level 35 (399)",
+    399
+   ],
+   [
+    "Car Level 35 (299)",
+    299
+   ],
+   [
+    "Car Level 35 (199)",
+    199
+   ],
+   [
+    "Car Level 35 (99)",
+    99
+   ],
+   [
+    "Car Level 50 (599)",
+    599
+   ],
+   [
+    "Car Level 50 (449)",
+    449
+   ],
+   [
+    "Car Level 50 (299)",
+    299
+   ],
+   [
+    "Car Level 50 (149)",
+    149
+   ],
+   [
+    "Gift: Stallion GTX Bundle",
+    499
+   ],
+   [
+    "Gift: Rosso 99 Corsa (Limited)",
+    2499
+   ],
+   [
+    "Car Level 50 Deal (74)",
+    74
+   ],
+   [
+    "Car Level 50 Deal (149)",
+    149
+   ],
+   [
+    "Car Level 50 Deal (224)",
+    224
+   ],
+   [
+    "Car Level 50 Deal (299)",
+    299
+   ],
+   [
+    "Cup 3 Pack",
+    299
+   ],
+   [
+    "Gift: Mclackin W1 (Limited)",
+    1549
+   ],
+   [
+    "Gift: Lexor LFV (Limited)",
+    999
+   ],
+   [
+    "Cup 3 Pack x3",
+    749
+   ],
+   [
+    "American Power Pack",
+    999
+   ],
+   [
+    "American Power Pack (Gift)",
+    999
+   ],
+   [
+    "Advent Calendar: Unlock a Missed Day",
+    29
+   ],
+   [
+    "Gift: Garage Expansion",
+    299
+   ],
+   [
+    "Gift: 2x Drive to Earn",
+    249
+   ],
+   [
+    "Gift: Customization+",
+    149
+   ],
+   [
+    "Gift: Lanzo Battista (Limited)",
+    1349
+   ],
+   [
+    "Ferrano Speciale Pack",
+    1299
+   ],
+   [
+    "Gift: Ferrano Speciale Pack",
+    1299
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [
+   [
+    "Welcome",
+    1648712
+   ],
+   [
+    "First Supercar",
+    46666
+   ],
+   [
+    "300 MPH??!?!?? SLOW DOWN",
+    7763
+   ],
+   [
+    "First Hypercar",
+    6655
+   ],
+   [
+    "Official Ranked! (TOP 50!!)",
+    26
+   ]
+  ],
+  "places": [
+   "[🎁DAY 20] Rush | Highway Racing (BETA)"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 8.2,
+   "max": 11
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 2478,
+   "avg_ccu_7d": 1244,
+   "avg_session_min": 13.1,
+   "earning_rank": 302,
+   "age_rating": "Minimal"
+  },
+  "description": "Rush is a realistic street racing simulator, do not recreate anything in this game in real life. Thank you\n\n⚠️ Rush is currently in active development. As a result, you may encounter bugs, performance issues, or incomplete features. We appreciate your feedback and patience as we continue to refine the experience.\n\nAll rights reserved. All other trademarks are property of their respective owners.\n\nBy Rift Studios"
+ },
+ {
+  "universeId": 10772293546,
+  "placeId": 71989602706208,
+  "name": "[❄️Crash] Night Wheels",
+  "creator": "Night Wheels",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:41:41Z",
+  "playing": 836,
+  "visits": 8885929,
+  "favorites": 22372,
+  "maxPlayers": 12,
+  "upVotes": 3856,
+  "downVotes": 510,
+  "likePct": 88.3,
+  "created": "2026-10-21",
+  "updated": "2026-12-16",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Camera Stick",
+    49
+   ],
+   [
+    "Global Radio",
+    69
+   ],
+   [
+    "Custom Number Plate",
+    79
+   ],
+   [
+    "Underglow Lighting",
+    99
+   ],
+   [
+    "VIP",
+    160
+   ],
+   [
+    "Stage 4 Tuning",
+    199
+   ],
+   [
+    "X2 CASH",
+    499
+   ]
+  ],
+  "nPassesOnSale": 7,
+  "devProducts": [
+   [
+    "Starter Pack",
+    49
+   ],
+   [
+    "KMT 450 EXK Pack",
+    349
+   ],
+   [
+    "+$10,000 Cash",
+    29
+   ],
+   [
+    "+$45,000 Cash",
+    119
+   ],
+   [
+    "+$95,000 Cash",
+    229
+   ],
+   [
+    "+$200,000 Cash",
+    399
+   ],
+   [
+    "+$450,000 Cash",
+    799
+   ],
+   [
+    "+$1,200,000 Cash",
+    1499
+   ],
+   [
+    "2X XP Boost",
+    19
+   ],
+   [
+    "2X Cash Boost",
+    29
+   ],
+   [
+    "2X XP+Cash Boost",
+    39
+   ],
+   [
+    "Streak Revive",
+    3
+   ],
+   [
+    "Daily Quests Reroll",
+    15
+   ],
+   [
+    "Daily Quests Skip",
+    49
+   ],
+   [
+    "Tuning Build Slot 2",
+    29
+   ],
+   [
+    "Tuning Build Slot 3",
+    59
+   ],
+   [
+    "Gift: +$10,000 Cash",
+    29
+   ],
+   [
+    "Gift: Starter Pack",
+    39
+   ],
+   [
+    "Gift: KMT 450 EXK Pack",
+    349
+   ],
+   [
+    "Gift: +$45,000 Cash",
+    119
+   ],
+   [
+    "Gift: +$95,000 Cash",
+    229
+   ],
+   [
+    "Gift: +$200,000 Cash",
+    399
+   ],
+   [
+    "Gift: +$450,000 Cash",
+    799
+   ],
+   [
+    "Gift: +$1,200,000 Cash",
+    1499
+   ],
+   [
+    "Gift: 2X XP Boost",
+    19
+   ],
+   [
+    "Gift: 2X Cash Boost",
+    29
+   ],
+   [
+    "Gift: 2X XP+Cash Boost",
+    39
+   ],
+   [
+    "Double It",
+    9
+   ],
+   [
+    "Tron",
+    799
+   ],
+   [
+    "Gift: Tron",
+    799
+   ],
+   [
+    "Map Slot",
+    79
+   ],
+   [
+    "Starter Pack​",
+    79
+   ],
+   [
+    "KMT 450 EXK Pack​",
+    399
+   ],
+   [
+    "+$10,000 Cash​",
+    39
+   ],
+   [
+    "+$45,000 Cash​",
+    119
+   ],
+   [
+    "+$95,000 Cash​",
+    229
+   ],
+   [
+    "+$200,000 Cash​",
+    449
+   ],
+   [
+    "+$450,000 Cash​",
+    899
+   ],
+   [
+    "+$1,200,000 Cash​",
+    1999
+   ],
+   [
+    "2X XP Boost​",
+    29
+   ],
+   [
+    "2X Cash Boost​",
+    49
+   ],
+   [
+    "2X XP+Cash Boost​",
+    59
+   ],
+   [
+    "Streak Revive​",
+    3
+   ],
+   [
+    "Daily Quests Reroll​",
+    25
+   ],
+   [
+    "Daily Quests Skip​",
+    79
+   ],
+   [
+    "Tuning Build Slot 2​",
+    49
+   ],
+   [
+    "Tuning Build Slot 3​",
+    99
+   ],
+   [
+    "Gift: +$10,000 Cash​",
+    39
+   ],
+   [
+    "Gift: Starter Pack​",
+    79
+   ],
+   [
+    "Gift: KMT 450 EXK Pack​",
+    399
+   ],
+   [
+    "Gift: +$45,000 Cash​",
+    119
+   ],
+   [
+    "Gift: +$95,000 Cash​",
+    229
+   ],
+   [
+    "Gift: +$200,000 Cash​",
+    449
+   ],
+   [
+    "Gift: +$450,000 Cash​",
+    899
+   ],
+   [
+    "Gift: +$1,200,000 Cash​",
+    1999
+   ],
+   [
+    "Gift: 2X XP Boost​",
+    29
+   ],
+   [
+    "Gift: 2X Cash Boost​",
+    49
+   ],
+   [
+    "Gift: 2X XP+Cash Boost​",
+    59
+   ],
+   [
+    "Double It​",
+    15
+   ],
+   [
+    "Tron​",
+    999
+   ],
+   [
+    "Gift: Tron​",
+    999
+   ],
+   [
+    "Map Slot​",
+    99
+   ],
+   [
+    "Streetfighta V4 LB",
+    650
+   ],
+   [
+    "Terminator",
+    499
+   ],
+   [
+    "Police Pack",
+    800
+   ],
+   [
+    "Gift: Wrap Container x10",
+    129
+   ],
+   [
+    "Gift: Wrap Container x50",
+    667
+   ],
+   [
+    "Gift: Wrap Container x200",
+    2167
+   ],
+   [
+    "Bike Container x10",
+    249
+   ],
+   [
+    "Gift: Bike Container x10",
+    249
+   ],
+   [
+    "Bike Container x50",
+    1099
+   ],
+   [
+    "Gift: Bike Container x50",
+    1099
+   ],
+   [
+    "Bike Container x200",
+    3956
+   ],
+   [
+    "Gift: Bike Container x200",
+    3956
+   ],
+   [
+    "Rim Container x10",
+    179
+   ],
+   [
+    "Gift: Rim Container x10",
+    179
+   ],
+   [
+    "Rim Container x50",
+    749
+   ],
+   [
+    "Gift: Rim Container x50",
+    749
+   ],
+   [
+    "Rim Container x200",
+    2696
+   ],
+   [
+    "Gift: Rim Container x200",
+    2696
+   ],
+   [
+    "Ghost Event Reroll",
+    10
+   ],
+   [
+    "Ghost Event Skip",
+    99
+   ],
+   [
+    "Rim Container x3",
+    70
+   ],
+   [
+    "Bike Container x3",
+    97
+   ],
+   [
+    "Bike Container x1",
+    99
+   ],
+   [
+    "Ghost Event Skip Time",
+    19
+   ],
+   [
+    "Time Rewards Skip All",
+    99
+   ],
+   [
+    "Time Rewards Skip One",
+    19
+   ],
+   [
+    "Ultimate Pack",
+    2499
+   ],
+   [
+    "Ultimate Pack Gift",
+    2499
+   ],
+   [
+    "Rider Tune: RK 100",
+    299
+   ],
+   [
+    "Rider Tune: CJ Tytan 150",
+    399
+   ],
+   [
+    "Rider Tune: Ninza 300",
+    499
+   ],
+   [
+    "Rider Tune: RS 650",
+    649
+   ],
+   [
+    "Rider Tune: CRB600RR",
+    799
+   ],
+   [
+    "Rider Tune: YZK-R6",
+    999
+   ],
+   [
+    "Rider Tune: GXS-R750",
+    1199
+   ],
+   [
+    "Rider Tune: YZK-R1",
+    1399
+   ],
+   [
+    "Rider Tune: Panicale V4 S",
+    1699
+   ],
+   [
+    "Rider Tune: Ninza H2X",
+    1999
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [],
+  "places": [
+   "[❄️Crash] Night Wheels"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 7.5,
+   "max": 9
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 4453,
+   "avg_ccu_7d": 848,
+   "avg_session_min": 6.9,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "Split traffic. Outrun the cops. Buy faster bikes.\n\n🏍️ Ride through traffic\n💥 Chain close passes\n🚨 Escape the cops\n💰 Buy faster bikes\n\nWeave between cars at full speed: the closer the pass, the more points and cash you earn. Pull wheelies and tricks to keep your combo alive. Speed past a radar and the police come after you, so lose them to collect the escape bonus before you get BUSTED. Spend your earnings on upgrades, paint and new bikes, and work your way up from a cheap starter to the fastest superbike on the road."
+ },
+ {
+  "universeId": 10765457401,
+  "placeId": 81225487834060,
+  "name": "[🎄CHRISTMAS] Moto Empire",
+  "creator": "Codevo Games",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:41:50Z",
+  "playing": 2101,
+  "visits": 24923038,
+  "favorites": 54270,
+  "maxPlayers": 20,
+  "upVotes": 32573,
+  "downVotes": 1478,
+  "likePct": 95.7,
+  "created": "2026-09-06",
+  "updated": "2026-12-18",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Police Bikes",
+    99
+   ],
+   [
+    "Portable Garage",
+    99
+   ],
+   [
+    "Custom Flames🔥",
+    149
+   ],
+   [
+    "Track Bikes🏁",
+    199
+   ],
+   [
+    "VIP",
+    499
+   ]
+  ],
+  "nPassesOnSale": 5,
+  "devProducts": [
+   [
+    "$40,000💸",
+    49
+   ],
+   [
+    "$270,000💸",
+    199
+   ],
+   [
+    "+$580,000💸",
+    378
+   ],
+   [
+    "$1,590,000💰",
+    779
+   ],
+   [
+    "+$5,000,000💸💰",
+    1799
+   ],
+   [
+    "KTN Bundle",
+    799
+   ],
+   [
+    "Ducaro Desmosedici RR [⌛]",
+    499
+   ],
+   [
+    "Unlock Now! (Carbon Fiber)",
+    99
+   ],
+   [
+    "Unlock Now! (ECU Tune)",
+    89
+   ],
+   [
+    "Unlock Now! (Pro Exhaust)",
+    59
+   ],
+   [
+    "Police Bikes [GIFT]",
+    99
+   ],
+   [
+    "Track Bikes [GIFT]",
+    199
+   ],
+   [
+    "Portable Garage [GIFT]",
+    99
+   ],
+   [
+    "VIP [GIFT]",
+    499
+   ],
+   [
+    "⌛ Yamara VX-M SRT ⌛",
+    599
+   ],
+   [
+    "Starterpack [ ZX25R + 1h Cash Boost + $100K ]",
+    69
+   ],
+   [
+    "Custom Flames [GIFT]",
+    178
+   ],
+   [
+    "⌛Peter Hickman M1000RR⌛",
+    799
+   ],
+   [
+    "+ 1 Gear Ratio Slot",
+    49
+   ],
+   [
+    "DailyCashBoostAd",
+    1
+   ],
+   [
+    "VipFreeTrial Ad",
+    1
+   ],
+   [
+    "Host Meet",
+    29
+   ],
+   [
+    "⌛MW AGOUSTO 1000 RUSH⌛",
+    799
+   ],
+   [
+    "Streetfighters Pack",
+    899
+   ]
+  ],
+  "nDevProducts": 24,
+  "devProductsTruncated": false,
+  "badges": [
+   [
+    "First Bike!",
+    1003898
+   ],
+   [
+    "Race Winner",
+    589175
+   ],
+   [
+    "Max Tuned!",
+    225185
+   ],
+   [
+    "Collector",
+    75761
+   ]
+  ],
+  "places": [
+   "[🎄CHRISTMAS] Moto Empire"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 14.0,
+   "max": 20
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 8081,
+   "avg_ccu_7d": 2023,
+   "avg_session_min": 10.7,
+   "earning_rank": null,
+   "age_rating": "Minimal"
+  },
+  "description": "Welcome to Moto Empire, the ultimate high-speed motorcycle simulator on Roblox!\n\nStart with your first bike, explore a massive open world, earn cash, and build your way up to the fastest motorcycles in the game!\n\n🎄CHRISTMAS EVENT IS HERE!\nChristmas Market (5 Limited Christmas Bikes), Gift Hunt, Delivery, Steering Damper, Windshield Tint, Death Wobble, and more...\n\n💸Use code: 30KLIKES\n\n🏍️ Collect dozens of unique motorcycles\n🔧 Upgrade your engine, exhaust, brakes, weight, and more\n🏁 Race against friends and set new records\n🔥 Perform huge wheelies\n🌎 Explore highways, coastlines, cities, and hidden locations\n📸 Experience realistic riding, rider movement, sounds, and first-person cameras\n🏆 Become the fastest rider in Moto Uprising!\n\nWill you build the perfect stunt bike, dominate every race, or collect the rarest motorcycles?\n\nMoto Empire is still in development. If you find any bugs, please report them!"
+ },
+ {
+  "universeId": 10777600356,
+  "placeId": 119615142294173,
+  "name": "Rideout Gang [STORY MODE]",
+  "creator": "Cyclopes Studios",
+  "creatorType": "Group",
+  "fetched_utc": "2026-12-21T03:41:58Z",
+  "playing": 8387,
+  "visits": 29484961,
+  "favorites": 46795,
+  "maxPlayers": 10,
+  "upVotes": 16023,
+  "downVotes": 1752,
+  "likePct": 90.1,
+  "created": "2026-11-18",
+  "updated": "2026-12-19",
+  "genre": "Simulation/Vehicle Sim",
+  "passesOnSale": [
+   [
+    "Stunt Pack",
+    59
+   ],
+   [
+    "Rainbow Pack",
+    79
+   ],
+   [
+    "VIP",
+    99
+   ],
+   [
+    "UNLOCK CHAPTER 2 [EARLY]",
+    99
+   ],
+   [
+    "2X XP",
+    99
+   ],
+   [
+    "2X Cash",
+    129
+   ],
+   [
+    "Ride-out Host",
+    139
+   ],
+   [
+    "Modded Surron Pack",
+    199
+   ],
+   [
+    "Modded Ultra Bee",
+    349
+   ],
+   [
+    "G4, Ultra Bee, KTRM Pack",
+    399
+   ],
+   [
+    "Rideout Pass",
+    399
+   ],
+   [
+    "Modded Stark Varg",
+    449
+   ],
+   [
+    "BLACKOUT BUNDLE [OP]",
+    599
+   ],
+   [
+    "FROST VARG [203 KM/H OP]",
+    799
+   ],
+   [
+    "Gang Boss Bundle",
+    879
+   ]
+  ],
+  "nPassesOnSale": 15,
+  "devProducts": [
+   [
+    "$1,500 cash",
+    9
+   ],
+   [
+    "$5,000 cash",
+    25
+   ],
+   [
+    "$12,500 cash",
+    49
+   ],
+   [
+    "$30,000 cash",
+    99
+   ],
+   [
+    "$80,000 cash",
+    249
+   ],
+   [
+    "$180,000 cash",
+    499
+   ],
+   [
+    "$500,000 cash",
+    1249
+   ],
+   [
+    "EBox Dragster",
+    39
+   ],
+   [
+    "Light Bee X",
+    79
+   ],
+   [
+    "E Ride Pro",
+    89
+   ],
+   [
+    "2X XP, 30 minutes",
+    15
+   ],
+   [
+    "2X XP, 2 hours",
+    39
+   ],
+   [
+    "Instant Repair",
+    19
+   ],
+   [
+    "ESCAPE ticket",
+    19
+   ],
+   [
+    "ESCAPE tickets x5",
+    79
+   ],
+   [
+    "Host ticket",
+    29
+   ],
+   [
+    "Cherry Blast Helmet (Level 4)",
+    49
+   ],
+   [
+    "Cherry Blast Helmet (Level 5)",
+    null
+   ],
+   [
+    "Gold Rush Boots (Level 5)",
+    99
+   ],
+   [
+    "Fort Knox Body Armour (Level 5)",
+    99
+   ],
+   [
+    "Gift Rideout Pass",
+    399
+   ],
+   [
+    "Gift 2X Cash",
+    129
+   ],
+   [
+    "Gift 2X XP",
+    99
+   ],
+   [
+    "Gift VIP",
+    99
+   ],
+   [
+    "Gift Ride-out Host",
+    139
+   ],
+   [
+    "Gift Rainbow Pack",
+    79
+   ],
+   [
+    "Gift Stunt Pack",
+    59
+   ],
+   [
+    "Gift Gang Boss Bundle",
+    879
+   ],
+   [
+    "Gift Garage Pack",
+    499
+   ],
+   [
+    "Gift Modded Ultra Bee",
+    349
+   ],
+   [
+    "Gift Modded Stark Varg",
+    449
+   ],
+   [
+    "Gift Modded Surron Pack",
+    199
+   ],
+   [
+    "Gift $1,500 cash",
+    9
+   ],
+   [
+    "Gift $5,000 cash",
+    25
+   ],
+   [
+    "Gift $12,500 cash",
+    49
+   ],
+   [
+    "Gift $30,000 cash",
+    99
+   ],
+   [
+    "Gift $80,000 cash",
+    249
+   ],
+   [
+    "Gift $180,000 cash",
+    499
+   ],
+   [
+    "Gift $500,000 cash",
+    1249
+   ],
+   [
+    "Gift EBox Dragster",
+    39
+   ],
+   [
+    "Gift Light Bee X",
+    79
+   ],
+   [
+    "Gift Talaria",
+    79
+   ],
+   [
+    "Gift E Ride Pro",
+    89
+   ],
+   [
+    "Gift Surron Ultra Bee",
+    199
+   ],
+   [
+    "Gift Stark Varg",
+    399
+   ],
+   [
+    "Gift Starter Pack",
+    39
+   ],
+   [
+    "Gift 2X XP, 30 minutes",
+    15
+   ],
+   [
+    "Gift 2X XP, 2 hours",
+    39
+   ],
+   [
+    "Gift Instant Repair",
+    29
+   ],
+   [
+    "Gift ESCAPE ticket",
+    19
+   ],
+   [
+    "Gift ESCAPE tickets x5",
+    79
+   ],
+   [
+    "Gift Host ticket",
+    29
+   ],
+   [
+    "Gift Promote a ride-out",
+    149
+   ],
+   [
+    "Gift Rent EBox Dragster (10 MINUTES)",
+    19
+   ],
+   [
+    "Gift Rent Light Bee X (10 MINUTES)",
+    39
+   ],
+   [
+    "Gift Rent Talaria (10 MINUTES)",
+    49
+   ],
+   [
+    "Gift Rent E Ride Pro (10 MINUTES)",
+    49
+   ],
+   [
+    "Gift Rent Surron Ultra Bee (10 MINUTES)",
+    49
+   ],
+   [
+    "Gift Rent Stark Varg (10 MINUTES)",
+    89
+   ],
+   [
+    "Gift MAX OUT: Ridstar Q20",
+    149
+   ],
+   [
+    "Gift MAX OUT: EBox Dragster",
+    79
+   ],
+   [
+    "Gift MAX OUT: Light Bee X",
+    99
+   ],
+   [
+    "Gift MAX OUT: Talaria",
+    129
+   ],
+   [
+    "Gift MAX OUT: E Ride Pro",
+    149
+   ],
+   [
+    "Gift MAX OUT: Surron Ultra Bee",
+    199
+   ],
+   [
+    "Gift MAX OUT: Stark Varg",
+    199
+   ],
+   [
+    "Gift Cherry Blast Helmet (Level 4)",
+    49
+   ],
+   [
+    "Gift Surronster Helmet",
+    99
+   ],
+   [
+    "Gift Red Eye Goggles (Level 4)",
+    49
+   ],
+   [
+    "Gift Sixth Sense Goggles (Level 5)",
+    99
+   ],
+   [
+    "Gift Voodoo Gloves (Level 4)",
+    49
+   ],
+   [
+    "Gift Midas Touch Gloves (Level 5)",
+    99
+   ],
+   [
+    "Gift Phantom Boots (Level 4)",
+    49
+   ],
+   [
+    "Gift Gold Rush Boots (Level 5)",
+    99
+   ],
+   [
+    "Gift Voltage Body Armour (Level 4)",
+    49
+   ],
+   [
+    "Gift Fort Knox Body Armour (Level 5)",
+    99
+   ],
+   [
+    "Gang backup [CRAZY ESCAPE]",
+    19
+   ],
+   [
+    "FULL REPAIR",
+    19
+   ],
+   [
+    "Honder CRF450R",
+    249
+   ],
+   [
+    "KTRM 450 EXC",
+    299
+   ],
+   [
+    "Gift Honder CRF450R",
+    249
+   ],
+   [
+    "Gift KTRM 450 EXC",
+    299
+   ],
+   [
+    "CREATE A GANG",
+    999
+   ],
+   [
+    "5x daily cash",
+    15
+   ],
+   [
+    "KuKiren G2",
+    49
+   ],
+   [
+    "KuKiren G4",
+    79
+   ],
+   [
+    "Dueltron Raptor",
+    79
+   ],
+   [
+    "Gift KuKiren G2",
+    49
+   ],
+   [
+    "Gift KuKiren G4",
+    79
+   ],
+   [
+    "Gift Dueltron Raptor",
+    79
+   ],
+   [
+    "Gift Yamaher YZ450F",
+    279
+   ],
+   [
+    "Gang level 2",
+    249
+   ],
+   [
+    "Gang level 3",
+    499
+   ],
+   [
+    "Gang level 4",
+    749
+   ],
+   [
+    "Gang level 5",
+    999
+   ],
+   [
+    "2X Mission Cash",
+    19
+   ],
+   [
+    "MAX OUT: Dueltron Raptor",
+    99
+   ],
+   [
+    "DTron X Limited",
+    329
+   ],
+   [
+    "Gift: DTron X Limited",
+    329
+   ],
+   [
+    "MAX OUT: DTron X Limited",
+    199
+   ]
+  ],
+  "nDevProducts": 100,
+  "devProductsTruncated": true,
+  "badges": [],
+  "places": [
+   "Rideout",
+   "Story Mode",
+   "Rideout Gang [STORY MODE]"
+  ],
+  "serverSample": {
+   "n": 100,
+   "mean": 8.4,
+   "max": 10
+  },
+  "rotrends": {
+   "alltime_peak_ccu": 24597,
+   "avg_ccu_7d": 8105,
+   "avg_session_min": 9.9,
+   "earning_rank": 109,
+   "age_rating": "Minimal"
+  },
+  "description": "Rideout Gang [TESTING]\n\nDrive INSANE E-bikes, gas bikes, scooters, quads and many more!\n\nComplete missions to earn money!\n\nUpgrade your ride to the MAX in the workshop!\n\nGet into insane chases and do wheelies and stunts!\n\nCompete with everyone to get to the top of the leadboard!"
+ }
+]

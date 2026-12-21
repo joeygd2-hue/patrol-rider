@@ -1,0 +1,2971 @@
+{
+ "meta": {
+  "project": "PATROLRIDER",
+  "document": "Video research database",
+  "generated": "2026-12-21",
+  "tool": "yt-dlp 2026.12.12, default settings; ffmpeg 6.1.1 (contact sheets only)",
+  "evidence_level_counts": {
+   "FRAMES+TRANSCRIPT": 0,
+   "TRANSCRIPT-ONLY": 0,
+   "METADATA-ONLY": 51
+  },
+  "evidence_level_definitions": {
+   "FRAMES+TRANSCRIPT": "Analyst extracted frames from a downloaded section and read the auto-captions. None achieved.",
+   "TRANSCRIPT-ONLY": "Analyst read the auto-captions. None achieved.",
+   "METADATA-ONLY": "Analyst saw only the YouTube search listing (title, channel, duration, view count, truncated description) and the creator-published thumbnail image. The video itself was not watched."
+  },
+  "observation_basis_tags": {
+   "META": "From the search listing: title, truncated description, duration, views.",
+   "THUMB": "From the creator-published thumbnail still. One image chosen (and sometimes edited) by the creator; not a frame extracted by the analyst.",
+   "DOC": "From independent public documentation of the same mod/technique. Not from the video. Figures were extracted by an automated page reader and need checking against the source before use."
+  },
+  "thumbnails": {
+   "total": 51,
+   "inspected_full_resolution": 18,
+   "inspected_on_contact_sheet": 33,
+   "showing_real_ui_or_device": 23,
+   "usage_note": "Thumbnails are third-party copyrighted images kept as internal research reference only. They are not licensed assets and must not ship in the game or be republished."
+  },
+  "access": {
+   "search": "60 ytsearch10 queries with --flat-playlist --dump-json succeeded (57 returned results, 3 returned none).",
+   "per_video": "4 per-video requests made on 4 different videos, all 4 refused by YouTube; the other 47 videos were not requested individually.",
+   "errors": [
+    {
+     "time_utc": "2026-12-21 ~03:38",
+     "video": "pwzqKYaJ7uQ",
+     "command": "yt-dlp --dump-json --skip-download <url>",
+     "text": [
+      "WARNING: [youtube] pwzqKYaJ7uQ: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)",
+      "WARNING: [youtube] No supported JavaScript runtime could be found. Only deno is enabled by default; to use another runtime add  --js-runtimes RUNTIME[:PATH]  to your command/config. YouTube extraction without a JS runtime has been deprecated, and some formats may be missing.",
+      "WARNING: [youtube] No title found in player responses; falling back to title from initial data. Other metadata may also be missing",
+      "ERROR: [youtube] pwzqKYaJ7uQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication."
+     ]
+    },
+    {
+     "time_utc": "2026-12-21 ~03:43 (after a 4-minute pause)",
+     "video": "B-6VD8pXNYE",
+     "command": "yt-dlp --write-info-json --write-auto-subs --sub-langs en --skip-download --convert-subs srt <url>",
+     "text": [
+      "WARNING: [youtube] B-6VD8pXNYE: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)",
+      "ERROR: [youtube] B-6VD8pXNYE: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication."
+     ]
+    },
+    {
+     "time_utc": "2026-12-21 ~03:51 (after a further 7-minute pause)",
+     "video": "jNIqgC23nUw",
+     "command": "yt-dlp --write-info-json --write-auto-subs --sub-langs en --skip-download --convert-subs srt <url>",
+     "text": [
+      "WARNING: [youtube] jNIqgC23nUw: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)",
+      "WARNING: [youtube] jNIqgC23nUw: Unable to download API page: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)",
+      "ERROR: [youtube] jNIqgC23nUw: Failed to extract any player response; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U"
+     ]
+    },
+    {
+     "time_utc": "2026-12-21 08:22 (about four and a half hours after the third attempt)",
+     "video": "Ndew0uUCZxo",
+     "command": "yt-dlp --write-info-json --write-auto-subs --sub-langs en --skip-download --convert-subs srt <url>",
+     "text": [
+      "WARNING: [youtube] Ndew0uUCZxo: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)",
+      "WARNING: [youtube] No title found in player responses; falling back to title from initial data. Other metadata may also be missing",
+      "ERROR: [youtube] Ndew0uUCZxo: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication."
+     ]
+    }
+   ],
+   "not_done": [
+    "No cookies or logins",
+    "No alternate player clients or extractor arguments",
+    "No PO-token or JS-challenge helpers installed",
+    "No proxies, mirrors, alternate front-ends or third-party transcript/summary sites",
+    "No fetch of youtube.com watch pages through any other tool"
+   ],
+   "upload_dates": "Unavailable for all 51: the search listing has no date in default yt-dlp output and the watch page was refused. yt-dlp can parse approximate dates from search results with a non-default extractor argument (youtubetab:approximate_date); not used because the brief specified default settings."
+  },
+  "topics": {
+   "A": "LSPDFR realistic police patrol gameplay",
+   "B": "GTA V / FiveM police radar demonstrations",
+   "C": "GTA V dispatch, callout interface, radio, MDT/CAD",
+   "D": "Police vehicle interiors and emergency-lighting showcases",
+   "E": "Roblox advanced car chassis tutorials and devlogs",
+   "F": "Vehicle suspension tutorials (spring-damper, tire friction)",
+   "G": "Roblox emergency light and siren systems",
+   "H": "Roblox realistic driving game showcases / sense of speed",
+   "I": "Traffic systems and AI traffic tutorials/devlogs",
+   "J": "Arcade police-chase references (Need for Speed)"
+  }
+ },
+ "corroborating_docs": {
+  "DOC-1": {
+   "title": "Wraith ARS 2X README (WolfKnight98/wk_wars2x)",
+   "url": "https://github.com/WolfKnight98/wk_wars2x",
+   "how": "page fetched and machine-summarised"
+  },
+  "DOC-2": {
+   "title": "DevForum tutorial \"In Depth Scripted Car Physics\"",
+   "url": "https://devforum.roblox.com/t/in-depth-scripted-car-physics/3915628",
+   "how": "page fetched and machine-summarised (two passes, 132k chars)"
+  },
+  "DOC-3": {
+   "title": "LCPDFR.com listing \"Callout Interface\" (opus49 / BenH), v1.4.1",
+   "url": "https://www.lcpdfr.com/downloads/gta5mods/scripts/37828-callout-interface/",
+   "how": "page fetched and machine-summarised"
+  },
+  "DOC-4": {
+   "title": "Ultimate Lighting Controller (ULC) cfx.re release thread + GitHub",
+   "url": "https://forum.cfx.re/t/free-ultimate-lighting-controller/4985223",
+   "how": "web-search result summary only (page not opened)"
+  },
+  "DOC-5": {
+   "title": "Emergency Vehicle Creator (EVC) documentation landing page",
+   "url": "https://evc.redon.tech",
+   "how": "page fetched and machine-summarised (landing page only)"
+  },
+  "DOC-6": {
+   "title": "ELS for GTA V: LCPDFR listings (ELS, ELS V2 beta) and default-controls sheet",
+   "url": "https://www.lcpdfr.com/downloads/gta5mods/scripts/56001-emergency-lighting-system-v2-beta/",
+   "how": "web-search result summary only (pages not opened)"
+  },
+  "DOC-7": {
+   "title": "Stalker DSR 2X behaviour: FCC filing and operator-manual text surfaced by web search",
+   "url": "https://fcc.report/FCC-ID/IBQACMI006/1483591.pdf",
+   "how": "web-search result summary only (secondary; some hits were the Wraith mod manual, not the real unit)"
+  },
+  "DOC-8": {
+   "title": "DevForum \"A vehicle chassis with the Pacejka friction circle, raycast suspension, gearbox\"",
+   "url": "https://devforum.roblox.com/t/a-vehicle-chassis-with-the-pacejka-friction-circle-raycast-suspension-gearbox/2400821",
+   "how": "page fetched and machine-summarised"
+  },
+  "DOC-9": {
+   "title": "DevForum \"AI Traffic System\" thread",
+   "url": "https://devforum.roblox.com/t/ai-traffic-system/1448682",
+   "how": "page fetched and machine-summarised"
+  },
+  "DOC-10": {
+   "title": "DevForum \"Most efficient way to simulate a lot of traffic?\"",
+   "url": "https://devforum.roblox.com/t/most-effecient-way-to-simulate-a-lot-of-traffic/2164600",
+   "how": "page fetched and machine-summarised"
+  },
+  "DOC-11": {
+   "title": "DevForum \"Performance tips ... for custom NPC replication\" and related NPC-scale threads",
+   "url": "https://devforum.roblox.com/t/performance-tips-network-bandwidth-client-framerate-etc-for-custom-npc-replication/4202236",
+   "how": "web-search result summary only (pages not opened)"
+  },
+  "DOC-12": {
+   "title": "Press coverage of Need for Speed: Hot Pursuit (2010) cop mechanics (GamesRadar, Giant Bomb, GameSpot)",
+   "url": "https://www.giantbomb.com/games/3030-31698/",
+   "how": "web-search result summary only (pages not opened)"
+  },
+  "DOC-13": {
+   "title": "Luxart Vehicle Control GitHub landing page",
+   "url": "https://github.com/TrevorBarns/luxart-vehicle-control",
+   "how": "page fetched (README body was not in the fetched content)"
+  },
+  "DOC-14": {
+   "title": "DevForum \"Help with raycast suspension\" and sibling threads",
+   "url": "https://devforum.roblox.com/t/help-with-raycast-suspension/2705715",
+   "how": "web-search result summary only (pages not opened)"
+  }
+ },
+ "videos": [
+  {
+   "id": "myNi6oHcE3o",
+   "topic": "A",
+   "topic_name": "LSPDFR realistic police patrol gameplay",
+   "title": "[NO COMMENTARY] GTA V LSPDFR - REALISTIC FLORIDA HIGHWAY PATROL DAY SHIFT - FHP",
+   "creator": "OfficerHudson",
+   "channel_handle": "@OfficerHudson",
+   "url": "https://www.youtube.com/watch?v=myNi6oHcE3o",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "MDT log in thumbnail reads 02/01/25",
+   "duration_seconds": 1623,
+   "duration": "27:03",
+   "views": 13209,
+   "views_as_of": "2026-12-21",
+   "subject": "No-commentary LSPDFR Florida Highway Patrol day shift (modded GTA V)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_myNi6oHcE3o.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: plays \"as realistic as possible\" and uses \"a lot of\" mods; no-commentary format, 27 min."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Low third-person chase camera behind a marked \"STATE TROOPER\" SUV with blue lightbar, closing on a silver coupe on a divided highway."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-left HUD cluster: minimap with a yellow route line and \"0.91mi\" remaining distance; own speed \"50 MPH\"; vehicle status row (Oil / DSC / ENG / Fluid / AC); compass letter \"N\" plus road and zone text (\"US Route 13 | Interstate 1 / Gr Senora Desert, Blaine County\"); a licence-plate image widget; a small three-window radar display (red target number, green patrol number \"49\")."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-right MDT window (\"Callout Interface: 1-LINCOLN-18\", \"Status: Available\") with a button row: (10-8) Available, (10-97) En Route, (10-23) On Scene, (10-6) Busy, Ped Check, Plate Check, ALPR Power, Config Settings, Panic Emergency. Fields: ADDRESS \"957 SENORA FWY\", AGENCY \"LSPD\", AREA \"GD. SENORA DESERT\", COUNTY \"BLAINE\", PRIORITY \"CODE 2\". DETAILS log: \"INCIDENT OPENED at 02/01/25 09:00:00 / Robbery in Progress / ESTIMATED DISTANCE TO TARGET: 1382.4 m / *** Unit 1-LINCOLN-18 attached.***\". Tabs: INCIDENT, CALLOUTS, PEDS, VEHICLES, ALPR."
+    }
+   ],
+   "features_worth_implementing": [
+    "Persistent MDT call card with address/area/priority/details log",
+    "Unit status buttons with 10-codes",
+    "GPS route line with remaining distance on minimap",
+    "Compact radar readout docked beside the minimap"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR highway patrol pursuit no commentary"
+  },
+  {
+   "id": "31hjFm2z-_8",
+   "topic": "A",
+   "topic_name": "LSPDFR realistic police patrol gameplay",
+   "title": "Crazy Highway Patrol! | LSPDFR",
+   "creator": "Jeff Favignano",
+   "channel_handle": "@jfavignano",
+   "url": "https://www.youtube.com/watch?v=31hjFm2z-_8",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1555,
+   "duration": "25:55",
+   "views": 418148,
+   "views_as_of": "2026-12-21",
+   "subject": "LSPDFR highway patrol episode with commentary (speeder stop, fake-ID check, county pursuit)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_A.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"Another crazy pursuit through the county to end this one! We also deal with a speeder and minor with a fake ID.\" 418,148 views for a 25:55 episode."
+    },
+    {
+     "basis": "META",
+     "text": "Episode shape stated by the creator: routine stop, then a document check, then a long pursuit as the finale."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Render of an unmarked grey Dodge Charger with blue lights in grille, pushbar, windshield, mirrors and fog positions. No HUD in the still."
+    }
+   ],
+   "features_worth_implementing": [
+    "Session pacing: low-stakes stops escalating to one long pursuit",
+    "Unmarked/slick-top vehicles with hidden light positions as a progression tier"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR day on patrol traffic stop pursuit Jeff Favignano"
+  },
+  {
+   "id": "Z3Mmp8hsLYw",
+   "topic": "A",
+   "topic_name": "LSPDFR realistic police patrol gameplay",
+   "title": "LSPDFR: Realistic Patrol with AI Immersion (GTA 5)",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=Z3Mmp8hsLYw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1874,
+   "duration": "31:14",
+   "views": 423535,
+   "views_as_of": "2026-12-21",
+   "subject": "LSPDFR city patrol using AI-voiced NPC/dispatch mods",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_A.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"realistic LSPD patrol enhanced with AI voice technology to elevate the immersive gameplay\". 423,535 views, the highest of the five LSPDFR patrol entries."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Promotional art only (officer beside a marked SUV at night). No gameplay UI visible."
+    }
+   ],
+   "features_worth_implementing": [
+    "Voiced dispatch and suspect/radio barks as an immersion feature"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR realistic police patrol gameplay"
+  },
+  {
+   "id": "-jv0spWllfk",
+   "topic": "A",
+   "topic_name": "LSPDFR realistic police patrol gameplay",
+   "title": "LSPDFR: Game Changer for Police Pursuits? - Realistic PIT - NEW UPDATE!",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=-jv0spWllfk",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 663,
+   "duration": "11:03",
+   "views": 34475,
+   "views_as_of": "2026-12-21",
+   "subject": "Showcase of \"Rich's Police Enhancements\" pursuit update (pursuit AI, PIT) for LSPDFR",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_-jv0spWllfk.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"significant overhaul to LSPDFR pursuits with the latest update for Rich's Police Enhancements. Witness improved AI ...\". Title promises a \"Realistic PIT\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Chase camera behind an unmarked Challenger (rear-deck red/blue lights) following a grey sedan on a desert highway."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Toast above the minimap headed \"Automatic Pursuit Updates\": \"Suspect 1 is heading [E] on Senora Fwy. Speeds are b...\" (text truncated in the still)."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Location text block right of the minimap: \"Nearby Postal: 089\", road with route number \"[S] Senora Fwy [SR 13] // East Joshua Road\", clock plus zone \"15:32 San Chianski Mountain Range, Blaine County\", \"Status: Available\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-right lighting control panel with stage chips S-1/S-2/S-3 and buttons WRN, PRM, SEC, HRN, SRN, SRM, WW, STR, CRS, BKT, NTL."
+    }
+   ],
+   "features_worth_implementing": [
+    "Auto-generated pursuit radio updates: suspect index, compass heading, road name, speed band",
+    "PIT manoeuvre as a named takedown",
+    "Postal/grid number for locations"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR state trooper speed enforcement pursuit PIT"
+  },
+  {
+   "id": "qGDzE5P7eAc",
+   "topic": "A",
+   "topic_name": "LSPDFR realistic police patrol gameplay",
+   "title": "SimpleHud Showcase + How to INSTALL SimpleHud",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=qGDzE5P7eAc",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 933,
+   "duration": "15:33",
+   "views": 38754,
+   "views_as_of": "2026-12-21",
+   "subject": "Showcase/install guide for the SimpleHud LSPDFR HUD plugin",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_qGDzE5P7eAc.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"big update to the street address, menu system and speed limit signs\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "HUD cluster at bottom-left: minimap with a \"SPEED LIMIT 45\" road-sign icon overlaid on its corner; plate widget \"60JJI432\"; address line \"714 Palomino Ave\"; heading and zone \"| W | Vespucci Canals, Metro Los Santos\"; \"Status: En Route\" in orange with a green elapsed timer \"00:10\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Chase camera sits high behind a slick-top state-trooper sedan at night; amber and blue rear-deck lights lit."
+    }
+   ],
+   "features_worth_implementing": [
+    "Posted speed limit shown as a road-sign icon on the minimap",
+    "House-number + street + heading + district line",
+    "Unit status with elapsed timer"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR dispatch callout accept screen gameplay showcase BlueLine Dispatch"
+  },
+  {
+   "id": "pwzqKYaJ7uQ",
+   "topic": "B",
+   "topic_name": "GTA V / FiveM police radar demonstrations",
+   "title": "Wraith ARS 2X 1.0.0 Full Showcase",
+   "creator": "WolfKnight179",
+   "channel_handle": "@wolfknight179",
+   "url": "https://www.youtube.com/watch?v=pwzqKYaJ7uQ",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 859,
+   "duration": "14:19",
+   "views": 25528,
+   "views_as_of": "2026-12-21",
+   "subject": "Developer's own full feature walkthrough of the Wraith ARS 2X FiveM radar and plate reader",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_B.jpg"
+   },
+   "relevant_timestamps": [
+    "00:00 Introduction (from description)",
+    "00:26 User Interface (from description)",
+    "03:30 \"The ...\" (description truncated)"
+   ],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet lists chapters: \"00:00 Introduction 00:26 User Interface 03:30 The ...\" (truncated). 14:19 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Title card only (\"Wraith ARS 2X - Police radar and plate reader - Full showcase\"). No UI visible."
+    },
+    {
+     "basis": "DOC",
+     "text": "README: \"tracks both large and faster, smaller targets and displays the speeds of both in the target windows\"; \"can track 4 different speeds with both antennas turned on and transmitting\".",
+     "doc": "DOC-1"
+    },
+    {
+     "basis": "DOC",
+     "text": "Lock rule: \"If there is a fast speed displayed, the system will lock the fast speed. Otherwise it will lock the strong speed.\" A voice announces antenna and direction on lock (example \"Front Closing\").",
+     "doc": "DOC-1"
+    },
+    {
+     "basis": "DOC",
+     "text": "Default keys: F5 opens the remote (driver of an emergency-class vehicle only), Numpad 8 / Numpad 5 lock front/rear antenna, Numpad 9 / Numpad 6 lock front/rear plate, L toggles keylock.",
+     "doc": "DOC-1"
+    },
+    {
+     "basis": "DOC",
+     "text": "Operator-menu defaults: fastLimit 60 (range 0-200) with optional auto-lock; same/opp sensitivity 0.6 (0.2-1.0 in 0.2 steps, changes detection distance); beep, voice and plate-audio volume 0.6 (0.0-1.0); UI scale 0.75 (0.25-2.5); safezone 20 (0-100, multiples of 5); speedType mph or kmh.",
+     "doc": "DOC-1"
+    }
+   ],
+   "features_worth_implementing": [
+    "Dual-antenna radar with strong + fast targets per antenna",
+    "One-key lock that prefers the fast target",
+    "Fast-limit auto-lock with audible alert",
+    "Per-player UI scale and volume settings"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": true,
+    "result": "ERROR: [youtube] pwzqKYaJ7uQ: Sign in to confirm you’re not a bot. (preceded by: Unable to download webpage: HTTP Error 429: Too Many Requests)"
+   },
+   "found_via_query": "Wraith ARS 2X FiveM radar showcase"
+  },
+  {
+   "id": "B-6VD8pXNYE",
+   "topic": "B",
+   "topic_name": "GTA V / FiveM police radar demonstrations",
+   "title": "Wraith ARS 2X Quick Start Guide",
+   "creator": "WolfKnight179",
+   "channel_handle": "@wolfknight179",
+   "url": "https://www.youtube.com/watch?v=B-6VD8pXNYE",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 44,
+   "duration": "0:44",
+   "views": 40776,
+   "views_as_of": "2026-12-21",
+   "subject": "Developer's 44-second quick-start for Wraith ARS 2X",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_B.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"how to get the new Wraith ARS 2X operating\". 0:44 long, 40,776 views (more than the 14-minute full showcase at 25,528)."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Title card only (\"Getting started\")."
+    },
+    {
+     "basis": "DOC",
+     "text": "The resource ships a config flag CONFIG.allow_quick_start_video = true, i.e. the quick-start clip is offered from inside the tool.",
+     "doc": "DOC-1"
+    }
+   ],
+   "features_worth_implementing": [
+    "Sub-60-second in-game radar tutorial instead of a manual"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": true,
+    "result": "ERROR: [youtube] B-6VD8pXNYE: Sign in to confirm you’re not a bot. (preceded by: Unable to download webpage: HTTP Error 429: Too Many Requests)"
+   },
+   "found_via_query": "Wraith ARS 2X FiveM radar showcase"
+  },
+  {
+   "id": "Ndew0uUCZxo",
+   "topic": "B",
+   "topic_name": "GTA V / FiveM police radar demonstrations",
+   "title": "Wraith ARS 2x Quick Guide",
+   "creator": "MrBackwoodsPA",
+   "channel_handle": "@mrbackwoodspa",
+   "url": "https://www.youtube.com/watch?v=Ndew0uUCZxo",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 579,
+   "duration": "9:39",
+   "views": 10644,
+   "views_as_of": "2026-12-21",
+   "subject": "Player-made guide to using Wraith ARS 2X on a FivePD server",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_Ndew0uUCZxo.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: covers \"the basics of the Wraith ARS 2X radar system that can be used in FivePD servers\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Unedited in-game frame. Radar unit docked centre-right: FRONT ANTENNA row with an amber target window reading \"66\", a red fast/lock window (blank) and a green PATROL SPEED window reading \"9\"; REAR ANTENNA row blank; small SAME / OPP / XMIT and FAST / LOCK indicator labels beside the windows; green PWR button."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Plate-reader panel directly under the radar: FRONT \"68RAP053\" and REAR \"68THP194\" rendered as plate images, each with a \"LOCKED\" caption."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Top-centre siren/lighting strip (Luxart Control) with icon buttons SRN, HORN, TAKE DOWN, LOCK and a switch-position indicator."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-left: minimap, own speed in mph, \"SPEED LIMIT 65\" sign icon, \"Postal: 539 (118.59m)\". Bottom-centre: \"GEAR: 0\", speed in M/H, seatbelt/cruise/engine icons, and \"South Bound | Los Santos Freeway | Vinewood Hills\". Top-left: \"You are on duty\" and an FPS counter."
+    }
+   ],
+   "features_worth_implementing": [
+    "Radar + plate reader as one docked widget",
+    "Travel direction (\"South Bound\") + road + district line",
+    "Icon strip for siren/horn/takedown/lock state",
+    "On-duty state indicator"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": true,
+    "result": "ERROR: [youtube] Ndew0uUCZxo: Sign in to confirm you’re not a bot. (preceded by: Unable to download webpage: HTTP Error 429: Too Many Requests)"
+   },
+   "found_via_query": "Wraith ARS 2X FiveM radar showcase"
+  },
+  {
+   "id": "8gB5PgF0MCo",
+   "topic": "B",
+   "topic_name": "GTA V / FiveM police radar demonstrations",
+   "title": "Prowler Radar Mod MAJOR UPGRADE! - Check this out for LSPDFR",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=8gB5PgF0MCo",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1160,
+   "duration": "19:20",
+   "views": 44231,
+   "views_as_of": "2026-12-21",
+   "subject": "Showcase of a major update to the Prowler radar mod for LSPDFR",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_8gB5PgF0MCo.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"Prowler Radar new update will release sometime next week\". 19:20 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Radar display labelled \"PROWLER DUAL DSR\" with three windows: TARGET (red, blank), a middle red window showing \"77\" with up/down direction arrows, and a green PATROL window. Indicator captions under the windows: XMIT, FRONT, REAR and AUTO, SAME, LOCK. The target vehicle's plate image (\"08RZZ402\") is drawn above the unit."
+    },
+    {
+     "basis": "THUMB",
+     "text": "On-screen remote \"PROWLER DSR\" with buttons: STRONG LOCK/REL; ANT (up/down); XMIT HOLD; MOV STA; SAME / OPP; FAST LOCK/REL; AUTO LOCK; PLATE; RADAR VOL; CFG; SQL; DOPP VOL."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-left HUD: minimap with \"SPEED LIMIT 60\" sign, plate widget, \"Status: Traffic Stop\" with timer \"11:56\". Scene is a traffic stop on a highway shoulder."
+    }
+   ],
+   "features_worth_implementing": [
+    "Clickable radar remote with separate strong-lock and fast-lock buttons",
+    "Moving/stationary mode switch",
+    "Same/opposite direction switch",
+    "Auto-lock toggle",
+    "Separate radar-beep and Doppler-tone volumes"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "GTA 5 LSPDFR police radar mod showcase"
+  },
+  {
+   "id": "jNIqgC23nUw",
+   "topic": "B",
+   "topic_name": "GTA V / FiveM police radar demonstrations",
+   "title": "PB Electronics - Police Radar Gun - Stalker Dual DSR 2X - Instructional Video - Basic Operations",
+   "creator": "PB Electronics",
+   "channel_handle": "@pbelectronicsradar",
+   "url": "https://www.youtube.com/watch?v=jNIqgC23nUw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1229,
+   "duration": "20:29",
+   "views": 17913,
+   "views_as_of": "2026-12-21",
+   "subject": "Manufacturer-service-centre instructional video for the real Stalker Dual DSR 2X radar",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_jNIqgC23nUw.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"Stalker Dual DSR 2X Ka-Band Police Radar ... features moving direction sensing technology.\" 20:29 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Product photo of the real unit. Display has two rows (FRONT ANTENNA / REAR ANTENNA). In the photo: front target \"67\" (amber) and front fast/lock \"69\" (red); rear target \"70\" and rear fast/lock \"72\"; one green PATROL SPEED window \"55\"; SAME / OPP / XMIT and FAST / LOCK captions; green PWR button; two antenna pods."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Remote keys: MOV/STA START/STOP; FRONT ANTENNA group (Opp Fast Lk/Rel, up-arrow Hold / Strg Lk/Rel, Same Fast Lk/Rel); REAR ANTENNA group (mirror of the front group); MENU; VOLUME TEST; PS BLANK; LIGHT."
+    },
+    {
+     "basis": "DOC",
+     "text": "Web-search summary of an FCC filing for a Stalker unit: same-lane operation requires patrol speed above 19 mph (30 km/h) and same-lane targets within +/-80% of patrol speed and outside 5 mph of it; same-lane and opposite-lane sensitivity each 1-5; audio 0 (off) to 9. Secondary source, not verified against the manual.",
+     "doc": "DOC-7"
+    }
+   ],
+   "features_worth_implementing": [
+    "Authentic 5-window layout (2 target, 2 fast/lock, 1 patrol)",
+    "Per-antenna strong-lock and fast-lock keys",
+    "Patrol-speed blanking key",
+    "Same-lane mode gated by minimum patrol speed"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": true,
+    "result": "ERROR: [youtube] jNIqgC23nUw: Failed to extract any player response (preceded by: Unable to download webpage: HTTP Error 429: Too Many Requests; Unable to download API page: HTTP Error 403: Forbidden)"
+   },
+   "found_via_query": "Stalker dual radar real police demonstration lock fast"
+  },
+  {
+   "id": "0-XMHcjVxtI",
+   "topic": "C",
+   "topic_name": "GTA V dispatch, callout interface, radio, MDT/CAD",
+   "title": "New Callout Interface is AWESOME! -  GTA 5 LSPDFR",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=0-XMHcjVxtI",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "MDT log in thumbnail reads 06/02/23",
+   "duration_seconds": 1405,
+   "duration": "23:25",
+   "views": 231033,
+   "views_as_of": "2026-12-21",
+   "subject": "Showcase of a large update to the LSPDFR \"Callout Interface\" MDT plugin",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_0-XMHcjVxtI.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"New image layouts for calls, ALPR plate readers for your vehicle and a ...\". 231,033 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "MDT window 1 (\"Callout Interface: SAM-81\", title bar red with \"Status: Emergency\"). Toolbar: Available, En Route, On Scene, Busy | ID Check, Plate, ALPR, Settings, Panic. Fields: ADDRESS \"119 CARSON AVE\", AGENCY \"LSPD\", AREA \"STRAWBERRY\", COUNTY \"LOS SANTOS\", PRIORITY \"CODE 2\". DETAILS: \"INCIDENT OPENED at 06/02/23 14:11:37 / Traffic stop initiated. / *** Unit SAM-81 attached.*** / LICENSE PLATE: 60JBT238\". Tabs: INCIDENT, CALLOUTS, PEDS, VEHICLES, ALPR."
+    },
+    {
+     "basis": "THUMB",
+     "text": "MDT window 2 (\"Status: Traffic Stop\"), ALPR tab: top-down drawing of the patrol car with four camera positions; table with columns PLATE / SOURCE / FLAGS and eight rows whose source is FrontRight, RearLeft or RearRight; two plate images captioned CAMERA and SELECTED."
+    },
+    {
+     "basis": "THUMB",
+     "text": "HUD bottom-left: plate widget, \"Nearest Postal: 119 (41.62m)\", \"| S | Carson Ave / Strawberry Ave\", \"14:11 Strawberry, Los Santos County\", \"Status: Traffic Stop\", minimap with \"SPEED LIMIT 45\" sign."
+    },
+    {
+     "basis": "DOC",
+     "text": "Listing features: \"Advanced MDT with multiple status buttons and tabs\"; \"Callouts can be sent to the MDT while you're on another callout\"; \"Realistic multi-camera ALPR system\"; \"Silent callout system and log\"; external plate display; keybind to force a random callout. Version 1.4.1, updated 15 Aug 2025.",
+     "doc": "DOC-3"
+    }
+   ],
+   "features_worth_implementing": [
+    "Title-bar colour reflects unit status (red = emergency)",
+    "Queue incoming calls while busy; silent call log",
+    "ALPR hit list with camera source and flags",
+    "Traffic stop auto-opens an incident with the plate attached"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR callout interface mod showcase dispatch"
+  },
+  {
+   "id": "5P5rFfRnt4I",
+   "topic": "C",
+   "topic_name": "GTA V dispatch, callout interface, radio, MDT/CAD",
+   "title": "The Most Realistic Police Dispatch Mod Ever Made for GTA 5 - BlueLine Dispatch v4.0",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=5P5rFfRnt4I",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1093,
+   "duration": "18:13",
+   "views": 161875,
+   "views_as_of": "2026-12-21",
+   "subject": "Release showcase of the BlueLine Dispatch audio/dispatch overhaul for LSPDFR",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_C.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"New Official Release for BlueLine Dispatch v4.0 - This is the most realistic dispatch that has been brought to GTA 5 LSPDFR\". 161,875 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Promotional art; text reads \"BlueLine Dispatch version 4.1 - all new dispatch, scanner, logos & callout audio\". No UI visible."
+    }
+   ],
+   "features_worth_implementing": [
+    "Dispatch voice pack + scanner chatter + per-call audio as a headline feature"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR Grammar Police radio dispatch mod showcase"
+  },
+  {
+   "id": "VoYXO2CdcKQ",
+   "topic": "C",
+   "topic_name": "GTA V dispatch, callout interface, radio, MDT/CAD",
+   "title": "NEW Grammar Police Mod - Talk to Dispatch - GTA 5 LSPDFR",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=VoYXO2CdcKQ",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1643,
+   "duration": "27:23",
+   "views": 131871,
+   "views_as_of": "2026-12-21",
+   "subject": "Showcase of the \"Grammar Police\" voice-command dispatch mod for LSPDFR",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_C.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"Talk to dispatch with your microphone or using ...\" (truncated); positioned as a replacement for an earlier voice mod. 131,871 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Promotional art (officer keying a shoulder microphone, audio waveform). No UI visible."
+    }
+   ],
+   "features_worth_implementing": [
+    "Radio-request menu (status, backup, plate check) usable without voice chat"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR Grammar Police radio dispatch mod showcase"
+  },
+  {
+   "id": "pLsNmtb_g90",
+   "topic": "C",
+   "topic_name": "GTA V dispatch, callout interface, radio, MDT/CAD",
+   "title": "Check out my NEW CAD SYSTEM! - LSPDFR",
+   "creator": "BlueLine Vibes",
+   "channel_handle": "@BlueLineVibes",
+   "url": "https://www.youtube.com/watch?v=pLsNmtb_g90",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "CAD clock in thumbnail reads 08/14/2025",
+   "duration_seconds": 1792,
+   "duration": "29:52",
+   "views": 37645,
+   "views_as_of": "2026-12-21",
+   "subject": "LSPDFR patrol using a laptop-style CAD (\"BlueLine CAD\") with Reports+ and a felony stop",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_pLsNmtb_g90.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"First time using Reports+ for my new CAD system. We do a first time Felony Stop with the new mod called Policing Redefined\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "First-person in-car view (hand on wheel, digital dash with MPH and PRND gear readout) behind a laptop mock-up of the CAD."
+    },
+    {
+     "basis": "THUMB",
+     "text": "CAD desktop: status bar (server status, logged-in officer and agency, current street/district, version). Windows: \"D.M.V Vehicle Lookup\" (plate, model, stolen flag, police-vehicle flag, colour, type; owner, registration status, insurance status, inspection status, VIN; buttons Owner Lookup / Create Impound Report) and \"Current IDs\" (ID card with name, DOB, gender, address, photo of a game character). Shortcuts: New Report, ALPR, Show IDs, Veh Lookup, CourtCase, Notes, Callouts, Ped Lookup; left rail: Updates, Log Browser, Report Statistics, Profile, Settings."
+    }
+   ],
+   "features_worth_implementing": [
+    "Plate lookup returning stolen / registration / insurance flags",
+    "Report statistics page as a progression surface",
+    "Cockpit camera with usable in-car computer"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR police computer MDT mod showcase Compulite"
+  },
+  {
+   "id": "nfs30MbdAUk",
+   "topic": "C",
+   "topic_name": "GTA V dispatch, callout interface, radio, MDT/CAD",
+   "title": "FiveM Dispatch & MDT Script | Quasar Dispatch & MDT 2.0 – Police Alerts, Bodycams",
+   "creator": "Quasar Store",
+   "channel_handle": null,
+   "url": "https://www.youtube.com/watch?v=nfs30MbdAUk",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 368,
+   "duration": "6:08",
+   "views": 62504,
+   "views_as_of": "2026-12-21",
+   "subject": "Vendor trailer for a commercial FiveM dispatch + MDT script (multiplayer RP servers)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_nfs30MbdAUk.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Title lists \"Police Alerts, Bodycams\". 6:08 long, 62,504 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Stylised collage around a real UI capture: left column of alert cards (call title \"Melee Weapon\", category tag, one-line description, street name, age \"2 minutes ago\", card number \"#4\", responder-count icon; one card highlighted red); centre satellite map with coloured pins; right column of assignment groups (\"#Asignation\", \"#TAC 1\" to \"#TAC 5\", each \"Nothing Here\" when empty); top-right icons for radio, speed unit and settings."
+    }
+   ],
+   "features_worth_implementing": [
+    "Shared alert feed for all officers on the server",
+    "Self-assign to a call; show responder count",
+    "Tactical channel groups for multi-unit pursuits"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "FiveM CAD MDT dispatch showcase police"
+  },
+  {
+   "id": "he5llO2O9RI",
+   "topic": "D",
+   "topic_name": "Police vehicle interiors and emergency-lighting showcases",
+   "title": "Emergency Lighting System (ELS) for LSPDFR Overview",
+   "creator": "FirstThirtyMinutes - Police Video Games and Mods",
+   "channel_handle": "@FirstThirtyMinutes",
+   "url": "https://www.youtube.com/watch?v=he5llO2O9RI",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 631,
+   "duration": "10:31",
+   "views": 212267,
+   "views_as_of": "2026-12-21",
+   "subject": "Overview of the Emergency Lighting System (ELS) mod for GTA V",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_he5llO2O9RI.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"ELS gives you complete control over all lighting ...\". 212,267 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Night shot of a marked sedan with blue lightbar; bottom-right ELS panel (\"LUXART SYSTEMS\") partly visible: MAIN row with S-1 / S-2 / S-3 chips; WRN, PRM, SEC buttons each with a pattern ID beneath (\"E-000\", \"E-053*\", \"E-025\"); HRN, SRN, SRM; a small matrix diagram of lightbar segments; WW, STR, CRS, BKT."
+    },
+    {
+     "basis": "DOC",
+     "text": "Web-search summary: ELS default-controls sheet says the main siren toggle works only in lighting stage 3; ELS V2 beta lists 3 lighting stages, traffic advisor with arrow board, takedowns, alley lights and cruise lights; sirens described as 4 tones plus scan, auxiliary siren, manual, horn and panic mode. Community pages, not verified.",
+     "doc": "DOC-6"
+    }
+   ],
+   "features_worth_implementing": [
+    "Three lighting stages",
+    "Independent warning / primary / secondary light groups with selectable pattern IDs",
+    "Siren enabled only at top stage"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "ELS emergency lighting system GTA 5 showcase lighting stages"
+  },
+  {
+   "id": "fIlEPQfNeLw",
+   "topic": "D",
+   "topic_name": "Police vehicle interiors and emergency-lighting showcases",
+   "title": "LSPDFR ELS Tutorial - Understanding ELS",
+   "creator": "Officer Haileykins",
+   "channel_handle": "@officerhaileykins5158",
+   "url": "https://www.youtube.com/watch?v=fIlEPQfNeLw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1648,
+   "duration": "27:28",
+   "views": 55570,
+   "views_as_of": "2026-12-21",
+   "subject": "Tutorial explaining every ELS control and panel element",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_fIlEPQfNeLw.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"learn every keyboard ...\" (truncated). 27:28 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Full ELS panel visible: header \"MAIN [S-1] [S-2] [S-3] LUXART SYSTEMS\"; WRN \"E-030*\", PRM \"SCAN*\", SEC \"T-019*\"; HRN \"--\", SRN \"WL\", SRM \"SB\"; segment matrix; WW, STR; CRS, TKD, BKT with \"NTL\"; footer \"EMERGENCY LIGHTING SYSTEM - READ MANUAL BEFORE USE\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Scene: marked sedan in an alley with a white forward flood (takedown/spot) and red/blue wash on walls."
+    }
+   ],
+   "features_worth_implementing": [
+    "Pattern ID per light group (numbered pattern library, plus SCAN = auto-cycle)",
+    "Siren state readouts (e.g. WL)",
+    "Takedown and cruise toggles separate from stages"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR ELS vehicle showcase traffic advisor takedowns alley lights"
+  },
+  {
+   "id": "0J23xO2k9d4",
+   "topic": "D",
+   "topic_name": "Police vehicle interiors and emergency-lighting showcases",
+   "title": "Luxart Vehicle Control v3.2.5-beta Demo & Explanation",
+   "creator": "Trevor Barns",
+   "channel_handle": "@TrevorBarns",
+   "url": "https://www.youtube.com/watch?v=0J23xO2k9d4",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1337,
+   "duration": "22:17",
+   "views": 63823,
+   "views_as_of": "2026-12-21",
+   "subject": "Developer demo of Luxart Vehicle Control v3 (FiveM siren / non-ELS light controller)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_D.jpg"
+   },
+   "relevant_timestamps": [
+    "0:00 Introduction (from description)",
+    "0:30 Additional Tones / Siren Configuration Explanation (from description)",
+    "2:17 Sirens Table Breakdown (from description)",
+    "2:50 \"Siren ...\" (description truncated)"
+   ],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet lists chapters: \"0:00 - Introduction 0:30 - Additional Tones / Siren Configuration Explanation 2:17 - Sirens Table Breakdown 2:50 - Siren ...\" (truncated). 22:17 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Title card with a lit patrol car. No UI visible."
+    },
+    {
+     "basis": "DOC",
+     "text": "GitHub landing page describes it as \"A siren / (non-els) emergency lights controller for FiveM\". README body was not retrievable.",
+     "doc": "DOC-13"
+    },
+    {
+     "basis": "THUMB",
+     "text": "A Luxart control strip is visible in another video's thumbnail (Ndew0uUCZxo): SRN, HORN, TAKE DOWN, LOCK icons."
+    }
+   ],
+   "features_worth_implementing": [
+    "Siren tones defined in a per-vehicle table",
+    "Extra tones assignable per vehicle",
+    "Control lock to prevent accidental siren keys"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "LSPDFR ELS vehicle showcase traffic advisor takedowns alley lights"
+  },
+  {
+   "id": "f1H6sohjTao",
+   "topic": "D",
+   "topic_name": "Police vehicle interiors and emergency-lighting showcases",
+   "title": "Ultimate Lighting Controller Preview -- Dawnstar FiveM",
+   "creator": "Floh",
+   "channel_handle": "@flohh",
+   "url": "https://www.youtube.com/watch?v=f1H6sohjTao",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 158,
+   "duration": "2:38",
+   "views": 28135,
+   "views_as_of": "2026-12-21",
+   "subject": "Preview of Ultimate Lighting Controller (ULC), a FiveM stage controller for non-ELS vehicles",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_f1H6sohjTao.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"ULC is an all-in-one lighting controller for Non-ELS vehicles in FiveM\". 2:38 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Minimal HUD at top-centre: a green \"LIGHTS\" bar and a row of chips \"STAGE 2\" (lit), \"TA\", \"AUX1\", \"AUX 2\", \"SCENE\" (unlit). Vehicle: marked SUV with blue roof bar and amber/red/blue rear lights at dusk."
+    },
+    {
+     "basis": "DOC",
+     "text": "Web-search summary: features include stage controls, park patterns, park-pattern sync, brake extras and per-vehicle configuration; predecessor switched extras by vehicle speed with a speed threshold; a release note mentions a 2-second delay before park patterns. Not verified against the docs.",
+     "doc": "DOC-4"
+    }
+   ],
+   "features_worth_implementing": [
+    "Five-chip lighting HUD (stage, traffic advisor, aux 1, aux 2, scene)",
+    "Automatic park pattern when stopped (after a delay)",
+    "Brake-activated rear pattern",
+    "Pattern sync between nearby parked units"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "FiveM police vehicle lighting showcase pattern non-ELS"
+  },
+  {
+   "id": "43Mh1tsyc2I",
+   "topic": "D",
+   "topic_name": "Police vehicle interiors and emergency-lighting showcases",
+   "title": "CenCom CORE - In Depth Tutorial | 2021 Chevy Tahoe build",
+   "creator": "Code 1 Solutions",
+   "channel_handle": "@Code1Solutions",
+   "url": "https://www.youtube.com/watch?v=43Mh1tsyc2I",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 805,
+   "duration": "13:25",
+   "views": 154185,
+   "views_as_of": "2026-12-21",
+   "subject": "Real-world upfitter tutorial: Whelen CenCom CORE configuration in a 2021 Chevy Tahoe",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_43Mh1tsyc2I.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"how we've configured a Whelen CenCom CORE in a 2021 Chevy Tahoe\". 154,185 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Hand-held control head (Whelen WeCanX). Top row: STBY, HORN SIREN (lit red), HF, WAIL, YELP, PIER, MAN, HORN. Middle block: ALARM, ALT, HI/LO, CMND, MAN. Lower row: three flood-light icons (left / front / right), FRONT FLASH, CLEAR. Bottom: left-arrow, right-arrow, HOWLR (lit). A slide switch with indicator LED sits at left, and a row of small arrow-stick LEDs at bottom-left."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Vehicle behind the controller shows blue grille heads and blue fender/mirror lights lit while the roof is dark (slick-top)."
+    }
+   ],
+   "features_worth_implementing": [
+    "Authentic tone set: wail, yelp, piercer, manual, air horn, low-frequency \"howler\"",
+    "Slide switch = lighting level",
+    "Left / right / centre-out traffic advisor arrows",
+    "Left alley, takedown, right alley floods as separate buttons"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Whelen CenCom Core lighting pattern demonstration police"
+  },
+  {
+   "id": "FoLLZDg36Hg",
+   "topic": "E",
+   "topic_name": "Roblox advanced car chassis tutorials and devlogs",
+   "title": "How to Tune A-Chassis 6C in Roblox Studio (UPDATED 2025)",
+   "creator": "𝒜-𝒞𝒽𝒶𝓈𝓈𝒾𝓈 𝒯𝓊𝓃ℯ𝓇",
+   "channel_handle": "@AChassisTuner",
+   "url": "https://www.youtube.com/watch?v=FoLLZDg36Hg",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "Title: \"UPDATED 2025\"",
+   "duration_seconds": 696,
+   "duration": "11:36",
+   "views": 6101,
+   "views_as_of": "2026-12-21",
+   "subject": "Tutorial on tuning the A-Chassis 6C Roblox vehicle chassis",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_FoLLZDg36Hg.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"basics of tuning an A-Chassis in Roblox Studio by walking through the key engine and ...\" (truncated). Title says updated 2025."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Left: bare A-Chassis rig (four cylinder wheels, red coil springs, yellow hinge cylinders, centre blocks) with an avatar for scale. Right: the Tune module source, credited \"A-Chassis 6C by Novena\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Legible Tune parameter names: Horsepower, IdleRPM, PeakRPM, Redline, PeakSharpness, CurveMult, EqPoint, CompressionRatio; Electric, E_Redline, E_Trans1, E_Trans2, E_Horsepower, EH_FrontMult, EH_EndMult, EH_EndPercent, E_Torque, ET_EndMult, ET_EndPercent; Turbochargers, T_Boost, T_BoostLag, T2_BoostLag; Superchargers, S_Boost, S_Sensitivity; ThrotAccel, ThrotDecel, BrakeAccel, BrakeDecel, RevAccel, RevDecay, RevBounce."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Values readable with reasonable confidence (the text is rotated, so alignment of some pairs is uncertain): EqPoint 5252, Electric false, E_Redline 12700, E_Trans1 4000, E_Trans2 7000, E_Horsepower 223, E_Torque 286."
+    }
+   ],
+   "features_worth_implementing": [
+    "Single Tune table per vehicle (engine curve, forced induction, input response)",
+    "Separate electric-motor torque model for EV patrol cars",
+    "Input smoothing rates (throttle/brake accel and decel) as tunables"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox A-Chassis tuning tutorial realistic"
+  },
+  {
+   "id": "KPRx6Nb4KHQ",
+   "topic": "E",
+   "topic_name": "Roblox advanced car chassis tutorials and devlogs",
+   "title": "FULL Complete Guide on A-Chassis 1.5 | Roblox Studio",
+   "creator": "rdvarney22",
+   "channel_handle": "@rdvarney22",
+   "url": "https://www.youtube.com/watch?v=KPRx6Nb4KHQ",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 2359,
+   "duration": "39:19",
+   "views": 26585,
+   "views_as_of": "2026-12-21",
+   "subject": "Long-form complete tuning guide for A-Chassis 1.5",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumbsheet_E.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"complete and full in-depth guide\". 39:19 long, 26,585 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bare A-Chassis rig on a baseplate: four green cylinder wheels, translucent orange suspension-arm parts, yellow cylinders at pivot points and red coil springs at each corner. Caption \"Full In-Depth Tuning Guide - A-Chassis 1.5\"."
+    }
+   ],
+   "features_worth_implementing": [
+    "Constraint-based chassis layout (spring + hinge per corner) as the baseline to compare a raycast chassis against"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox A-Chassis tuning tutorial realistic"
+  },
+  {
+   "id": "K33YphLjQ64",
+   "topic": "E",
+   "topic_name": "Roblox advanced car chassis tutorials and devlogs",
+   "title": "The ONLY Way to Build PRO Car Physics in Roblox (2026)",
+   "creator": "PyPixel",
+   "channel_handle": "@PyPixel0",
+   "url": "https://www.youtube.com/watch?v=K33YphLjQ64",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "Title: \"(2026)\"",
+   "duration_seconds": 578,
+   "duration": "9:38",
+   "views": 2944,
+   "views_as_of": "2026-12-21",
+   "subject": "Tutorial pitching a from-scratch physics-based Roblox car over toolbox chassis",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_E.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"build a professional-grade car in Roblox Studio from scratch using real-world physics and the ...\" (truncated). Title dated 2026; 2,944 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Clickbait art contrasting \"toolbox brick\" with \"AAA physics\", decorated with the formulas \"tau = F x r\" and \"F = m a\". No code or UI visible."
+    }
+   ],
+   "features_worth_implementing": [
+    "None identifiable from metadata alone"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox how to make a car physics scripting raycast vehicle"
+  },
+  {
+   "id": "TfC0grEpiwU",
+   "topic": "E",
+   "topic_name": "Roblox advanced car chassis tutorials and devlogs",
+   "title": "The MOST Realistic Raycasting Driving Physics In Roblox",
+   "creator": "Dabidar",
+   "channel_handle": "@DabidarZ",
+   "url": "https://www.youtube.com/watch?v=TfC0grEpiwU",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 125,
+   "duration": "2:05",
+   "views": 56517,
+   "views_as_of": "2026-12-21",
+   "subject": "Short showcase of a custom raycast driving-physics system in Roblox",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_TfC0grEpiwU.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Title claims \"the most realistic raycasting driving physics in Roblox\"; description is only a community invite. 2:05 long, 56,517 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Pickup-style vehicle on a baseplate, body visibly rolled/pitched. HUD bottom-left: circular tachometer numbered 0-9 with a yellow sweep, large gear number \"5\" in the centre and speed \"100 km/h\" below; small fuel gauge reading \"110 LITERS\" between E and F."
+    },
+    {
+     "basis": "THUMB",
+     "text": "HUD right: telemetry card with a top-down car outline, an engine temperature (\"125 C\") and four tyre dials each showing temperature and wear (97 C / 8%, 94 C / 7%, 95 C / 8%, 98 C / 9%); wiper and headlight status icons; a yellow wedge-shaped bar with a lightning icon."
+    }
+   ],
+   "features_worth_implementing": [
+    "Gear-in-centre tachometer with digital speed",
+    "Optional telemetry card: per-tyre temperature and wear",
+    "Fuel quantity gauge"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox custom vehicle chassis devlog raycast"
+  },
+  {
+   "id": "3a_ZVhyKSHI",
+   "topic": "E",
+   "topic_name": "Roblox advanced car chassis tutorials and devlogs",
+   "title": "How to Make a Car in Roblox Studio | Simple Chassis Tutorial",
+   "creator": "H2M Blox",
+   "channel_handle": "@H2MBlox",
+   "url": "https://www.youtube.com/watch?v=3a_ZVhyKSHI",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 2817,
+   "duration": "46:57",
+   "views": 282705,
+   "views_as_of": "2026-12-21",
+   "subject": "Beginner-to-complete tutorial: building a simple rear-wheel-drive car in Roblox Studio",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_E.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"starting with a simple rear wheel drive chassis. You'll learn how to ...\" (truncated). 46:57 long; 282,705 views, the most-viewed Roblox chassis tutorial in this set."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Infographic naming the tutorial's parts: SPEEDOMETER (analogue MPH dial 0-160 with a digital readout), SOUND, CHASSIS (flat plate with four wheels and seat), TIRE TRAILS."
+    }
+   ],
+   "features_worth_implementing": [
+    "Feature checklist for a minimum viable car: chassis, speedometer, engine sound, tyre trails"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox constraint based car chassis tutorial springs hinge"
+  },
+  {
+   "id": "FVOowr2DXbM",
+   "topic": "F",
+   "topic_name": "Vehicle suspension tutorials (spring-damper, tire friction)",
+   "title": "Cars With Suspension - Roblox Scripting Tutorial",
+   "creator": "Suphi Kaner",
+   "channel_handle": "@5uphi",
+   "url": "https://www.youtube.com/watch?v=FVOowr2DXbM",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 4402,
+   "duration": "1:13:22",
+   "views": 115750,
+   "views_as_of": "2026-12-21",
+   "subject": "Long scripting tutorial on cars with suspension in Roblox",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_F.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "73:22 long, 115,750 views; description snippet holds only community/support links."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Red hatchback with a character beside it in Studio; caption \"Cars With Suspension\". No code visible."
+    },
+    {
+     "basis": "DOC",
+     "text": "Independent DevForum tutorial on the same technique: per-wheel ray from an attachment along -UpVector, length REST_LENGTH + WHEEL_RADIUS; length = distance - WHEEL_RADIUS; displacement = REST_LENGTH - length; force = STIFFNESS x displacement - DAMPING x verticalSpeed; applied with one VectorForce per wheel on RunService.Heartbeat. Tuned example: STIFFNESS 2500, DAMPING 250, REST_LENGTH 2, WHEEL_RADIUS 1.5 for a 7 x 1 x 13.5 stud body.",
+     "doc": "DOC-2"
+    }
+   ],
+   "features_worth_implementing": [
+    "Scripted spring-damper suspension per wheel"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox raycast car suspension scripting tutorial"
+  },
+  {
+   "id": "WSxGsKypFCw",
+   "topic": "F",
+   "topic_name": "Vehicle suspension tutorials (spring-damper, tire friction)",
+   "title": "Roblox Studio - Raycast Vehicle Suspension 2",
+   "creator": "Krokosha666",
+   "channel_handle": "@Krokosha666",
+   "url": "https://www.youtube.com/watch?v=WSxGsKypFCw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 570,
+   "duration": "9:30",
+   "views": 96855,
+   "views_as_of": "2026-12-21",
+   "subject": "Code-focused Roblox raycast vehicle suspension video (second iteration)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumbsheet_F.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"this is still not limit of this suspension system ... press , and . to skip ...\" (reads as a silent, code-on-screen walkthrough). 9:30 long, 96,855 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Pickup truck at night with a debug line drawn under each wheel: blue along the ray, red at the ground end."
+    },
+    {
+     "basis": "DOC",
+     "text": "DevForum tutorial variant: cast RAY_COUNT = 10 rays across a pi arc of the wheel circle, use the shortest hit, fall back to the centre ray.",
+     "doc": "DOC-2"
+    }
+   ],
+   "features_worth_implementing": [
+    "Debug-draw of suspension rays (dev toggle)",
+    "Multi-ray wheel contact for kerbs"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox raycast suspension car chassis tutorial"
+  },
+  {
+   "id": "onTzPUsqPgU",
+   "topic": "F",
+   "topic_name": "Vehicle suspension tutorials (spring-damper, tire friction)",
+   "title": "Raycast Suspension / Roblox Raycast Suspension",
+   "creator": "Jaraold",
+   "channel_handle": "@jaraold",
+   "url": "https://www.youtube.com/watch?v=onTzPUsqPgU",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1484,
+   "duration": "24:44",
+   "views": 2305,
+   "views_as_of": "2026-12-21",
+   "subject": "Narrated Roblox raycast suspension tutorial",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_F.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "24:44 long, 2,305 views; description snippet: \"Sorry for the filler words\" (so it is voiced). The same channel has a 3:21 follow-up titled \"Roblox Raycast Suspension ( Longitudinal & Lateral Forces )\"."
+    },
+    {
+     "basis": "THUMB",
+     "text": "White open-top 4x4 on a baseplate. No code visible."
+    },
+    {
+     "basis": "DOC",
+     "text": "DevForum lateral model: desired force = -sidewaysSpeed x assemblyMass, clamped to +/- MU x suspensionForce with MU = 1; clamping is what lets the wheel slide.",
+     "doc": "DOC-2"
+    }
+   ],
+   "features_worth_implementing": [
+    "Lateral grip as a clamped velocity-cancelling force"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox raycast suspension car chassis tutorial"
+  },
+  {
+   "id": "9MqmFSn1Rlw",
+   "topic": "F",
+   "topic_name": "Vehicle suspension tutorials (spring-damper, tire friction)",
+   "title": "Custom Raycast Vehicle Physics in Godot |  Suspensions",
+   "creator": "Octodemy",
+   "channel_handle": "@octodemy",
+   "url": "https://www.youtube.com/watch?v=9MqmFSn1Rlw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 720,
+   "duration": "12:00",
+   "views": 83986,
+   "views_as_of": "2026-12-21",
+   "subject": "Godot tutorial explaining raycast vehicle suspension physics (part 1 of a series)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumbsheet_F.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"understand all the physics behind how to make our very own raycast car vehicle in Godot. Part 1 of probably 3\". 83,986 views. Part 3 of the same series is titled \"Steering and Drifts\" (17:04)."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Low-poly sedan with blue upward force arrows drawn at the wheels and a red marker at a contact point; inset side view of the car on bumps."
+    },
+    {
+     "basis": "DOC",
+     "text": "DevForum note on frame-rate dependence of F = kx - cv, with a semi-implicit damping term: DAMPING / (1 + DAMPING x dt / m) x verticalSpeed.",
+     "doc": "DOC-2"
+    }
+   ],
+   "features_worth_implementing": [
+    "Engine-agnostic physics explanation usable as the spec for our Luau chassis",
+    "Force-arrow debug visualisation"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox vehicle suspension spring damper raycast tutorial"
+  },
+  {
+   "id": "CdPYlj5uZeI",
+   "topic": "F",
+   "topic_name": "Vehicle suspension tutorials (spring-damper, tire friction)",
+   "title": "Making Custom Car Physics in Unity (for Very Very Valet)",
+   "creator": "Toyful Games",
+   "channel_handle": "@ToyfulGames",
+   "url": "https://www.youtube.com/watch?v=CdPYlj5uZeI",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1368,
+   "duration": "22:48",
+   "views": 222671,
+   "views_as_of": "2026-12-21",
+   "subject": "Studio breakdown of custom raycast car physics made in Unity for a shipped game (Very Very Valet)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_F.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"A detailed look at how we made our custom raycast-based car physics in Unity for our game Very Very Valet\". 22:48 long, 222,671 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Promotional art only."
+    }
+   ],
+   "features_worth_implementing": [
+    "Arcade-friendly raycast car model from a commercial game (to be confirmed by watching)"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox how to make a car physics scripting raycast vehicle"
+  },
+  {
+   "id": "KV4F6RtkDAo",
+   "topic": "G",
+   "topic_name": "Roblox emergency light and siren systems",
+   "title": "How to Script ELS in Roblox Studio (UPDATED) | Roblox Studio",
+   "creator": "WarrenPublicSafety",
+   "channel_handle": "@WarrenPublicSafety",
+   "url": "https://www.youtube.com/watch?v=KV4F6RtkDAo",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 510,
+   "duration": "8:30",
+   "views": 15812,
+   "views_as_of": "2026-12-21",
+   "subject": "Roblox Studio tutorial on scripting ELS (updated version)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_G.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "8:30 long, 15,812 views; description snippet has no technical content."
+    },
+    {
+     "basis": "THUMB",
+     "text": "White police SUV with push bar and interior visor lights: one blue and one red-white module lit, with bloom."
+    }
+   ],
+   "features_worth_implementing": [
+    "Interior visor light modules as a light location"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox emergency lights ELS tutorial script"
+  },
+  {
+   "id": "BJg6gA6-9O8",
+   "topic": "G",
+   "topic_name": "Roblox emergency light and siren systems",
+   "title": "How to Script Strobing Pattern lights for Police Cars | Roblox Studio",
+   "creator": "Adam",
+   "channel_handle": "@Coruptive314",
+   "url": "https://www.youtube.com/watch?v=BJg6gA6-9O8",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 194,
+   "duration": "3:14",
+   "views": 10450,
+   "views_as_of": "2026-12-21",
+   "subject": "Short Roblox Studio tutorial on strobing pattern lights for police cars",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_G.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "3:14 long, 10,450 views; no technical description."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Unmarked sedan with four separate glowing light parts laid on the ground in a blue, blue, red, red row."
+    }
+   ],
+   "features_worth_implementing": [
+    "Light heads as individual parts toggled by a pattern script"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox emergency lights ELS tutorial script"
+  },
+  {
+   "id": "gjolul0LeXM",
+   "topic": "G",
+   "topic_name": "Roblox emergency light and siren systems",
+   "title": "How to make ELS in Roblox studio 2026! (Using EVC)",
+   "creator": "creed_2020",
+   "channel_handle": "@MrReticleMan234",
+   "url": "https://www.youtube.com/watch?v=gjolul0LeXM",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "Title: \"2026\"",
+   "duration_seconds": 704,
+   "duration": "11:44",
+   "views": 6880,
+   "views_as_of": "2026-12-21",
+   "subject": "Tutorial on building ELS with the Emergency Vehicle Creator plugin (no scripting)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_G.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"make your own ELS! No scripting whatsoever.\" Title dated 2026; 11:44 long."
+    },
+    {
+     "basis": "THUMB",
+     "text": "White SUV with small interior lights. No plugin UI visible."
+    },
+    {
+     "basis": "DOC",
+     "text": "EVC docs landing page: \"No coding required\"; patterns can be flashing, fading or rotating; light synchronisation; \"support for A-Chassis and AG-Chassis out of the box\"; aims to replace \"the complex web of laggy and hard-to-read scripts\".",
+     "doc": "DOC-5"
+    }
+   ],
+   "features_worth_implementing": [
+    "Pattern authoring as data, not scripts",
+    "Flasher / fader / rotator light types"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox emergency lights ELS tutorial script"
+  },
+  {
+   "id": "177dlU9aVCE",
+   "topic": "G",
+   "topic_name": "Roblox emergency light and siren systems",
+   "title": "03 - Introduction to Emergency Vehicle Creator V3 - Sirens",
+   "creator": "parker02311",
+   "channel_handle": "@parker02311",
+   "url": "https://www.youtube.com/watch?v=177dlU9aVCE",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 323,
+   "duration": "5:23",
+   "views": 5481,
+   "views_as_of": "2026-12-21",
+   "subject": "Plugin author's tutorial on siren setup in Emergency Vehicle Creator V3",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_G.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet links the Creator Store asset and the docs site evc.redon.tech. 5:23 long. Episode \"03\" of an introduction series."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Title card \"Setting Up Sirens - Emergency Vehicle Creator Version 3\" over a blurred plugin panel showing a list of rows with add/import controls."
+    },
+    {
+     "basis": "DOC",
+     "text": "Docs site structure: ELS setup (functions, activations, siren setup, light settings with colours and groups), pattern creator (flashers, faders, rotators), modifiers, and a developer API section (patterns, controlling sirens, config).",
+     "doc": "DOC-5"
+    }
+   ],
+   "features_worth_implementing": [
+    "Sirens configured as a list (name, sound, key) per vehicle",
+    "Functions + activations model: a function is a light mode, an activation is what switches it"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox siren system tutorial police lights script"
+  },
+  {
+   "id": "ZTOSnllO_Vg",
+   "topic": "G",
+   "topic_name": "Roblox emergency light and siren systems",
+   "title": "How to make lights turn on and off with sirens For Police Cars | Roblox Studio",
+   "creator": "Adam",
+   "channel_handle": "@Coruptive314",
+   "url": "https://www.youtube.com/watch?v=ZTOSnllO_Vg",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 305,
+   "duration": "5:05",
+   "views": 18727,
+   "views_as_of": "2026-12-21",
+   "subject": "Roblox Studio tutorial on tying light activation to siren state",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_G.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"make your Lights and Sirens on your Police Vehicles turn on and off ...\" (truncated). 18,727 views, the most-viewed Roblox ELS entry in this set."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Black-and-white highway-patrol sedan with a roof lightbar lit blue, white and red."
+    }
+   ],
+   "features_worth_implementing": [
+    "Link siren and light state machines"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox siren system tutorial police lights script"
+  },
+  {
+   "id": "xYXGJRTxIZk",
+   "topic": "H",
+   "topic_name": "Roblox realistic driving game showcases / sense of speed",
+   "title": "Why NOBODY Can Compete With Midnight Racing: Tokyo",
+   "creator": "AGB",
+   "channel_handle": "@QK_62",
+   "url": "https://www.youtube.com/watch?v=xYXGJRTxIZk",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": "Description: \"My last video of 2025\" (implies late December 2025)",
+   "duration_seconds": 1426,
+   "duration": "23:46",
+   "views": 137590,
+   "views_as_of": "2026-12-21",
+   "subject": "Video essay on why Midnight Racing: Tokyo leads Roblox driving games",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_H.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Title: \"Why NOBODY Can Compete With Midnight Racing: Tokyo\". Description snippet: \"My last video of 2025!\"; credits mention other driving-game channels. 23:46 long, 137,590 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Styled in-game shot of a widebody supercar with a Japanese plate at a mountain-road torii gate; overlay \"IT'S TOO GOOD\"."
+    }
+   ],
+   "features_worth_implementing": [
+    "None identifiable from metadata alone (watch for handling, tuning and map-design arguments)"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Midnight Racing Tokyo Roblox gameplay"
+  },
+  {
+   "id": "tGecU1RCFk4",
+   "topic": "H",
+   "topic_name": "Roblox realistic driving game showcases / sense of speed",
+   "title": "8 Settings you NEED to change in Roblox Greenville! (Greenville Roblox)",
+   "creator": "Car Boi",
+   "channel_handle": "@carboi1923",
+   "url": "https://www.youtube.com/watch?v=tGecU1RCFk4",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 322,
+   "duration": "5:22",
+   "views": 68298,
+   "views_as_of": "2026-12-21",
+   "subject": "Settings guide for Greenville (Roblox driving roleplay)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_H.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Title: \"8 Settings you NEED to change in Roblox Greenville\". 5:22 long, 68,298 views; the channel states it has made Greenville content for about three years."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Two detailed licensed-looking cars with US-style plates in a garage and a settings (wrench) icon."
+    },
+    {
+     "basis": "META",
+     "text": "Implication from the title alone: the game exposes at least eight player-adjustable settings that the community considers worth changing from default."
+    }
+   ],
+   "features_worth_implementing": [
+    "Audit our default settings (camera, HUD, graphics) so players do not need a \"settings you must change\" video"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Greenville Roblox realistic driving gameplay"
+  },
+  {
+   "id": "VyHCl0GiBho",
+   "topic": "H",
+   "topic_name": "Roblox realistic driving game showcases / sense of speed",
+   "title": "*INSANE* Driving Empire Police Chase!",
+   "creator": "CarterDaCar",
+   "channel_handle": "@CarterDaCar",
+   "url": "https://www.youtube.com/watch?v=VyHCl0GiBho",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 563,
+   "duration": "9:23",
+   "views": 216269,
+   "views_as_of": "2026-12-21",
+   "subject": "Creator-hosted police chase event in Driving Empire",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_H.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"I hosted a police chase in Driving Empire!\" 9:23 long, 216,269 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Clickbait art: police-liveried sports saloon labelled \"COPS!\" chasing a red hypercar labelled \"ME!\"."
+    }
+   ],
+   "features_worth_implementing": [
+    "Tools for creators to host cops-vs-runner events (private servers, role assignment)"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Driving Empire Roblox gameplay police chase"
+  },
+  {
+   "id": "TylUCWq7SBA",
+   "topic": "H",
+   "topic_name": "Roblox realistic driving game showcases / sense of speed",
+   "title": "128 MPH Police Chase Goes HORRIBLY WRONG... (ERLC)",
+   "creator": "RP master and Code4 Corp",
+   "channel_handle": null,
+   "url": "https://www.youtube.com/watch?v=TylUCWq7SBA",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1568,
+   "duration": "26:08",
+   "views": 87250,
+   "views_as_of": "2026-12-21",
+   "subject": "ER:LC roleplay police chase video",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_H.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Title: \"128 MPH Police Chase Goes HORRIBLY WRONG... (ERLC)\". 26:08 long, 87,250 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Composed art: state-police SUV pursuing a yellow sports car on a highway with an exit sign; headline \"128 MPH!\". The speed number is the hook."
+    }
+   ],
+   "features_worth_implementing": [
+    "Surface top pursuit speed as a shareable stat (end-of-pursuit card)"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "ER:LC police pursuit gameplay Emergency Response Liberty County"
+  },
+  {
+   "id": "Yxy1WT80u-0",
+   "topic": "H",
+   "topic_name": "Roblox realistic driving game showcases / sense of speed",
+   "title": "Best TRAFFIC POLICE +2000 XP In EMERGENCY HAMBURG 🚔🚦",
+   "creator": "Wizaradams",
+   "channel_handle": "@Wizaradams",
+   "url": "https://www.youtube.com/watch?v=Yxy1WT80u-0",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 755,
+   "duration": "12:35",
+   "views": 120526,
+   "views_as_of": "2026-12-21",
+   "subject": "Emergency Hamburg traffic-police role gameplay focused on XP gain",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_H.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Title: \"Best TRAFFIC POLICE +2000 XP In EMERGENCY HAMBURG\". 12:35 long, 120,526 views. Two other results from the same search also headline \"2000 XP\" with police roles (114,570 and 24,966 views)."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Art: stop sign, traffic lights, \"+2000 XP\", a marked estate car and an officer avatar."
+    }
+   ],
+   "features_worth_implementing": [
+    "Visible XP payouts per police action",
+    "Distinct traffic-police role/loadout"
+   ],
+   "implementation_difficulty": "S",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Emergency Hamburg Roblox police gameplay"
+  },
+  {
+   "id": "e9OriySqLjQ",
+   "topic": "H",
+   "topic_name": "Roblox realistic driving game showcases / sense of speed",
+   "title": "Why Racing Games Feel Slow",
+   "creator": "MuYe",
+   "channel_handle": "@MuYe",
+   "url": "https://www.youtube.com/watch?v=e9OriySqLjQ",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 556,
+   "duration": "9:16",
+   "views": 16302115,
+   "views_as_of": "2026-12-21",
+   "subject": "Video essay on why racing games fail to convey speed",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_e9OriySqLjQ.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"Racing games are all about going fast, yet they all fail at making you feel it\". 9:16 long, 16,302,115 views (largest audience in this database by a factor of four)."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Split-screen of one street scene captioned \"SAME SPEED\". Left half: heavy motion blur on roadside buildings and road texture, scenery appears closer and stretched. Right half: same car position, crisp scenery. The still asserts that perceived speed differs at identical speed depending on presentation."
+    }
+   ],
+   "features_worth_implementing": [
+    "Speed-scaled camera effects (field of view, blur, shake) with an accessibility toggle",
+    "Roadside detail density near the road edge to increase optical flow"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox realistic driving game camera speedometer showcase 2026"
+  },
+  {
+   "id": "i-BIx037unk",
+   "topic": "I",
+   "topic_name": "Traffic systems and AI traffic tutorials/devlogs",
+   "title": "We simulated AI traffic on Roblox",
+   "creator": "OMB Gaming",
+   "channel_handle": "@OMBgaming",
+   "url": "https://www.youtube.com/watch?v=i-BIx037unk",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 325,
+   "duration": "5:25",
+   "views": 330342,
+   "views_as_of": "2026-12-21",
+   "subject": "Roblox creator video staging \"AI traffic\" in an emergency-services game",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_I.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"One of the most popular suggestions, AI traffic, we set our recording team up to simulate this, which in reality is pretty much a ...\" (truncated). 5:25 long, 330,342 views."
+    },
+    {
+     "basis": "META",
+     "text": "By the creator's own description the traffic was simulated by a recording team, and AI traffic is described as one of the most popular suggestions."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Rendered scene of a sheriff SUV threading dense multi-lane traffic with lights on."
+    }
+   ],
+   "features_worth_implementing": [
+    "Dense AI traffic as a marketed differentiator"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox AI traffic system tutorial"
+  },
+  {
+   "id": "ibYGKpjvzNw",
+   "topic": "I",
+   "topic_name": "Traffic systems and AI traffic tutorials/devlogs",
+   "title": "Roblox AI traffic system",
+   "creator": "The Hooning Saga",
+   "channel_handle": "@TheHooningSagaGame",
+   "url": "https://www.youtube.com/watch?v=ibYGKpjvzNw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 195,
+   "duration": "3:15",
+   "views": 85279,
+   "views_as_of": "2026-12-21",
+   "subject": "Devlog clip of a non-physics AI traffic system for a Roblox driving game",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumbsheet_I.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"I've been working on AI traffic recently, and have come up with this non physics based system that seems to work pretty well.\" 3:15 long, 85,279 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Aerial in-game view of a suburban junction with two identical pickup trucks, one mid-turn; lane markings and kerbs visible."
+    },
+    {
+     "basis": "DOC",
+     "text": "DevForum threads on the same approach: move decorative cars on the client; server only tracks where cars are; proposal to \"have the traffic teleporting around on the server\" while \"the client tweens the traffic that is close to your character\".",
+     "doc": "DOC-10"
+    }
+   ],
+   "features_worth_implementing": [
+    "Kinematic (non-physics) traffic cars",
+    "Server-authoritative positions, client-side smoothing near the player"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox AI traffic system tutorial"
+  },
+  {
+   "id": "slN2-3cKBDw",
+   "topic": "I",
+   "topic_name": "Traffic systems and AI traffic tutorials/devlogs",
+   "title": "Working AI Traffic System [EASY]",
+   "creator": "Funjack17Gaming",
+   "channel_handle": "@funjack17gaming66",
+   "url": "https://www.youtube.com/watch?v=slN2-3cKBDw",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 425,
+   "duration": "7:05",
+   "views": 41907,
+   "views_as_of": "2026-12-21",
+   "subject": "Roblox tutorial for a basic multi-car AI traffic system with collision avoidance",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_I.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"working traffic system for many AI cars. This will prevent crashes with other AI Vehicles ...\". 7:05 long, 41,907 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Queues of primitive block cars on a baseplate."
+    },
+    {
+     "basis": "DOC",
+     "text": "DevForum advice: waypoints in each lane; a path is an ordered list of waypoints; \"send a raycast from the front of each car; if it hits another car, it stops moving\".",
+     "doc": "DOC-10"
+    }
+   ],
+   "features_worth_implementing": [
+    "Forward sensor to hold distance to the car ahead"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox AI traffic system tutorial"
+  },
+  {
+   "id": "g6J_4jnwlJ4",
+   "topic": "I",
+   "topic_name": "Traffic systems and AI traffic tutorials/devlogs",
+   "title": "Roblox AI Traffic Installation Guide | Plugin & Runtime Setup",
+   "creator": "Git Gud Games",
+   "channel_handle": "@getgood-games",
+   "url": "https://www.youtube.com/watch?v=g6J_4jnwlJ4",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 132,
+   "duration": "2:12",
+   "views": 4666,
+   "views_as_of": "2026-12-21",
+   "subject": "Install guide for a packaged Roblox AI traffic system (plugin + runtime)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_I.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"install the AI Traffic system in Roblox Studio in just a few minutes. This setup includes the plugin ...\". 2:12 long, 4,666 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Illustrated city art with a lane-direction icon strip. No real UI visible."
+    }
+   ],
+   "features_worth_implementing": [
+    "Editor plugin for authoring lanes + separate runtime module"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": false,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Roblox AI traffic system tutorial"
+  },
+  {
+   "id": "MXCZ-n5VyJc",
+   "topic": "I",
+   "topic_name": "Traffic systems and AI traffic tutorials/devlogs",
+   "title": "Building a Traffic System in Unity",
+   "creator": "Game Dev Guide",
+   "channel_handle": "@GameDevGuide",
+   "url": "https://www.youtube.com/watch?v=MXCZ-n5VyJc",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1075,
+   "duration": "17:55",
+   "views": 231541,
+   "views_as_of": "2026-12-21",
+   "subject": "Unity tutorial on building a waypoint-based traffic system",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_I.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"how to build a simple but effective waypoint-based traffic system. With this system, you'll be able to ...\" (truncated). 17:55 long, 231,541 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Title card \"Waypoint based traffic system\"."
+    },
+    {
+     "basis": "DOC",
+     "text": "DevForum prototype using the same idea in Roblox: cars go intersection to intersection, choose a random exit (\"no pathfinding involved\"), follow quadratic Bezier turn curves sampled at t steps of 0.011, receive random IDs so an intersection script can release one car at a time from a queue table.",
+     "doc": "DOC-9"
+    }
+   ],
+   "features_worth_implementing": [
+    "Waypoint chain with branches at junctions",
+    "Editor tooling to place and link waypoints"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "traffic AI system devlog lane graph spline game dev"
+  },
+  {
+   "id": "qYnxxutM59E",
+   "topic": "J",
+   "topic_name": "Arcade police-chase references (Need for Speed)",
+   "title": "Need for Speed: Hot Pursuit Remastered - Cop Gameplay (PC UHD) [4K60FPS]",
+   "creator": "Throneful",
+   "channel_handle": "@Throneful",
+   "url": "https://www.youtube.com/watch?v=qYnxxutM59E",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 1169,
+   "duration": "19:29",
+   "views": 284418,
+   "views_as_of": "2026-12-21",
+   "subject": "Need for Speed: Hot Pursuit Remastered cop-side gameplay capture",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_qYnxxutM59E.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "19:29 long, 284,418 views; title states 4K 60 FPS PC capture."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Full pursuit HUD. Top-left: \"4,465 BOUNTY\". Top-centre: rear-view mirror strip showing a racer behind, with the region name on it. Top-right stack: objective \"PASS AT 5 BUSTS\" over the live count \"3 BUSTS\"; event clock \"1:56.83\" with remaining distance \"17.7 km\"; a friend-comparison row (\"SPEEDWALL\", a player name, \"1st\", \"2:36.70\")."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-left: four-way equipment selector with remaining uses: HELI 1 (up), EMP 3 (left), BLOCK 2 (right), SPIKE 1 (down); EMP highlighted. Left-middle: a small route minimap with a red-glowing target marker."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Bottom-right: dial speedometer with tach numbers 0-9, gear \"5\", large digital speed \"271\" and a secondary value beneath; a live bonus ticker \"DRIFTING 6\" to its left; damage (wrench) and boost icons."
+    },
+    {
+     "basis": "THUMB",
+     "text": "World: police helicopter ahead at low altitude, dust on the verge, chase camera low behind a police hypercar with rear lights flashing."
+    },
+    {
+     "basis": "DOC",
+     "text": "Press coverage via web search: cops have roadblocks, EMP, spike strips and a helicopter that drops a spike strip; bounty from all modes feeds one rank that unlocks events, vehicles and equipment upgrades; bounty is also awarded for drifting and clean driving.",
+     "doc": "DOC-12"
+    }
+   ],
+   "features_worth_implementing": [
+    "Bust quota + event clock objective",
+    "Four limited-use pursuit tools on a d-pad/keys 1-4",
+    "Live skill-bonus ticker feeding the score",
+    "Rear-view mirror during pursuits",
+    "Friend best-time shown as a target"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Need for Speed Hot Pursuit Remastered cop gameplay"
+  },
+  {
+   "id": "ubaw06MEusQ",
+   "topic": "J",
+   "topic_name": "Arcade police-chase references (Need for Speed)",
+   "title": "Need for Speed Hot Pursuit - Interceptor Compilation",
+   "creator": "nismojoe",
+   "channel_handle": "@nismojoe",
+   "url": "https://www.youtube.com/watch?v=ubaw06MEusQ",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 632,
+   "duration": "10:32",
+   "views": 3741033,
+   "views_as_of": "2026-12-21",
+   "subject": "Compilation of Interceptor (1-v-1 bust) events in Need for Speed: Hot Pursuit (2010)",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumbsheet_J.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet lists the uploader's best times per event: \"Any Means Necessary - 18.20, Arrest Warrant - 27.23, Block Buster - 10.55, Chase 101 ...\" (truncated). 10:32 long, 3,741,033 views."
+    },
+    {
+     "basis": "META",
+     "text": "From those figures, an Interceptor event can be completed in roughly 10-30 seconds at the top end, and events are individually named."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Letterboxed takedown shot: a police SUV with a shattered windscreen shunts a red muscle car sideways into a roadside barrier, debris in the air; game logo watermark."
+    }
+   ],
+   "features_worth_implementing": [
+    "Short named 1-v-1 intercept challenges with best-time leaderboards",
+    "Cinematic takedown camera with letterboxing"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Need for Speed Hot Pursuit interceptor cop busted takedown"
+  },
+  {
+   "id": "G6boFNp-rHE",
+   "topic": "J",
+   "topic_name": "Arcade police-chase references (Need for Speed)",
+   "title": "Need for Speed Rivals - FULL GAME (Cop Career) Walkthrough Gameplay No Commentary",
+   "creator": "Gamer Max Channel",
+   "channel_handle": "@GamerMaxChannel",
+   "url": "https://www.youtube.com/watch?v=G6boFNp-rHE",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 13479,
+   "duration": "3:44:39",
+   "views": 331031,
+   "views_as_of": "2026-12-21",
+   "subject": "Full no-commentary playthrough of the Need for Speed Rivals cop career",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_J.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "224:39 long (3 h 45 min) for the whole cop career; 331,031 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Promotional art of an \"Enforcer\"-liveried police supercar. No HUD visible."
+    }
+   ],
+   "features_worth_implementing": [
+    "Cop career structured as a multi-hour progression (to be confirmed by watching)"
+   ],
+   "implementation_difficulty": "L",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Need for Speed Rivals cop gameplay pursuit"
+  },
+  {
+   "id": "-3NE2vEzLR0",
+   "topic": "J",
+   "topic_name": "Arcade police-chase references (Need for Speed)",
+   "title": "Need For Speed HEAT - Level 5 Heat Cop Chase Escape & Getting MAX Level 50 (700k+ Rep Gain)",
+   "creator": "Zanar",
+   "channel_handle": "@ZanarGaming",
+   "url": "https://www.youtube.com/watch?v=-3NE2vEzLR0",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 369,
+   "duration": "6:09",
+   "views": 2754492,
+   "views_as_of": "2026-12-21",
+   "subject": "Need for Speed Heat maximum heat-level (5) police chase and escape",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "full-resolution",
+    "shows_real_ui": true,
+    "file": "research/media/video/thumb_-3NE2vEzLR0.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"Level 5 Heat police chase and escape, 700.000+ REP Gain and getting max level 50\". 6:09 long, 2,754,492 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Night chase from behind the player car with a pursuit cruiser ahead. Top-centre HUD strip: current level \"46\"; \"THIS NIGHT 703,410\" reputation; a flame badge containing the heat level \"5\"; \"NEXT LEVEL 0\" and target level \"50\"."
+    }
+   ],
+   "features_worth_implementing": [
+    "Escalation level badge (1-5) always on screen during a pursuit",
+    "Earnings \"this shift\" shown as at-stake until banked",
+    "Level-progress strip"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Need for Speed Heat cop chase heat level 5 gameplay"
+  },
+  {
+   "id": "0FFu9HyTPeQ",
+   "topic": "J",
+   "topic_name": "Arcade police-chase references (Need for Speed)",
+   "title": "Need For Speed Hot Pursuit Remastered - Crash & Bust Compilation",
+   "creator": "WASAMIK",
+   "channel_handle": "@WASAMIK_OUCHEEE",
+   "url": "https://www.youtube.com/watch?v=0FFu9HyTPeQ",
+   "upload_date": null,
+   "upload_date_note": "Not retrievable: YouTube refused the watch page; search listings carry no date in default yt-dlp output.",
+   "date_hint": null,
+   "duration_seconds": 478,
+   "duration": "7:58",
+   "views": 181414,
+   "views_as_of": "2026-12-21",
+   "subject": "Crash and bust compilation from Need for Speed: Hot Pursuit Remastered",
+   "evidence_level": "METADATA-ONLY",
+   "thumbnail": {
+    "inspected": "contact-sheet",
+    "shows_real_ui": false,
+    "file": "research/media/video/thumbsheet_J.jpg"
+   },
+   "relevant_timestamps": [],
+   "observations": [
+    {
+     "basis": "META",
+     "text": "Description snippet: \"All mods in this video dont affect car performance\". 7:58 long, 181,414 views."
+    },
+    {
+     "basis": "THUMB",
+     "text": "Night takedown shot: a white supercar spun and airborne with debris and tyre smoke, a police car with lights close behind."
+    }
+   ],
+   "features_worth_implementing": [
+    "Takedown replay moments as shareable clips"
+   ],
+   "implementation_difficulty": "M",
+   "priority_for_rewatch": true,
+   "video_request": {
+    "attempted": false,
+    "result": "Not requested individually: four other videos had already been refused."
+   },
+   "found_via_query": "Need for Speed Hot Pursuit interceptor cop busted takedown"
+  }
+ ],
+ "takeaways": [
+  {
+   "n": 1,
+   "group": "Camera / feel",
+   "text": "Treat sense of speed as a presentation problem: the \"same speed\" split-screen shows one street looking far faster with motion blur and stretched roadside scenery. Scale field of view, blur and shake with speed and expose an off switch.",
+   "basis": [
+    "THUMB e9OriySqLjQ (16.3M views)"
+   ]
+  },
+  {
+   "n": 2,
+   "group": "Camera / feel",
+   "text": "Default to a low third-person chase camera with the car in the lower-centre third; all four gameplay stills cited here use it. Add a rear-view mirror strip at top-centre during pursuits, as the arcade reference does.",
+   "basis": [
+    "THUMB myNi6oHcE3o",
+    "THUMB -jv0spWllfk",
+    "THUMB 8gB5PgF0MCo",
+    "THUMB qYnxxutM59E"
+   ]
+  },
+  {
+   "n": 3,
+   "group": "Camera / feel",
+   "text": "Cut to a short letterboxed crash camera on a takedown; both takedown stills are framed side-on with debris, not from the chase camera.",
+   "basis": [
+    "THUMB ubaw06MEusQ",
+    "THUMB 0FFu9HyTPeQ"
+   ]
+  },
+  {
+   "n": 4,
+   "group": "HUD",
+   "text": "Build one bottom-left \"location cluster\": minimap, posted-limit road-sign icon (45 / 60 / 65 seen), target plate image, street and cross street, compass letter or travel direction, district/county. Five independent LSPDFR/FiveM stills converge on this layout.",
+   "basis": [
+    "THUMB myNi6oHcE3o",
+    "THUMB qGDzE5P7eAc",
+    "THUMB Ndew0uUCZxo",
+    "THUMB 8gB5PgF0MCo",
+    "THUMB 0-XMHcjVxtI"
+   ]
+  },
+  {
+   "n": 5,
+   "group": "HUD",
+   "text": "Show unit status as a state with an elapsed timer (\"En Route 00:10\", \"Traffic Stop 11:56\"); states seen: Available, En Route, On Scene, Busy, Traffic Stop, Emergency, with 10-codes 10-8 / 10-97 / 10-23 / 10-6 on the buttons.",
+   "basis": [
+    "THUMB qGDzE5P7eAc",
+    "THUMB 8gB5PgF0MCo",
+    "THUMB myNi6oHcE3o",
+    "THUMB 0-XMHcjVxtI"
+   ]
+  },
+  {
+   "n": 6,
+   "group": "HUD",
+   "text": "Arcade pursuit HUD template: score top-left (4,465 bounty), objective stack top-right (quota \"pass at 5 busts\", live \"3 busts\", clock 1:56.83, distance 17.7 km), tools bottom-left, speedometer bottom-right with gear and large digital speed (271).",
+   "basis": [
+    "THUMB qYnxxutM59E"
+   ]
+  },
+  {
+   "n": 7,
+   "group": "HUD",
+   "text": "Offer an optional enthusiast telemetry card: gear-in-centre tachometer, fuel in litres, per-tyre temperature and wear percentage (values near 95 C and 7-9% in the still).",
+   "basis": [
+    "THUMB TfC0grEpiwU"
+   ]
+  },
+  {
+   "n": 8,
+   "group": "Radar",
+   "text": "Copy the real five-window layout: per antenna a target window and a fast/lock window, plus one green patrol-speed window. The product photo shows front 67 / 69, rear 70 / 72, patrol 55. The Wraith still reproduces it; the Prowler still shows a single-row variant (target, fast, patrol).",
+   "basis": [
+    "THUMB jNIqgC23nUw",
+    "THUMB Ndew0uUCZxo",
+    "THUMB 8gB5PgF0MCo"
+   ]
+  },
+  {
+   "n": 9,
+   "group": "Radar",
+   "text": "Lock rule: one key per antenna; lock the fast target if one is shown, otherwise the strongest; announce antenna and direction by voice (\"Front Closing\"). Track up to 4 speeds (2 antennas x strong + fast).",
+   "basis": [
+    "DOC-1"
+   ]
+  },
+  {
+   "n": 10,
+   "group": "Radar",
+   "text": "Ship these operator settings with these defaults: fast limit 60 (0-200) with optional auto-lock, same/opposite sensitivity 0.6 (0.2-1.0, sets range), beep/voice/plate volumes 0.6 (0.0-1.0), UI scale 0.75 (0.25-2.5), mph or km/h.",
+   "basis": [
+    "DOC-1"
+   ]
+  },
+  {
+   "n": 11,
+   "group": "Radar",
+   "text": "Give the radar a clickable remote: strong lock/release, fast lock/release, antenna select, transmit/hold, moving/stationary, same/opposite, auto lock, plate, radar volume, Doppler volume.",
+   "basis": [
+    "THUMB 8gB5PgF0MCo",
+    "THUMB jNIqgC23nUw"
+   ]
+  },
+  {
+   "n": 12,
+   "group": "Radar",
+   "text": "Pair the radar with a front/rear plate reader that can lock a plate and flag a wanted plate; the ALPR list records plate, camera source (FrontRight, RearLeft, ...) and flags.",
+   "basis": [
+    "THUMB Ndew0uUCZxo",
+    "THUMB 0-XMHcjVxtI",
+    "DOC-1",
+    "DOC-3"
+   ]
+  },
+  {
+   "n": 13,
+   "group": "Dispatch / radio",
+   "text": "Call card schema: address, agency, area, county, priority code, and a timestamped details log (\"INCIDENT OPENED at ...\", call type, \"ESTIMATED DISTANCE TO TARGET: 1382.4 m\", \"*** Unit 1-LINCOLN-18 attached. ***\"). Tabs: incident, callouts, peds, vehicles, ALPR.",
+   "basis": [
+    "THUMB myNi6oHcE3o",
+    "THUMB 0-XMHcjVxtI"
+   ]
+  },
+  {
+   "n": 14,
+   "group": "Dispatch / radio",
+   "text": "Let calls arrive while the player is busy and keep a silent call log; colour the MDT title bar by status (red for emergency).",
+   "basis": [
+    "DOC-3",
+    "THUMB 0-XMHcjVxtI"
+   ]
+  },
+  {
+   "n": 15,
+   "group": "Dispatch / radio",
+   "text": "Generate automatic pursuit updates as toasts and radio lines: suspect index, compass heading, road name, speed band (\"Suspect 1 is heading [E] on Senora Fwy. Speeds are ...\").",
+   "basis": [
+    "THUMB -jv0spWllfk"
+   ]
+  },
+  {
+   "n": 16,
+   "group": "Dispatch / radio",
+   "text": "For multiplayer, add a shared alert feed (title, category, one-line description, street, age, responder count) and tactical groups (TAC 1-5) that units join.",
+   "basis": [
+    "THUMB nfs30MbdAUk"
+   ]
+  },
+  {
+   "n": 17,
+   "group": "Dispatch / radio",
+   "text": "Voiced dispatch looks like a draw: the three dispatch/voice videos here have 131,871 to 423,535 views. All three come from one channel, so this is weak evidence; confirm before budgeting a dispatch voice pack.",
+   "basis": [
+    "META Z3Mmp8hsLYw",
+    "META 5P5rFfRnt4I",
+    "META VoYXO2CdcKQ"
+   ]
+  },
+  {
+   "n": 18,
+   "group": "Lights / sirens",
+   "text": "Model lighting as 3 stages plus independent groups (warning, primary, secondary) that each select a numbered pattern, with separate takedown, cruise and alley toggles. Enable the main siren only at stage 3.",
+   "basis": [
+    "THUMB fIlEPQfNeLw",
+    "THUMB he5llO2O9RI",
+    "DOC-6"
+   ]
+  },
+  {
+   "n": 19,
+   "group": "Lights / sirens",
+   "text": "Use a compact lighting HUD for casual players: a master bar plus five chips (stage number, \"TA\" which I read as traffic advisor, aux 1, aux 2, scene). Add automatic park patterns after about 2 s stationary and a brake-activated rear pattern.",
+   "basis": [
+    "THUMB f1H6sohjTao",
+    "DOC-4"
+   ]
+  },
+  {
+   "n": 20,
+   "group": "Lights / sirens",
+   "text": "Siren tone set from a real control head: buttons WAIL, YELP, PIER, MAN, HORN, HOWLR and HF (I read these as piercer, manual, air horn, low-frequency howler and hands-free); lights use a slide switch for level and separate left/right arrow buttons.",
+   "basis": [
+    "THUMB 43Mh1tsyc2I"
+   ]
+  },
+  {
+   "n": 21,
+   "group": "Lights / sirens",
+   "text": "On Roblox, author patterns as data (flashers, faders, rotators; functions switched by activations) and keep sirens as a per-vehicle list; an existing plugin does this for A-Chassis and AG-Chassis without scripting.",
+   "basis": [
+    "DOC-5",
+    "META gjolul0LeXM",
+    "META 177dlU9aVCE"
+   ]
+  },
+  {
+   "n": 22,
+   "group": "Chassis / suspension",
+   "text": "Raycast spring-damper per wheel: ray along -UpVector of length rest + radius; displacement = rest - (hit distance - radius); force = k x displacement - c x vertical speed. Worked example: k 2500, c 250 (c is about k/10), rest 2, radius 1.5 studs for a 7 x 1 x 13.5 body.",
+   "basis": [
+    "DOC-2"
+   ]
+  },
+  {
+   "n": 23,
+   "group": "Chassis / suspension",
+   "text": "Make damping frame-rate independent with the semi-implicit form c / (1 + c x dt / m); a DevForum author could not stabilise anti-roll bars outside roughly 40-60 FPS, so validate at 30, 60, 120 and 240 FPS.",
+   "basis": [
+    "DOC-2",
+    "DOC-8"
+   ]
+  },
+  {
+   "n": 24,
+   "group": "Chassis / suspension",
+   "text": "Lateral grip: desired force = -sideways speed x mass, clamped to mu x suspension load (mu = 1); the clamp produces sliding. Drive force: throttle x power, x3 when braking, tapering from 80% of top speed.",
+   "basis": [
+    "DOC-2"
+   ]
+  },
+  {
+   "n": 25,
+   "group": "Chassis / suspension",
+   "text": "Expose a single Tune table per car in the A-Chassis style (Horsepower, IdleRPM, PeakRPM, Redline, EqPoint 5252, turbo/supercharger boost and lag, throttle/brake/rev response rates, separate electric-motor block) so tuners coming from A-Chassis recognise it.",
+   "basis": [
+    "THUMB FoLLZDg36Hg"
+   ]
+  },
+  {
+   "n": 26,
+   "group": "Traffic AI",
+   "text": "Move traffic kinematically, not with physics: the one Roblox devlog here calls its system \"non physics based\", and forum practice is server-tracked positions with client-side tweening only near the player.",
+   "basis": [
+    "META ibYGKpjvzNw",
+    "DOC-10",
+    "DOC-11"
+   ]
+  },
+  {
+   "n": 27,
+   "group": "Traffic AI",
+   "text": "Use lane waypoints with links, random exit choice at junctions (no PathfindingService), quadratic Bezier turn curves (one prototype samples t in 0.011 steps), a forward ray to stop behind the car ahead, and a per-junction queue that releases one car ID at a time.",
+   "basis": [
+    "DOC-9",
+    "DOC-10",
+    "META MXCZ-n5VyJc",
+    "META slN2-3cKBDw"
+   ]
+  },
+  {
+   "n": 28,
+   "group": "Traffic AI",
+   "text": "AI traffic appears to be an unmet demand in a Roblox emergency-services game (the listing does not name it): a 330,342-view video calls it \"one of the most popular suggestions\" and says a recording team simulated it.",
+   "basis": [
+    "META i-BIx037unk"
+   ]
+  },
+  {
+   "n": 29,
+   "group": "Pursuit feedback",
+   "text": "Give the officer four limited-use tools on one selector with visible counts (still shows helicopter 1, EMP 3, roadblock 2, spike strip 1) and a bust quota against a clock.",
+   "basis": [
+    "THUMB qYnxxutM59E",
+    "DOC-12"
+   ]
+  },
+  {
+   "n": 30,
+   "group": "Pursuit feedback",
+   "text": "Keep an escalation badge (level 1-5) and \"earned this shift\" total on screen during pursuits, and pay live skill bonuses through a ticker (\"DRIFTING 6\"); offer 10-30 second named intercept challenges with best-time boards (creator bests 10.55 s to 27.23 s).",
+   "basis": [
+    "THUMB -3NE2vEzLR0",
+    "THUMB qYnxxutM59E",
+    "META ubaw06MEusQ"
+   ]
+  }
+ ]
+}

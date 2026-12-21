@@ -1,0 +1,18 @@
+{
+ "ref1": {
+  "requested": "https://www.roblox.com/share?code=d10daa7134a67d4f81125338a4ef87cb&type=ExperienceDetails",
+  "finalUrl": "https://www.roblox.com/login?returnUrl=https%3A%2F%2Fwww.roblox.com%2Fshare-links%3Fcode%3Dd10daa7134a67d4f81125338a4ef87cb%26type%3DExperienceDetails%26pid%3DExperienceDetails%26is_retargeting%3Dfalse%26af_dp%3Droblox%253A%252F%252Fnavigation%252Fshare_links%253Fcode%253Dd10daa7134a67d4f81125338a4ef87cb%2526type%253DExperienceDetails%26deep_link_value%3Droblox%253A%252F%252Fnavigation%252Fshare_links%253Fcode%253Dd10daa7134a67d4f81125338a4ef87cb%2526type%253DExperienceDetails",
+  "title": "Log in to Roblox",
+  "err": null,
+  "api": [],
+  "shot": "/home/user/PATROLRIDER/research/media/sharelink_ref1_playwright.png"
+ },
+ "ref2": {
+  "requested": "https://www.roblox.com/share?code=47f282796dfd0f4b8f10135d26fcb87e&type=ExperienceDetails",
+  "finalUrl": "https://www.roblox.com/login?returnUrl=https%3A%2F%2Fwww.roblox.com%2Fshare-links%3Fcode%3D47f282796dfd0f4b8f10135d26fcb87e%26type%3DExperienceDetails%26deep_link_value%3Droblox%253A%252F%252Fnavigation%252Fshare_links%253Fcode%253D47f282796dfd0f4b8f10135d26fcb87e%2526type%253DExperienceDetails%26pid%3DExperienceDetails%26is_retargeting%3Dfalse%26af_dp%3Droblox%253A%252F%252Fnavigation%252Fshare_links%253Fcode%253D47f282796dfd0f4b8f10135d26fcb87e%2526type%253DExperienceDetails",
+  "title": "Log in to Roblox",
+  "err": null,
+  "api": [],
+  "shot": "/home/user/PATROLRIDER/research/media/sharelink_ref2_playwright.png"
+ }
+}
