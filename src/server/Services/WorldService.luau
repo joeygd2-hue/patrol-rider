@@ -1,15 +1,29 @@
 --!strict
--- STUB written by the lead so the project boots end to end. The owning
--- engineer replaces the body; the public signatures are the contract
--- (docs/ARCHITECTURE.md §6) and must stay compatible.
+--[[
+	WorldService — builds Meridian City at boot, owns lighting, the day/night
+	clock, the weather state machine and the collision-group matrix.
 
+	  * Init: registers collision groups, creates Workspace.World and
+	    Workspace.Vehicles, configures Lighting (sky, atmosphere, post effects).
+	  * Start: builds the world in chunks (WorldConfig.Build.partsPerStep parts
+	    per Heartbeat) with progress logging, then fires Ready. The
+	    headquarters SpawnLocation and the ground are built first.
+	  * Every Heartbeat (throttled to 1 Hz): Lighting.ClockTime and the
+	    Workspace attributes ClockTime, Weather and Wetness.
+]]
+
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Environment = require(Shared.World.Environment)
 local GameConfig = require(Shared.Config.GameConfig)
 local Log = require(Shared.Core.Log)
-local Signal = require(Shared.Core.Signal)
 local PlanTypes = require(Shared.World.PlanTypes)
+local Signal = require(Shared.Core.Signal)
+local WorldBuilder = require(Shared.World.WorldBuilder)
+local WorldConfig = require(Shared.Config.WorldConfig)
 local WorldData = require(Shared.World.WorldData)
 
 local log = Log.scope("World")
@@ -20,6 +34,10 @@ local WorldService = {
 }
 
 local ready = false
+local worldFolder: Folder? = nil
+local builder: WorldBuilder.Builder? = nil
+local weather: Environment.Weather? = nil
+local publishAccumulator = math.huge
 
 function WorldService.isReady(): boolean
 	return ready
@@ -42,37 +60,193 @@ function WorldService.getSpawns(): { PlanTypes.SpawnPoint }
 	return WorldData.get().plan.spawns
 end
 
--- Server-driven time of day, 0..24.
+-- Server-driven time of day, 0..24 (a pure function of server time).
 function WorldService.getClockTime(): number
-	return 21
+	return Environment.clockAt(workspace:GetServerTimeNow())
 end
 
-function WorldService.Init(_self: any)
-	local world = Instance.new("Folder")
-	world.Name = GameConfig.Folders.World
-	local plan = WorldData.get().plan
-	local size = plan.max - plan.min
-	local ground = Instance.new("Part")
-	ground.Name = "Ground"
-	ground.Anchored = true
-	ground.Size = Vector3.new(size.X, 4, size.Z)
-	ground.CFrame = CFrame.new((plan.min.X + plan.max.X) / 2, -1.5, (plan.min.Z + plan.max.Z) / 2)
-	ground.Material = Enum.Material.Asphalt
-	ground.Color = Color3.fromRGB(52, 54, 58)
-	ground.Parent = world
-	world.Parent = workspace
+-- Current weather state and wetness (0..1).
+function WorldService.getWeather(): (string, number)
+	local current = weather
+	if not current then
+		return "clear", 0
+	end
+	return current.state, current.wetness
+end
 
-	for _, name in { GameConfig.Folders.Vehicles } do
-		local folder = Instance.new("Folder")
-		folder.Name = name
-		folder.Parent = workspace
+-- Builder statistics (parts per category); nil before Start.
+function WorldService.getBuildStats(): { [string]: number }?
+	local current = builder
+	return if current then current.kit.counts else nil
+end
+
+local function registerCollisionGroups()
+	local groups = GameConfig.CollisionGroups
+	for _, name in { groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor } do
+		if not workspace:IsCollisionGroupRegistered(name) then
+			workspace:RegisterCollisionGroup(name)
+		end
+	end
+	local all = { groups.Default, groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor }
+	for _, name in all do
+		-- detail visuals and query volumes never collide
+		workspace:CollisionGroupSetCollidable(groups.VehicleDetail, name, false)
+		workspace:CollisionGroupSetCollidable(groups.Sensor, name, false)
+	end
+	workspace:CollisionGroupSetCollidable(groups.Vehicle, groups.Default, true)
+	workspace:CollisionGroupSetCollidable(groups.Vehicle, groups.Vehicle, true)
+	workspace:CollisionGroupSetCollidable(groups.Vehicle, groups.Traffic, true)
+	workspace:CollisionGroupSetCollidable(groups.Vehicle, groups.Character, true)
+	workspace:CollisionGroupSetCollidable(groups.Traffic, groups.Default, true)
+	-- client-rendered traffic bodies are anchored; they never need to touch each other
+	workspace:CollisionGroupSetCollidable(groups.Traffic, groups.Traffic, false)
+	workspace:CollisionGroupSetCollidable(groups.Traffic, groups.Character, true)
+	workspace:CollisionGroupSetCollidable(groups.Character, groups.Default, true)
+end
+
+local function child(className: string, name: string, parent: Instance): Instance
+	local existing = parent:FindFirstChild(name)
+	if existing and existing.ClassName == className then
+		return existing
+	end
+	local instance = Instance.new(className :: any)
+	instance.Name = name
+	return instance
+end
+
+local function configureLighting()
+	Lighting.GlobalShadows = true
+	Lighting.Brightness = 2.2
+	Lighting.Ambient = Color3.fromRGB(40, 44, 54)
+	Lighting.OutdoorAmbient = Color3.fromRGB(96, 100, 112)
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentSpecularScale = 0.8
+	Lighting.ExposureCompensation = 0
+	Lighting.ShadowSoftness = 0.25
+	Lighting.GeographicLatitude = 38
+	Lighting.ClockTime = WorldService.getClockTime()
+
+	local atmosphere = child("Atmosphere", "Atmosphere", Lighting) :: Atmosphere
+	atmosphere.Density = 0.3
+	atmosphere.Offset = 0.1
+	atmosphere.Color = Color3.fromRGB(190, 200, 214)
+	atmosphere.Decay = Color3.fromRGB(96, 110, 130)
+	atmosphere.Glare = 0.2
+	atmosphere.Haze = 0.8
+	atmosphere.Parent = Lighting
+
+	local sky = child("Sky", "Sky", Lighting) :: Sky
+	sky.StarCount = 3000
+	sky.CelestialBodiesShown = true
+	sky.SunAngularSize = 14
+	sky.MoonAngularSize = 9
+	sky.Parent = Lighting
+
+	local bloom = child("BloomEffect", "Bloom", Lighting) :: BloomEffect
+	bloom.Intensity = 0.6
+	bloom.Size = 28
+	bloom.Threshold = 1.6
+	bloom.Enabled = true
+	bloom.Parent = Lighting
+
+	local grade = child("ColorCorrectionEffect", "Grade", Lighting) :: ColorCorrectionEffect
+	grade.Brightness = 0
+	grade.Contrast = 0.08
+	grade.Saturation = 0.05
+	grade.TintColor = Color3.fromRGB(255, 252, 246)
+	grade.Enabled = true
+	grade.Parent = Lighting
+
+	local rays = child("SunRaysEffect", "SunRays", Lighting) :: SunRaysEffect
+	rays.Intensity = 0.04
+	rays.Spread = 0.6
+	rays.Enabled = true
+	rays.Parent = Lighting
+
+	local clouds = child("Clouds", "Clouds", workspace.Terrain) :: Clouds
+	clouds.Cover = 0.4
+	clouds.Density = 0.5
+	clouds.Color = Color3.fromRGB(230, 232, 236)
+	clouds.Enabled = true
+	clouds.Parent = workspace.Terrain
+end
+
+-- Publishes clock and weather (Lighting + Workspace attributes).
+local function publish()
+	local clock = WorldService.getClockTime()
+	Lighting.ClockTime = clock
+	workspace:SetAttribute("ClockTime", clock)
+	local state, wetness = WorldService.getWeather()
+	workspace:SetAttribute("Weather", state)
+	workspace:SetAttribute("Wetness", math.floor(wetness * 100 + 0.5) / 100)
+end
+
+-- Advances weather and publishing; driven by Heartbeat, exposed for tests.
+function WorldService.update(dt: number)
+	local current = weather
+	if current then
+		if current:step(dt) then
+			log.info("weather: %s", current.state)
+		end
+	end
+	publishAccumulator += dt
+	if publishAccumulator >= 1 then
+		publishAccumulator = 0
+		publish()
 	end
 end
 
+function WorldService.Init(_self: any)
+	registerCollisionGroups()
+
+	local folder = Instance.new("Folder")
+	folder.Name = GameConfig.Folders.World
+	folder.Parent = workspace
+	worldFolder = folder
+	for _, name in { GameConfig.Folders.Vehicles } do
+		if not workspace:FindFirstChild(name) then
+			local vehicles = Instance.new("Folder")
+			vehicles.Name = name
+			vehicles.Parent = workspace
+		end
+	end
+
+	configureLighting()
+	weather = Environment.Weather.new(GameConfig.WorldSeed + math.floor(workspace:GetServerTimeNow() / 3600))
+	publish()
+end
+
 function WorldService.Start(_self: any)
-	ready = true
-	WorldService.Ready:Fire()
-	log.info("stub world ready")
+	local folder = worldFolder :: Folder
+	local plan = WorldData.get().plan
+	local started = os.clock()
+	local current = WorldBuilder.new(plan, folder, workspace.Terrain)
+	builder = current
+	log.info("building Meridian City: %d lanes, %d blocks, %d build jobs", #plan.lanes, #plan.blocks, current.jobCount)
+
+	local nextReport = 0.2
+	local connection: RBXScriptConnection? = nil
+	local function step()
+		local finished = current:step(WorldConfig.Build.partsPerStep)
+		if current:progress() >= nextReport and not finished then
+			log.info("world build %d%% (%d parts)", math.floor(current:progress() * 100), current.kit.total)
+			nextReport += 0.2
+		end
+		if finished then
+			if connection then
+				connection:Disconnect()
+				connection = nil
+			end
+			ready = true
+			log.info("world ready: %d parts in %.1fs", current.kit.total, os.clock() - started)
+			WorldService.Ready:Fire()
+		end
+	end
+	step()
+	if not ready then
+		connection = RunService.Heartbeat:Connect(step)
+	end
+	RunService.Heartbeat:Connect(WorldService.update)
 end
 
 return WorldService
