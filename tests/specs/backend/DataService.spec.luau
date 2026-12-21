@@ -442,7 +442,9 @@ return function(t)
 			end)
 			env.advance(0.5, 16)
 			expect(failed).toBe(false)
-			expect(world.saved(501).receipts).toEqual({})
+			-- the key holds only what ProfileStore wrote when the session started
+			-- (no receipts field yet): the purchase is not in it
+			expect(table.find(world.saved(501).receipts or {}, "purchase-9")).toBeNil()
 
 			env.services.dataStores.clearFailures()
 			local ok
@@ -653,6 +655,9 @@ return function(t)
 			Data.update(player, function(profile)
 				profile.credits = 6060
 			end)
+			-- ProfileStore ignores session messages within 6 s of os.clock() = 0
+			-- (its debounce); a live server's os.clock() is never that small.
+			env.advance(1, 7)
 			local record = world.record(501)
 			local sessionId = record.MetaData.ActiveSession[3]
 			local releases = 0

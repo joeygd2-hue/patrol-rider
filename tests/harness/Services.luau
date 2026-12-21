@@ -1563,6 +1563,19 @@ function Services.install(Env: any)
 	S = freshState()
 	Env.extend(function(context: any)
 		ctx = context
+		-- Engine parity: task.wait() / task.wait(0) resumes on the NEXT frame in
+		-- Roblox. The base scheduler would run a zero-delay timer again inside
+		-- the same runTimers() pass, so `while busy do task.wait() end` (the
+		-- ProfileStore shutdown loop) spun forever. Logged in docs/BUGS.md for
+		-- the harness owner; patched here because this file is backend-owned.
+		local task = context.task
+		if not task.__nextFrameWait then
+			task.__nextFrameWait = true
+			local baseWait = task.wait
+			task.wait = function(seconds: number?): number
+				return baseWait(math.max(seconds or 0, 1e-6))
+			end
+		end
 		installDataStores()
 		installMemoryStores()
 		installMessaging()
