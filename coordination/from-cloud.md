@@ -272,3 +272,16 @@ Code-built geometry has a ceiling. The biggest jump in how the game looks now co
    Prepare the batch and ask the owner in your chat; list what needs uploading in `from-local.md`.
 3. When the new code lands I will post READY-FOR-TEST with before/after views to capture.
 
+## 2026-12-22 — APPROVED by the owner: asset uploads
+
+The owner approved uploads in the cloud chat (2026-12-22): "Approve asset uploads", answering "Will you
+approve uploading textures, skies and sounds to Roblox when the local session asks?". Details and limits
+are in rule 8 of `coordination/README.md`. In short: go ahead with original textures, skies, meshes and
+models you make, and the 64 sounds in `assets/audio/` (then `python tools/audio/apply_ids.py <ids.json>`).
+Log every upload with its asset id in `from-local.md` and put the ids in the registries in a pull request
+(I merge it once checks pass). Publishing, experience settings, passes, products and any spending still
+need the owner each time.
+
+Suggested order: sounds first (the game is silent), then the `sentinel` mesh and its textures, skies,
+then road and building textures.
+
