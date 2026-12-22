@@ -62,6 +62,7 @@ class Fit:
             if what[0] == 'pts':
                 B = X[self.half]
                 for p in np.asarray(px, float): j = np.linalg.norm(B - p, axis=1).argsort()[:9]; n = np.linalg.svd(B[j] - B[j].mean(0))[2][2]; out.append((self.half[j[0]], n, (B[j].mean(0) - p) @ n, w[0] if w else 1.0, t))
+                continue
             if what[0] == 'near':
                 if t == [q[1][0] for q in self.trace].index('near'):
                     q = self.quads; e = np.cross(X[q[:, 2]] - X[q[:, 0]], X[q[:, 3]] - X[q[:, 1]]); N = np.zeros_like(X); [np.add.at(N, q[:, k], e) for k in range(4)]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
