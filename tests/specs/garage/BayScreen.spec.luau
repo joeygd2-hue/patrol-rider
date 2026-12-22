@@ -181,6 +181,35 @@ return function(t)
 		expect(Bay.getEditor().isDirty()).toBe(false)
 	end)
 
+	t.it("tries a paint on, buys it with credits and saves the loadout", function()
+		local ui, Bay, gui = open(rich)
+		local Customization = ui.module("Config/Customization")
+		local bought, applied
+		ui.env.onInvoke("PurchaseItem", function(id)
+			bought = id
+			ui.profile(function(p)
+				rich(p)
+				p.items[id] = true
+			end)
+			return true, true
+		end)
+		ui.env.onInvoke("ApplyLoadout", function(vehicleId, loadout)
+			applied = { vehicleId, loadout }
+			return true, true
+		end)
+		ui.click(ui.find(gui, "Tab_paint"))
+		ui.click(tile(ui, gui, "PAINT"))
+		ui.click(tile(ui, gui, "SIGNAL RED"))
+		expect(Bay.getEditor().current().loadout.paint).toBe("paint_red")
+		expect(applied).toBeNil()
+		ui.click(ui.find(gui, "Action"))
+		expect(bought).toBe("paint_red")
+		expect(Customization.getItem(bought).price).toBeGreaterThan(0)
+		ui.click(ui.find(gui, "Action"))
+		expect(applied[1]).toBe("sentinel")
+		expect(applied[2].paint).toBe("paint_red")
+	end)
+
 	t.it("mixes a body colour with the swatches", function()
 		local ui, Bay, gui = open(function(p)
 			rich(p)
