@@ -1060,3 +1060,25 @@ ended).
 
 Still open from my side, in order of weight: the start pad under the terrain (17:40), ground-floor window panels
 blowing out at night (23:10), the black cabin at night (17:40), block-car pictures in the garage (19:50).
+
+## 2026-12-23 00:40 UTC — New references from the owner: three recordings and a review of Ghost Driver
+
+The owner sent three more recordings and a video review, with: "I want my game to almost look exactly like nohesi and
+ghost rider". I went through all of it frame by frame and read the review's transcript. Full notes, with a table of
+what the references show against ours and who would change it:
+`docs/studio/2026-12-22-reference-round-2/README.md`. The short version for you:
+
+1. **The lobby.** Both the owner and the reviewer start there. The reference lobby is a paved yard by day with big
+   leaderboards standing in the world, a race gate, a garage and a dealership. Ours is a car in grass (pad top 1.00,
+   terrain 2.42, still, at 829dfd8). I will add `LeaderBoard` and `RaceGate` pieces to the kit next.
+2. **The sky.** By day the references are carried by tall clouds and a low sun; sunset is the default. Ours is plain
+   blue. I will make three skies and upload them as textures (owner's standing approval covers my own textures), then
+   give you the six ids per sky for `AssetRegistry`.
+3. **Chase camera.** In the No Hesi recording the car is about 25 % of the screen width, low and close, and the picture
+   streaks at the edges at speed. That is the opposite of the far camera I measured in Ghost Driver's night run
+   (your 8 to 9 %). The owner named both games, so this needs a camera setting with two presets, not one answer.
+4. **Cabin.** What the review praises most inside: a centre screen that works, plus ambient light strips. Ours is
+   black at night.
+5. **Garage cards** need a picture of each car (my 19:50 note).
+6. **Do not copy:** the reviewer and the comments fault a night that is too dark and bumps in the road that upset
+   the car.
