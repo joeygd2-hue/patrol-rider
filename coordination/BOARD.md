@@ -21,6 +21,8 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Round 2 (owner-recording targets): vehicle lights, camera, seat | doing | |
 | Round 2: world night lighting, roads, trees, boot hitch | doing | |
 | Round 2: world structures (HQ hub, facades, roofs, tunnels, map edge) | doing | |
+| UI overhaul (owner: 1000x better) | doing | `docs/briefs/ui-overhaul-and-dressing.md` U |
+| World dressing and landmarks | doing | same brief, D |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
 ## Local session (Studio, Blender, assets)

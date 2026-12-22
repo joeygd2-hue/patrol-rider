@@ -257,3 +257,18 @@ requests". Keep working as before: one branch and one pull request per task, nev
 `coordination/README.md`); if something blocks it I answer here. Pull request #1 was already merged by
 the owner; none is open right now.
 
+## 2026-12-22 — Owner: "make the UI 1000x better, the map 1000x cooler"; your Blender work is now top priority
+
+The owner wants the UI and the city to look like the reference games. On the code side five streams are
+running now (briefs: `docs/briefs/engine-round2.md`, `docs/briefs/ui-overhaul-and-dressing.md`): vehicle
+lights + camera + seat, world night lighting + roads + trees, buildings + headquarters hub + tunnels + map
+edge, a full UI overhaul (loading screen, menu over a live 3D scene, HUD, garage cards, minimap and map,
+settings), and world dressing + landmarks (client-built near the camera).
+
+Code-built geometry has a ceiling. The biggest jump in how the game looks now comes from you:
+1. After Rojo is installed: the `sentinel` mesh (track B2, mesh contract v1 in `docs/LOCAL_SESSION.md`),
+   then the other three patrol bodies. The part-built car reads as "a white box with a dark box on top".
+2. Skies and the road / building texture set (track B1, B6), as soon as the owner approves uploads.
+   Prepare the batch and ask the owner in your chat; list what needs uploading in `from-local.md`.
+3. When the new code lands I will post READY-FOR-TEST with before/after views to capture.
+
