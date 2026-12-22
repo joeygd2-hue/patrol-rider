@@ -7,13 +7,13 @@
 	  writeBody(body, cframe, velocity, spin, mass, size, gravity)
 	      fills a ChassisTypes.BodyState from the chassis part (whose centre is
 	      the centre of mass by the VehicleBuilder contract)
-	  castLocal(spec, index)   wheel cast origin in chassis space
-	  writeContact(contact, result, castLength)   RaycastResult? -> WheelContact
+	  caster(params)           Workspace:Spherecast as a ChassisProbe.Cast
 	  surfaceGrip(material)    grip multiplier per surface
 	  wheelC0(anchor, offset, steer, spin)        Mount weld C0 for a wheel
 	  hubsFromMounts(anchors)  measured wheel anchors -> Geometry hub list
 ]]
 
+local ChassisProbe = require(script.Parent.ChassisProbe)
 local ChassisTypes = require(script.Parent.ChassisTypes)
 
 type BodyState = ChassisTypes.BodyState
@@ -118,29 +118,17 @@ function ChassisBridge.newContacts(): { WheelContact }
 	return contacts
 end
 
--- Wheel cast origin in chassis-part space (studs).
-function ChassisBridge.castLocal(spec: ChassisTypes.ChassisSpec, index: number): Vector3
-	local g = spec.geometry
-	return Vector3.new(g.wheelX[index], g.wheelY[index] + g.castUp, g.wheelZ[index])
-end
-
--- Writes a cast result into a contact. A hit farther than `castLength` or a
--- non-finite distance counts as a miss.
-function ChassisBridge.writeContact(contact: WheelContact, result: RaycastResult?, castLength: number)
-	if result == nil then
-		contact.hit = false
-		return
+-- The engine cast ChassisProbe works with: Workspace:Spherecast behind plain
+-- numbers. `params` may be changed later (the exclusion list is refreshed).
+function ChassisBridge.caster(params: RaycastParams): ChassisProbe.Cast
+	return function(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number)
+		local result = workspace:Spherecast(Vector3.new(ox, oy, oz), radius, Vector3.new(dx, dy, dz), params)
+		if result == nil then
+			return false, 0, 0, 1, 0, 1
+		end
+		local normal = result.Normal
+		return true, result.Distance, normal.X, normal.Y, normal.Z, ChassisBridge.surfaceGrip(result.Material)
 	end
-	local distance = result.Distance
-	if distance ~= distance or distance > castLength then
-		contact.hit = false
-		return
-	end
-	local normal = result.Normal
-	contact.hit = true
-	contact.distance = distance
-	contact.nx, contact.ny, contact.nz = normal.X, normal.Y, normal.Z
-	contact.grip = ChassisBridge.surfaceGrip(result.Material)
 end
 
 -- Mount weld C0 (chassis space) for a wheel: `anchor` at ride height, moved

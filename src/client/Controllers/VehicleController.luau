@@ -6,8 +6,9 @@
 	OwnerUserId attribute is the local player, and stops when it leaves the
 	seat or the model goes away. While driving, once per rendered frame:
 
-	  PreSimulation   four wheel sphere casts (excluding the vehicle and all
-	                  characters) -> ChassisSim.step -> world-space VectorForce
+	  PreSimulation   the road under and ahead of the four wheels (ChassisProbe;
+	                  casts exclude the vehicle and all characters) ->
+	                  ChassisSim.step -> world-space VectorForce
 	                  and Torque on a centre-of-mass attachment, held by the
 	                  engine through its 240 Hz physics steps
 	  PostSimulation  read back the velocity, fire Impact on a velocity
@@ -25,6 +26,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChassisBridge = require(Shared.Vehicle.ChassisBridge)
+local ChassisProbe = require(Shared.Vehicle.ChassisProbe)
 local ChassisSim = require(Shared.Vehicle.ChassisSim)
 local ChassisSpec = require(Shared.Vehicle.ChassisSpec)
 local ChassisTypes = require(Shared.Vehicle.ChassisTypes)
@@ -69,9 +71,7 @@ type Session = {
 	input: ChassisTypes.ChassisInput,
 	body: ChassisTypes.BodyState,
 	contacts: { ChassisTypes.WheelContact },
-	castLocal: { Vector3 },
-	castLength: number,
-	radius: { number },
+	cast: ChassisProbe.Cast,
 	mounts: { Weld? },
 	anchors: { Vector3 },
 	force: VectorForce,
@@ -174,7 +174,6 @@ end
 
 local function preSimulation(s: Session, dt: number)
 	local root = s.root
-	local cframe = root.CFrame
 	s.clock += dt
 	s.filterTimer -= dt
 	if s.filterTimer <= 0 then
@@ -189,14 +188,9 @@ local function preSimulation(s: Session, dt: number)
 
 	local gravity = workspace.Gravity
 	local velocity = root.AssemblyLinearVelocity
-	ChassisBridge.writeBody(s.body, cframe, velocity, root.AssemblyAngularVelocity, s.mass, root.Size, gravity)
+	ChassisBridge.writeBody(s.body, root.CFrame, velocity, root.AssemblyAngularVelocity, s.mass, root.Size, gravity)
 
-	local down = -cframe.UpVector * s.castLength
-	for index = 1, 4 do
-		local origin = cframe * s.castLocal[index]
-		local result = workspace:Spherecast(origin, s.radius[index], down, s.params)
-		ChassisBridge.writeContact(s.contacts[index], result, s.castLength)
-	end
+	ChassisProbe.update(s.spec, s.body, s.contacts, dt, s.cast)
 
 	local drive = InputController.getDrive()
 	local input = s.input
@@ -319,11 +313,6 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 	params.IgnoreWater = true
 	params.RespectCanCollide = true
 
-	local castLocal: { Vector3 } = {}
-	for index = 1, 4 do
-		castLocal[index] = ChassisBridge.castLocal(spec, index)
-	end
-
 	local state = ChassisSim.newState(spec)
 	local s: Session = {
 		model = model,
@@ -345,9 +334,7 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 		},
 		body = ChassisBridge.newBody(),
 		contacts = ChassisBridge.newContacts(),
-		castLocal = castLocal,
-		castLength = spec.geometry.castLength,
-		radius = spec.geometry.radius,
+		cast = ChassisBridge.caster(params),
 		mounts = mounts,
 		anchors = anchors,
 		force = force,

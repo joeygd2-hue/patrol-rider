@@ -157,9 +157,16 @@ end
 -- A road's straight runs, the distance travelled at the start of each run,
 -- and (tunnels) its lamp stations; computed once per road, on first use by
 -- one of its build jobs (keeps WorldBuilder.new, i.e. the boot frame, light).
-type RoadRuns = { runs: { Run }, starts: { number }, length: number, stations: { Structures.Station } }
+type RoadRuns = {
+	runs: { Run },
+	starts: { number },
+	reach: { number }, -- studs each run extends past its joints (RoadMath.jointReach)
+	length: number,
+	stations: { Structures.Station },
+}
+type Ends = { arrive: { [string]: Vector3 }, leave: { [string]: Vector3 } }
 
-local function roadRuns(road: Road, cache: { [Road]: RoadRuns }): RoadRuns
+local function roadRuns(road: Road, cache: { [Road]: RoadRuns }, ends: Ends): RoadRuns
 	local cached = cache[road]
 	if cached then
 		return cached
@@ -171,9 +178,19 @@ local function roadRuns(road: Road, cache: { [Road]: RoadRuns }): RoadRuns
 		starts[index] = length
 		length += (run.b - run.a).Magnitude
 	end
+	local half = road.width / 2
+	local reach: { number }
+	if road.class == "Highway" then
+		local before = ends.arrive[RoadMath.pointKey(road.points[1])]
+		local after = ends.leave[RoadMath.pointKey(road.points[#road.points])]
+		reach = RoadMath.jointReach(runs, half, half * 0.06 + 1, before, after)
+	else
+		reach = RoadMath.jointReach(runs, half, if road.oneWay then half * 0.12 + 0.5 else 0)
+	end
 	local result: RoadRuns = {
 		runs = runs,
 		starts = starts,
+		reach = reach,
 		length = length,
 		stations = if road.tunnel then Structures.tunnelStations(length) else {},
 	}
@@ -211,7 +228,7 @@ local function highwayRoad(
 		local run = data.runs[runIndex]
 		local travelled = data.starts[runIndex]
 		local a, b = run.a, run.b
-		local extend = half * 0.06 + 1
+		local extend = data.reach[runIndex]
 		local surface = kit:slab(
 			"Roads",
 			a,
@@ -382,7 +399,7 @@ local function cityRoad(kit: Kit, road: Road, data: RoadRuns, indices: { number 
 	for _, runIndex in indices do
 		local run = data.runs[runIndex]
 		local a, b = run.a, run.b
-		local extend = if road.oneWay then half * 0.12 + 0.5 else 0
+		local extend = data.reach[runIndex]
 		local surface = kit:slab(
 			"Roads",
 			a,
@@ -476,6 +493,8 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 		return lookups :: any
 	end
 	local cache: { [Road]: RoadRuns } = {}
+	local arrive, leave = RoadMath.endDirections(plan, "Highway")
+	local ends: Ends = { arrive = arrive, leave = leave }
 	local chunk = WorldConfig.BootBudget.roadJobLength
 	for _, road in plan.roads do
 		local highway = road.class == "Highway"
@@ -485,7 +504,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 			local from = if piece == 0 then -math.huge else piece * chunk
 			local to = if piece == pieces - 1 then math.huge else (piece + 1) * chunk
 			table.insert(jobs, function()
-				local data = roadRuns(road, cache)
+				local data = roadRuns(road, cache, ends)
 				local indices = runsBetween(data, from, to)
 				if highway then
 					local found = cellsFor()
@@ -498,7 +517,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 		-- per-road extras: chevrons (continuous spacing along the road), piers
 		if highway and not road.tunnel and road.lanesPerDirection == HW.lanes then
 			table.insert(jobs, function()
-				chevrons(kit, roadRuns(road, cache).runs, road.width / 2, cellsFor().ramp)
+				chevrons(kit, roadRuns(road, cache, ends).runs, road.width / 2, cellsFor().ramp)
 			end)
 		end
 		if road.elevated then

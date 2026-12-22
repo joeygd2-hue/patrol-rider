@@ -145,16 +145,20 @@ return function(t)
 
 			t.it("changes lanes at 100 mph without losing the car", function()
 				local r = rig(id, { fps = 60 })
-				local slip, yawRate, heading, offset = r:laneChange(100 / MPH, 0.25, 1.6)
+				-- 0.4 of the stick (was 0.25): on the highway the stick now asks
+				-- for a share of the grip instead of a wheel angle, of which a
+				-- quarter already used more than half the grip
+				local slip, yawRate, heading, offset = r:laneChange(100 / MPH, 0.4, 1.6)
 				expect(offset).toBeGreaterThan(14)
 				expect(slip).toBeLessThan(math.rad(8))
 				expect(heading).toBeLessThan(math.rad(3))
 				expect(yawRate).toBeLessThan(0.02)
-				-- a violent half-stick swerve (open loop, heading swings ~30°)
-				-- does not spin the car: it ends settled and driving straight
+				-- a violent full-stick swerve (open loop, heading swings ~30°;
+				-- half stick before the highway steering law) does not spin
+				-- the car: it ends settled and driving straight
 				local s = rig(id, { fps = 30 })
-				local swerveSlip, swerveYawRate = s:laneChange(100 / MPH, 0.5, 1.6)
-				expect(swerveSlip).toBeLessThan(math.rad(20))
+				local swerveSlip, swerveYawRate = s:laneChange(100 / MPH, 1, 1.6)
+				expect(swerveSlip).toBeLessThan(math.rad(8))
 				expect(math.abs(s:sideslip())).toBeLessThan(math.rad(2))
 				expect(swerveYawRate).toBeLessThan(0.05)
 				expect(s:isFinite()).toBe(true)
