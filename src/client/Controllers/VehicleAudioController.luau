@@ -168,7 +168,10 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 			local _, entry = AudioController.resolve(id)
 			local handle = newHandle(voice, id, "engine")
 			if not handle.isNull then
-				table.insert(voice.bands, { handle = handle, ref = if entry and entry.refRpm then entry.refRpm else 3000 })
+				table.insert(
+					voice.bands,
+					{ handle = handle, ref = if entry and entry.refRpm then entry.refRpm else 3000 }
+				)
 				handle.setVolume(0)
 				handle.play()
 			end
@@ -193,7 +196,13 @@ end
 
 -- Replaces `current` with a loop of `soundId` (nil = silence) unless it is
 -- already that sound. Returns the handle and its key.
-local function swap(voice: Voice, current: Handle?, currentKey: string, soundId: string?, bus: string): (Handle?, string)
+local function swap(
+	voice: Voice,
+	current: Handle?,
+	currentKey: string,
+	soundId: string?,
+	bus: string
+): (Handle?, string)
 	local key = soundId or ""
 	if key == currentKey then
 		return current, currentKey
@@ -218,7 +227,10 @@ local function updateSiren(voice: Voice)
 	local tone = model:GetAttribute(Attr.SirenTone)
 	local set = model:GetAttribute("SirenSet")
 	local setId = if type(set) == "string" then set else nil
-	local sounding = type(stage) == "number" and stage >= GameConfig.LightStage.Code3 and type(tone) == "string" and tone ~= "off"
+	local sounding = type(stage) == "number"
+		and stage >= GameConfig.LightStage.Code3
+		and type(tone) == "string"
+		and tone ~= "off"
 	local soundId, speed, layerId = nil, 1, nil
 	if sounding then
 		soundId, speed, layerId = Sirens.soundFor(setId, tone :: string)

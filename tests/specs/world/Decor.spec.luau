@@ -17,7 +17,15 @@ return function(t)
 		local world = WorldData.get()
 		local started = os.clock()
 		local set = Decor.build(world.plan)
-		cache = { env = env, set = set, plan = world.plan, graph = world.graph, Decor = Decor, WorldConfig = WorldConfig, elapsed = os.clock() - started }
+		cache = {
+			env = env,
+			set = set,
+			plan = world.plan,
+			graph = world.graph,
+			Decor = Decor,
+			WorldConfig = WorldConfig,
+			elapsed = os.clock() - started,
+		}
 		return cache
 	end
 
@@ -43,7 +51,9 @@ return function(t)
 				table.insert(kinds, string.format("%s=%d", name, count))
 			end
 			table.sort(kinds)
-			print(string.format("Decor: %d client items in %.3f s: %s", g.set.total, g.elapsed, table.concat(kinds, " ")))
+			print(
+				string.format("Decor: %d client items in %.3f s: %s", g.set.total, g.elapsed, table.concat(kinds, " "))
+			)
 			local counted = 0
 			for key, cell in g.set.cells do
 				expect(cell.key).toBe(key)
@@ -145,7 +155,14 @@ return function(t)
 					end
 				end
 			end
-			print(string.format("decor parts near a Beltway camera: mean %.0f, worst %d (%d samples)", total / samples, worst, samples))
+			print(
+				string.format(
+					"decor parts near a Beltway camera: mean %.0f, worst %d (%d samples)",
+					total / samples,
+					worst,
+					samples
+				)
+			)
 			expect(worst).toBeLessThan(3000)
 		end)
 	end)
@@ -316,7 +333,14 @@ return function(t)
 			end
 			expect(kinds.CatsEye).toBeGreaterThan(0)
 			expect(kinds.GuardrailPost).toBeGreaterThan(0)
-			print(string.format("decor near the camera: %d parts in %d cells after %d frames", stats.placed, stats.cells, frames + 1))
+			print(
+				string.format(
+					"decor near the camera: %d parts in %d cells after %d frames",
+					stats.placed,
+					stats.cells,
+					frames + 1
+				)
+			)
 
 			-- drive far away: the old cells go back to the pool and are reused
 			local far
@@ -337,15 +361,20 @@ return function(t)
 			local settled = Controller.getStats()
 			for _, part in liveParts() do
 				local p = part.CFrame.Position
-				expect((Vector3.new(p.X, 0, p.Z) - Vector3.new(far.X, 0, far.Z)).Magnitude).toBeLessThan(CONFIG.radius + set.cellSize * 0.75)
+				expect((Vector3.new(p.X, 0, p.Z) - Vector3.new(far.X, 0, far.Z)).Magnitude).toBeLessThan(
+					CONFIG.radius + set.cellSize * 0.75
+				)
 			end
 			-- instances are recycled: never more alive than the larger of the two neighbourhoods
-			expect(settled.placed + settled.pooled).toBeLessOrEqual(math.max(stats.placed, settled.placed) + CONFIG.partsPerFrame)
+			expect(settled.placed + settled.pooled).toBeLessOrEqual(
+				math.max(stats.placed, settled.placed) + CONFIG.partsPerFrame
+			)
 			expect(env.errors()).toEqual({})
 		end)
 
 		t.it("shrinks the radius on graphicsLow", function()
-			local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+			local ProfileController =
+				env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
 			Controller:Init()
 			Controller:Start()
 			local set = Controller.getSet()

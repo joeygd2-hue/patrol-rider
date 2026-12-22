@@ -206,9 +206,20 @@ local function refreshBoard(mode: Activities.ModeDef, variant: Activities.Varian
 		for index, label in view.board do
 			local entry = list[index]
 			if entry then
-				setText(label, string.format("%2d  %-20s %s", entry.rank, entry.name, ActivityUiController.formatValue(mode.scoreKind, entry.value)))
+				setText(
+					label,
+					string.format(
+						"%2d  %-20s %s",
+						entry.rank,
+						entry.name,
+						ActivityUiController.formatValue(mode.scoreKind, entry.value)
+					)
+				)
 			else
-				setText(label, if index == 1 then (if ok then "No times this week yet." else "Board unavailable.") else "")
+				setText(
+					label,
+					if index == 1 then (if ok then "No times this week yet." else "Board unavailable.") else ""
+				)
 			end
 		end
 	end)
@@ -359,7 +370,10 @@ local function gateFrame(point: Vector3): CFrame
 		local position, direction = graph:sample(hit.laneId, hit.s)
 		local flat = Vector3.new(direction.X, 0, direction.Z)
 		if flat.Magnitude > 1e-3 then
-			return CFrame.lookAt(Vector3.new(point.X, position.Y, point.Z), Vector3.new(point.X, position.Y, point.Z) + flat)
+			return CFrame.lookAt(
+				Vector3.new(point.X, position.Y, point.Z),
+				Vector3.new(point.X, position.Y, point.Z) + flat
+			)
 		end
 	end
 	return CFrame.new(point)

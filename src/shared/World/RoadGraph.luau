@@ -710,7 +710,13 @@ function RoadGraph.validate(plan: Plan): { string }
 	local forwardCount = reach(true)
 	local backwardCount = reach(false)
 	if forwardCount < count or backwardCount < count then
-		problem("graph is not strongly connected (%d/%d forward, %d/%d backward)", forwardCount, count, backwardCount, count)
+		problem(
+			"graph is not strongly connected (%d/%d forward, %d/%d backward)",
+			forwardCount,
+			count,
+			backwardCount,
+			count
+		)
 	end
 
 	return problems

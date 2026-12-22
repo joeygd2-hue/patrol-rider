@@ -420,7 +420,12 @@ end
 
 -- Picks a civilian body for the suspect: the first preferred class that
 -- exists, otherwise any body. `classOf(bodyIndex)` names a body's class.
-function Incidents.pickBody(def: IncidentDef, bodyCount: number, classOf: (body: number) -> string, roll: number): number
+function Incidents.pickBody(
+	def: IncidentDef,
+	bodyCount: number,
+	classOf: (body: number) -> string,
+	roll: number
+): number
 	for _, wanted in def.vehicleClasses do
 		local matches: { number } = {}
 		for body = 1, bodyCount do

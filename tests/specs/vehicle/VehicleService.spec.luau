@@ -19,7 +19,18 @@ return function(t)
 				if tweak then
 					tweak(i, sample)
 				end
-				local reason = V.check(track, config, sample.now, sample.x, sample.y, sample.z, sample.vx, sample.vy, sample.vz, sample.spin)
+				local reason = V.check(
+					track,
+					config,
+					sample.now,
+					sample.x,
+					sample.y,
+					sample.z,
+					sample.vx,
+					sample.vy,
+					sample.vz,
+					sample.spin
+				)
 				if reason then
 					return reason
 				end

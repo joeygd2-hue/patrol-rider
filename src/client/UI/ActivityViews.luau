@@ -37,7 +37,8 @@ ActivityViews.REWARD_ROWS = 5
 ActivityViews.GATE_WIDTH = 64 -- studs between the two posts
 ActivityViews.GATE_HEIGHT = 26
 
-ActivityViews.GRADE_COLOR = { S = Color.Gold, A = Color.Success, B = Color.Accent, C = Color.TextDim } :: { [string]: Color3 }
+ActivityViews.GRADE_COLOR =
+	{ S = Color.Gold, A = Color.Success, B = Color.Accent, C = Color.TextDim } :: { [string]: Color3 }
 
 local function small(text: string, props: { [string]: any }): TextLabel
 	local base: { [string]: any } = {
@@ -79,7 +80,10 @@ function ActivityViews.strip(parent: Instance): Strip
 	})
 	Components.padding(frame, Theme.Space.l, Theme.Space.m)
 	Components.list(frame, { Padding = UDim.new(0, 6) })
-	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 1, Parent = frame })
+	local head = make(
+		"Frame",
+		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 1, Parent = frame }
+	)
 	local title = small("", {
 		Name = "Title",
 		FontFace = Theme.Font.BodyHeavy,
@@ -110,7 +114,10 @@ function ActivityViews.strip(parent: Instance): Strip
 		LayoutOrder = 2,
 		Parent = frame,
 	})
-	local barRow = make("Frame", { Name = "Progress", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, Parent = frame })
+	local barRow = make(
+		"Frame",
+		{ Name = "Progress", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, Parent = frame }
+	)
 	local bar = Components.bar({
 		Name = "Bar",
 		color = Color.Accent,
@@ -130,7 +137,16 @@ function ActivityViews.strip(parent: Instance): Strip
 		Size = UDim2.new(0, 104, 1, 0),
 		Parent = barRow,
 	})
-	local checkpoint = make("Frame", { Name = "Checkpoint", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 4, Parent = frame })
+	local checkpoint = make(
+		"Frame",
+		{
+			Name = "Checkpoint",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 30),
+			LayoutOrder = 4,
+			Parent = frame,
+		}
+	)
 	local dial = make("Frame", {
 		Name = "Dial",
 		BackgroundColor3 = Color.PanelSunken,
@@ -226,9 +242,25 @@ export type Results = {
 }
 
 local function row(parent: Instance, name: string, order: number, strong: boolean?): Row
-	local frame = make("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = order, Visible = false, Parent = parent })
+	local frame = make(
+		"Frame",
+		{
+			Name = name,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 24),
+			LayoutOrder = order,
+			Visible = false,
+			Parent = parent,
+		}
+	)
 	local face = if strong then Theme.Font.BodyHeavy else Theme.Font.Body
-	local label = Components.label({ Name = "Label", FontFace = face, TextSize = Theme.TextSize.Label, Size = UDim2.new(1, -200, 1, 0), Parent = frame })
+	local label = Components.label({
+		Name = "Label",
+		FontFace = face,
+		TextSize = Theme.TextSize.Label,
+		Size = UDim2.new(1, -200, 1, 0),
+		Parent = frame,
+	})
 	local value = Components.label({
 		Name = "Value",
 		FontFace = Theme.Font.Mono,
@@ -269,8 +301,12 @@ function ActivityViews.results(parent: Instance): Results
 	stroke.Transparency = 0.4
 	Components.padding(frame, Theme.Space.xl, Theme.Space.l)
 	Components.list(frame, { Padding = UDim.new(0, 4) })
-	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = 0, Parent = frame })
-	local result = small("", { Name = "Result", TextColor3 = Color.Gold, Size = UDim2.new(1, -80, 0, 18), Parent = head })
+	local head = make(
+		"Frame",
+		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = 0, Parent = frame }
+	)
+	local result =
+		small("", { Name = "Result", TextColor3 = Color.Gold, Size = UDim2.new(1, -80, 0, 18), Parent = head })
 	local title = Components.label({
 		Name = "Title",
 		FontFace = Theme.Font.DisplayHeavy,
@@ -303,14 +339,69 @@ function ActivityViews.results(parent: Instance): Results
 	end
 	local total = row(frame, "Total", 40, true)
 	total.label.Text = "TOTAL"
-	local best = small("", { Name = "Best", TextColor3 = Color.Gold, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 50, Parent = frame })
-	local board = small("", { Name = "Board", TextColor3 = Color.Text, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 51, Parent = frame })
-	local practice = small("", { Name = "Practice", TextColor3 = Color.Warning, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 52, Visible = false, Parent = frame })
-	local buttons = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 60, Parent = frame })
+	local best = small(
+		"",
+		{
+			Name = "Best",
+			TextColor3 = Color.Gold,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Size = UDim2.new(1, 0, 0, 18),
+			LayoutOrder = 50,
+			Parent = frame,
+		}
+	)
+	local board = small(
+		"",
+		{
+			Name = "Board",
+			TextColor3 = Color.Text,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Size = UDim2.new(1, 0, 0, 18),
+			LayoutOrder = 51,
+			Parent = frame,
+		}
+	)
+	local practice = small(
+		"",
+		{
+			Name = "Practice",
+			TextColor3 = Color.Warning,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Size = UDim2.new(1, 0, 0, 18),
+			LayoutOrder = 52,
+			Visible = false,
+			Parent = frame,
+		}
+	)
+	local buttons = make(
+		"Frame",
+		{ Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 60, Parent = frame }
+	)
 	Components.list(buttons, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, Theme.Space.s) })
-	local retry = Components.button({ Name = "Retry", text = "RETRY", style = "secondary", Size = UDim2.new(1 / 3, -6, 1, 0), LayoutOrder = 1, Parent = buttons })
-	local modes = Components.button({ Name = "Modes", text = "MODES", style = "secondary", Size = UDim2.new(1 / 3, -6, 1, 0), LayoutOrder = 2, Parent = buttons })
-	local close = Components.button({ Name = "Close", text = "CONTINUE", style = "primary", Size = UDim2.new(1 / 3, -6, 1, 0), LayoutOrder = 3, Parent = buttons })
+	local retry = Components.button({
+		Name = "Retry",
+		text = "RETRY",
+		style = "secondary",
+		Size = UDim2.new(1 / 3, -6, 1, 0),
+		LayoutOrder = 1,
+		Parent = buttons,
+	})
+	local modes = Components.button({
+		Name = "Modes",
+		text = "MODES",
+		style = "secondary",
+		Size = UDim2.new(1 / 3, -6, 1, 0),
+		LayoutOrder = 2,
+		Parent = buttons,
+	})
+	local close = Components.button({
+		Name = "Close",
+		text = "CONTINUE",
+		style = "primary",
+		Size = UDim2.new(1 / 3, -6, 1, 0),
+		LayoutOrder = 3,
+		Parent = buttons,
+	})
 	return {
 		frame = frame,
 		result = result,
@@ -385,7 +476,12 @@ function ActivityViews.fillResults(card: Results, state: Types.ActivityState)
 	local lines = if reward then reward.lines else {}
 	for index, row in card.rewards do
 		local line = lines[index]
-		fillRow(row, if line then line.label else nil, if line then Format.plusCredits(line.credits) else "", if line then Format.plusXp(line.xp) else "")
+		fillRow(
+			row,
+			if line then line.label else nil,
+			if line then Format.plusCredits(line.credits) else "",
+			if line then Format.plusXp(line.xp) else ""
+		)
 	end
 	card.total.frame.Visible = reward ~= nil
 	if reward then
@@ -443,11 +539,15 @@ function ActivityViews.fillStrip(view: Strip, state: Types.ActivityState, input:
 	if point and pivot then
 		local toPoint = point - pivot.Position
 		local forward = pivot.LookVector
-		local angle = math.atan2(forward.X * toPoint.Z - forward.Z * toPoint.X, forward.X * toPoint.X + forward.Z * toPoint.Z)
+		local angle =
+			math.atan2(forward.X * toPoint.Z - forward.Z * toPoint.X, forward.X * toPoint.X + forward.Z * toPoint.Z)
 		view.arrow.Rotation = math.deg(angle)
 		local distance = Format.distance(input.distance or 0, input.unit)
 		local list, index = state.checkpoints, state.nextCheckpoint
-		setText(view.distance, if list and index then string.format("GATE %d/%d  ·  %s", index, #list, distance) else distance)
+		setText(
+			view.distance,
+			if list and index then string.format("GATE %d/%d  ·  %s", index, #list, distance) else distance
+		)
 	end
 end
 

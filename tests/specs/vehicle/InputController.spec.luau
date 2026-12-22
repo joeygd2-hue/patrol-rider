@@ -23,7 +23,8 @@ return function(t)
 	end
 
 	local function pad(code: any, name: string, position: any?)
-		local input = { KeyCode = code, UserInputType = Enum.UserInputType.Gamepad1, Position = position or Vector3.new(0, 0, 0) }
+		local input =
+			{ KeyCode = code, UserInputType = Enum.UserInputType.Gamepad1, Position = position or Vector3.new(0, 0, 0) }
 		env.signal(UIS, name):Fire(input, false)
 	end
 
@@ -132,28 +133,30 @@ return function(t)
 
 	t.it("binds every action id of the contract", function()
 		boot()
-		for _, id in {
-			"LightsUp",
-			"LightsDown",
-			"SirenCycle",
-			"Horn",
-			"RadarLock",
-			"RadarAntenna",
-			"Respond",
-			"Decline",
-			"Gadget1",
-			"Gadget2",
-			"Boost",
-			"CameraCycle",
-			"LookBack",
-			"ShiftUp",
-			"ShiftDown",
-			"ExitVehicle",
-			"Recover",
-			"Menu",
-			"Map",
-			"Secure",
-		} do
+		for _, id in
+			{
+				"LightsUp",
+				"LightsDown",
+				"SirenCycle",
+				"Horn",
+				"RadarLock",
+				"RadarAntenna",
+				"Respond",
+				"Decline",
+				"Gadget1",
+				"Gadget2",
+				"Boost",
+				"CameraCycle",
+				"LookBack",
+				"ShiftUp",
+				"ShiftDown",
+				"ExitVehicle",
+				"Recover",
+				"Menu",
+				"Map",
+				"Secure",
+			}
+		do
 			expect(Input.BINDINGS[id]).toBeTruthy()
 			expect(Input.BINDINGS[id][1]).toBeTruthy()
 		end
@@ -173,7 +176,10 @@ return function(t)
 		env.advance(dt)
 		expect(Input.getBindingText("Boost")).toBe("RB")
 		expect(Input.getBindingText("ShiftDown")).toBe("")
-		env.signal(UIS, "InputBegan"):Fire({ KeyCode = Enum.KeyCode.F12, UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(0, 0, 0) }, false)
+		env.signal(UIS, "InputBegan"):Fire(
+			{ KeyCode = Enum.KeyCode.F12, UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(0, 0, 0) },
+			false
+		)
 		env.flush()
 		expect(Input.getBindingText("Boost")).toBe("")
 		expect(changes).toEqual({ "gamepad", "touch" })

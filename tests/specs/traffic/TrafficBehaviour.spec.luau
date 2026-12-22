@@ -83,7 +83,14 @@ return function(t)
 					end
 				end
 			end)
-			print(string.format("signal: %d crossings, %d stopped-at-red samples, %d red crossings", crossings, stoppedAtRed, crossedOnRed))
+			print(
+				string.format(
+					"signal: %d crossings, %d stopped-at-red samples, %d red crossings",
+					crossings,
+					stoppedAtRed,
+					crossedOnRed
+				)
+			)
 			expect(stoppedAtRed).toBeGreaterThan(0)
 			expect(crossings).toBeGreaterThan(20)
 			expect(crossedOnRed).toBe(0)
@@ -176,7 +183,8 @@ return function(t)
 			local model = TrafficModel.new(graph, { seed = 6 })
 			local slots = {}
 			for index, laneId in { section[1], section[2], section[1] } do
-				slots[index] = model.add({ laneId = laneId, s = 300 + index * 120, personality = "normal", speed = 100 })
+				slots[index] =
+					model.add({ laneId = laneId, s = 300 + index * 120, personality = "normal", speed = 100 })
 			end
 			run(model, 2, 0)
 			local before = {}
@@ -370,7 +378,9 @@ return function(t)
 				overlaps += TrafficCheck.overlaps(model)
 			end)
 			local after = meanSpeed()
-			print(string.format("flow: baseline %.1f, with crash %.1f, recovered %.1f studs/s", baseline, during, after))
+			print(
+				string.format("flow: baseline %.1f, with crash %.1f, recovered %.1f studs/s", baseline, during, after)
+			)
 			expect(overlaps).toBe(0)
 			expect(after).toBeGreaterThan(baseline * 0.85)
 		end)

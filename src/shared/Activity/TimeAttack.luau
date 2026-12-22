@@ -84,7 +84,13 @@ end
 -- One server sample of the car (position at server time `now`; GO was at
 -- `startedAt`; `start` = where the run started, for the first split check).
 -- Returns "gate" | "finish" | "rejected" | nil.
-function TimeAttack.observe(machine: Machine, position: Vector3, now: number, startedAt: number, start: Vector3?): string?
+function TimeAttack.observe(
+	machine: Machine,
+	position: Vector3,
+	now: number,
+	startedAt: number,
+	start: Vector3?
+): string?
 	if machine.rejected or machine.nextGate > #machine.gates then
 		return nil
 	end
@@ -103,7 +109,14 @@ end
 
 -- A client's report that it reached gate `index`: checked against the
 -- server's current pose with a little extra radius. Same results as observe.
-function TimeAttack.hint(machine: Machine, index: number, position: Vector3, now: number, startedAt: number, start: Vector3?): string?
+function TimeAttack.hint(
+	machine: Machine,
+	index: number,
+	position: Vector3,
+	now: number,
+	startedAt: number,
+	start: Vector3?
+): string?
 	if machine.rejected or index ~= machine.nextGate or index > #machine.gates then
 		return nil
 	end
@@ -156,7 +169,10 @@ function TimeAttack.driver(): Drivers.Driver
 		elseif result == "finish" then
 			run.progress = #machine.gates
 			local time = machine.splits[#machine.splits]
-			deps.complete(player, { result = "completed", value = time, par = machine.par, stats = TimeAttack.stats(machine) })
+			deps.complete(
+				player,
+				{ result = "completed", value = time, par = machine.par, stats = TimeAttack.stats(machine) }
+			)
 		elseif result == "rejected" then
 			deps.complete(player, { result = "rejected", stats = { { label = "Reason", value = "Impossible split" } } })
 		end
@@ -177,7 +193,14 @@ function TimeAttack.driver(): Drivers.Driver
 			run.objective = string.format("%d gates  ·  S under %d s", #route.gates, math.floor(route.par))
 			return true, nil
 		end,
-		tick = function(player: Player, run: ActivityCore.Run, _dt: number, now: number, event: string?, deps: Drivers.Deps)
+		tick = function(
+			player: Player,
+			run: ActivityCore.Run,
+			_dt: number,
+			now: number,
+			event: string?,
+			deps: Drivers.Deps
+		)
 			local cframe = deps.getPose(player)
 			if event == "go" and TimeAttack.falseStart(run.startPosition, if cframe then cframe.Position else nil) then
 				deps.complete(player, { result = "false_start" })
@@ -186,7 +209,12 @@ function TimeAttack.driver(): Drivers.Driver
 			if run.phase ~= "running" or not cframe then
 				return
 			end
-			apply(player, run, TimeAttack.observe(run.machine, cframe.Position, now, run.startedAt, run.startPosition), deps)
+			apply(
+				player,
+				run,
+				TimeAttack.observe(run.machine, cframe.Position, now, run.startedAt, run.startPosition),
+				deps
+			)
 		end,
 		stop = function(_player: Player, _run: ActivityCore.Run, _reason: string, _deps: Drivers.Deps) end,
 		checkpoint = function(player: Player, run: ActivityCore.Run, index: number, deps: Drivers.Deps)
@@ -194,7 +222,12 @@ function TimeAttack.driver(): Drivers.Driver
 			if run.phase ~= "running" or not cframe then
 				return
 			end
-			apply(player, run, TimeAttack.hint(run.machine, index, cframe.Position, deps.now(), run.startedAt, run.startPosition), deps)
+			apply(
+				player,
+				run,
+				TimeAttack.hint(run.machine, index, cframe.Position, deps.now(), run.startedAt, run.startPosition),
+				deps
+			)
 		end,
 	}
 end

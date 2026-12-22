@@ -92,7 +92,12 @@ end
 -- but escaping keeps any map name from breaking the markup).
 local function richLine(speaker: string, text: string): string
 	local color = SPEAKER_COLOR[speaker] or Color.Text
-	return string.format('<font color="%s"><b>%s:</b></font> %s', Theme.hex(color), Format.speaker(speaker), Format.escape(text))
+	return string.format(
+		'<font color="%s"><b>%s:</b></font> %s',
+		Theme.hex(color),
+		Format.speaker(speaker),
+		Format.escape(text)
+	)
 end
 
 local function distanceTo(position: Vector3): string
@@ -169,7 +174,9 @@ local function renderTranscript()
 			end
 			local age = (math.min(count, #rows) - index) -- 0 = newest
 			row.TextTransparency = ROW_FADE[#ROW_FADE - age] or 0.6
-			row.MaxVisibleGraphemes = if first + index - 1 == count and reveal < revealTarget then math.floor(reveal) else -1
+			row.MaxVisibleGraphemes = if first + index - 1 == count and reveal < revealTarget
+				then math.floor(reveal)
+				else -1
 		else
 			row.Visible = false
 		end
@@ -327,7 +334,8 @@ local function renderCalls()
 		callRowIds[index] = if incident then incident.id else nil
 		row.frame.Visible = incident ~= nil
 		if incident then
-			row.title.Text = string.format("%s  ·  %s", string.upper(incident.title), Format.priority(incident.priority))
+			row.title.Text =
+				string.format("%s  ·  %s", string.upper(incident.title), Format.priority(incident.priority))
 			row.detail.Text = string.format(
 				"%s  ·  %s  ·  %s  ·  %d unit%s",
 				incident.district,
@@ -337,7 +345,9 @@ local function renderCalls()
 				if #incident.units == 1 then "" else "s"
 			)
 			row.phase.set(Format.phase(incident.phase), phaseColor(incident))
-			local joinable = (active == nil or active.id ~= incident.id) and incident.phase ~= "Resolved" and incident.phase ~= "Failed"
+			local joinable = (active == nil or active.id ~= incident.id)
+				and incident.phase ~= "Resolved"
+				and incident.phase ~= "Failed"
 			row.attach.Visible = joinable
 		end
 	end
@@ -356,7 +366,11 @@ function DispatchUiController.toggleCalls(open: boolean?)
 	if board and InputController.getDevice() == "gamepad" then
 		if callsOpen then
 			local first = board.rows[1]
-			GuiService.SelectedObject = if first and first.frame.Visible and first.attach.Visible then first.attach else board.request
+			GuiService.SelectedObject = if first
+					and first.frame.Visible
+					and first.attach.Visible
+				then first.attach
+				else board.request
 		elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(board.frame) then
 			GuiService.SelectedObject = nil
 		end

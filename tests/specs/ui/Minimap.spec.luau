@@ -34,7 +34,8 @@ return function(t)
 				table.insert(straight, V3.new(i * 10, 0, 0))
 			end
 			expect(#Geometry.simplify(straight, 1)).toBe(2)
-			local bend = { V3.new(0, 0, 0), V3.new(50, 0, 0), V3.new(100, 0, 0), V3.new(100, 0, 50), V3.new(100, 0, 100) }
+			local bend =
+				{ V3.new(0, 0, 0), V3.new(50, 0, 0), V3.new(100, 0, 0), V3.new(100, 0, 50), V3.new(100, 0, 100) }
 			local simple = Geometry.simplify(bend, 1)
 			expect(#simple).toBe(3)
 			expect(simple[2]).toEqual(V3.new(100, 0, 0))

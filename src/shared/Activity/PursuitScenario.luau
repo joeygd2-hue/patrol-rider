@@ -43,7 +43,12 @@ local function clock(seconds: number): string
 end
 
 -- Results card lines for a finished scenario.
-function PursuitScenario.stats(elapsed: number, clean: number, level: number, score: number?): { { label: string, value: string } }
+function PursuitScenario.stats(
+	elapsed: number,
+	clean: number,
+	level: number,
+	score: number?
+): { { label: string, value: string } }
 	local out = {
 		{ label = "Pursuit time", value = clock(elapsed) },
 		{ label = "Clean driving", value = string.format("%d%%", math.floor(clean * 100 + 0.5)) },
@@ -77,7 +82,10 @@ function PursuitScenario.driver(): Drivers.Driver
 				stats = PursuitScenario.stats(elapsed, clean, state.peakLevel, score),
 			})
 		else
-			deps.complete(player, { result = "failed", stats = PursuitScenario.stats(elapsed, clean, state.peakLevel, nil) })
+			deps.complete(
+				player,
+				{ result = "failed", stats = PursuitScenario.stats(elapsed, clean, state.peakLevel, nil) }
+			)
 		end
 	end
 	return {
@@ -86,13 +94,26 @@ function PursuitScenario.driver(): Drivers.Driver
 			if not scenario then
 				return false, "no_scenario"
 			end
-			run.machine = { incidentId = nil, record = nil, timeLimit = scenario.timeLimit, spawnUntil = nil, result = nil } :: Machine
+			run.machine = {
+				incidentId = nil,
+				record = nil,
+				timeLimit = scenario.timeLimit,
+				spawnUntil = nil,
+				result = nil,
+			} :: Machine
 			run.endsAt = run.startedAt + scenario.timeLimit
 			run.objective = "Arrest the suspect before the clock runs out"
 			run.goal = 100
 			return true, nil
 		end,
-		tick = function(player: Player, run: ActivityCore.Run, _dt: number, now: number, event: string?, deps: Drivers.Deps)
+		tick = function(
+			player: Player,
+			run: ActivityCore.Run,
+			_dt: number,
+			now: number,
+			event: string?,
+			deps: Drivers.Deps
+		)
 			local machine = run.machine :: Machine
 			local scenario = run.variant.scenario
 			if run.phase ~= "running" or not scenario then
@@ -119,7 +140,10 @@ function PursuitScenario.driver(): Drivers.Driver
 					machine.record = deps.getIncidentRecord(id)
 					run.dirty = true
 				elseif now >= (machine.spawnUntil or now) then
-					deps.complete(player, { result = "failed", stats = { { label = "Reason", value = "No suspect could be placed" } } })
+					deps.complete(
+						player,
+						{ result = "failed", stats = { { label = "Reason", value = "No suspect could be placed" } } }
+					)
 				end
 				return
 			end

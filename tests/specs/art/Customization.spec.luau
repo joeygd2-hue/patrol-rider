@@ -20,10 +20,27 @@ return function(t)
 			if d:IsA("BasePart") then
 				table.insert(
 					lines,
-					string.format("%s|%s|%s|%.3f|%.3f|%s", d:GetFullName(), tostring(d.Color), d.Material.Name, d.Transparency, d.Reflectance, tostring(d.Size))
+					string.format(
+						"%s|%s|%s|%.3f|%.3f|%s",
+						d:GetFullName(),
+						tostring(d.Color),
+						d.Material.Name,
+						d.Transparency,
+						d.Reflectance,
+						tostring(d.Size)
+					)
 				)
 			elseif d:IsA("TextLabel") then
-				table.insert(lines, string.format("%s|%s|%s|%s", d:GetFullName(), d.Text, tostring(d.TextColor3), tostring(d.BackgroundColor3)))
+				table.insert(
+					lines,
+					string.format(
+						"%s|%s|%s|%s",
+						d:GetFullName(),
+						d.Text,
+						tostring(d.TextColor3),
+						tostring(d.BackgroundColor3)
+					)
+				)
 			end
 		end
 		for name, value in model:GetAttributes() do
@@ -145,7 +162,8 @@ return function(t)
 		t.it("applyLoadout on a built car matches building with that loadout", function()
 			local def = H.def("apply_car", H.SPECS.muscle)
 			local loadout = Customization.defaultLoadout(def)
-			loadout.paint, loadout.livery, loadout.lightbar, loadout.rims = "paint_navy", "livery_blackwhite", "lightbar_classic", "rims_chrome"
+			loadout.paint, loadout.livery, loadout.lightbar, loadout.rims =
+				"paint_navy", "livery_blackwhite", "lightbar_classic", "rims_chrome"
 			local fresh = VehicleBuilder.build(def, loadout, { plate = "P" })
 			local changed = VehicleBuilder.build(def, Customization.defaultLoadout(def), { plate = "P" })
 			VehicleBuilder.applyLoadout(changed, def, loadout)
@@ -162,7 +180,8 @@ return function(t)
 				loadout.aux = "aux_advisor"
 				loadout.livery = "livery_interceptor"
 				local model = VehicleBuilder.build(def, loadout, { plate = "P" })
-				local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+				local problems =
+					H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
 				expect(style .. ": " .. table.concat(problems, "; ")).toBe(style .. ": ")
 				expect(#model.Lightbar:GetChildren()).toBe(7)
 				expect(model.Body:FindFirstChild("PushBar")).never.toBeNil()
@@ -176,7 +195,8 @@ return function(t)
 			local def = H.def("look_car", H.SPECS.sedan)
 			local loadout = Customization.defaultLoadout(def)
 			loadout.paint, loadout.finish, loadout.livery = "paint_red", "finish_metallic", "livery_blackwhite"
-			loadout.tint, loadout.rims, loadout.lightcolor, loadout.pattern = "tint_dark", "rims_gold", "lightcolor_bluewhite", "pattern_sweep"
+			loadout.tint, loadout.rims, loadout.lightcolor, loadout.pattern =
+				"tint_dark", "rims_gold", "lightcolor_bluewhite", "pattern_sweep"
 			loadout.siren, loadout.setup, loadout.plate = "siren_highway", "setup_sprint", "plate_black"
 			local model = VehicleBuilder.build(def, loadout, { plate = "P" })
 			local red = Customization.getItem("paint_red").visual.paint
@@ -211,14 +231,19 @@ return function(t)
 				livery = "livery_supervisor", -- pass item, not owned
 			}, ownsNothing)
 			expect(result).toEqual(defaults)
-			local owned = Customization.sanitize(def, { rims = "rims_chrome", livery = "livery_supervisor" }, function(id)
-				return id == "rims_chrome" or id == "livery_supervisor"
-			end)
+			local owned = Customization.sanitize(
+				def,
+				{ rims = "rims_chrome", livery = "livery_supervisor" },
+				function(id)
+					return id == "rims_chrome" or id == "livery_supervisor"
+				end
+			)
 			expect(owned.rims).toBe("rims_chrome")
 			expect(owned.livery).toBe("livery_supervisor")
 			expect(owned.paint).toBe("paint_white")
 			-- picking a slot's free default is always allowed (and implicit "none" is stored as absent)
-			local none = Customization.sanitize(def, { spoiler = "spoiler_none", lightbar = "lightbar_led" }, ownsNothing)
+			local none =
+				Customization.sanitize(def, { spoiler = "spoiler_none", lightbar = "lightbar_led" }, ownsNothing)
 			expect(none.spoiler).toBeNil()
 			expect(none.lightbar).toBe("lightbar_led")
 		end)

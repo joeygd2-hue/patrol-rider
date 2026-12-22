@@ -90,7 +90,11 @@ end
 -- Position of a player's car if it is streamed in.
 function SquadController.matePosition(userId: number): Vector3?
 	for _, model in CollectionService:GetTagged(GameConfig.Tags.PlayerVehicle) do
-		if model:IsA("Model") and model.Parent and model:GetAttribute(GameConfig.VehicleAttributes.OwnerUserId) == userId then
+		if
+			model:IsA("Model")
+			and model.Parent
+			and model:GetAttribute(GameConfig.VehicleAttributes.OwnerUserId) == userId
+		then
 			return model:GetPivot().Position
 		end
 	end
@@ -163,7 +167,10 @@ function SquadController.Init(_self: any)
 				table.remove(invites, index)
 			end
 		end
-		table.insert(invites, { from = fromUserId, name = fromName, expiresAt = os.clock() + Activities.Squad.inviteSeconds })
+		table.insert(
+			invites,
+			{ from = fromUserId, name = fromName, expiresAt = os.clock() + Activities.Squad.inviteSeconds }
+		)
 		SquadController.InviteReceived:Fire(fromUserId, fromName)
 		SquadController.Changed:Fire()
 	end)

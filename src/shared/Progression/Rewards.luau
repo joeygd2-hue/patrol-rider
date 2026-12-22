@@ -120,7 +120,8 @@ function Rewards.arrest(params: ArrestParams): Amount
 	local levelBonus = Rewards.levelMultiplier(params.level) - 1
 	if levelBonus > 0 then
 		table.insert(lines, {
-			label = "Pursuit level " .. tostring(math.clamp(math.floor(finite(params.level, 1)), 1, Economy.PursuitLevel.max)),
+			label = "Pursuit level "
+				.. tostring(math.clamp(math.floor(finite(params.level, 1)), 1, Economy.PursuitLevel.max)),
 			credits = round(arrestCredits * levelBonus),
 			xp = round(arrestXp * levelBonus),
 		})
@@ -165,7 +166,13 @@ function Rewards.stop(outcome: "warning" | "citation"): Amount
 	return {
 		credits = def.credits,
 		xp = def.xp,
-		lines = { { label = if outcome == "citation" then "Citation issued" else "Warning issued", credits = def.credits, xp = def.xp } },
+		lines = {
+			{
+				label = if outcome == "citation" then "Citation issued" else "Warning issued",
+				credits = def.credits,
+				xp = def.xp,
+			},
+		},
 	}
 end
 
@@ -175,7 +182,9 @@ function Rewards.pass(kind: "close" | "precision"): Amount
 	return {
 		credits = def.credits,
 		xp = def.xp,
-		lines = { { label = if kind == "precision" then "Precision" else "Close pass", credits = def.credits, xp = def.xp } },
+		lines = {
+			{ label = if kind == "precision" then "Precision" else "Close pass", credits = def.credits, xp = def.xp },
+		},
 	}
 end
 

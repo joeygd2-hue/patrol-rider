@@ -105,7 +105,15 @@ function CityPlan.generate(seed: number): Plan
 			table.insert(reserved, Parcels.rectOf(center, size))
 		else
 			local radius = math.max(size.X, size.Z) / 2
-			table.insert(reserved, { minX = center.X - radius, maxX = center.X + radius, minZ = center.Z - radius, maxZ = center.Z + radius })
+			table.insert(
+				reserved,
+				{
+					minX = center.X - radius,
+					maxX = center.X + radius,
+					minZ = center.Z - radius,
+					maxZ = center.Z + radius,
+				}
+			)
 		end
 	end
 	local function poi(id: string, kind: string, name: string, cframe: CFrame)
@@ -126,7 +134,12 @@ function CityPlan.generate(seed: number): Plan
 	-- Headquarters, civic landmarks --------------------------------------
 	local hq = CityPlan.Hq
 	block("HQ", "Civic Center", hq.block.center, hq.block.size)
-	poi("mhp_hq", "PoliceStation", "Meridian Highway Patrol Headquarters", facing(flat(-1650, -2720), Vector3.new(0, 0, -1)))
+	poi(
+		"mhp_hq",
+		"PoliceStation",
+		"Meridian Highway Patrol Headquarters",
+		facing(flat(-1650, -2720), Vector3.new(0, 0, -1))
+	)
 	poi("mhp_apron", "Parking", "MHP Vehicle Apron", facing(flat(-1650, -2650), Vector3.new(1, 0, 0)))
 	for index, x in hq.spawnX do
 		spawn(
@@ -145,7 +158,12 @@ function CityPlan.generate(seed: number): Plan
 	-- Substation (east)
 	block("Substation", "Southside", Vector3.new(4340, 0, 2600), Vector3.new(200, 30, 160))
 	poi("substation", "Substation", "MHP Eastgate Substation", facing(flat(4300, 2600), Vector3.new(-1, 0, 0)))
-	spawn("substation", "Eastgate Substation", "Substation", facing(flat(4200 + WorldConfig.LaneWidth / 2, 2560), Vector3.new(0, 0, -1)))
+	spawn(
+		"substation",
+		"Eastgate Substation",
+		"Substation",
+		facing(flat(4200 + WorldConfig.LaneWidth / 2, 2560), Vector3.new(0, 0, -1))
+	)
 
 	-- City gas stations
 	block("GasStation", "Eastgate", Vector3.new(5000, 0, -110), Vector3.new(150, 0, 120))
@@ -174,7 +192,13 @@ function CityPlan.generate(seed: number): Plan
 		block("RestStopLot", ctx:districtAt(lotCentre), lotCentre, Vector3.new(90, 0, 700), rotation)
 		poi(`rest_{index}`, "RestStop", rest.name, facing(lotCentre, direction))
 		local gasCentre, gasDirection = highway.positionAt(rest.carriageway, rest.u1 - 40, lotOffset)
-		block("GasStation", ctx:districtAt(gasCentre), gasCentre, Vector3.new(120, 0, 150), math.atan2(-gasDirection.X, -gasDirection.Z))
+		block(
+			"GasStation",
+			ctx:districtAt(gasCentre),
+			gasCentre,
+			Vector3.new(120, 0, 150),
+			math.atan2(-gasDirection.X, -gasDirection.Z)
+		)
 		poi(`gas_rest_{index}`, "GasStation", `{rest.name} Fuel`, facing(gasCentre, gasDirection))
 	end
 	type ShoulderSpot = { id: string, name: string, carriageway: Highway.Carriageway, s: number }

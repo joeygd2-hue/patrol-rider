@@ -75,7 +75,12 @@ return function(t)
 				Controller.update(now, 1 / 60)
 				local frame = LightPatterns.frameAt(p, now, phase)
 				for _, m in modules(model) do
-					local channel = LightPatterns.channelOf(m:GetAttribute("Group"), m:GetAttribute("Side"), m:GetAttribute("Pos"), m:GetAttribute("Index"))
+					local channel = LightPatterns.channelOf(
+						m:GetAttribute("Group"),
+						m:GetAttribute("Side"),
+						m:GetAttribute("Pos"),
+						m:GetAttribute("Index")
+					)
 					local lit = LightPatterns.isLit(frame, channel)
 					expect(m.Name .. "=" .. tostring(isOn(m))).toBe(m.Name .. "=" .. tostring(lit))
 					if lit then
@@ -120,7 +125,8 @@ return function(t)
 					env = t.newEnv({ side = "client" })
 					env.addPlayer("Other", 2)
 					VehicleBuilder = env.require("ReplicatedStorage/Shared/Vehicle/VehicleBuilder")
-					Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/EmergencyLightsController")
+					Controller =
+						env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/EmergencyLightsController")
 					Controller.reducedOverride = false
 				end
 				local model = car(4242, "quad", 3)
@@ -203,7 +209,13 @@ return function(t)
 			s = Controller.lampStates({ speed = 30, accel = 0, night = true, frame = { HL = true }, stage = 3 })
 			expect(s.headL).toBe(true)
 			expect(s.headR).toBe(false)
-			s = Controller.lampStates({ speed = 0, accel = 0, night = false, frame = { IL = true, IR = true }, stage = 1 })
+			s = Controller.lampStates({
+				speed = 0,
+				accel = 0,
+				night = false,
+				frame = { IL = true, IR = true },
+				stage = 1,
+			})
 			expect(s.indicatorL and s.indicatorR).toBe(true)
 		end)
 

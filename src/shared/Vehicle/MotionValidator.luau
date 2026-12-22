@@ -58,7 +58,17 @@ function MotionValidator.config(topSpeed: number): Config
 end
 
 function MotionValidator.newTrack(): Track
-	return { bucket = 0, time = nil, px = 0, py = 0, pz = 0, speed = 0, graceUntil = -math.huge, worst = nil, worstPoints = 0 }
+	return {
+		bucket = 0,
+		time = nil,
+		px = 0,
+		py = 0,
+		pz = 0,
+		speed = 0,
+		graceUntil = -math.huge,
+		worst = nil,
+		worstPoints = 0,
+	}
 end
 
 -- Ignore scoring until `now + seconds` (server moved the car).

@@ -53,7 +53,13 @@ local function awareness(M: any, dt: number)
 		-- emergency vehicles approaching from behind
 		local active = false
 		-- cars steered by an incident (override) ignore unrelated emergency vehicles
-		if obstacleCount > 0 and not M.fleeing[i] and not M.crashed[i] and M.pullState[i] == 0 and not M.override[i] then
+		if
+			obstacleCount > 0
+			and not M.fleeing[i]
+			and not M.crashed[i]
+			and M.pullState[i] == 0
+			and not M.override[i]
+		then
 			for o = 1, obstacleCount do
 				if obStage[o] >= EMERGENCY.MinStage then
 					local rx, rz = px - obX[o], pz - obZ[o]
@@ -61,7 +67,11 @@ local function awareness(M: any, dt: number)
 					if along > 0 and along < EMERGENCY.RangeBehind then
 						local side = math.abs(rx * -obDZ[o] + rz * obDX[o])
 						local heading = M.dirX[i] * obDX[o] + M.dirZ[i] * obDZ[o]
-						if side < EMERGENCY.CorridorHalfWidth and heading > 0.6 and math.abs(M.posY[i] - obY[o]) < 12 then
+						if
+							side < EMERGENCY.CorridorHalfWidth
+							and heading > 0.6
+							and math.abs(M.posY[i] - obY[o]) < 12
+						then
 							active = true
 						end
 					end
@@ -190,7 +200,6 @@ local function laneBusyAhead(M: any, i: number, distance: number): boolean
 	end
 	return false
 end
-
 
 local function laneTarget(M: any, i: number): number
 	local laneId = M.laneId[i]

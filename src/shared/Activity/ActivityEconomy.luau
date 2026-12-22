@@ -39,7 +39,8 @@ end
 -- Free Patrol's typical hour at an incident band: base credits, base XP.
 function ActivityEconomy.typicalHour(band: number): (number, number)
 	local hour = Activities.TypicalHour
-	local arrest = Rewards.arrest({ difficulty = band, level = hour.level, cleanScore = hour.clean, passes = hour.precision })
+	local arrest =
+		Rewards.arrest({ difficulty = band, level = hour.level, cleanScore = hour.clean, passes = hour.precision })
 	local escape = Rewards.escape(band)
 	local warning = Rewards.stop("warning")
 	local citation = Rewards.stop("citation")
@@ -72,7 +73,11 @@ function ActivityEconomy.runsPerHour(mode: Activities.ModeDef, fastest: number):
 end
 
 -- Worst-case base credits and XP per hour of a mode / variant (every run an S).
-function ActivityEconomy.modeHour(mode: Activities.ModeDef, variant: Activities.VariantDef, fastest: number): (number, number)
+function ActivityEconomy.modeHour(
+	mode: Activities.ModeDef,
+	variant: Activities.VariantDef,
+	fastest: number
+): (number, number)
 	local base = Activities.rewardOf(mode, variant)
 	local s = Rewards.activity("S", base.credits, base.xp)
 	local runs = ActivityEconomy.runsPerHour(mode, fastest)

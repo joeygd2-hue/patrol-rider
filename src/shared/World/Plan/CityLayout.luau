@@ -42,7 +42,16 @@ local S = WorldConfig.Speeds
 local ROAD_Y = WorldConfig.RoadY
 local HW = WorldConfig.Highway
 
-local function line(axis: "x" | "z", at: number, from: number, to: number, name: string, class: PlanTypes.RoadClass, lanes: number, speed: number): Line
+local function line(
+	axis: "x" | "z",
+	at: number,
+	from: number,
+	to: number,
+	name: string,
+	class: PlanTypes.RoadClass,
+	lanes: number,
+	speed: number
+): Line
 	return { axis = axis, at = at, from = from, to = to, name = name, class = class, lanes = lanes, speed = speed }
 end
 
@@ -234,7 +243,8 @@ function CityLayout.describe(ctx: Context, highway: Highway.Result): Layout
 			local direction = stub.direction
 			local approach = Vector3.new(nodePos.X, ROAD_Y, nodePos.Z) - direction * 120
 			local chord = (approach - stub.point).Magnitude
-			local points = Geometry.hermite(stub.point, direction * chord, approach, direction * chord, math.ceil(chord / 25))
+			local points =
+				Geometry.hermite(stub.point, direction * chord, approach, direction * chord, math.ceil(chord / 25))
 			table.insert(points, Vector3.new(nodePos.X, ROAD_Y, nodePos.Z))
 			return points
 		end
@@ -243,7 +253,8 @@ function CityLayout.describe(ctx: Context, highway: Highway.Result): Layout
 			local start = Vector3.new(nodePos.X, ROAD_Y, nodePos.Z)
 			local departure = start + direction * 120
 			local chord = (stub.point - departure).Magnitude
-			local curve = Geometry.hermite(departure, direction * chord, stub.point, direction * chord, math.ceil(chord / 25))
+			local curve =
+				Geometry.hermite(departure, direction * chord, stub.point, direction * chord, math.ceil(chord / 25))
 			table.insert(curve, 1, start)
 			return curve
 		end
@@ -279,7 +290,8 @@ function CityLayout.describe(ctx: Context, highway: Highway.Result): Layout
 		local steps = math.ceil(math.abs(angle1 - angle0) * track.radius / 25)
 		for step = 0, steps do
 			local angle = angle0 + (angle1 - angle0) * step / steps
-			local point = Vector3.new(cx + math.cos(angle) * track.radius, ROAD_Y, track.z + math.sin(angle) * track.radius)
+			local point =
+				Vector3.new(cx + math.cos(angle) * track.radius, ROAD_Y, track.z + math.sin(angle) * track.radius)
 			if #oval == 0 or (point - oval[#oval]).Magnitude > 1 then
 				table.insert(oval, point)
 			end

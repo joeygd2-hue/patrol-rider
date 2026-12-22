@@ -28,7 +28,11 @@ return function(t)
 	local function receipt(userId, purchaseId)
 		local decision
 		env.task.spawn(function()
-			decision = env.services.marketplace.simulateReceipt({ PlayerId = userId, ProductId = BUNDLE, PurchaseId = purchaseId })
+			decision = env.services.marketplace.simulateReceipt({
+				PlayerId = userId,
+				ProductId = BUNDLE,
+				PurchaseId = purchaseId,
+			})
 		end)
 		env.advance(0.5, 80)
 		return decision and decision.Name
@@ -155,7 +159,8 @@ return function(t)
 			world.join("Rookie", 501)
 			local decision
 			env.task.spawn(function()
-				decision = env.services.marketplace.simulateReceipt({ PlayerId = 501, ProductId = 4242, PurchaseId = "P-5" })
+				decision =
+					env.services.marketplace.simulateReceipt({ PlayerId = 501, ProductId = 4242, PurchaseId = "P-5" })
 			end)
 			env.advance(0.5, 4)
 			expect(decision.Name).toBe("NotProcessedYet")

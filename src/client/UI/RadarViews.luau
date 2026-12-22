@@ -107,7 +107,14 @@ local function window(parent: Instance, name: string, caption: string, x: number
 		Parent = frame,
 	})
 	setChevron(nil)
-	return { frame = frame, caption = captionLabel, ghost = ghost, digits = digits, chevron = chevron, setChevron = setChevron }
+	return {
+		frame = frame,
+		caption = captionLabel,
+		ghost = ghost,
+		digits = digits,
+		chevron = chevron,
+		setChevron = setChevron,
+	}
 end
 
 export type Head = {

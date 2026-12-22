@@ -79,7 +79,8 @@ local function memberStatus(userId: number): (number?, string?)
 	end
 	local incident = IncidentService.getActiveFor(player)
 	local activity = ActivityService.getState(player)
-	return if incident then incident.id else nil, if activity and activity.phase ~= "finished" then activity.modeId else nil
+	return if incident then incident.id else nil,
+		if activity and activity.phase ~= "finished" then activity.modeId else nil
 end
 
 local function stateOf(squad: SquadLogic.Squad): Types.SquadState
@@ -95,7 +96,10 @@ local function sendSquad(squad: SquadLogic.Squad)
 	local snapshot = stateOf(squad)
 	local parts: { string } = { tostring(snapshot.leader) }
 	for _, member in snapshot.members do
-		table.insert(parts, string.format("%d/%s/%s", member.userId, tostring(member.incidentId), tostring(member.activity)))
+		table.insert(
+			parts,
+			string.format("%d/%s/%s", member.userId, tostring(member.incidentId), tostring(member.activity))
+		)
 	end
 	signature[squad.id] = table.concat(parts, ",")
 	for _, userId in squad.members do
@@ -158,7 +162,12 @@ function SquadService.respond(player: Player, inviterUserId: number, accept: boo
 		if code == "declined" and inviter then
 			toast(inviter, "info", "Invite declined", player.DisplayName .. " declined.")
 		elseif code == "full" then
-			toast(player, "warning", "Squad full", "That squad already has " .. Activities.Squad.maxMembers .. " officers.")
+			toast(
+				player,
+				"warning",
+				"Squad full",
+				"That squad already has " .. Activities.Squad.maxMembers .. " officers."
+			)
 		end
 		return false, code
 	end
@@ -183,7 +192,12 @@ function SquadService.leave(player: Player)
 	for _, userId in squad.members do
 		local member = playerOf(userId)
 		if member then
-			toast(member, "info", "Squad", player.DisplayName .. if disbanded then " left; the squad disbanded." else " left the squad.")
+			toast(
+				member,
+				"info",
+				"Squad",
+				player.DisplayName .. if disbanded then " left; the squad disbanded." else " left the squad."
+			)
 			if disbanded then
 				sendSolo(member)
 			end
@@ -210,7 +224,12 @@ local function shareIncident(player: Player, incidentId: number)
 		if IncidentService.getActiveFor(mate) == nil and not ActivityService.isActive(mate) then
 			local cframe = VehicleService.getPose(mate)
 			if cframe and (cframe.Position - incident.position).Magnitude <= Activities.Squad.shareRange then
-				toast(mate, "pursuit", "Squadmate needs backup", string.format("%s: %s on %s. Join from the squad panel.", callSign, incident.title, incident.road))
+				toast(
+					mate,
+					"pursuit",
+					"Squadmate needs backup",
+					string.format("%s: %s on %s. Join from the squad panel.", callSign, incident.title, incident.road)
+				)
 			end
 		end
 	end
@@ -230,7 +249,10 @@ function SquadService.scan()
 		local snapshot = stateOf(squad)
 		local parts: { string } = { tostring(snapshot.leader) }
 		for _, member in snapshot.members do
-			table.insert(parts, string.format("%d/%s/%s", member.userId, tostring(member.incidentId), tostring(member.activity)))
+			table.insert(
+				parts,
+				string.format("%d/%s/%s", member.userId, tostring(member.incidentId), tostring(member.activity))
+			)
 		end
 		if table.concat(parts, ",") ~= signature[squad.id] then
 			sendSquad(squad)

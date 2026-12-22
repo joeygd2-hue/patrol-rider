@@ -61,14 +61,26 @@ local function colorAt(index: number): CivilianVehicles.CivColor
 end
 
 -- Class and colour words for dispatch text, plus the footprint in studs.
-function CivilianBuilder.describe(bodyIndex: number, colorIndex: number): { class: string, color: string, length: number, width: number }
+function CivilianBuilder.describe(
+	bodyIndex: number,
+	colorIndex: number
+): { class: string, color: string, length: number, width: number }
 	local body = bodyAt(bodyIndex)
 	return { class = body.class, color = colorAt(colorIndex).name, length = body.length, width = body.width }
 end
 
 type Ctx = { model: Model, parts: number }
 
-local function part(ctx: Ctx, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?, skin: string?): Part
+local function part(
+	ctx: Ctx,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	shape: Enum.PartType?,
+	skin: string?
+): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	if shape then
@@ -125,7 +137,15 @@ end
 -- One cylinder per axle (both wheels), poking 0.1 past the narrower body.
 local function axle(ctx: Ctx, name: string, b: BodyType, z: number)
 	local r = b.wheelRadius
-	part(ctx, "Axle" .. name, Vector3.new(b.width - 0.05, r * 2, r * 2), CFrame.new(0, r, z), TIRE, Enum.Material.Rubber, Enum.PartType.Cylinder)
+	part(
+		ctx,
+		"Axle" .. name,
+		Vector3.new(b.width - 0.05, r * 2, r * 2),
+		CFrame.new(0, r, z),
+		TIRE,
+		Enum.Material.Rubber,
+		Enum.PartType.Cylinder
+	)
 end
 
 -- Head strip, brakes and indicators at the front/rear faces at height y.
@@ -135,7 +155,12 @@ local function lights(ctx: Ctx, b: BodyType, frontZ: number, rearZ: number, head
 	for _, s in { -1, 1 } do
 		local side = if s < 0 then "L" else "R"
 		lamp(ctx, "Brake" .. side, Vector3.new(0.75, 0.3, 0.1), CFrame.new(s * (W / 2 - 0.65), rearY, rearZ + 0.04))
-		lamp(ctx, "Indicator" .. side, Vector3.new(0.26, 0.24, 0.34), CFrame.new(s * (W / 2 - 0.27), rearY - 0.45, rearZ - 0.12))
+		lamp(
+			ctx,
+			"Indicator" .. side,
+			Vector3.new(0.26, 0.24, 0.34),
+			CFrame.new(s * (W / 2 - 0.27), rearY - 0.45, rearZ - 0.12)
+		)
 	end
 end
 
@@ -155,7 +180,8 @@ local function bumpers(ctx: Ctx, b: BodyType, front: boolean, plateText: string)
 	if front then
 		part(ctx, "FrontBumper", Vector3.new(W - 0.2, 0.5, 0.3), CFrame.new(0, y, -L / 2 + 0.15), TRIM, Smooth)
 	end
-	local rear = part(ctx, "RearBumper", Vector3.new(W - 0.2, 0.75, 0.3), CFrame.new(0, y + 0.1, L / 2 - 0.15), TRIM, Smooth)
+	local rear =
+		part(ctx, "RearBumper", Vector3.new(W - 0.2, 0.75, 0.3), CFrame.new(0, y + 0.1, L / 2 - 0.15), TRIM, Smooth)
 	plate(rear, plateText)
 end
 
@@ -179,10 +205,42 @@ local function car(ctx: Ctx, b: BodyType, paint: Color3, opts: { roof: Color3?, 
 	local wsTop, rgTop = wsBase + run, rgBase - rearRun
 	collider(ctx, Vector3.new(W - 0.3, belt - ride, L - 0.3), (ride + belt) / 2, paint, "paint")
 	local y = belt + gh / 2
-	part(ctx, "Windscreen", Vector3.new(gw, gh, run), CFrame.new(0, y, (wsBase + wsTop) / 2), GLASS, Enum.Material.Glass, Enum.PartType.Wedge)
-	part(ctx, "Cabin", Vector3.new(gw, gh, rgTop - wsTop), CFrame.new(0, y, (wsTop + rgTop) / 2), GLASS, Enum.Material.Glass)
-	part(ctx, "RearGlass", Vector3.new(gw, gh, rearRun), CFrame.new(0, y, (rgTop + rgBase) / 2) * FLIP, GLASS, Enum.Material.Glass, Enum.PartType.Wedge)
-	part(ctx, "Roof", Vector3.new(gw + 0.06, roofT, rgTop - wsTop + 0.1), CFrame.new(0, H - roofT / 2, (wsTop + rgTop) / 2), opts.roof or paint, Smooth, nil, "paint")
+	part(
+		ctx,
+		"Windscreen",
+		Vector3.new(gw, gh, run),
+		CFrame.new(0, y, (wsBase + wsTop) / 2),
+		GLASS,
+		Enum.Material.Glass,
+		Enum.PartType.Wedge
+	)
+	part(
+		ctx,
+		"Cabin",
+		Vector3.new(gw, gh, rgTop - wsTop),
+		CFrame.new(0, y, (wsTop + rgTop) / 2),
+		GLASS,
+		Enum.Material.Glass
+	)
+	part(
+		ctx,
+		"RearGlass",
+		Vector3.new(gw, gh, rearRun),
+		CFrame.new(0, y, (rgTop + rgBase) / 2) * FLIP,
+		GLASS,
+		Enum.Material.Glass,
+		Enum.PartType.Wedge
+	)
+	part(
+		ctx,
+		"Roof",
+		Vector3.new(gw + 0.06, roofT, rgTop - wsTop + 0.1),
+		CFrame.new(0, H - roofT / 2, (wsTop + rgTop) / 2),
+		opts.roof or paint,
+		Smooth,
+		nil,
+		"paint"
+	)
 	axle(ctx, "F", b, -b.wheelbase / 2)
 	axle(ctx, "R", b, b.wheelbase / 2)
 	lights(ctx, b, -(L - 0.3) / 2, (L - 0.3) / 2, belt - 0.3, belt - 0.3)
@@ -200,11 +258,42 @@ local function pickup(ctx: Ctx, b: BodyType, paint: Color3, plateText: string)
 	local cabEnd = L / 2 - b.deck * L
 	collider(ctx, Vector3.new(W - 0.3, belt - ride, L - 0.3), (ride + belt) / 2, paint, "paint")
 	local y = belt + gh / 2
-	part(ctx, "Windscreen", Vector3.new(W * 0.86, gh, run), CFrame.new(0, y, wsBase + run / 2), GLASS, Enum.Material.Glass, Enum.PartType.Wedge)
-	part(ctx, "Cabin", Vector3.new(W * 0.86, gh, cabEnd - wsBase - run), CFrame.new(0, y, (wsBase + run + cabEnd) / 2), GLASS, Enum.Material.Glass)
-	part(ctx, "Roof", Vector3.new(W * 0.88, 0.18, cabEnd - wsBase - run + 0.1), CFrame.new(0, H - 0.09, (wsBase + run + cabEnd) / 2), paint, Smooth, nil, "paint")
+	part(
+		ctx,
+		"Windscreen",
+		Vector3.new(W * 0.86, gh, run),
+		CFrame.new(0, y, wsBase + run / 2),
+		GLASS,
+		Enum.Material.Glass,
+		Enum.PartType.Wedge
+	)
+	part(
+		ctx,
+		"Cabin",
+		Vector3.new(W * 0.86, gh, cabEnd - wsBase - run),
+		CFrame.new(0, y, (wsBase + run + cabEnd) / 2),
+		GLASS,
+		Enum.Material.Glass
+	)
+	part(
+		ctx,
+		"Roof",
+		Vector3.new(W * 0.88, 0.18, cabEnd - wsBase - run + 0.1),
+		CFrame.new(0, H - 0.09, (wsBase + run + cabEnd) / 2),
+		paint,
+		Smooth,
+		nil,
+		"paint"
+	)
 	local bedLen = L / 2 - 0.5 - cabEnd
-	part(ctx, "BedLiner", Vector3.new(W - 0.9, 0.06, bedLen), CFrame.new(0, belt + 0.01, cabEnd + 0.2 + bedLen / 2), TRIM, Enum.Material.DiamondPlate)
+	part(
+		ctx,
+		"BedLiner",
+		Vector3.new(W - 0.9, 0.06, bedLen),
+		CFrame.new(0, belt + 0.01, cabEnd + 0.2 + bedLen / 2),
+		TRIM,
+		Enum.Material.DiamondPlate
+	)
 	axle(ctx, "F", b, -b.wheelbase / 2)
 	axle(ctx, "R", b, b.wheelbase / 2)
 	lights(ctx, b, -(L - 0.3) / 2, (L - 0.3) / 2, belt - 0.35, belt - 0.35)
@@ -218,10 +307,34 @@ local function van(ctx: Ctx, b: BodyType, paint: Color3, plateText: string)
 	local run = 0.55 * (H - belt)
 	collider(ctx, Vector3.new(W - 0.3, belt - ride, L - 0.3), (ride + belt) / 2, paint, "paint")
 	local upperLen = L / 2 - 0.15 - (wsBase + run)
-	part(ctx, "Upper", Vector3.new(W - 0.3, H - belt, upperLen), CFrame.new(0, (belt + H) / 2, wsBase + run + upperLen / 2), paint, Smooth, nil, "paint")
-	part(ctx, "Windscreen", Vector3.new(W - 0.4, H - belt - 0.1, run), CFrame.new(0, belt + (H - belt - 0.1) / 2, wsBase + run / 2), GLASS, Enum.Material.Glass, Enum.PartType.Wedge)
+	part(
+		ctx,
+		"Upper",
+		Vector3.new(W - 0.3, H - belt, upperLen),
+		CFrame.new(0, (belt + H) / 2, wsBase + run + upperLen / 2),
+		paint,
+		Smooth,
+		nil,
+		"paint"
+	)
+	part(
+		ctx,
+		"Windscreen",
+		Vector3.new(W - 0.4, H - belt - 0.1, run),
+		CFrame.new(0, belt + (H - belt - 0.1) / 2, wsBase + run / 2),
+		GLASS,
+		Enum.Material.Glass,
+		Enum.PartType.Wedge
+	)
 	local bandH = (H - belt) * 0.5
-	part(ctx, "Windows", Vector3.new(W - 0.24, bandH, upperLen * 0.42), CFrame.new(0, belt + 0.25 + bandH / 2, wsBase + run + upperLen * 0.23), GLASS, Enum.Material.Glass)
+	part(
+		ctx,
+		"Windows",
+		Vector3.new(W - 0.24, bandH, upperLen * 0.42),
+		CFrame.new(0, belt + 0.25 + bandH / 2, wsBase + run + upperLen * 0.23),
+		GLASS,
+		Enum.Material.Glass
+	)
 	axle(ctx, "F", b, -b.wheelbase / 2)
 	axle(ctx, "R", b, b.wheelbase / 2)
 	lights(ctx, b, -(L - 0.3) / 2, (L - 0.3) / 2, belt - 0.35, belt - 0.35)
@@ -235,10 +348,35 @@ local function truck(ctx: Ctx, b: BodyType, paint: Color3, plateText: string)
 	local front = -L / 2 + 0.2
 	collider(ctx, Vector3.new(W - 0.4, frameTop - ride, L - 0.4), (ride + frameTop) / 2, TRIM, "trim")
 	local cabH = H * 0.72 - frameTop
-	part(ctx, "Cab", Vector3.new(W - 0.3, cabH, cabLen), CFrame.new(0, frameTop + cabH / 2, front + cabLen / 2), paint, Smooth, nil, "paint")
-	part(ctx, "CabGlass", Vector3.new(W - 0.6, cabH * 0.45, 0.2), CFrame.new(0, frameTop + cabH * 0.68, front - 0.02), GLASS, Enum.Material.Glass)
+	part(
+		ctx,
+		"Cab",
+		Vector3.new(W - 0.3, cabH, cabLen),
+		CFrame.new(0, frameTop + cabH / 2, front + cabLen / 2),
+		paint,
+		Smooth,
+		nil,
+		"paint"
+	)
+	part(
+		ctx,
+		"CabGlass",
+		Vector3.new(W - 0.6, cabH * 0.45, 0.2),
+		CFrame.new(0, frameTop + cabH * 0.68, front - 0.02),
+		GLASS,
+		Enum.Material.Glass
+	)
 	local boxLen = L / 2 - 0.2 - (front + cabLen + 0.4)
-	part(ctx, "Box", Vector3.new(W, H - frameTop, boxLen), CFrame.new(0, (frameTop + H) / 2, L / 2 - 0.2 - boxLen / 2), CARGO, Smooth, nil, "cargo")
+	part(
+		ctx,
+		"Box",
+		Vector3.new(W, H - frameTop, boxLen),
+		CFrame.new(0, (frameTop + H) / 2, L / 2 - 0.2 - boxLen / 2),
+		CARGO,
+		Smooth,
+		nil,
+		"cargo"
+	)
 	axle(ctx, "F", b, -b.wheelbase / 2)
 	axle(ctx, "R", b, b.wheelbase / 2)
 	lights(ctx, b, front, L / 2 - 0.2, frameTop + 0.5, frameTop - 0.4)
@@ -250,10 +388,40 @@ local function bus(ctx: Ctx, b: BodyType, paint: Color3, plateText: string)
 	local belt = b.belt * H
 	local winH = (H - belt) * 0.6
 	collider(ctx, Vector3.new(W, belt - ride, L - 0.4), (ride + belt) / 2, paint, "paint")
-	part(ctx, "Windows", Vector3.new(W - 0.1, winH, L - 1.4), CFrame.new(0, belt + winH / 2, 0.3), GLASS, Enum.Material.Glass)
-	part(ctx, "Upper", Vector3.new(W, H - belt - winH, L - 0.4), CFrame.new(0, (belt + winH + H) / 2, 0), paint, Smooth, nil, "paint")
-	part(ctx, "Windscreen", Vector3.new(W - 0.3, winH + 0.6, 0.6), CFrame.new(0, belt + winH / 2 - 0.2, -L / 2 + 0.5), GLASS, Enum.Material.Glass)
-	part(ctx, "Stripe", Vector3.new(W + 0.04, 0.5, L - 1.0), CFrame.new(0, belt - 0.5, 0), Color3.fromRGB(236, 238, 242), Smooth)
+	part(
+		ctx,
+		"Windows",
+		Vector3.new(W - 0.1, winH, L - 1.4),
+		CFrame.new(0, belt + winH / 2, 0.3),
+		GLASS,
+		Enum.Material.Glass
+	)
+	part(
+		ctx,
+		"Upper",
+		Vector3.new(W, H - belt - winH, L - 0.4),
+		CFrame.new(0, (belt + winH + H) / 2, 0),
+		paint,
+		Smooth,
+		nil,
+		"paint"
+	)
+	part(
+		ctx,
+		"Windscreen",
+		Vector3.new(W - 0.3, winH + 0.6, 0.6),
+		CFrame.new(0, belt + winH / 2 - 0.2, -L / 2 + 0.5),
+		GLASS,
+		Enum.Material.Glass
+	)
+	part(
+		ctx,
+		"Stripe",
+		Vector3.new(W + 0.04, 0.5, L - 1.0),
+		CFrame.new(0, belt - 0.5, 0),
+		Color3.fromRGB(236, 238, 242),
+		Smooth
+	)
 	axle(ctx, "F", b, -b.wheelbase / 2)
 	axle(ctx, "R", b, b.wheelbase / 2)
 	lights(ctx, b, -(L - 0.4) / 2, (L - 0.4) / 2, belt - 0.9, belt - 0.9)
@@ -269,11 +437,36 @@ local function semi(ctx: Ctx, b: BodyType, paint: Color3, plateText: string)
 	collider(ctx, Vector3.new(W - 0.6, frameTop - ride, L - 0.4), (ride + frameTop) / 2, TRIM, "trim")
 	local cabH = H * 0.7 - frameTop
 	local cabZ = front + 0.2 + cabLen / 2
-	part(ctx, "Cab", Vector3.new(W - 0.6, cabH, cabLen), CFrame.new(0, frameTop + cabH / 2, cabZ), paint, Smooth, nil, "paint")
-	part(ctx, "CabGlass", Vector3.new(W - 1.0, cabH * 0.35, 0.2), CFrame.new(0, frameTop + cabH * 0.7, cabZ - cabLen / 2 - 0.05), GLASS, Enum.Material.Glass)
+	part(
+		ctx,
+		"Cab",
+		Vector3.new(W - 0.6, cabH, cabLen),
+		CFrame.new(0, frameTop + cabH / 2, cabZ),
+		paint,
+		Smooth,
+		nil,
+		"paint"
+	)
+	part(
+		ctx,
+		"CabGlass",
+		Vector3.new(W - 1.0, cabH * 0.35, 0.2),
+		CFrame.new(0, frameTop + cabH * 0.7, cabZ - cabLen / 2 - 0.05),
+		GLASS,
+		Enum.Material.Glass
+	)
 	local trailerStart = cabZ + cabLen / 2 + 1.0
 	local trailerLen = L / 2 - 0.2 - trailerStart
-	part(ctx, "Trailer", Vector3.new(W, H - frameTop - 0.4, trailerLen), CFrame.new(0, (frameTop + 0.4 + H) / 2, trailerStart + trailerLen / 2), CARGO, Smooth, nil, "cargo")
+	part(
+		ctx,
+		"Trailer",
+		Vector3.new(W, H - frameTop - 0.4, trailerLen),
+		CFrame.new(0, (frameTop + 0.4 + H) / 2, trailerStart + trailerLen / 2),
+		CARGO,
+		Smooth,
+		nil,
+		"cargo"
+	)
 	axle(ctx, "F", b, front + 2.6)
 	axle(ctx, "D", b, cabZ + cabLen / 2 + 0.5)
 	axle(ctx, "T", b, L / 2 - 5)
@@ -375,7 +568,12 @@ local function fromMesh(b: BodyType, color: Color3, plateText: string): Model?
 			plate(copy, plateText)
 		end
 	end
-	local body = collider(ctx, Vector3.new(b.width - 0.3, b.height * 0.5, b.length - 0.3), b.height * 0.25 + b.rideHeight * 0.5, color)
+	local body = collider(
+		ctx,
+		Vector3.new(b.width - 0.3, b.height * 0.5, b.length - 0.3),
+		b.height * 0.25 + b.rideHeight * 0.5,
+		color
+	)
 	body.Transparency = 1
 	return ctx.model
 end
@@ -407,14 +605,30 @@ function CivilianBuilder.buildPolice(_plate: string?): Model
 	car(ctx, b, POLICE_BLACK, { roof = POLICE_WHITE, plate = false }, "")
 	local belt = b.belt * b.height
 	local doorLen = b.wheelbase - b.wheelRadius * 2 - 0.8
-	part(ctx, "Doors", Vector3.new(b.width - 0.26, (belt - b.rideHeight) * 0.7, doorLen), CFrame.new(0, belt - (belt - b.rideHeight) * 0.35, 0), POLICE_WHITE, Smooth, nil, "paint")
+	part(
+		ctx,
+		"Doors",
+		Vector3.new(b.width - 0.26, (belt - b.rideHeight) * 0.7, doorLen),
+		CFrame.new(0, belt - (belt - b.rideHeight) * 0.35, 0),
+		POLICE_WHITE,
+		Smooth,
+		nil,
+		"paint"
+	)
 	local roofZ = -b.length / 2 + b.hood * b.length + 1.5 * (b.height - 0.18 - belt) + 0.9
 	for _, s in { -1, 1 } do
 		local side = if s < 0 then "L" else "R"
 		local colorName = LightPatterns.colorFor(LightPatterns.DEFAULT_SCHEME, side)
 		local look = LightPatterns.colors[colorName]
 		-- modules sit directly in the model (no container) to stay inside 16 instances
-		local module = part(ctx, side .. "1", Vector3.new(1.5, 0.22, 0.5), CFrame.new(s * 0.8, b.height + 0.11, roofZ), look.off, Enum.Material.Glass)
+		local module = part(
+			ctx,
+			side .. "1",
+			Vector3.new(1.5, 0.22, 0.5),
+			CFrame.new(s * 0.8, b.height + 0.11, roofZ),
+			look.off,
+			Enum.Material.Glass
+		)
 		module.Transparency = 0.05
 		module:SetAttribute("Skin", "light")
 		module:SetAttribute("Group", "primary")

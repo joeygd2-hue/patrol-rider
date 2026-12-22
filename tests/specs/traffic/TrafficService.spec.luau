@@ -121,7 +121,13 @@ return function(t)
 			TrafficService.clearDensityScale(zone)
 			steps(200)
 			nearB = #TrafficService.getCarsNear(spawnB.cframe.Position, 2200)
-			print(string.format("two players: %d / %d cars", #TrafficService.getCarsNear(spawnA.cframe.Position, 2200), nearB))
+			print(
+				string.format(
+					"two players: %d / %d cars",
+					#TrafficService.getCarsNear(spawnA.cframe.Position, 2200),
+					nearB
+				)
+			)
 			expect(nearB).toBeGreaterOrEqual(20)
 			expect(TrafficService.getStats().cars).toBeLessOrEqual(TrafficConfig.Service.MaxCars)
 		end)
@@ -140,7 +146,14 @@ return function(t)
 			local n = 200
 			steps(n)
 			local average = (os.clock() - started) / n * 1000
-			print(string.format("server step with %d cars: %.3f ms average over %d steps (Lune, interpreted)", TrafficService.getStats().cars, average, n))
+			print(
+				string.format(
+					"server step with %d cars: %.3f ms average over %d steps (Lune, interpreted)",
+					TrafficService.getStats().cars,
+					average,
+					n
+				)
+			)
 			expect(average).toBeLessThan(25)
 		end)
 	end)
@@ -294,7 +307,8 @@ return function(t)
 			TrafficService.CarRemoved:Connect(function(id)
 				table.insert(removed, id)
 			end)
-			local id = TrafficService.spawnSuspect({ near = spawn.cframe.Position, minDistance = 300, maxDistance = 700 })
+			local id =
+				TrafficService.spawnSuspect({ near = spawn.cframe.Position, minDistance = 300, maxDistance = 700 })
 			expect(id).toBeTruthy()
 			local car = TrafficService.getCar(id)
 			expect(car.info.suspect).toBe(true)

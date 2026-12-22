@@ -242,8 +242,13 @@ end
 -- tunnel lights: the 16 nearest within 260 studs at any hour (4 on graphicsLow).
 local function cullStreetLights(origin: Vector3)
 	activeLights = cull(lamps, origin, LIGHTS.maxActive, LIGHTS.maxDistance, night == true and not lowGraphics)
-	activeTunnelLights =
-		cull(tunnelLamps, origin, if lowGraphics then TUNNEL.lowMaxLights else TUNNEL.maxLights, TUNNEL.lightDistance, true)
+	activeTunnelLights = cull(
+		tunnelLamps,
+		origin,
+		if lowGraphics then TUNNEL.lowMaxLights else TUNNEL.maxLights,
+		TUNNEL.lightDistance,
+		true
+	)
 end
 
 local function cameraPosition(): Vector3
@@ -431,7 +436,10 @@ local function updateWeather(now: number, dt: number)
 	-- water colour follows daylight (note 14)
 	local water = WATER.night:Lerp(WATER.day, current.daylight)
 	local shown = shownWater
-	if shown == nil or math.abs(shown.R - water.R) + math.abs(shown.G - water.G) + math.abs(shown.B - water.B) > 0.01 then
+	if
+		shown == nil
+		or math.abs(shown.R - water.R) + math.abs(shown.G - water.G) + math.abs(shown.B - water.B) > 0.01
+	then
 		shownWater = water
 		workspace.Terrain.WaterColor = water
 	end

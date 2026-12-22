@@ -9,7 +9,8 @@ return function(t)
 	local expect = t.expect
 	local H = t.load("specs/art/ArtHelpers")
 	local roblox = require("@lune/roblox")
-	local CFrame, Vector3, Instance, Color3, Enum = roblox.CFrame, roblox.Vector3, roblox.Instance, roblox.Color3, roblox.Enum
+	local CFrame, Vector3, Instance, Color3, Enum =
+		roblox.CFrame, roblox.Vector3, roblox.Instance, roblox.Color3, roblox.Enum
 
 	local env, VehicleBuilder, Customization
 	local SPEC = H.SPECS.sedan
@@ -63,10 +64,21 @@ return function(t)
 		part(model, "Glass", Vector3.new(W - 1, 1.6, 6), Vector3.new(0, Ht - 1, 0))
 		part(model, "Interior", Vector3.new(W - 1.5, 1, 5), Vector3.new(0, 2.5, 0))
 		if not opts.noWheel then
-			part(model, "Wheel", Vector3.new(SPEC.wheelWidth, SPEC.wheelRadius * 2, SPEC.wheelRadius * 2), Vector3.new(30, 0, 0), Enum.PartType.Cylinder)
+			part(
+				model,
+				"Wheel",
+				Vector3.new(SPEC.wheelWidth, SPEC.wheelRadius * 2, SPEC.wheelRadius * 2),
+				Vector3.new(30, 0, 0),
+				Enum.PartType.Cylinder
+			)
 		end
 		for i, name in VehicleBuilder.LAMP_NAMES do
-			part(model, name, Vector3.new(0.3, 0.2, 0.1), Vector3.new((i % 2 == 0) and 2 or -2, 3, (i <= 6) and -9 or 9))
+			part(
+				model,
+				name,
+				Vector3.new(0.3, 0.2, 0.1),
+				Vector3.new((i % 2 == 0) and 2 or -2, 3, (i <= 6) and -9 or 9)
+			)
 		end
 		part(model, "PlateFront", Vector3.new(1.2, 0.6, 0.02), Vector3.new(0, 1.4, -9.31))
 		part(model, "PlateRear", Vector3.new(1.2, 0.6, 0.02), Vector3.new(0, 1.4, 9.31))
@@ -226,7 +238,8 @@ return function(t)
 				deliver(template(case[2]))
 				local model, def = build()
 				expect(model:GetAttribute("BodySource")).toBe("parts")
-				local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+				local problems =
+					H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
 				expect(table.concat(problems, "; ")).toBe("")
 				local text = table.concat(env.warnings(), "\n")
 				expect(string.find(text, "test_sedan", 1, true) ~= nil).toBe(true)

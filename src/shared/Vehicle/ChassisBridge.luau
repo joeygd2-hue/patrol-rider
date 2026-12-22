@@ -175,7 +175,14 @@ end
 
 -- Size of a velocity discontinuity (studs/s): the measured velocity after the
 -- physics step against the one the held force and gravity should have given.
-function ChassisBridge.impactSpeed(before: Vector3, after: Vector3, force: Vector3, mass: number, gravity: number, dt: number): number
+function ChassisBridge.impactSpeed(
+	before: Vector3,
+	after: Vector3,
+	force: Vector3,
+	mass: number,
+	gravity: number,
+	dt: number
+): number
 	local expected = before + (force / mass - Vector3.new(0, gravity, 0)) * dt
 	return (after - expected).Magnitude
 end

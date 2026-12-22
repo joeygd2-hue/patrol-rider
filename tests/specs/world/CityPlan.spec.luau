@@ -63,7 +63,13 @@ return function(t)
 			add("S", signal.id, signal.groups, signal.green, signal.yellow, signal.allRed, round(signal.offset))
 		end
 		for _, intersection in plan.intersections do
-			add("I", intersection.id, intersection.radius, table.concat(intersection.roadNames, "/"), intersection.signalId)
+			add(
+				"I",
+				intersection.id,
+				intersection.radius,
+				table.concat(intersection.roadNames, "/"),
+				intersection.signalId
+			)
 			vec(intersection.position)
 		end
 		for _, block in plan.blocks do
@@ -105,7 +111,14 @@ return function(t)
 			local started = os.clock()
 			w.CityPlan.generate(SEED)
 			local elapsed = os.clock() - started
-			print(string.format("CityPlan.generate: %.3f s (first call %.3f s), %d lanes", elapsed, w.elapsed, #w.plan.lanes))
+			print(
+				string.format(
+					"CityPlan.generate: %.3f s (first call %.3f s), %d lanes",
+					elapsed,
+					w.elapsed,
+					#w.plan.lanes
+				)
+			)
 			expect(elapsed).toBeLessThan(0.5)
 			expect(#w.plan.lanes).toBeLessThan(2200)
 		end)
@@ -172,11 +185,18 @@ return function(t)
 								if other.lane ~= sample.lane and math.abs(other.p.Y - sample.p.Y) < 8 then
 									local dot = other.d.X * sample.d.X + other.d.Z * sample.d.Z
 									if dot < -0.5 then
-										local gap = math.sqrt((other.p.X - sample.p.X) ^ 2 + (other.p.Z - sample.p.Z) ^ 2)
+										local gap =
+											math.sqrt((other.p.X - sample.p.X) ^ 2 + (other.p.Z - sample.p.Z) ^ 2)
 										closest = math.min(closest, gap)
 										if gap < width - 0.01 then
 											violations += 1
-											example = example or string.format("lanes %d/%d at %s", sample.lane, other.lane, tostring(sample.p))
+											example = example
+												or string.format(
+													"lanes %d/%d at %s",
+													sample.lane,
+													other.lane,
+													tostring(sample.p)
+												)
 										end
 									end
 								end
@@ -306,7 +326,15 @@ return function(t)
 				expect(laneId).toBe(start)
 				expect(s).toBeNear(5, 0.01)
 				loops += 1
-				print(string.format("Beltway carriageway from lane %d: %.0f studs, %d tunnels, %d bridges", start, total, tunnels, bridges))
+				print(
+					string.format(
+						"Beltway carriageway from lane %d: %.0f studs, %d tunnels, %d bridges",
+						start,
+						total,
+						tunnels,
+						bridges
+					)
+				)
 			end
 			expect(loops).toBe(2)
 		end)
@@ -444,14 +472,30 @@ return function(t)
 			for _, block in plan.blocks do
 				blockKinds[block.kind] = (blockKinds[block.kind] or 0) + 1
 			end
-			for _, kind in { "Tower", "Commercial", "House", "Warehouse", "Port", "Civic", "HQ", "Skidpad", "Slalom", "GasStation", "RestStopLot" } do
+			for _, kind in
+				{
+					"Tower",
+					"Commercial",
+					"House",
+					"Warehouse",
+					"Port",
+					"Civic",
+					"HQ",
+					"Skidpad",
+					"Slalom",
+					"GasStation",
+					"RestStopLot",
+				}
+			do
 				expect(blockKinds[kind] ~= nil).toBe(true)
 			end
 			local poiKinds = {}
 			for _, poi in plan.pois do
 				poiKinds[poi.kind] = true
 			end
-			for _, kind in { "PoliceStation", "Substation", "GasStation", "RestStop", "Parking", "Landmark", "SpeedTrap" } do
+			for _, kind in
+				{ "PoliceStation", "Substation", "GasStation", "RestStop", "Parking", "Landmark", "SpeedTrap" }
+			do
 				expect(poiKinds[kind]).toBe(true)
 			end
 		end)

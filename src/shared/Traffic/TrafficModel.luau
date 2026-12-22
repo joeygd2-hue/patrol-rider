@@ -185,11 +185,47 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 	M.resCount = resCount
 
 	local numberFields = {
-		"laneId", "s", "lateral", "speed", "acc", "length", "pers", "flags", "posX", "posY", "posZ", "dirX",
-		"dirZ", "v0Scale", "v0Offset", "v0Now", "plan1", "plan2", "plan3", "fromLane", "lcSide", "lcRate",
-		"lcCooldown", "lcTimer", "stopServed", "stopTimer", "committed", "reserved", "exitTarget",
-		"emergencyMode", "emergencyTimer", "fleeNear", "nudgeTimer", "pullState", "speedScale", "weavePhase",
-		"wanderPhase", "indicatorTimer", "releaseTimer", "myEntry", "ghostEntry",
+		"laneId",
+		"s",
+		"lateral",
+		"speed",
+		"acc",
+		"length",
+		"pers",
+		"flags",
+		"posX",
+		"posY",
+		"posZ",
+		"dirX",
+		"dirZ",
+		"v0Scale",
+		"v0Offset",
+		"v0Now",
+		"plan1",
+		"plan2",
+		"plan3",
+		"fromLane",
+		"lcSide",
+		"lcRate",
+		"lcCooldown",
+		"lcTimer",
+		"stopServed",
+		"stopTimer",
+		"committed",
+		"reserved",
+		"exitTarget",
+		"emergencyMode",
+		"emergencyTimer",
+		"fleeNear",
+		"nudgeTimer",
+		"pullState",
+		"speedScale",
+		"weavePhase",
+		"wanderPhase",
+		"indicatorTimer",
+		"releaseTimer",
+		"myEntry",
+		"ghostEntry",
 	}
 	local boolFields = { "active", "fleeing", "crashed", "wantsExit", "kerbBlocked", "nudging", "resHold" }
 	for _, name in numberFields do
@@ -246,7 +282,14 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		return eS[a] < eS[b]
 	end
 
-	function M.addEntry(ref: number, lane: number, sValue: number, lat: number, speedValue: number, lengthValue: number): number
+	function M.addEntry(
+		ref: number,
+		lane: number,
+		sValue: number,
+		lat: number,
+		speedValue: number,
+		lengthValue: number
+	): number
 		entryCount += 1
 		local e = entryCount
 		eRef[e], eS[e], eLat[e], eSpeed[e], eLen[e] = ref, sValue, lat, speedValue, lengthValue
@@ -308,7 +351,14 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 			if side then
 				local width = (laneObj.width + lanes[side].width) * 0.5
 				local sign = if lat > 0 then 1 else -1
-				M.addEntry(-k, side, graph:mapToNeighbour(lane, M.obS[k], side), lat - sign * width, M.obSpeed[k], M.obLen[k])
+				M.addEntry(
+					-k,
+					side,
+					graph:mapToNeighbour(lane, M.obS[k], side),
+					lat - sign * width,
+					M.obSpeed[k],
+					M.obLen[k]
+				)
 			end
 		end
 		for index = 1, usedCount do
@@ -418,7 +468,14 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		M.obstacleCount = 0
 	end
 
-	function M.addObstacle(laneId: number, sValue: number, lat: number, speedValue: number, stage: number, lengthValue: number?)
+	function M.addObstacle(
+		laneId: number,
+		sValue: number,
+		lat: number,
+		speedValue: number,
+		stage: number,
+		lengthValue: number?
+	)
 		local k = M.obstacleCount + 1
 		M.obstacleCount = k
 		M.obLane[k], M.obS[k], M.obLat[k], M.obSpeed[k], M.obStage[k] = laneId, sValue, lat, speedValue, stage

@@ -156,7 +156,13 @@ local function quarantine(userId: number, raw: any, reason: string, issues: { st
 		if ok then
 			return true
 		end
-		log.warn("quarantine write %d/%d for %d did not go through: %s", attempt, QUARANTINE_ATTEMPTS, userId, tostring(err))
+		log.warn(
+			"quarantine write %d/%d for %d did not go through: %s",
+			attempt,
+			QUARANTINE_ATTEMPTS,
+			userId,
+			tostring(err)
+		)
 		if attempt < QUARANTINE_ATTEMPTS then
 			task.wait(2 ^ (attempt - 1))
 		end

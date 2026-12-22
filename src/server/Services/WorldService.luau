@@ -88,7 +88,8 @@ local function registerCollisionGroups()
 			workspace:RegisterCollisionGroup(name)
 		end
 	end
-	local all = { groups.Default, groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor }
+	local all =
+		{ groups.Default, groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor }
 	for _, name in all do
 		-- detail visuals and query volumes never collide
 		workspace:CollisionGroupSetCollidable(groups.VehicleDetail, name, false)

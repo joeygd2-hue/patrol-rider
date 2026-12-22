@@ -95,7 +95,11 @@ end
 
 -- Feeds a progress event into a set of challenges (mutates them). Returns the
 -- challenges that became complete because of this event.
-function Daily.applyEvent(challenges: { Types.DailyChallenge }, eventName: string, amount: number): { Types.DailyChallenge }
+function Daily.applyEvent(
+	challenges: { Types.DailyChallenge },
+	eventName: string,
+	amount: number
+): { Types.DailyChallenge }
 	local completed: { Types.DailyChallenge } = {}
 	if amount ~= amount or amount <= 0 or amount == math.huge then
 		return completed
@@ -106,7 +110,9 @@ function Daily.applyEvent(challenges: { Types.DailyChallenge }, eventName: strin
 			continue
 		end
 		local units = amount / template.per
-		local progress = if template.mode == "max" then math.max(challenge.progress, units) else challenge.progress + units
+		local progress = if template.mode == "max"
+			then math.max(challenge.progress, units)
+			else challenge.progress + units
 		-- two decimals are plenty for miles / minutes and keep the saved value tidy
 		challenge.progress = math.min(challenge.goal, math.floor(progress * 100 + 0.5) / 100)
 		if Daily.isComplete(challenge) then

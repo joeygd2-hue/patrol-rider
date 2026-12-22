@@ -406,12 +406,17 @@ function ChassisSim.step(
 		local preload = PRELOAD * gravity * radius[3]
 		if d.centreLock > 0 then
 			local limit = d.centreLock * abs(total) * 0.5 + preload
-			local couple = 0.5 * min(inertiaFront, inertiaRear) / h * ((omega[3] + omega[4]) - (omega[1] + omega[2])) * 0.5
+			local couple = 0.5
+				* min(inertiaFront, inertiaRear)
+				/ h
+				* ((omega[3] + omega[4]) - (omega[1] + omega[2]))
+				* 0.5
 			couple = clamp(couple, -limit, limit)
 			torqueFront += couple
 			torqueRear -= couple
 		end
-		drive[1], drive[2], drive[3], drive[4] = torqueFront * 0.5, torqueFront * 0.5, torqueRear * 0.5, torqueRear * 0.5
+		drive[1], drive[2], drive[3], drive[4] =
+			torqueFront * 0.5, torqueFront * 0.5, torqueRear * 0.5, torqueRear * 0.5
 		if d.diffLock > 0 then
 			if frontDrive > 0 then
 				local limit = d.diffLock * abs(torqueFront) * 0.5 + preload

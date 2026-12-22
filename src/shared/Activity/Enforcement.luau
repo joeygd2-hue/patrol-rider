@@ -136,7 +136,10 @@ function Enforcement.stats(machine: Machine): { { label: string, value: string }
 		{ label = "Speeders verified", value = tostring(c.verified) },
 		{ label = "Stops", value = tostring(c.stops) },
 		{ label = "Arrests", value = tostring(c.arrests) },
-		{ label = "Without evidence / false readings", value = string.format("%d / %d", c.unverifiedStops, c.falseReadings) },
+		{
+			label = "Without evidence / false readings",
+			value = string.format("%d / %d", c.unverifiedStops, c.falseReadings),
+		},
 		{ label = "Accuracy", value = string.format("%d%%", math.floor(accuracy * 100 + 0.5)) },
 		{ label = "Shift score", value = tostring(final) },
 	}
@@ -165,7 +168,14 @@ function Enforcement.driver(): Drivers.Driver
 			run.goal = Enforcement.QUOTA
 			return true, nil
 		end,
-		tick = function(player: Player, run: ActivityCore.Run, _dt: number, _now: number, event: string?, deps: Drivers.Deps)
+		tick = function(
+			player: Player,
+			run: ActivityCore.Run,
+			_dt: number,
+			_now: number,
+			event: string?,
+			deps: Drivers.Deps
+		)
 			local machine = run.machine :: Machine
 			if event == "expired" then
 				local _, _, final = Enforcement.score(machine)
@@ -181,12 +191,23 @@ function Enforcement.driver(): Drivers.Driver
 			end
 			local incident = deps.getActiveIncident(player)
 			if incident and not machine.incidents[incident.id] then
-				Enforcement.incidentSeen(machine, incident.id, incident.suspectCarId, deps.getIncidentRecord(incident.id))
+				Enforcement.incidentSeen(
+					machine,
+					incident.id,
+					incident.suspectCarId,
+					deps.getIncidentRecord(incident.id)
+				)
 			end
 			refresh(run, machine)
 		end,
 		stop = function(_player: Player, _run: ActivityCore.Run, _reason: string, _deps: Drivers.Deps) end,
-		incidentClosed = function(_player: Player, run: ActivityCore.Run, id: number, _outcome: any, _deps: Drivers.Deps)
+		incidentClosed = function(
+			_player: Player,
+			run: ActivityCore.Run,
+			id: number,
+			_outcome: any,
+			_deps: Drivers.Deps
+		)
 			local machine = run.machine :: Machine
 			local tracked = machine.incidents[id]
 			local record = if tracked then tracked.record else nil

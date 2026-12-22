@@ -47,7 +47,8 @@ function TrafficCheck.overlaps(model: any, tolerance: number?, limit: number?): 
 	local shrink = tolerance or 0.05
 	local halfWidth = TrafficConfig.CarWidth * 0.5 - shrink
 	local slots = model.slots
-	local posX, posY, posZ, dirX, dirZ, length = model.posX, model.posY, model.posZ, model.dirX, model.dirZ, model.length
+	local posX, posY, posZ, dirX, dirZ, length =
+		model.posX, model.posY, model.posZ, model.dirX, model.dirZ, model.length
 	local count = 0
 	local details: { Overlap } = {}
 	local maxDetails = limit or 5

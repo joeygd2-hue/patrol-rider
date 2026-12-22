@@ -31,7 +31,14 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 	local model = Instance.new("Model")
 	model.Name = "Skyline"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	local function piece(size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material, name: string, shape: Enum.PartType?): BasePart
+	local function piece(
+		size: Vector3,
+		cframe: CFrame,
+		color: Color3,
+		material: Enum.Material,
+		name: string,
+		shape: Enum.PartType?
+	): BasePart
 		return kit:part("Skyline", {
 			size = size,
 			cframe = cframe,
@@ -61,10 +68,22 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 		local shape = Buildings.towerShape(block, plan.seed)
 		local base = CFrame.new(block.center.X, 0, block.center.Z)
 		local inset = 0.6
-		piece(Vector3.new(shape.x - inset, shape.lower - 0.3, shape.z - inset), base * CFrame.new(0, (shape.lower - 0.3) / 2, 0), S.towerColor, Enum.Material.Concrete, "SkylineTower")
+		piece(
+			Vector3.new(shape.x - inset, shape.lower - 0.3, shape.z - inset),
+			base * CFrame.new(0, (shape.lower - 0.3) / 2, 0),
+			S.towerColor,
+			Enum.Material.Concrete,
+			"SkylineTower"
+		)
 		if shape.lower < shape.height then
 			local h = shape.height - shape.lower - 0.3
-			piece(Vector3.new(shape.ux - inset, h, shape.uz - inset), base * CFrame.new(0, shape.lower + h / 2, 0), S.towerColor, Enum.Material.Concrete, "SkylineTower")
+			piece(
+				Vector3.new(shape.ux - inset, h, shape.uz - inset),
+				base * CFrame.new(0, shape.lower + h / 2, 0),
+				S.towerColor,
+				Enum.Material.Concrete,
+				"SkylineTower"
+			)
 		end
 		if shape.height > B.beaconHeight then
 			local beacon = piece(
@@ -84,8 +103,20 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 		if block.kind == "Port" and block.id % 2 == 0 then
 			local base = CFrame.new(block.center.X, 0, block.center.Z)
 			local x = block.size.X - 10
-			piece(Vector3.new(5.6, 5.6, 33.6), base * CFrame.new(x / 2 - 10, 73, 0), S.craneColor, Enum.Material.Metal, "SkylineCrane")
-			piece(Vector3.new(119.6, 3.6, 5.6), base * CFrame.new(x / 2 + 50, 73, 0), S.craneColor, Enum.Material.Metal, "SkylineCrane")
+			piece(
+				Vector3.new(5.6, 5.6, 33.6),
+				base * CFrame.new(x / 2 - 10, 73, 0),
+				S.craneColor,
+				Enum.Material.Metal,
+				"SkylineCrane"
+			)
+			piece(
+				Vector3.new(119.6, 3.6, 5.6),
+				base * CFrame.new(x / 2 + 50, 73, 0),
+				S.craneColor,
+				Enum.Material.Metal,
+				"SkylineCrane"
+			)
 		end
 	end
 
@@ -102,7 +133,14 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 		local scale = math.min(edgeX / math.max(math.abs(x), 1e-6), edgeZ / math.max(math.abs(z), 1e-6))
 		x, z = x * scale, z * scale
 		local sink = radius * (1 - S.hillRise)
-		piece(Vector3.new(radius * 2, radius * 2, radius * 2), CFrame.new(x, -sink, z), S.hillColor, Enum.Material.Grass, "SkylineHill", Enum.PartType.Ball)
+		piece(
+			Vector3.new(radius * 2, radius * 2, radius * 2),
+			CFrame.new(x, -sink, z),
+			S.hillColor,
+			Enum.Material.Grass,
+			"SkylineHill",
+			Enum.PartType.Ball
+		)
 	end
 
 	model.Parent = kit.root

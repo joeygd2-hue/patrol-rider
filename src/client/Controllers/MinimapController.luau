@@ -327,7 +327,10 @@ function MinimapController.Init(_self: any)
 	})
 	mapFrame = map
 	-- overlays on the map (rotate and zoom with it), drawn above the roads
-	local overlay = Components.make("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 3, Parent = map })
+	local overlay = Components.make(
+		"Frame",
+		{ Name = "Overlay", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 3, Parent = map }
+	)
 	overlayFrame = overlay
 	for index = 1, MinimapController.ROUTE_BARS do
 		local bar = Components.make("Frame", {
@@ -368,7 +371,15 @@ function MinimapController.Init(_self: any)
 		Parent = overlay,
 	})
 	Components.stroke(incidentMarker :: Frame, Color.Black, 0.3, 2)
-	suspectDot = Glyphs.dot({ Name = "Suspect", size = 12, color = Color.Pursuit, ring = true, Visible = false, ZIndex = 6, Parent = overlay })
+	suspectDot = Glyphs.dot({
+		Name = "Suspect",
+		size = 12,
+		color = Color.Pursuit,
+		ring = true,
+		Visible = false,
+		ZIndex = 6,
+		Parent = overlay,
+	})
 
 	-- fixed (non-rotating) layer: player arrow and compass
 	Glyphs.arrow({ Name = "Player", size = 20, color = Color.White, ZIndex = 8, Parent = group })

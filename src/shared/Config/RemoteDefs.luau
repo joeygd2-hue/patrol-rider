@@ -29,14 +29,10 @@ local num = Check.numberRange
 local loadout = Check.map(Check.id(32), Check.id(48), 40)
 
 -- Partial settings update; values are validated per key by SettingsService.
-local settingsPatch = Check.map(
-	Check.id(32),
-	function(value: any): boolean
-		local kind = type(value)
-		return kind == "boolean" or (kind == "number" and Check.isFinite(value)) or (kind == "string" and #value <= 32)
-	end,
-	24
-)
+local settingsPatch = Check.map(Check.id(32), function(value: any): boolean
+	local kind = type(value)
+	return kind == "boolean" or (kind == "number" and Check.isFinite(value)) or (kind == "string" and #value <= 32)
+end, 24)
 
 local defs: { [string]: RemoteDef } = {
 	----------------------------------------------------------------------

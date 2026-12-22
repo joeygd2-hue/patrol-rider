@@ -187,7 +187,8 @@ return function(t)
 		t.it("never produces NaN, negative or fractional payouts from garbage", function()
 			local Rewards = shared("Progression/Rewards")
 			local nan = 0 / 0
-			local reward = Rewards.arrest({ difficulty = nan, level = nan, cleanScore = nan, passes = -math.huge, share = nan })
+			local reward =
+				Rewards.arrest({ difficulty = nan, level = nan, cleanScore = nan, passes = -math.huge, share = nan })
 			expect(reward.credits).toBeFinite()
 			expect(reward.credits).toBeGreaterThan(0)
 			local Economy = shared("Config/Economy")
@@ -444,7 +445,9 @@ return function(t)
 			expect(ids(Logic.newlyUnlocked(view({ streak = 7 }), {})).streak_7).toBe(true)
 			-- conduct needs the arrest count too
 			expect(ids(Logic.newlyUnlocked(view({ conduct = 95 }), {})).conduct_exemplary).toBeNil()
-			expect(ids(Logic.newlyUnlocked(view({ conduct = 95, stats = { arrest = 25 } }), {})).conduct_exemplary).toBe(true)
+			expect(ids(Logic.newlyUnlocked(view({ conduct = 95, stats = { arrest = 25 } }), {})).conduct_exemplary).toBe(
+				true
+			)
 			-- already unlocked ones are not reported again
 			local again = ids(Logic.newlyUnlocked(view({ stats = { arrest = 1 } }), { first_arrest = 1800000000 }))
 			expect(again.first_arrest).toBeNil()
@@ -551,7 +554,8 @@ return function(t)
 			expect(settings.hacked).toBeNil()
 			expect(Schema.sanitize("nonsense").transmission).toBe("auto")
 
-			local changed = Schema.applyPatch(settings, { speedUnit = "mph", uiVolume = 0.25, bogus = 1, transmission = "auto" })
+			local changed =
+				Schema.applyPatch(settings, { speedUnit = "mph", uiVolume = 0.25, bogus = 1, transmission = "auto" })
 			expect(changed).toEqual({ "speedUnit", "uiVolume" })
 			expect(settings.uiVolume).toBe(0.25)
 			expect(#Schema.applyPatch(settings, "garbage")).toBe(0)

@@ -34,7 +34,8 @@ return function(t)
 			end
 		end
 		poses[officer] = { cframe = spawnPoint.cframe, velocity = Vector3.zero }
-		local carId = TrafficService.spawnSuspect({ near = spawnPoint.cframe.Position, minDistance = 300, maxDistance = 600 })
+		local carId =
+			TrafficService.spawnSuspect({ near = spawnPoint.cframe.Position, minDistance = 300, maxDistance = 600 })
 		TrafficService.setDriving(carId, { speedFactor = 1.4 })
 		for _ = 1, 60 do
 			TrafficService.step(1 / 20)

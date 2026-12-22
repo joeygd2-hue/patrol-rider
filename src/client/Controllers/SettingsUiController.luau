@@ -79,7 +79,14 @@ SettingsUiController.DEFS = {
 	volume("radioVolume", "Radio"),
 	volume("ambientVolume", "Ambient"),
 	volume("uiVolume", "Interface"),
-	{ key = "transmission", kind = "choice", label = "Transmission", section = 2, values = { "auto", "manual" }, names = { "AUTOMATIC", "MANUAL" } },
+	{
+		key = "transmission",
+		kind = "choice",
+		label = "Transmission",
+		section = 2,
+		values = { "auto", "manual" },
+		names = { "AUTOMATIC", "MANUAL" },
+	},
 	{ key = "steeringAssist", kind = "toggle", label = "Steering assist", section = 2 },
 	{
 		key = "cameraMode",
@@ -90,8 +97,24 @@ SettingsUiController.DEFS = {
 		names = { "CHASE", "HOOD", "COCKPIT", "CINEMATIC" },
 	},
 	{ key = "cameraShake", kind = "toggle", label = "Camera shake", section = 2 },
-	{ key = "speedUnit", kind = "choice", label = "Speed unit", section = 3, values = { "mph", "kph" }, names = { "MPH", "KM/H" } },
-	{ key = "hudScale", kind = "slider", label = "HUD scale", section = 3, min = Layout.HUD_SCALE_MIN, max = Layout.HUD_SCALE_MAX, step = 0.05, percent = true },
+	{
+		key = "speedUnit",
+		kind = "choice",
+		label = "Speed unit",
+		section = 3,
+		values = { "mph", "kph" },
+		names = { "MPH", "KM/H" },
+	},
+	{
+		key = "hudScale",
+		kind = "slider",
+		label = "HUD scale",
+		section = 3,
+		min = Layout.HUD_SCALE_MIN,
+		max = Layout.HUD_SCALE_MAX,
+		step = 0.05,
+		percent = true,
+	},
 	{ key = "reducedFlashing", kind = "toggle", label = "Reduced flashing", section = 3 },
 	{ key = "graphicsLow", kind = "toggle", label = "Low graphics", section = 3 },
 	{
@@ -103,8 +126,24 @@ SettingsUiController.DEFS = {
 		names = { "AMBER", "CRIMSON", "EMERALD", "ICE" },
 	},
 	{ key = "radarAudio", kind = "toggle", label = "Radar tones", section = 4 },
-	{ key = "radarThreshold", kind = "slider", label = "Auto-lock over limit", section = 4, min = 1, max = 60, step = 1, prefix = "+" },
-	{ key = "dispatcher", kind = "choice", label = "Dispatcher voice", section = 4, values = voiceIds, names = voiceNames },
+	{
+		key = "radarThreshold",
+		kind = "slider",
+		label = "Auto-lock over limit",
+		section = 4,
+		min = 1,
+		max = 60,
+		step = 1,
+		prefix = "+",
+	},
+	{
+		key = "dispatcher",
+		kind = "choice",
+		label = "Dispatcher voice",
+		section = 4,
+		values = voiceIds,
+		names = voiceNames,
+	},
 	{ key = "subtitles", kind = "toggle", label = "Radio subtitles", section = 4 },
 } :: { Def }
 
@@ -144,7 +183,9 @@ local function render(def: Def)
 	if def.kind == "slider" then
 		local min, max = def.min or 0, def.max or 1
 		local number = if type(value) == "number" then value else min
-		local text = if def.percent then string.format("%d%%", math.floor(number * 100 + 0.5)) else (def.prefix or "") .. tostring(math.floor(number + 0.5))
+		local text = if def.percent
+			then string.format("%d%%", math.floor(number * 100 + 0.5))
+			else (def.prefix or "") .. tostring(math.floor(number + 0.5))
 		control.set((number - min) / (max - min), text)
 	elseif def.kind == "choice" then
 		local values = def.values :: { any }
@@ -334,12 +375,21 @@ function SettingsUiController.Start(_self: any)
 	end
 	UserInputService.InputChanged:Connect(function(input: InputObject)
 		local drag = dragging
-		if drag and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		if
+			drag
+			and (
+				input.UserInputType == Enum.UserInputType.MouseMovement
+				or input.UserInputType == Enum.UserInputType.Touch
+			)
+		then
 			sliderFromInput(drag.def, drag.track, input)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
 			dragging = nil
 		end
 	end)

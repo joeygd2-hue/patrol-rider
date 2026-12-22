@@ -87,9 +87,7 @@ function FixturePlans.ring(options: RingOptions?): Plan
 	for sideIndex, side in sides do
 		local nextSide = sides[sideIndex % 4 + 1]
 		-- Arc centre: `radius` inside both outer lane centre lines.
-		local centre = side.dir * (side.half - radius)
-			+ side.inward * (-side.offset + radius)
-			+ Vector3.new(0, y, 0)
+		local centre = side.dir * (side.half - radius) + side.inward * (-side.offset + radius) + Vector3.new(0, y, 0)
 		for laneIndex = 0, 1 do
 			local arcRadius = radius - laneIndex * laneWidth
 			local points = {}
@@ -191,10 +189,7 @@ function FixturePlans.ring(options: RingOptions?): Plan
 				id = "ring_start",
 				name = "Ring Start",
 				kind = "TestTrack",
-				cframe = CFrame.lookAt(
-					Vector3.new(-halfW + radius + 40, y, -halfH),
-					Vector3.new(halfW, y, -halfH)
-				),
+				cframe = CFrame.lookAt(Vector3.new(-halfW + radius + 40, y, -halfH), Vector3.new(halfW, y, -halfH)),
 			},
 		},
 	}

@@ -287,7 +287,10 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 		expected[index] = Vector3.new(g.wheelX[index], g.wheelY[index], g.wheelZ[index])
 	end
 	if ChassisBridge.anchorsDiffer(anchors, expected, 0.05) then
-		spec = ChassisSpec.withGeometry(spec, ChassisSpec.geometryFromHubs(ChassisBridge.hubsFromAnchors(anchors), g.radius[1]))
+		spec = ChassisSpec.withGeometry(
+			spec,
+			ChassisSpec.geometryFromHubs(ChassisBridge.hubsFromAnchors(anchors), g.radius[1])
+		)
 	end
 
 	local trove = Trove.new()

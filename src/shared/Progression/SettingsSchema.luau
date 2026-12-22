@@ -83,7 +83,12 @@ function SettingsSchema.validate(key: any, value: any): (boolean, any)
 		end
 		return true, value
 	elseif spec.kind == "id" then
-		if type(value) ~= "string" or #value == 0 or #value > (spec.maxLength or 24) or string.match(value, "^[%w_%-%.]+$") == nil then
+		if
+			type(value) ~= "string"
+			or #value == 0
+			or #value > (spec.maxLength or 24)
+			or string.match(value, "^[%w_%-%.]+$") == nil
+		then
 			return false, nil
 		end
 		return true, value

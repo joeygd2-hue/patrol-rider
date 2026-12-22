@@ -30,8 +30,23 @@ export type Kit = {
 	total: number,
 	part: (self: Kit, category: string, props: PartProps) -> BasePart,
 	chunk: (self: Kit, category: string, position: Vector3) -> Model,
-	slab: (self: Kit, category: string, a: Vector3, b: Vector3, width: number, thickness: number, props: SlabProps) -> { BasePart },
-	text: (self: Kit, part: BasePart, face: Enum.NormalId, text: string, textColor: Color3, background: Color3?) -> SurfaceGui,
+	slab: (
+		self: Kit,
+		category: string,
+		a: Vector3,
+		b: Vector3,
+		width: number,
+		thickness: number,
+		props: SlabProps
+	) -> { BasePart },
+	text: (
+		self: Kit,
+		part: BasePart,
+		face: Enum.NormalId,
+		text: string,
+		textColor: Color3,
+		background: Color3?
+	) -> SurfaceGui,
 	count: (self: Kit, category: string, amount: number) -> (),
 }
 
@@ -118,7 +133,15 @@ end
 
 -- Flat strips whose top surface runs along a->b (shifted `lateral` to the
 -- right), split so no part exceeds the maximum part length.
-function Kit.slab(self: any, category: string, a: Vector3, b: Vector3, width: number, thickness: number, props: SlabProps): { BasePart }
+function Kit.slab(
+	self: any,
+	category: string,
+	a: Vector3,
+	b: Vector3,
+	width: number,
+	thickness: number,
+	props: SlabProps
+): { BasePart }
 	local parts: { BasePart } = {}
 	local delta = b - a
 	local length = delta.Magnitude
@@ -134,27 +157,36 @@ function Kit.slab(self: any, category: string, a: Vector3, b: Vector3, width: nu
 		local t0, t1 = (piece - 1) / pieces, piece / pieces
 		local p0 = a + delta * t0 + shift
 		local p1 = a + delta * t1 + shift
-		local pieceLength = length / pieces + (if piece == 1 then extend else 0) + (if piece == pieces then extend else 0)
+		local pieceLength = length / pieces
+			+ (if piece == 1 then extend else 0)
+			+ (if piece == pieces then extend else 0)
 		local centre = (p0 + p1) / 2
 			+ delta.Unit * ((if piece == pieces then extend else 0) - (if piece == 1 then extend else 0)) / 2
 		local cframe = CFrame.lookAt(centre, centre + delta) * CFrame.new(0, (props.raise or 0) - thickness / 2, 0)
 		local made: BasePart = self:part(category, {
-				size = Vector3.new(width, thickness, pieceLength),
-				cframe = cframe,
-				color = props.color,
-				material = props.material,
-				collide = props.collide,
-				name = props.name,
-				shadow = props.shadow,
-				transparency = props.transparency,
-			})
+			size = Vector3.new(width, thickness, pieceLength),
+			cframe = cframe,
+			color = props.color,
+			material = props.material,
+			collide = props.collide,
+			name = props.name,
+			shadow = props.shadow,
+			transparency = props.transparency,
+		})
 		table.insert(parts, made)
 	end
 	return parts
 end
 
 -- Self-lit text on one face of a part (every layout property set).
-function Kit.text(self: any, part: BasePart, face: Enum.NormalId, text: string, textColor: Color3, background: Color3?): SurfaceGui
+function Kit.text(
+	self: any,
+	part: BasePart,
+	face: Enum.NormalId,
+	text: string,
+	textColor: Color3,
+	background: Color3?
+): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Text"
 	gui.Face = face

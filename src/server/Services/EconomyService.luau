@@ -78,12 +78,16 @@ end
 local function onRankChanged(player: Player, before: number, after: number)
 	EconomyService.RankChanged:Fire(player, before, after)
 	local title = RankMath.title(after)
-	Net.send(player, "Notify", {
-		kind = "rank",
-		title = "Promoted to " .. title,
-		body = "New vehicles and equipment may now be available in the garage.",
-		duration = 6,
-	} :: Types.Toast)
+	Net.send(
+		player,
+		"Notify",
+		{
+			kind = "rank",
+			title = "Promoted to " .. title,
+			body = "New vehicles and equipment may now be available in the garage.",
+			duration = 6,
+		} :: Types.Toast
+	)
 	AnalyticsService.progression(player, "Rank", "Complete", after, title)
 	log.info("%s promoted %d -> %d (%s)", player.Name, before, after, title)
 end
@@ -158,7 +162,15 @@ function EconomyService.grant(player: Player, grant: Grant): Types.RewardSummary
 	result.rankAfter = rankAfter
 
 	if credits > 0 then
-		AnalyticsService.economy(player, "Source", Economy.CurrencyName, credits, balance, def.transaction, grant.sku or grant.reason)
+		AnalyticsService.economy(
+			player,
+			"Source",
+			Economy.CurrencyName,
+			credits,
+			balance,
+			def.transaction,
+			grant.sku or grant.reason
+		)
 	end
 	if sendSummary then
 		Net.send(player, "RewardSummary", result)
@@ -170,7 +182,11 @@ function EconomyService.grant(player: Player, grant: Grant): Types.RewardSummary
 		if xp > 0 then
 			table.insert(parts, "+" .. formatNumber(xp) .. " XP")
 		end
-		Net.send(player, "Notify", { kind = "reward", title = def.label, body = table.concat(parts, "  ") } :: Types.Toast)
+		Net.send(
+			player,
+			"Notify",
+			{ kind = "reward", title = def.label, body = table.concat(parts, "  ") } :: Types.Toast
+		)
 	end
 	if rankAfter ~= rankBefore then
 		onRankChanged(player, rankBefore, rankAfter)
@@ -188,7 +204,13 @@ end
 -- same profile mutation. Returns nil on success, or an error code:
 -- "no_profile" | "invalid_price" | "insufficient_funds". `apply` must not
 -- yield. A price of 0 just applies. Does not yield.
-function EconomyService.purchase(player: Player, price: number, reason: string, sku: string?, apply: ((profile: any) -> ())?): string?
+function EconomyService.purchase(
+	player: Player,
+	price: number,
+	reason: string,
+	sku: string?,
+	apply: ((profile: any) -> ())?
+): string?
 	if type(price) ~= "number" or price ~= price or price < 0 or price == math.huge or price ~= math.floor(price) then
 		return "invalid_price"
 	end

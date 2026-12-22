@@ -54,7 +54,8 @@ return function(t)
 				rankAfter = 0,
 			}
 			env.clearSent()
-			local applied = Economy.grant(player, { credits = 1000, xp = 220, reason = "incident_pursuit", summary = summary })
+			local applied =
+				Economy.grant(player, { credits = 1000, xp = 220, reason = "incident_pursuit", summary = summary })
 			-- 1000 x Corporal pay grade, then +10% Conduct. XP is never scaled by pay.
 			local pay = world.shared("Progression/RankMath").pay(5)
 			local graded = math.floor(1000 * pay + 0.5)
@@ -71,7 +72,8 @@ return function(t)
 
 		t.it("adds the squad bonus to credits and XP", function()
 			local player = world.join("Rookie", 501)
-			local summary = Economy.grant(player, { credits = 1000, xp = 200, reason = "arrest", squadmates = 2, silent = true })
+			local summary =
+				Economy.grant(player, { credits = 1000, xp = 200, reason = "arrest", squadmates = 2, silent = true })
 			-- cadet pay 1.0, conduct 70 (no bonus), squad +10%
 			expect(summary.totalCredits).toBe(1100)
 			expect(summary.totalXp).toBe(220)
@@ -195,7 +197,12 @@ return function(t)
 
 		t.it("maps custom fields to the three platform keys with string values", function()
 			local player = world.join("Rookie", 501)
-			world.Analytics.custom(player, "PursuitEnded", 42, { outcome = "caught", level = "3", zone = "harbor", extra = "x" })
+			world.Analytics.custom(
+				player,
+				"PursuitEnded",
+				42,
+				{ outcome = "caught", level = "3", zone = "harbor", extra = "x" }
+			)
 			local call = env.services.analytics.calls("LogCustomEvent")[1]
 			expect(call.value).toBe(42)
 			local count = 0

@@ -64,8 +64,20 @@ function TutorialViews.card(parent: Instance, steps: number): Card
 	stroke.Transparency = 0.45
 	Components.padding(frame, Theme.Space.l, Theme.Space.m)
 	Components.list(frame, { Padding = UDim.new(0, 6) })
-	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, Parent = frame })
-	local counter = small("", { Name = "Counter", FontFace = Theme.Font.BodyHeavy, TextColor3 = Color.Accent, Size = UDim2.new(0.5, 0, 1, 0), Parent = head })
+	local head = make(
+		"Frame",
+		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, Parent = frame }
+	)
+	local counter = small(
+		"",
+		{
+			Name = "Counter",
+			FontFace = Theme.Font.BodyHeavy,
+			TextColor3 = Color.Accent,
+			Size = UDim2.new(0.5, 0, 1, 0),
+			Parent = head,
+		}
+	)
 	local pips = Glyphs.pips({
 		Name = "Steps",
 		count = steps,
@@ -93,9 +105,24 @@ function TutorialViews.card(parent: Instance, steps: number): Card
 		LayoutOrder = 3,
 		Parent = frame,
 	})
-	local keyRow = make("Frame", { Name = "KeyRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 4, Parent = frame })
-	Components.list(keyRow, { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center })
-	local keyCaption = small("PRESS", { Name = "Caption", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), LayoutOrder = 1, Parent = keyRow })
+	local keyRow = make(
+		"Frame",
+		{ Name = "KeyRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 4, Parent = frame }
+	)
+	Components.list(
+		keyRow,
+		{ FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center }
+	)
+	local keyCaption = small(
+		"PRESS",
+		{
+			Name = "Caption",
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			LayoutOrder = 1,
+			Parent = keyRow,
+		}
+	)
 	local glyph, key = Components.keyGlyph({ text = "", LayoutOrder = 2, Parent = keyRow })
 	glyph.Visible = true
 	local hint = small("", {
@@ -160,7 +187,10 @@ function TutorialViews.graduation(parent: Instance): Graduation
 	stroke.Transparency = 0.4
 	Components.padding(frame, Theme.Space.xl, Theme.Space.l)
 	Components.list(frame, { Padding = UDim.new(0, 6) })
-	local caption = small("MERIDIAN HIGHWAY PATROL ACADEMY", { Name = "Caption", TextColor3 = Color.Gold, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 1, Parent = frame })
+	local caption = small(
+		"MERIDIAN HIGHWAY PATROL ACADEMY",
+		{ Name = "Caption", TextColor3 = Color.Gold, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 1, Parent = frame }
+	)
 	local title = Components.label({
 		Name = "Title",
 		Text = "ACADEMY COMPLETE",
@@ -182,8 +212,23 @@ function TutorialViews.graduation(parent: Instance): Graduation
 	Components.divider({ LayoutOrder = 4, Parent = frame })
 	local stats: { StatRow } = {}
 	for index = 1, TutorialViews.STAT_ROWS do
-		local row = make("Frame", { Name = "Stat" .. index, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 4 + index, Visible = false, Parent = frame })
-		local label = Components.label({ Name = "Label", TextSize = Theme.TextSize.Label, Size = UDim2.new(1, -120, 1, 0), Parent = row })
+		local row = make(
+			"Frame",
+			{
+				Name = "Stat" .. index,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0, 22),
+				LayoutOrder = 4 + index,
+				Visible = false,
+				Parent = frame,
+			}
+		)
+		local label = Components.label({
+			Name = "Label",
+			TextSize = Theme.TextSize.Label,
+			Size = UDim2.new(1, -120, 1, 0),
+			Parent = row,
+		})
 		local value = Components.label({
 			Name = "Value",
 			FontFace = Theme.Font.Mono,
@@ -206,10 +251,27 @@ function TutorialViews.graduation(parent: Instance): Graduation
 		LayoutOrder = 21,
 		Parent = frame,
 	})
-	local buttons = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 30, Parent = frame })
+	local buttons = make(
+		"Frame",
+		{ Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 30, Parent = frame }
+	)
 	Components.list(buttons, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, Theme.Space.s) })
-	local garage = Components.button({ Name = "Garage", text = "GARAGE", style = "success", Size = UDim2.new(0.5, -4, 1, 0), LayoutOrder = 1, Parent = buttons })
-	local continue = Components.button({ Name = "Continue", text = "CONTINUE PATROL", style = "primary", Size = UDim2.new(0.5, -4, 1, 0), LayoutOrder = 2, Parent = buttons })
+	local garage = Components.button({
+		Name = "Garage",
+		text = "GARAGE",
+		style = "success",
+		Size = UDim2.new(0.5, -4, 1, 0),
+		LayoutOrder = 1,
+		Parent = buttons,
+	})
+	local continue = Components.button({
+		Name = "Continue",
+		text = "CONTINUE PATROL",
+		style = "primary",
+		Size = UDim2.new(0.5, -4, 1, 0),
+		LayoutOrder = 2,
+		Parent = buttons,
+	})
 	return {
 		frame = frame,
 		caption = caption,
@@ -239,7 +301,10 @@ function TutorialViews.banner(parent: Instance): Banner
 	stroke.Transparency = 0.4
 	Components.padding(frame, Theme.Space.l, Theme.Space.m)
 	Components.list(frame, { Padding = UDim.new(0, 4) })
-	local title = small("NEW RECRUIT", { Name = "Title", FontFace = Theme.Font.BodyHeavy, TextColor3 = Color.Accent, LayoutOrder = 1, Parent = frame })
+	local title = small(
+		"NEW RECRUIT",
+		{ Name = "Title", FontFace = Theme.Font.BodyHeavy, TextColor3 = Color.Accent, LayoutOrder = 1, Parent = frame }
+	)
 	local body = Components.label({
 		Name = "Body",
 		Text = "PATROL starts your guided first shift: lights, radar, a stop and your first pursuit in about a minute.",

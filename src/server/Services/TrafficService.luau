@@ -178,7 +178,11 @@ local function readyList(): { Player }
 	return list
 end
 
-local function addCar(laneId: number, s: number, options: { body: number?, color: number?, personality: string?, suspect: boolean? }): number?
+local function addCar(
+	laneId: number,
+	s: number,
+	options: { body: number?, color: number?, personality: string?, suspect: boolean? }
+): number?
 	local m = getModel()
 	local id = allocateId()
 	if not id then
@@ -260,7 +264,8 @@ local function findSpawn(near: Vector3?, minDistance: number, maxDistance: numbe
 		local viewer: Viewer = { position = near, heading = heading }
 		for attempt = 1, 60 do
 			local clearance = if attempt > 40 then 25 else SERVICE.SpawnClearance
-			local laneId, s, position = TrafficPopulation.candidate(graph, spawnable, viewer, rng, minDistance, maxDistance, 0.8)
+			local laneId, s, position =
+				TrafficPopulation.candidate(graph, spawnable, viewer, rng, minDistance, maxDistance, 0.8)
 			-- prefer an open road ahead (no queue, no junction right away) for the first tries
 			local open = attempt > 30
 				or (
@@ -358,7 +363,8 @@ function TrafficService.spawnSuspect(params: TrafficTypes.SuspectParams): number
 	if not laneId then
 		return nil
 	end
-	local id = addCar(laneId, s, { body = params.body, color = params.color, personality = "aggressive", suspect = true })
+	local id =
+		addCar(laneId, s, { body = params.body, color = params.color, personality = "aggressive", suspect = true })
 	if not id then
 		return nil
 	end

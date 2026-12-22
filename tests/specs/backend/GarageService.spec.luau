@@ -33,8 +33,23 @@ return function(t)
 				local Customization = e.require("ReplicatedStorage/Shared/Config/Customization")
 				local baseItem = Customization.getItem
 				local extra = {
-					paint_gold = { id = "paint_gold", slot = "paint", name = "Gold", price = 9_000, unlockRank = 5, rarity = "rare" },
-					lights_lab = { id = "lights_lab", slot = "lightbar", name = "Lab", price = 0, unlockRank = 1, passKey = "lighting_lab", rarity = "rare" },
+					paint_gold = {
+						id = "paint_gold",
+						slot = "paint",
+						name = "Gold",
+						price = 9_000,
+						unlockRank = 5,
+						rarity = "rare",
+					},
+					lights_lab = {
+						id = "lights_lab",
+						slot = "lightbar",
+						name = "Lab",
+						price = 0,
+						unlockRank = 1,
+						passKey = "lighting_lab",
+						rarity = "rare",
+					},
 				}
 				Customization.getItem = function(id)
 					return extra[id] or baseItem(id)

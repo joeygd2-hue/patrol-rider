@@ -186,7 +186,12 @@ end
 -- countdown. Yields while deploying. Returns ok, errorCode
 -- ("active" | "unknown_mode" | "unknown_variant" | "rank" | "unavailable" |
 -- "busy" | "no_profile" | deploy codes | driver codes).
-function ActivityService.start(player: Player, modeId: string, variantId: string?, options: StartOptions?): (boolean, string?)
+function ActivityService.start(
+	player: Player,
+	modeId: string,
+	variantId: string?,
+	options: StartOptions?
+): (boolean, string?)
 	if runs[player] or starting[player] then
 		return false, "active"
 	end
@@ -404,7 +409,11 @@ function ActivityService.step(dt: number)
 		if runs[player] == run and event == "expired" then
 			ActivityService.complete(player, { result = "timeout" })
 		end
-		if runs[player] == run and run.dirty and os.clock() - (lastSent[player] or -math.huge) >= ActivityService.SEND_INTERVAL then
+		if
+			runs[player] == run
+			and run.dirty
+			and os.clock() - (lastSent[player] or -math.huge) >= ActivityService.SEND_INTERVAL
+		then
 			send(player, run)
 		end
 	end

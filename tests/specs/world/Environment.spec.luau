@@ -38,7 +38,9 @@ return function(t)
 					local after = Environment.lightingFor(key.t + 1e-4, state)
 					local d, field = difference(before, after)
 					if d > 1e-2 then
-						error(string.format("jump of %.4f in %s at key %s (%.1f h, %s)", d, field, key.name, key.t, state))
+						error(
+							string.format("jump of %.4f in %s at key %s (%.1f h, %s)", d, field, key.name, key.t, state)
+						)
 					end
 				end
 			end
@@ -137,7 +139,9 @@ return function(t)
 				expect(rain.wind.Magnitude).toBeGreaterThan(clear.wind.Magnitude)
 			end
 			-- rain clouds are dark at night, lighter by day
-			expect(Environment.lightingFor(1, "rain").cloudColor.R).toBeLessThan(Environment.lightingFor(12, "rain").cloudColor.R)
+			expect(Environment.lightingFor(1, "rain").cloudColor.R).toBeLessThan(
+				Environment.lightingFor(12, "rain").cloudColor.R
+			)
 			-- unknown weather falls back to clear
 			expect(difference(Environment.lightingFor(10, "hail"), Environment.lightingFor(10, "clear"))).toBe(0)
 		end)

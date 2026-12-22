@@ -54,7 +54,8 @@ local distance = Spring.new(16, 1.2, 1)
 local fov = Spring.new(70, 2, 1)
 local cinematicPoint: Vector3? = nil
 
-type Feel = { distance: number, height: number, lookHeight: number, stiffness: number, topSpeed: number, length: number }
+type Feel =
+	{ distance: number, height: number, lookHeight: number, stiffness: number, topSpeed: number, length: number }
 local feel: Feel = { distance = 16, height = 5, lookHeight = 2.5, stiffness = 1.6, topSpeed = 220, length = 18 }
 
 local function camera(): Camera?
@@ -116,12 +117,7 @@ local function setupFeel(vehicleId: string)
 end
 
 -- Pure camera pose for a car pose; used every frame and by tests.
-function CameraController.computePose(
-	carFrame: CFrame,
-	speed: number,
-	dt: number,
-	boosting: boolean
-): (CFrame, number)
+function CameraController.computePose(carFrame: CFrame, speed: number, dt: number, boosting: boolean): (CFrame, number)
 	local position = carFrame.Position
 	local forward = flat(carFrame.LookVector, Vector3.new(0, 0, -1))
 	local speedFraction = math.clamp(math.abs(speed) / feel.topSpeed, 0, 1)

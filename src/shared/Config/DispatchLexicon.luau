@@ -376,9 +376,15 @@ local phrases: { [string]: Pool } = {
 		sierra = { "is coming to help.", "is joining in." },
 	},
 	["update.target_ahead"] = {
-		all = { "Target vehicle is close. Light it up when in position.", "You are near the vehicle. Initiate when ready." },
+		all = {
+			"Target vehicle is close. Light it up when in position.",
+			"You are near the vehicle. Initiate when ready.",
+		},
 		kilo = { "Target close. Initiate.", "Near the target. Light it up." },
-		sierra = { "You should see it any second. Lights on when you're behind it.", "It's close now, get in behind it." },
+		sierra = {
+			"You should see it any second. Lights on when you're behind it.",
+			"It's close now, get in behind it.",
+		},
 	},
 
 	-- stop outcomes -----------------------------------------------------
@@ -410,14 +416,23 @@ local phrases: { [string]: Pool } = {
 
 	-- clear, decline ----------------------------------------------------
 	["clear.custody"] = {
-		all = { "code four. Suspect in custody. Resume patrol.", "we are code four. Suspect in custody. Resume patrol." },
+		all = {
+			"code four. Suspect in custody. Resume patrol.",
+			"we are code four. Suspect in custody. Resume patrol.",
+		},
 		kilo = { "code four. In custody. Resume.", "code four. Suspect in custody." },
-		sierra = { "code four, we have them. Nicely done, back to patrol.", "that's code four, suspect in custody. Good work." },
+		sierra = {
+			"code four, we have them. Nicely done, back to patrol.",
+			"that's code four, suspect in custody. Good work.",
+		},
 	},
 	["clear.lost"] = {
 		all = { "code four. Suspect lost. Resume patrol.", "we are code four. Suspect lost. Resume patrol." },
 		kilo = { "code four. Suspect lost. Resume.", "code four. Lost them." },
-		sierra = { "code four, they got away this time. Back to patrol.", "that's code four, we lost them. Shake it off." },
+		sierra = {
+			"code four, they got away this time. Back to patrol.",
+			"that's code four, we lost them. Shake it off.",
+		},
 	},
 	["clear.stop"] = {
 		all = { "code four on the traffic stop. Resume patrol.", "traffic stop is code four. Resume patrol." },
@@ -439,7 +454,9 @@ local phrases: { [string]: Pool } = {
 	["ack.enroute"] = { all = { "Copy, en route.", "Copy, responding." } },
 	["ack.on_scene"] = { all = { "On scene.", "Arriving on scene." } },
 	["ack.pursuit"] = { all = { "In pursuit, requesting units.", "Vehicle is running. In pursuit." } },
-	["ack.stop"] = { all = { "Vehicle is yielding. Conducting a traffic stop.", "Traffic stop, vehicle is pulling over." } },
+	["ack.stop"] = {
+		all = { "Vehicle is yielding. Conducting a traffic stop.", "Traffic stop, vehicle is pulling over." },
+	},
 	["ack.search"] = { all = { "Lost visual, searching.", "No visual. Searching the area." } },
 	["ack.visual"] = { all = { "Visual regained.", "I have visual again." } },
 	["ack.secure"] = { all = { "Suspect vehicle stopped. Securing.", "Vehicle is stopped. Moving up." } },

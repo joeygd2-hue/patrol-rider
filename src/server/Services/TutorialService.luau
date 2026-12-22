@@ -208,7 +208,14 @@ local driver: Drivers.Driver = {
 		refresh(run, data)
 		return true, nil
 	end,
-	tick = function(player: Player, run: ActivityCore.Run, _dt: number, now: number, _event: string?, deps: Drivers.Deps)
+	tick = function(
+		player: Player,
+		run: ActivityCore.Run,
+		_dt: number,
+		now: number,
+		_event: string?,
+		deps: Drivers.Deps
+	)
 		local data = run.machine :: Data
 		local machine = data.script
 		local actions, done = TutorialScript.observe(machine, facts(player, data, deps), now)

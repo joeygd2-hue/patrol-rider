@@ -124,7 +124,9 @@ return function(t)
 				end
 			end
 			expect(count).toBeGreaterThan(300)
-			print(string.format("[measure] dispatch lexicon: %d phrases across %d voices", count, #DispatchLexicon.voices))
+			print(
+				string.format("[measure] dispatch lexicon: %d phrases across %d voices", count, #DispatchLexicon.voices)
+			)
 		end)
 
 		t.it("covers every incident type and every dispatch template id", function()
@@ -242,7 +244,12 @@ return function(t)
 			local _, mentions = string.gsub(near.text, "Test Grounds", "")
 			expect(mentions).toBe(1)
 			-- defaults come from the incident's template
-			expect(firstOf(composer:call("delta", info("wrong_way", { addressee = false })).text, DispatchLexicon.variants("delta", "addr.all"))).toBe(1)
+			expect(
+				firstOf(
+					composer:call("delta", info("wrong_way", { addressee = false })).text,
+					DispatchLexicon.variants("delta", "addr.all")
+				)
+			).toBe(1)
 			-- without a call sign a unit call falls back to everyone
 			local anonymous = composer:call("delta", info("speeding", { callsign = false }))
 			expect(firstOf(anonymous.text, DispatchLexicon.variants("delta", "addr.all"))).toBe(1)
@@ -305,12 +312,15 @@ return function(t)
 			local graph = RoadGraph.new(FixturePlans.ring())
 			local where = graph:describe(env.roblox.Vector3.new(100, 0, -400)) -- north side, heading east
 			local composer = DispatchComposer.new(Rng.new(1))
-			local line = composer:call("delta", info("reckless", {
-				road = where.road,
-				cross = where.cross,
-				district = where.district,
-				heading = where.heading,
-			}))
+			local line = composer:call(
+				"delta",
+				info("reckless", {
+					road = where.road,
+					cross = where.cross,
+					district = where.district,
+					heading = where.heading,
+				})
+			)
 			expect(where.heading).toBe("eastbound")
 			expect(string.find(line.text, "eastbound on Ring Road", 1, true)).toBeTruthy()
 			print("[sample] " .. line.text)
@@ -340,7 +350,9 @@ return function(t)
 				end
 				expect(composer.missing).toEqual({})
 			end
-			print(string.format("[measure] rendered %d radio lines (10 incident types x 3 voices x every form)", rendered))
+			print(
+				string.format("[measure] rendered %d radio lines (10 incident types x 3 voices x every form)", rendered)
+			)
 		end)
 
 		t.it("no line is longer than 280 characters even with the longest names", function()
@@ -589,11 +601,14 @@ return function(t)
 
 		t.it("cleans and bounds map names", function()
 			local composer = DispatchComposer.new(Rng.new(6))
-			local line = composer:call("delta", info("speeding", {
-				road = "  Ring\n\tRoad  ",
-				cross = string.rep("Very Long Name ", 30),
-				district = "",
-			}))
+			local line = composer:call(
+				"delta",
+				info("speeding", {
+					road = "  Ring\n\tRoad  ",
+					cross = string.rep("Very Long Name ", 30),
+					district = "",
+				})
+			)
 			expect(string.find(line.text, "on Ring Road near Very Long Name", 1, true)).toBeTruthy()
 			expect(string.find(line.text, "\n", 1, true)).toBeNil()
 			expect(#line.text).toBeLessOrEqual(280)

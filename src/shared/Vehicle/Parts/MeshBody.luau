@@ -135,11 +135,16 @@ function MeshBody.validate(template: Instance, spec: Types.BodySpec): (boolean, 
 		end
 	end
 	local size = maxV - minV
-	for _, axis in { { "length", size.Z, spec.length }, { "width", size.X, spec.width }, { "height", maxV.Y, spec.height } } do
+	for _, axis in
+		{ { "length", size.Z, spec.length }, { "width", size.X, spec.width }, { "height", maxV.Y, spec.height } }
+	do
 		local label, got, want = axis[1] :: string, axis[2] :: number, axis[3] :: number
 		local allowed = math.max(want * MeshBody.SIZE_TOLERANCE, MeshBody.SIZE_FLOOR)
 		if math.abs(got - want) > allowed then
-			table.insert(problems, string.format("%s %.2f studs, BodySpec says %.2f (allowed +/- %.2f)", label, got, want, allowed))
+			table.insert(
+				problems,
+				string.format("%s %.2f studs, BodySpec says %.2f (allowed +/- %.2f)", label, got, want, allowed)
+			)
 		end
 	end
 	if #problems > 0 then
@@ -211,7 +216,8 @@ function MeshBody.build(
 			if face then
 				if part.Name == "PlateFront" or part.Name == "PlateRear" then
 					part:SetAttribute("Skin", "plate")
-					local gui = Labels.gui("Gui", (Enum.NormalId :: any)[face], plateText, Color3.fromRGB(24, 34, 80), 90)
+					local gui =
+						Labels.gui("Gui", (Enum.NormalId :: any)[face], plateText, Color3.fromRGB(24, 34, 80), 90)
 					gui.Parent = part
 				else
 					part:SetAttribute("Face", face)

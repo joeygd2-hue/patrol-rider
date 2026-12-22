@@ -104,7 +104,22 @@ return function(t)
 			ui.env.signal(button, "InputEnded"):Fire(press)
 		end
 		ui.env.flush()
-		for _, expected in { "LightsUp+", "LightsUp-", "SirenCycle+", "Horn+", "Horn-", "RadarLock+", "Boost+", "Boost-", "CameraCycle+", "Gadget1+", "Gadget2+", "Menu+" } do
+		for _, expected in
+			{
+				"LightsUp+",
+				"LightsUp-",
+				"SirenCycle+",
+				"Horn+",
+				"Horn-",
+				"RadarLock+",
+				"Boost+",
+				"Boost-",
+				"CameraCycle+",
+				"Gadget1+",
+				"Gadget2+",
+				"Menu+",
+			}
+		do
 			expect(table.find(seen, expected)).toBeTruthy()
 		end
 	end)

@@ -45,8 +45,25 @@ local FLIP = CFrame.Angles(0, math.pi, 0)
 
 Exterior.GLASS_TRANSPARENCY = 0.3
 
-local function paint(kit: Kit, parent: Instance, name: string, panel: string, size: Vector3, cf: CFrame, shape: Enum.PartType?): Part
-	return Kit.part(kit, parent, name, size, cf, WHITE, Smooth, { skin = "paint", panel = panel, shape = shape, reflectance = 0.08 })
+local function paint(
+	kit: Kit,
+	parent: Instance,
+	name: string,
+	panel: string,
+	size: Vector3,
+	cf: CFrame,
+	shape: Enum.PartType?
+): Part
+	return Kit.part(
+		kit,
+		parent,
+		name,
+		size,
+		cf,
+		WHITE,
+		Smooth,
+		{ skin = "paint", panel = panel, shape = shape, reflectance = 0.08 }
+	)
 end
 
 local function glass(kit: Kit, parent: Instance, name: string, size: Vector3, cf: CFrame, shape: Enum.PartType?): Part
@@ -131,8 +148,21 @@ function Exterior.core(kit: Kit, parent: Instance, g: Layout)
 	end
 
 	local glassY = g.belt + g.gh / 2
-	glass(kit, parent, "Windscreen", Vector3.new(g.gw, g.gh, g.wsTop - g.wsBase), CFrame.new(0, glassY, (g.wsBase + g.wsTop) / 2), WEDGE)
-	glass(kit, parent, "SideGlass", Vector3.new(g.gw, g.gh, g.rgTop - g.wsTop), CFrame.new(0, glassY, (g.wsTop + g.rgTop) / 2))
+	glass(
+		kit,
+		parent,
+		"Windscreen",
+		Vector3.new(g.gw, g.gh, g.wsTop - g.wsBase),
+		CFrame.new(0, glassY, (g.wsBase + g.wsTop) / 2),
+		WEDGE
+	)
+	glass(
+		kit,
+		parent,
+		"SideGlass",
+		Vector3.new(g.gw, g.gh, g.rgTop - g.wsTop),
+		CFrame.new(0, glassY, (g.wsTop + g.rgTop) / 2)
+	)
 	glass(
 		kit,
 		parent,
@@ -261,8 +291,26 @@ Exterior.details = {
 		parts = 2,
 		build = function(kit: Kit, parent: Instance, g: Layout)
 			local y = g.lipTop + 0.22
-			detailPart(kit, parent, "FrontBumper", Vector3.new(g.W + 0.06, 0.26, 0.28), CFrame.new(0, y, g.front + 0.08), TRIM, Smooth, "trim")
-			detailPart(kit, parent, "RearBumper", Vector3.new(g.W + 0.06, 0.26, 0.28), CFrame.new(0, y, g.rear - 0.08), TRIM, Smooth, "trim")
+			detailPart(
+				kit,
+				parent,
+				"FrontBumper",
+				Vector3.new(g.W + 0.06, 0.26, 0.28),
+				CFrame.new(0, y, g.front + 0.08),
+				TRIM,
+				Smooth,
+				"trim"
+			)
+			detailPart(
+				kit,
+				parent,
+				"RearBumper",
+				Vector3.new(g.W + 0.06, 0.26, 0.28),
+				CFrame.new(0, y, g.rear - 0.08),
+				TRIM,
+				Smooth,
+				"trim"
+			)
 		end,
 	},
 	{
@@ -399,7 +447,8 @@ Exterior.details = {
 					parent,
 					if side < 0 then "APillarL" else "APillarR",
 					Vector3.new(0.14, 0.08, length),
-					CFrame.new(side * (g.gw / 2 - 0.05), g.belt + g.gh / 2, (g.wsBase + g.wsTop) / 2) * CFrame.Angles(-tilt, 0, 0),
+					CFrame.new(side * (g.gw / 2 - 0.05), g.belt + g.gh / 2, (g.wsBase + g.wsTop) / 2)
+						* CFrame.Angles(-tilt, 0, 0),
 					BLACK,
 					Smooth,
 					"black"

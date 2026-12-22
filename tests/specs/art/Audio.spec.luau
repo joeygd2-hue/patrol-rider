@@ -142,7 +142,20 @@ return function(t)
 				expect(AudioManifest[id].bus).toBe("ui")
 				expect(AudioManifest[id].loop).toBe(false)
 			end
-			for _, id in { "radio_static", "radio_squelch", "radio_alert", "radar_beep", "radar_lock", "tire_squeal", "wind", "road_rumble", "amb_rain", "amb_city" } do
+			for _, id in
+				{
+					"radio_static",
+					"radio_squelch",
+					"radio_alert",
+					"radar_beep",
+					"radar_lock",
+					"tire_squeal",
+					"wind",
+					"road_rumble",
+					"amb_rain",
+					"amb_city",
+				}
+			do
 				expect(AudioManifest[id] ~= nil and id or ("missing " .. id)).toBe(id)
 			end
 		end)
@@ -171,10 +184,14 @@ return function(t)
 		t.it("every siren and horn item maps to sounds", function()
 			for _, item in Customization.allItems() do
 				if item.slot == "siren" then
-					expect(Sirens.sets[item.visual.siren] ~= nil and item.id or ("no set for " .. item.id)).toBe(item.id)
+					expect(Sirens.sets[item.visual.siren] ~= nil and item.id or ("no set for " .. item.id)).toBe(
+						item.id
+					)
 				elseif item.slot == "horn" then
 					expect(AudioManifest[Sirens.hornSound(item.visual.horn)] ~= nil).toBe(true)
-					expect(Sirens.horns[item.visual.horn] ~= nil and item.id or ("no horn for " .. item.id)).toBe(item.id)
+					expect(Sirens.horns[item.visual.horn] ~= nil and item.id or ("no horn for " .. item.id)).toBe(
+						item.id
+					)
 				end
 			end
 		end)

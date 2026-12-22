@@ -48,7 +48,10 @@ function DispatchViews.column(parent: Instance): Frame
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = parent,
 	})
-	Components.list(column, { Padding = UDim.new(0, Theme.Space.s), HorizontalAlignment = Enum.HorizontalAlignment.Right })
+	Components.list(
+		column,
+		{ Padding = UDim.new(0, Theme.Space.s), HorizontalAlignment = Enum.HorizontalAlignment.Right }
+	)
 	return column
 end
 
@@ -164,7 +167,10 @@ function DispatchViews.offerCard(parent: Instance): OfferCard
 	Components.padding(frame, Theme.Space.l, Theme.Space.m)
 	Components.list(frame, { Padding = UDim.new(0, 6) })
 
-	local top = make("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = frame })
+	local top = make(
+		"Frame",
+		{ Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = frame }
+	)
 	caption("INCOMING CALL", top).Size = UDim2.new(0.6, 0, 1, 0)
 	local code = Components.chip({
 		text = "CODE 2",
@@ -185,7 +191,10 @@ function DispatchViews.offerCard(parent: Instance): OfferCard
 	})
 	local vehicle = infoLine("Vehicle", frame, 3)
 	local location = infoLine("Location", frame, 4, nil, Color.TextDim)
-	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 5, Parent = frame })
+	local facts = make(
+		"Frame",
+		{ Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 5, Parent = frame }
+	)
 	local distance = Components.label({
 		Name = "Distance",
 		Text = "",
@@ -206,7 +215,10 @@ function DispatchViews.offerCard(parent: Instance): OfferCard
 		Size = UDim2.fromScale(0.5, 1),
 		Parent = facts,
 	})
-	local timer = make("Frame", { Name = "Timer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 6, Parent = frame })
+	local timer = make(
+		"Frame",
+		{ Name = "Timer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 6, Parent = frame }
+	)
 	local countdown = Components.bar({
 		Name = "Countdown",
 		color = Color.Warning,
@@ -227,14 +239,31 @@ function DispatchViews.offerCard(parent: Instance): OfferCard
 		Size = UDim2.fromOffset(30, 14),
 		Parent = timer,
 	})
-	local buttons = make("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 7, Parent = frame })
+	local buttons = make(
+		"Frame",
+		{ Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 7, Parent = frame }
+	)
 	Components.list(buttons, {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		Padding = UDim.new(0, Theme.Space.s),
 	})
-	local accept = Components.button({ Name = "Accept", text = "ACCEPT", style = "success", key = "E", LayoutOrder = 1, Parent = buttons })
-	local decline = Components.button({ Name = "Decline", text = "DECLINE", style = "ghost", key = "X", LayoutOrder = 2, Parent = buttons })
+	local accept = Components.button({
+		Name = "Accept",
+		text = "ACCEPT",
+		style = "success",
+		key = "E",
+		LayoutOrder = 1,
+		Parent = buttons,
+	})
+	local decline = Components.button({
+		Name = "Decline",
+		text = "DECLINE",
+		style = "ghost",
+		key = "X",
+		LayoutOrder = 2,
+		Parent = buttons,
+	})
 	return {
 		frame = frame,
 		title = title,
@@ -275,7 +304,10 @@ function DispatchViews.activeCard(parent: Instance): ActiveCard
 	})
 	Components.padding(frame, Theme.Space.m, Theme.Space.s)
 	Components.list(frame, { Padding = UDim.new(0, 3) })
-	local top = make("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = frame })
+	local top = make(
+		"Frame",
+		{ Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, Parent = frame }
+	)
 	local title = Components.label({
 		Name = "Title",
 		Text = "",
@@ -294,7 +326,10 @@ function DispatchViews.activeCard(parent: Instance): ActiveCard
 	})
 	local vehicle = infoLine("Vehicle", frame, 2)
 	local location = infoLine("Location", frame, 3, nil, Color.TextDim)
-	local facts = make("Frame", { Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 4, Parent = frame })
+	local facts = make(
+		"Frame",
+		{ Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 4, Parent = frame }
+	)
 	local distance = Components.label({
 		Name = "Distance",
 		Text = "",
@@ -315,7 +350,15 @@ function DispatchViews.activeCard(parent: Instance): ActiveCard
 		Size = UDim2.fromScale(0.5, 1),
 		Parent = facts,
 	})
-	return { frame = frame, title = title, phase = phase, vehicle = vehicle, location = location, distance = distance, units = units }
+	return {
+		frame = frame,
+		title = title,
+		phase = phase,
+		vehicle = vehicle,
+		location = location,
+		distance = distance,
+		units = units,
+	}
 end
 
 --------------------------------------------------------------------------
@@ -337,7 +380,10 @@ function DispatchViews.callsBoard(parent: Instance): CallsBoard
 	})
 	Components.padding(frame, Theme.Space.m, Theme.Space.m)
 	Components.list(frame, { Padding = UDim.new(0, 6) })
-	local top = make("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 0, Parent = frame })
+	local top = make(
+		"Frame",
+		{ Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 0, Parent = frame }
+	)
 	Components.label({
 		Name = "Heading",
 		Text = "MDT · ACTIVE CALLS",

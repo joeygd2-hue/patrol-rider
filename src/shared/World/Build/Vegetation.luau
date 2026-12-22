@@ -90,9 +90,19 @@ local function conifer(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
 	local kind = if far then "ConiferFar" else "Conifer"
 	local variant = rng:NextInteger(1, 2)
 	local lower = h * 0.26
-	emit(kind, CFrame.new(at + Vector3.new(0, trunkH + lower * 0.9, 0)), Vector3.new(lower * 2, lower * 2, lower * 2), variant)
+	emit(
+		kind,
+		CFrame.new(at + Vector3.new(0, trunkH + lower * 0.9, 0)),
+		Vector3.new(lower * 2, lower * 2, lower * 2),
+		variant
+	)
 	local upper = lower * 0.62
-	emit(kind, CFrame.new(at + Vector3.new(0, trunkH + lower * 1.7 + upper * 0.6, 0)), Vector3.new(upper * 2, upper * 2, upper * 2), variant)
+	emit(
+		kind,
+		CFrame.new(at + Vector3.new(0, trunkH + lower * 1.7 + upper * 0.6, 0)),
+		Vector3.new(upper * 2, upper * 2, upper * 2),
+		variant
+	)
 end
 
 -- Decor generator: emits every tree part of the Beltway's clumps. Pure.
@@ -137,7 +147,9 @@ function Vegetation.decor(plan: Plan, emit: Emit)
 				local base = a + direction * (nextAt - travelled)
 				local dense = rng:Chance(V.denseChance)
 				local band = if dense then V.denseBand else V.sparseBand
-				local count = if dense then rng:NextInteger(V.dense[1], V.dense[2]) else rng:NextInteger(V.sparse[1], V.sparse[2])
+				local count = if dense
+					then rng:NextInteger(V.dense[1], V.dense[2])
+					else rng:NextInteger(V.sparse[1], V.sparse[2])
 				local offset = rng:Range(band[1], band[2])
 				local centre = Vector3.new(base.X, 0, base.Z) + right * (half + offset)
 				local far = offset > V.denseBand[2]

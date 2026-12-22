@@ -141,7 +141,13 @@ return function(t)
 			expect(record.state.mode).toBe("pursuit")
 			expect(DispatchService.getStatus(player)).toBe("OnScene")
 			local seconds = chase(player, id, 40, 300)
-			print(string.format("[measure] harness pursuit (D%d, clean 40-stud tail): closed after %.1f s", record.difficulty, seconds))
+			print(
+				string.format(
+					"[measure] harness pursuit (D%d, clean 40-stud tail): closed after %.1f s",
+					record.difficulty,
+					seconds
+				)
+			)
 			local closed = closedEvents()
 			expect(#closed).toBe(1)
 			expect(closed[1].outcome.result).toBe("resolved")
@@ -157,7 +163,9 @@ return function(t)
 			local Achievements = env.require("ReplicatedStorage/Shared/Config/Achievements")
 			local commendation = Achievements.get("first_arrest")
 			expect(DataService.getProfile(player).achievements.first_arrest).toBeTruthy()
-			expect(DataService.getProfile(player).credits).toBe(creditsBefore + summary.totalCredits + commendation.credits)
+			expect(DataService.getProfile(player).credits).toBe(
+				creditsBefore + summary.totalCredits + commendation.credits
+			)
 			expect(DataService.getProfile(player).stats.arrest).toBe(1)
 			expect(DispatchService.getStatus(player)).toBe("Busy")
 			expect(IncidentService.getActiveFor(player)).toBeNil()
@@ -310,7 +318,9 @@ return function(t)
 			expect(IncidentView.rewardContext(record.def, nil).citation.credits).toBe(Economy.Stop.citation.credits)
 			local Achievements = env.require("ReplicatedStorage/Shared/Config/Achievements")
 			local commendation = Achievements.get("first_stop")
-			expect(DataService.getProfile(player).credits).toBe(creditsBefore + summary.totalCredits + commendation.credits)
+			expect(DataService.getProfile(player).credits).toBe(
+				creditsBefore + summary.totalCredits + commendation.credits
+			)
 			expect(DataService.getProfile(player).stats.stop).toBe(1)
 			-- released back to traffic after a short delay
 			env.advance(0.1, 40)

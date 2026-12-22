@@ -75,9 +75,27 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 
 -- add(slot, id, name, price, rank, rarity, visual, passKey?) ; the first item of a slot is its default
-local function add(slot: string, id: string, name: string, price: number, rank: number, rarity: string, visual: { [string]: any }?, passKey: string?)
+local function add(
+	slot: string,
+	id: string,
+	name: string,
+	price: number,
+	rank: number,
+	rarity: string,
+	visual: { [string]: any }?,
+	passKey: string?
+)
 	assert(items[id] == nil, "duplicate item " .. id)
-	local item: ItemDef = { id = id, slot = slot, name = name, price = price, unlockRank = rank, rarity = rarity, visual = visual, passKey = passKey }
+	local item: ItemDef = {
+		id = id,
+		slot = slot,
+		name = name,
+		price = price,
+		unlockRank = rank,
+		rarity = rarity,
+		visual = visual,
+		passKey = passKey,
+	}
 	items[id] = item
 	local list = bySlot[slot]
 	if not list then
@@ -118,25 +136,156 @@ add("finish", "finish_satin", "Satin", 3000, 4, "uncommon", { paintMaterial = "P
 add("finish", "finish_deep", "Deep Gloss", 0, 1, "epic", { paintMaterial = "Glass", paintReflectance = 0.12 }, "vip")
 
 -- Rims (rimRatio = rim diameter / tyre diameter) ---------------------------
-add("rims", "rims_steel", "Steel Wheels", 0, 1, "common", { rim = rgb(46, 48, 52), rimMaterial = "Metal", rimReflectance = 0.05, rimRatio = 0.68 })
-add("rims", "rims_chrome", "Chrome Five", 3000, 2, "uncommon", { rim = rgb(210, 212, 216), rimMaterial = "Metal", rimReflectance = 0.4, rimRatio = 0.72 })
-add("rims", "rims_gunmetal", "Gunmetal Split", 3500, 3, "uncommon", { rim = rgb(70, 74, 80), rimMaterial = "Metal", rimReflectance = 0.15, rimRatio = 0.74 })
-add("rims", "rims_gold", "Gold Mesh", 8000, 7, "epic", { rim = rgb(196, 160, 72), rimMaterial = "Metal", rimReflectance = 0.3, rimRatio = 0.75 })
-add("rims", "rims_white", "Rally White", 4500, 4, "rare", { rim = rgb(232, 232, 230), rimMaterial = "SmoothPlastic", rimReflectance = 0.05, rimRatio = 0.7 })
-add("rims", "rims_bronze", "Bronze Forged", 6000, 6, "rare", { rim = rgb(140, 98, 58), rimMaterial = "Metal", rimReflectance = 0.2, rimRatio = 0.76 })
-add("rims", "rims_red", "Red Line", 5000, 5, "rare", { rim = rgb(160, 28, 32), rimMaterial = "SmoothPlastic", rimReflectance = 0.1, rimRatio = 0.72 })
-add("rims", "rims_blue", "Blue Anodised", 5000, 5, "rare", { rim = rgb(30, 70, 150), rimMaterial = "Metal", rimReflectance = 0.25, rimRatio = 0.72 })
-add("rims", "rims_carbon", "Carbon Aero", 12000, 9, "epic", { rim = rgb(26, 26, 28), rimMaterial = "Fabric", rimReflectance = 0.02, rimRatio = 0.78 })
-add("rims", "rims_polished", "Polished Turbine", 0, 1, "legendary", { rim = rgb(228, 230, 234), rimMaterial = "Metal", rimReflectance = 0.5, rimRatio = 0.77 }, "vip")
+add(
+	"rims",
+	"rims_steel",
+	"Steel Wheels",
+	0,
+	1,
+	"common",
+	{ rim = rgb(46, 48, 52), rimMaterial = "Metal", rimReflectance = 0.05, rimRatio = 0.68 }
+)
+add(
+	"rims",
+	"rims_chrome",
+	"Chrome Five",
+	3000,
+	2,
+	"uncommon",
+	{ rim = rgb(210, 212, 216), rimMaterial = "Metal", rimReflectance = 0.4, rimRatio = 0.72 }
+)
+add(
+	"rims",
+	"rims_gunmetal",
+	"Gunmetal Split",
+	3500,
+	3,
+	"uncommon",
+	{ rim = rgb(70, 74, 80), rimMaterial = "Metal", rimReflectance = 0.15, rimRatio = 0.74 }
+)
+add(
+	"rims",
+	"rims_gold",
+	"Gold Mesh",
+	8000,
+	7,
+	"epic",
+	{ rim = rgb(196, 160, 72), rimMaterial = "Metal", rimReflectance = 0.3, rimRatio = 0.75 }
+)
+add(
+	"rims",
+	"rims_white",
+	"Rally White",
+	4500,
+	4,
+	"rare",
+	{ rim = rgb(232, 232, 230), rimMaterial = "SmoothPlastic", rimReflectance = 0.05, rimRatio = 0.7 }
+)
+add(
+	"rims",
+	"rims_bronze",
+	"Bronze Forged",
+	6000,
+	6,
+	"rare",
+	{ rim = rgb(140, 98, 58), rimMaterial = "Metal", rimReflectance = 0.2, rimRatio = 0.76 }
+)
+add(
+	"rims",
+	"rims_red",
+	"Red Line",
+	5000,
+	5,
+	"rare",
+	{ rim = rgb(160, 28, 32), rimMaterial = "SmoothPlastic", rimReflectance = 0.1, rimRatio = 0.72 }
+)
+add(
+	"rims",
+	"rims_blue",
+	"Blue Anodised",
+	5000,
+	5,
+	"rare",
+	{ rim = rgb(30, 70, 150), rimMaterial = "Metal", rimReflectance = 0.25, rimRatio = 0.72 }
+)
+add(
+	"rims",
+	"rims_carbon",
+	"Carbon Aero",
+	12000,
+	9,
+	"epic",
+	{ rim = rgb(26, 26, 28), rimMaterial = "Fabric", rimReflectance = 0.02, rimRatio = 0.78 }
+)
+add(
+	"rims",
+	"rims_polished",
+	"Polished Turbine",
+	0,
+	1,
+	"legendary",
+	{ rim = rgb(228, 230, 234), rimMaterial = "Metal", rimReflectance = 0.5, rimRatio = 0.77 },
+	"vip"
+)
 
 -- Tyres -------------------------------------------------------------------
-add("tires", "tires_allseason", "All-Season", 0, 1, "common", { tire = rgb(30, 30, 32), tireSmoke = rgb(225, 225, 225) })
-add("tires", "tires_performance", "Performance", 2000, 2, "common", { tire = rgb(22, 22, 24), tireSmoke = rgb(235, 235, 235) })
-add("tires", "tires_pursuit", "Pursuit Rated", 4000, 5, "uncommon", { tire = rgb(18, 18, 20), tireSmoke = rgb(200, 205, 210) })
+add(
+	"tires",
+	"tires_allseason",
+	"All-Season",
+	0,
+	1,
+	"common",
+	{ tire = rgb(30, 30, 32), tireSmoke = rgb(225, 225, 225) }
+)
+add(
+	"tires",
+	"tires_performance",
+	"Performance",
+	2000,
+	2,
+	"common",
+	{ tire = rgb(22, 22, 24), tireSmoke = rgb(235, 235, 235) }
+)
+add(
+	"tires",
+	"tires_pursuit",
+	"Pursuit Rated",
+	4000,
+	5,
+	"uncommon",
+	{ tire = rgb(18, 18, 20), tireSmoke = rgb(200, 205, 210) }
+)
 add("tires", "tires_track", "Track Slicks", 7000, 8, "rare", { tire = rgb(14, 14, 15), tireSmoke = rgb(245, 245, 245) })
-add("tires", "tires_smoke_blue", "Blue Smoke", 0, 1, "epic", { tire = rgb(24, 24, 28), tireSmoke = rgb(60, 110, 255) }, "vip")
-add("tires", "tires_smoke_red", "Red Smoke", 0, 1, "epic", { tire = rgb(28, 22, 22), tireSmoke = rgb(255, 50, 50) }, "vip")
-add("tires", "tires_smoke_black", "Burnout Black", 5000, 6, "rare", { tire = rgb(20, 20, 20), tireSmoke = rgb(40, 40, 42) })
+add(
+	"tires",
+	"tires_smoke_blue",
+	"Blue Smoke",
+	0,
+	1,
+	"epic",
+	{ tire = rgb(24, 24, 28), tireSmoke = rgb(60, 110, 255) },
+	"vip"
+)
+add(
+	"tires",
+	"tires_smoke_red",
+	"Red Smoke",
+	0,
+	1,
+	"epic",
+	{ tire = rgb(28, 22, 22), tireSmoke = rgb(255, 50, 50) },
+	"vip"
+)
+add(
+	"tires",
+	"tires_smoke_black",
+	"Burnout Black",
+	5000,
+	6,
+	"rare",
+	{ tire = rgb(20, 20, 20), tireSmoke = rgb(40, 40, 42) }
+)
 
 -- Window tint ---------------------------------------------------------------
 add("tint", "tint_light", "Light Tint", 0, 1, "common", { glass = rgb(20, 24, 30), glassTransparency = 0.3 })
@@ -147,16 +296,109 @@ add("tint", "tint_blue", "Blue Tint", 3000, 5, "rare", { glass = rgb(20, 36, 70)
 add("tint", "tint_green", "Green Tint", 3000, 5, "rare", { glass = rgb(20, 50, 36), glassTransparency = 0.25 })
 
 -- Livery (panel roles: fascia front door rear roof hood trunk mirror spoiler body) --
-local BLACK_PANELS = { fascia = "black", front = "black", rear = "black", hood = "black", trunk = "black", mirror = "black", spoiler = "black" }
+local BLACK_PANELS = {
+	fascia = "black",
+	front = "black",
+	rear = "black",
+	hood = "black",
+	trunk = "black",
+	mirror = "black",
+	spoiler = "black",
+}
 add("livery", "livery_solid", "Solid", 0, 1, "common", { livery = {}, markings = "" })
-add("livery", "livery_patrol", "Highway Patrol", 1000, 1, "common", { livery = {}, markings = "HIGHWAY PATROL", markingColor = rgb(20, 34, 80) })
-add("livery", "livery_blackwhite", "Classic Black & White", 3000, 3, "uncommon", { livery = BLACK_PANELS, markings = "MHP", markingColor = rgb(18, 18, 20) })
-add("livery", "livery_reverse", "Reverse Two-Tone", 3500, 4, "uncommon", { livery = { door = "black", roof = "black" }, markings = "" })
-add("livery", "livery_stealth", "Stealth", 5000, 6, "rare", { livery = { roof = "black", mirror = "black", spoiler = "black" }, markings = "" })
-add("livery", "livery_interceptor", "Interceptor", 6000, 7, "rare", { livery = { door = "secondary" }, secondary = rgb(24, 38, 78), markings = "INTERCEPTOR", markingColor = rgb(236, 238, 242) })
-add("livery", "livery_heritage", "Heritage", 7000, 8, "epic", { livery = { door = "secondary", roof = "secondary" }, secondary = rgb(200, 180, 140), markings = "MERIDIAN", markingColor = rgb(80, 52, 30) })
-add("livery", "livery_traffic", "Traffic Unit", 4000, 5, "uncommon", { livery = { door = "secondary" }, secondary = rgb(232, 190, 30), markings = "TRAFFIC", markingColor = rgb(18, 18, 20) })
-add("livery", "livery_supervisor", "Supervisor", 0, 1, "legendary", { livery = { roof = "secondary" }, secondary = rgb(196, 160, 72), markings = "SUPERVISOR", markingColor = rgb(18, 18, 20) }, "vip")
+add(
+	"livery",
+	"livery_patrol",
+	"Highway Patrol",
+	1000,
+	1,
+	"common",
+	{ livery = {}, markings = "HIGHWAY PATROL", markingColor = rgb(20, 34, 80) }
+)
+add(
+	"livery",
+	"livery_blackwhite",
+	"Classic Black & White",
+	3000,
+	3,
+	"uncommon",
+	{ livery = BLACK_PANELS, markings = "MHP", markingColor = rgb(18, 18, 20) }
+)
+add(
+	"livery",
+	"livery_reverse",
+	"Reverse Two-Tone",
+	3500,
+	4,
+	"uncommon",
+	{ livery = { door = "black", roof = "black" }, markings = "" }
+)
+add(
+	"livery",
+	"livery_stealth",
+	"Stealth",
+	5000,
+	6,
+	"rare",
+	{ livery = { roof = "black", mirror = "black", spoiler = "black" }, markings = "" }
+)
+add(
+	"livery",
+	"livery_interceptor",
+	"Interceptor",
+	6000,
+	7,
+	"rare",
+	{
+		livery = { door = "secondary" },
+		secondary = rgb(24, 38, 78),
+		markings = "INTERCEPTOR",
+		markingColor = rgb(236, 238, 242),
+	}
+)
+add(
+	"livery",
+	"livery_heritage",
+	"Heritage",
+	7000,
+	8,
+	"epic",
+	{
+		livery = { door = "secondary", roof = "secondary" },
+		secondary = rgb(200, 180, 140),
+		markings = "MERIDIAN",
+		markingColor = rgb(80, 52, 30),
+	}
+)
+add(
+	"livery",
+	"livery_traffic",
+	"Traffic Unit",
+	4000,
+	5,
+	"uncommon",
+	{
+		livery = { door = "secondary" },
+		secondary = rgb(232, 190, 30),
+		markings = "TRAFFIC",
+		markingColor = rgb(18, 18, 20),
+	}
+)
+add(
+	"livery",
+	"livery_supervisor",
+	"Supervisor",
+	0,
+	1,
+	"legendary",
+	{
+		livery = { roof = "secondary" },
+		secondary = rgb(196, 160, 72),
+		markings = "SUPERVISOR",
+		markingColor = rgb(18, 18, 20),
+	},
+	"vip"
+)
 
 -- Bolt-ons -----------------------------------------------------------------
 add("spoiler", "spoiler_none", "None", 0, 1, "common", { spoiler = "none" })
@@ -219,8 +461,24 @@ add("horn", "horn_short", "Chirp", 1500, 2, "common", { horn = "short" })
 
 -- Interior -----------------------------------------------------------------
 add("interior", "interior_charcoal", "Charcoal", 0, 1, "common", { interior = rgb(32, 32, 35), dash = rgb(32, 32, 35) })
-add("interior", "interior_tan", "Saddle Tan", 2000, 3, "uncommon", { interior = rgb(150, 116, 80), dash = rgb(60, 48, 38) })
-add("interior", "interior_slate", "Slate Grey", 1500, 2, "common", { interior = rgb(84, 88, 94), dash = rgb(44, 46, 50) })
+add(
+	"interior",
+	"interior_tan",
+	"Saddle Tan",
+	2000,
+	3,
+	"uncommon",
+	{ interior = rgb(150, 116, 80), dash = rgb(60, 48, 38) }
+)
+add(
+	"interior",
+	"interior_slate",
+	"Slate Grey",
+	1500,
+	2,
+	"common",
+	{ interior = rgb(84, 88, 94), dash = rgb(44, 46, 50) }
+)
 add("interior", "interior_oxblood", "Oxblood", 3500, 5, "rare", { interior = rgb(96, 24, 30), dash = rgb(36, 20, 22) })
 add("interior", "interior_navy", "Navy", 2500, 4, "uncommon", { interior = rgb(28, 38, 70), dash = rgb(22, 26, 40) })
 
@@ -242,25 +500,121 @@ add("wheel", "wheel_wood", "Walnut", 3000, 5, "rare", { wheel = rgb(98, 62, 36) 
 add("wheel", "wheel_carbon", "Carbon", 4000, 7, "rare", { wheel = rgb(18, 18, 20) })
 add("wheel", "wheel_alcantara", "Suede Blue", 3500, 6, "uncommon", { wheel = rgb(30, 40, 80) })
 
-add("plate", "plate_standard", "Meridian Standard", 0, 1, "common", { plate = rgb(242, 242, 236), plateInk = rgb(24, 34, 80) })
-add("plate", "plate_black", "Black Plate", 1500, 2, "common", { plate = rgb(20, 20, 22), plateInk = rgb(236, 236, 230) })
-add("plate", "plate_retro", "Retro Yellow", 2500, 4, "uncommon", { plate = rgb(230, 190, 50), plateInk = rgb(20, 20, 22) })
-add("plate", "plate_government", "Government", 2000, 3, "uncommon", { plate = rgb(236, 236, 236), plateInk = rgb(150, 20, 24) })
-add("plate", "plate_blue", "Coastal Blue", 2000, 3, "uncommon", { plate = rgb(30, 60, 140), plateInk = rgb(240, 240, 240) })
+add(
+	"plate",
+	"plate_standard",
+	"Meridian Standard",
+	0,
+	1,
+	"common",
+	{ plate = rgb(242, 242, 236), plateInk = rgb(24, 34, 80) }
+)
+add(
+	"plate",
+	"plate_black",
+	"Black Plate",
+	1500,
+	2,
+	"common",
+	{ plate = rgb(20, 20, 22), plateInk = rgb(236, 236, 230) }
+)
+add(
+	"plate",
+	"plate_retro",
+	"Retro Yellow",
+	2500,
+	4,
+	"uncommon",
+	{ plate = rgb(230, 190, 50), plateInk = rgb(20, 20, 22) }
+)
+add(
+	"plate",
+	"plate_government",
+	"Government",
+	2000,
+	3,
+	"uncommon",
+	{ plate = rgb(236, 236, 236), plateInk = rgb(150, 20, 24) }
+)
+add(
+	"plate",
+	"plate_blue",
+	"Coastal Blue",
+	2000,
+	3,
+	"uncommon",
+	{ plate = rgb(30, 60, 140), plateInk = rgb(240, 240, 240) }
+)
 
 -- Performance setups: trade one attribute for another; never pass-gated ----
 local function setup(id: string, name: string, price: number, rank: number, rarity: string, s: Setup)
 	add("setup", id, name, price, rank, rarity, { setup = s.id })
 	setups[id] = s
 end
-setup("setup_balanced", "Balanced", 0, 1, "common", { id = "balanced", finalDrive = 1, brakeBias = 0, steeringRatio = 1, grip = 1 })
-setup("setup_sprint", "Sprint Gearing", 3000, 3, "uncommon", { id = "sprint", finalDrive = 1.08, brakeBias = 0, steeringRatio = 1, grip = 1 })
-setup("setup_highway", "Highway Gearing", 3000, 3, "uncommon", { id = "highway", finalDrive = 0.93, brakeBias = 0, steeringRatio = 1, grip = 1 })
-setup("setup_pursuit", "Pursuit Balance", 6000, 7, "rare", { id = "pursuit", finalDrive = 1.04, brakeBias = 0.03, steeringRatio = 1.05, grip = 0.97 })
-setup("setup_stable", "Front Brake Bias", 2000, 2, "common", { id = "stable", finalDrive = 1, brakeBias = 0.06, steeringRatio = 0.95, grip = 1.03 })
-setup("setup_agile", "Rear Brake Bias", 2000, 2, "common", { id = "agile", finalDrive = 1, brakeBias = -0.06, steeringRatio = 1.05, grip = 0.97 })
-setup("setup_quicksteer", "Quick Steering", 2500, 4, "uncommon", { id = "quicksteer", finalDrive = 1, brakeBias = 0, steeringRatio = 1.12, grip = 0.96 })
-setup("setup_relaxed", "Relaxed Steering", 2500, 4, "uncommon", { id = "relaxed", finalDrive = 1, brakeBias = 0, steeringRatio = 0.9, grip = 1.04 })
+setup(
+	"setup_balanced",
+	"Balanced",
+	0,
+	1,
+	"common",
+	{ id = "balanced", finalDrive = 1, brakeBias = 0, steeringRatio = 1, grip = 1 }
+)
+setup(
+	"setup_sprint",
+	"Sprint Gearing",
+	3000,
+	3,
+	"uncommon",
+	{ id = "sprint", finalDrive = 1.08, brakeBias = 0, steeringRatio = 1, grip = 1 }
+)
+setup(
+	"setup_highway",
+	"Highway Gearing",
+	3000,
+	3,
+	"uncommon",
+	{ id = "highway", finalDrive = 0.93, brakeBias = 0, steeringRatio = 1, grip = 1 }
+)
+setup(
+	"setup_pursuit",
+	"Pursuit Balance",
+	6000,
+	7,
+	"rare",
+	{ id = "pursuit", finalDrive = 1.04, brakeBias = 0.03, steeringRatio = 1.05, grip = 0.97 }
+)
+setup(
+	"setup_stable",
+	"Front Brake Bias",
+	2000,
+	2,
+	"common",
+	{ id = "stable", finalDrive = 1, brakeBias = 0.06, steeringRatio = 0.95, grip = 1.03 }
+)
+setup(
+	"setup_agile",
+	"Rear Brake Bias",
+	2000,
+	2,
+	"common",
+	{ id = "agile", finalDrive = 1, brakeBias = -0.06, steeringRatio = 1.05, grip = 0.97 }
+)
+setup(
+	"setup_quicksteer",
+	"Quick Steering",
+	2500,
+	4,
+	"uncommon",
+	{ id = "quicksteer", finalDrive = 1, brakeBias = 0, steeringRatio = 1.12, grip = 0.96 }
+)
+setup(
+	"setup_relaxed",
+	"Relaxed Steering",
+	2500,
+	4,
+	"uncommon",
+	{ id = "relaxed", finalDrive = 1, brakeBias = 0, steeringRatio = 0.9, grip = 1.04 }
+)
 
 Customization.PASS_KEYS = { "vip", "lighting_lab", "siren_pack" }
 
@@ -323,13 +677,22 @@ end
 -- Drops unknown slots/options and anything not owned, fills defaults.
 -- Defaults are always allowed; any other item needs owns(itemId) (pass
 -- items included). Never errors, whatever the client sent.
-function Customization.sanitize(def: VehicleDef, loadout: Types.Loadout, owns: (itemId: string) -> boolean): Types.Loadout
+function Customization.sanitize(
+	def: VehicleDef,
+	loadout: Types.Loadout,
+	owns: (itemId: string) -> boolean
+): Types.Loadout
 	local result = Customization.defaultLoadout(def)
 	if type(loadout) ~= "table" then
 		return result
 	end
 	for slot, itemId in loadout :: any do
-		if type(slot) == "string" and type(itemId) == "string" and defaults[slot] ~= nil and table.find(def.slots, slot) then
+		if
+			type(slot) == "string"
+			and type(itemId) == "string"
+			and defaults[slot] ~= nil
+			and table.find(def.slots, slot)
+		then
 			local item = items[itemId]
 			if item and item.slot == slot and itemId ~= defaults[slot] then
 				local ok, owned = pcall(owns, itemId)

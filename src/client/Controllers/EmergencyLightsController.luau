@@ -47,7 +47,15 @@ EmergencyLightsController.reducedOverride = nil :: boolean?
 
 local Attr = GameConfig.VehicleAttributes
 
-type Module = { part: BasePart, channel: string, on: Color3, alt: Color3, off: Color3, offMaterial: Enum.Material, side: string }
+type Module = {
+	part: BasePart,
+	channel: string,
+	on: Color3,
+	alt: Color3,
+	off: Color3,
+	offMaterial: Enum.Material,
+	side: string,
+}
 type Lamp = { part: BasePart, kind: string, name: string, on: Color3, off: Color3, offMaterial: Enum.Material }
 
 type Tracked = {
@@ -96,7 +104,8 @@ function EmergencyLightsController.lampStates(input: LampInput): LampState
 		-- headlamp wig-wag
 		headL, headR = frame.HL == true, frame.HR == true
 	end
-	local decelerating = moving and input.accel * (if input.speed > 0 then 1 else -1) < -EmergencyLightsController.BRAKE_DECEL
+	local decelerating = moving
+		and input.accel * (if input.speed > 0 then 1 else -1) < -EmergencyLightsController.BRAKE_DECEL
 	return {
 		headL = headL,
 		headR = headR,
@@ -162,7 +171,15 @@ local function collect(entry: Tracked)
 	entry.state = {}
 end
 
-local function setPart(entry: Tracked, part: BasePart, value: number, on: Color3, alt: Color3, off: Color3, offMaterial: Enum.Material)
+local function setPart(
+	entry: Tracked,
+	part: BasePart,
+	value: number,
+	on: Color3,
+	alt: Color3,
+	off: Color3,
+	offMaterial: Enum.Material
+)
 	if entry.state[part] == value then
 		return
 	end
@@ -271,7 +288,13 @@ local function isNight(): boolean
 end
 
 -- Updates one vehicle at server time `now` (seconds); `lit` allows spill lights.
-function EmergencyLightsController.updateVehicle(entry: Tracked, now: number, dt: number, lit: boolean, brakeInput: number?)
+function EmergencyLightsController.updateVehicle(
+	entry: Tracked,
+	now: number,
+	dt: number,
+	lit: boolean,
+	brakeInput: number?
+)
 	if not entry.modules then
 		collect(entry)
 	end
@@ -375,7 +398,8 @@ local function track(instance: Instance, emergency: boolean)
 		return
 	end
 	local trove = Trove.new()
-	local key = tostring(instance:GetAttribute(Attr.OwnerUserId) or instance:GetAttribute(Attr.Plate) or instance:GetFullName())
+	local key =
+		tostring(instance:GetAttribute(Attr.OwnerUserId) or instance:GetAttribute(Attr.Plate) or instance:GetFullName())
 	local entry: Tracked = {
 		model = instance,
 		trove = trove,
@@ -422,9 +446,12 @@ function EmergencyLightsController.update(now: number, dt: number)
 		local distance = if eye then (root.CFrame.Position - eye).Magnitude else 0
 		table.insert(order, { entry = entry, distance = distance })
 	end
-	table.sort(order, function(a: { entry: Tracked, distance: number }, b: { entry: Tracked, distance: number }): boolean
-		return a.distance < b.distance
-	end)
+	table.sort(
+		order,
+		function(a: { entry: Tracked, distance: number }, b: { entry: Tracked, distance: number }): boolean
+			return a.distance < b.distance
+		end
+	)
 	for rank, item in order do
 		local entry = item.entry
 		if item.distance > EmergencyLightsController.FAR then
@@ -436,7 +463,13 @@ function EmergencyLightsController.update(now: number, dt: number)
 		if near or entry.frame % EmergencyLightsController.FAR_INTERVAL == 0 then
 			local step = if near then dt else dt * EmergencyLightsController.FAR_INTERVAL
 			local lit = near and rank <= EmergencyLightsController.MAX_LIT_VEHICLES
-			EmergencyLightsController.updateVehicle(entry, now, step, lit, if entry.model == localModel then brakeInput else nil)
+			EmergencyLightsController.updateVehicle(
+				entry,
+				now,
+				step,
+				lit,
+				if entry.model == localModel then brakeInput else nil
+			)
 		end
 	end
 end

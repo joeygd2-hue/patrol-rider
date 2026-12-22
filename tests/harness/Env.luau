@@ -393,7 +393,14 @@ do
 end
 
 local TweenInfoShim = {}
-function TweenInfoShim.new(time: number?, easingStyle: any, easingDirection: any, repeatCount: number?, reverses: boolean?, delayTime: number?): any
+function TweenInfoShim.new(
+	time: number?,
+	easingStyle: any,
+	easingDirection: any,
+	repeatCount: number?,
+	reverses: boolean?,
+	delayTime: number?
+): any
 	return tagged("TweenInfo", {
 		Time = time or 1,
 		EasingStyle = easingStyle or roblox.Enum.EasingStyle.Quad,
@@ -845,7 +852,10 @@ local function installShims()
 	})
 
 	-- Humanoid / seats --------------------------------------------------
-	defineEvents("Humanoid", { "Died", "Seated", "StateChanged", "HealthChanged", "Running", "Jumping", "MoveToFinished" })
+	defineEvents(
+		"Humanoid",
+		{ "Died", "Seated", "StateChanged", "HealthChanged", "Running", "Jumping", "MoveToFinished" }
+	)
 	defineMethods("Humanoid", {
 		ChangeState = function() end,
 		GetState = function(): any
@@ -1108,7 +1118,14 @@ local function installShims()
 		BindAction = function(_service: any, name: string, fn: any, createTouchButton: boolean, ...: any)
 			state.actions[name] = { fn = fn, touch = createTouchButton, inputs = table.pack(...) }
 		end,
-		BindActionAtPriority = function(_service: any, name: string, fn: any, createTouchButton: boolean, priority: number, ...: any)
+		BindActionAtPriority = function(
+			_service: any,
+			name: string,
+			fn: any,
+			createTouchButton: boolean,
+			priority: number,
+			...: any
+		)
 			state.actions[name] = { fn = fn, touch = createTouchButton, priority = priority, inputs = table.pack(...) }
 		end,
 		UnbindAction = function(_service: any, name: string)
@@ -1151,7 +1168,10 @@ local function installShims()
 		CaptureFocus = function() end,
 		ReleaseFocus = function() end,
 	})
-	defineEvents("ProximityPrompt", { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden", "PromptButtonHoldBegan" })
+	defineEvents(
+		"ProximityPrompt",
+		{ "Triggered", "TriggerEnded", "PromptShown", "PromptHidden", "PromptButtonHoldBegan" }
+	)
 	defineEvents("ClickDetector", { "MouseClick", "MouseHoverEnter", "MouseHoverLeave" })
 	defineEvents("Sound", { "Ended", "Played", "Stopped", "Loaded", "DidLoop" })
 	defineMethods("Sound", {
@@ -1271,7 +1291,10 @@ local globalsFor: (script: any) -> { [string]: any }
 
 local function requireModule(target: any): any
 	if rbxTypeof(target) ~= "Instance" or not target:IsA("ModuleScript") then
-		error("require: expected a ModuleScript instance, got " .. rbxTypeof(target) .. " (" .. tostring(target) .. ")", 2)
+		error(
+			"require: expected a ModuleScript instance, got " .. rbxTypeof(target) .. " (" .. tostring(target) .. ")",
+			2
+		)
 	end
 	local entry = state.modules[target]
 	if entry then
@@ -1636,7 +1659,10 @@ function Env.new(options: Options?): any
 	function env.sent(name: string?, player: any): { any }
 		local found = {}
 		for _, record in state.sent do
-			if (name == nil or record.name == name) and (player == nil or record.player == nil or record.player == player) then
+			if
+				(name == nil or record.name == name)
+				and (player == nil or record.player == nil or record.player == player)
+			then
 				table.insert(found, record)
 			end
 		end

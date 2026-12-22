@@ -188,14 +188,24 @@ function VehicleBuilder.build(def: VehicleDef, loadout: Types.Loadout, options: 
 			gui.Parent = carrier
 		elseif not warned[def.id] then
 			warned[def.id] = true
-			log.warn("mesh model for %s is invalid, using the part-built body: %s", def.id, table.concat(problems, "; "))
+			log.warn(
+				"mesh model for %s is invalid, using the part-built body: %s",
+				def.id,
+				table.concat(problems, "; ")
+			)
 		end
 	end
 	if source == "parts" then
 		Exterior.core(kit, body, g)
 		Interior.core(kit, body, g)
 		Lamps.build(kit, lamps, g)
-		Wheels.rig(kit, wheels, chassis, VehicleBuilder.wheelAnchors(def) :: any, Wheels.partVisual(def.body.wheelRadius, def.body.wheelWidth))
+		Wheels.rig(
+			kit,
+			wheels,
+			chassis,
+			VehicleBuilder.wheelAnchors(def) :: any,
+			Wheels.partVisual(def.body.wheelRadius, def.body.wheelWidth)
+		)
 		Labels.build(body, g, plateText, unitText)
 	end
 	if not display then
@@ -278,7 +288,8 @@ end
 local function colorPlates(model: Model, look: Looks.Look)
 	for _, name in { "PlateFront", "PlateRear" } do
 		local carrier = model:FindFirstChild(name, true)
-		local gui = carrier and (if carrier:IsA("SurfaceGui") then carrier else carrier:FindFirstChildOfClass("SurfaceGui"))
+		local gui = carrier
+			and (if carrier:IsA("SurfaceGui") then carrier else carrier:FindFirstChildOfClass("SurfaceGui"))
 		local label = gui and gui:FindFirstChild("Text")
 		if label and label:IsA("TextLabel") then
 			label.TextColor3 = look.plateInk

@@ -231,7 +231,8 @@ local function renderDetails()
 	end
 	local p = profile()
 	v.name.Text = string.upper(def.name)
-	v.class.Text = string.format("%s  ·  TIER %d %s", string.upper(def.class), def.tier, GarageViews.TIER_NAMES[def.tier] or "")
+	v.class.Text =
+		string.format("%s  ·  TIER %d %s", string.upper(def.class), def.tier, GarageViews.TIER_NAMES[def.tier] or "")
 	v.blurb.Text = def.description
 	local active = if p then VehicleCatalog.get(p.activeVehicle) else nil
 	for _, stat in GarageViews.STATS do

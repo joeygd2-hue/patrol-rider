@@ -110,7 +110,14 @@ local function checkPass(player: Player, passId: number): boolean?
 		if player.Parent == nil then
 			return nil
 		end
-		log.warn("pass %d check for %s failed (%d/%d): %s", passId, player.Name, attempt, CHECK_ATTEMPTS, tostring(result))
+		log.warn(
+			"pass %d check for %s failed (%d/%d): %s",
+			passId,
+			player.Name,
+			attempt,
+			CHECK_ATTEMPTS,
+			tostring(result)
+		)
 		if attempt < CHECK_ATTEMPTS then
 			task.wait(2 ^ (attempt - 1))
 		end
@@ -298,16 +305,18 @@ Service.processReceipt = processReceipt
 
 function Service.Init(_self: any)
 	MarketplaceService.ProcessReceipt = processReceipt
-	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
-		local pass = Monetization.getPassById(passId)
-		local cache = caches[player]
-		if not pass or not cache or not purchased then
-			return
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(
+		function(player: Player, passId: number, purchased: boolean)
+			local pass = Monetization.getPassById(passId)
+			local cache = caches[player]
+			if not pass or not cache or not purchased then
+				return
+			end
+			setOwned(player, cache, pass.key, true)
+			AnalyticsService.custom(player, "PassPurchased", 1, { pass = pass.key })
+			toast(player, pass.name .. " unlocked", pass.description)
 		end
-		setOwned(player, cache, pass.key, true)
-		AnalyticsService.custom(player, "PassPurchased", 1, { pass = pass.key })
-		toast(player, pass.name .. " unlocked", pass.description)
-	end)
+	)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		caches[player] = nil
 	end)

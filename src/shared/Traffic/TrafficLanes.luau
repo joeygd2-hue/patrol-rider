@@ -180,7 +180,11 @@ function TrafficLanes.build(graph: any): LaneInfo
 				fromHighway = true
 			end
 		end
-		exitLane[id] = lane.class == "Ramp" and not lane.connector and fromHighway and lane.left ~= nil and not mergeLane[id]
+		exitLane[id] = lane.class == "Ramp"
+			and not lane.connector
+			and fromHighway
+			and lane.left ~= nil
+			and not mergeLane[id]
 		local r = id
 		for _ = 1, 8 do
 			local right = lanes[r].right
@@ -213,7 +217,10 @@ function TrafficLanes.build(graph: any): LaneInfo
 					if a ~= b then
 						table.insert(siblings[a], b)
 						-- distance along b that still overlaps a
-						table.insert(siblingPrefix[a], sharedPrefix(lanes[b].points, lanes[a].points, cfg.DivergeDistance))
+						table.insert(
+							siblingPrefix[a],
+							sharedPrefix(lanes[b].points, lanes[a].points, cfg.DivergeDistance)
+						)
 					end
 				end
 			end
@@ -284,7 +291,10 @@ function TrafficLanes.build(graph: any): LaneInfo
 				if not checked[pairKey] then
 					checked[pairKey] = true
 					local ba, bb = boxes[a], boxes[b]
-					local overlap = ba[1] - pad <= bb[2] and bb[1] - pad <= ba[2] and ba[3] - pad <= bb[4] and bb[3] - pad <= ba[4]
+					local overlap = ba[1] - pad <= bb[2]
+						and bb[1] - pad <= ba[2]
+						and ba[3] - pad <= bb[4]
+						and bb[3] - pad <= ba[4]
 					-- siblings (same predecessor) are handled by the diverge rule
 					local sameStart = preds[a][1] ~= nil and preds[a][1] == preds[b][1]
 					if overlap and not sameStart and anyClose(lanes[a].points, lanes[b].points, pad) then

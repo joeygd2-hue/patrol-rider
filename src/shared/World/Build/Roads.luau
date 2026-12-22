@@ -165,7 +165,15 @@ end
 
 -- Dashed separator along a->b; `travelled` = distance of `a` from the start
 -- of the road (keeps the dash phase continuous across runs).
-local function dashedLine(kit: Kit, a: Vector3, b: Vector3, travelled: number, lateral: number, color: Color3, lineWidth: number)
+local function dashedLine(
+	kit: Kit,
+	a: Vector3,
+	b: Vector3,
+	travelled: number,
+	lateral: number,
+	color: Color3,
+	lineWidth: number
+)
 	local delta = b - a
 	local length = delta.Magnitude
 	if length < 1e-6 then
@@ -174,13 +182,20 @@ local function dashedLine(kit: Kit, a: Vector3, b: Vector3, travelled: number, l
 	local direction = delta / length
 	for _, piece in Roads.dashIntervals(travelled, length, MARK.dash, MARK.gap) do
 		tagAll(
-			kit:slab("Markings", a + direction * (piece[1] - travelled), a + direction * (piece[2] - travelled), lineWidth, 0.2, {
-				color = color,
-				material = Enum.Material.SmoothPlastic,
-				lateral = lateral,
-				raise = 0.04,
-				name = "LaneDash",
-			}),
+			kit:slab(
+				"Markings",
+				a + direction * (piece[1] - travelled),
+				a + direction * (piece[2] - travelled),
+				lineWidth,
+				0.2,
+				{
+					color = color,
+					material = Enum.Material.SmoothPlastic,
+					lateral = lateral,
+					raise = 0.04,
+					name = "LaneDash",
+				}
+			),
 			MARKING_TAG
 		)
 	end
@@ -319,7 +334,17 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, c
 	for _, run in runs do
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
-		tagAll(kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }), SURFACE_TAG)
+		tagAll(
+			kit:slab(
+				"Roads",
+				a,
+				b,
+				width,
+				thickness,
+				{ color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }
+			),
+			SURFACE_TAG
+		)
 		-- markings (relative to the road centre line): solid edge lines,
 		-- dashed separators, cat's eyes in the gaps, darker shoulder
 		local function line(offsetFromLoop: number, color: Color3, lineWidth: number)
@@ -432,7 +457,15 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, c
 	end
 end
 
-local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, name: string, avoid: { [number]: boolean }?, caps: boolean?)
+local function piers(
+	kit: Kit,
+	points: { Vector3 },
+	spacing: number,
+	size: number,
+	name: string,
+	avoid: { [number]: boolean }?,
+	caps: boolean?
+)
 	local travelled, nextPier = 0, spacing / 2
 	for index = 2, #points do
 		local a, b = points[index - 1], points[index]
@@ -471,7 +504,17 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 	for _, run in Roads.runs(road.points, 0.6) do
 		local a, b = run.a, run.b
 		local extend = if road.oneWay then half * 0.12 + 0.5 else 0
-		tagAll(kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }), SURFACE_TAG)
+		tagAll(
+			kit:slab(
+				"Roads",
+				a,
+				b,
+				width,
+				thickness,
+				{ color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }
+			),
+			SURFACE_TAG
+		)
 		local function line(lateral: number, color: Color3, lineWidth: number)
 			tagAll(
 				kit:slab("Markings", a, b, lineWidth, 0.2, {
@@ -534,7 +577,15 @@ function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 	local rampCells = classCells(plan, "Ramp")
 	local post = F.postSize
 	local size = MARK.catsEyeSize
-	local function markers(a: Vector3, b: Vector3, travelled: number, lateral: number, every: number, phase: number, variant: number)
+	local function markers(
+		a: Vector3,
+		b: Vector3,
+		travelled: number,
+		lateral: number,
+		every: number,
+		phase: number,
+		variant: number
+	)
 		local delta = b - a
 		local length = delta.Magnitude
 		if length < 1e-6 then
@@ -557,7 +608,15 @@ function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 		for _, run in Roads.runs(road.points, 0.6) do
 			local a, b = run.a, run.b
 			for k = 1, road.lanesPerDirection - 1 do
-				markers(a, b, travelled, HW.medianHalf + k * LANE - half, MARK.catsEyeEvery, MARK.dash + MARK.gap / 2, 1)
+				markers(
+					a,
+					b,
+					travelled,
+					HW.medianHalf + k * LANE - half,
+					MARK.catsEyeEvery,
+					MARK.dash + MARK.gap / 2,
+					1
+				)
 			end
 			markers(a, b, travelled, HW.medianHalf - 0.6 - half, MARK.catsEyeMedianEvery, period / 2, 2)
 			if not road.tunnel and road.lanesPerDirection == HW.lanes then

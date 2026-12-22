@@ -252,11 +252,19 @@ local function updateText(hud: Types.PursuitHud)
 	setText(view.resolveValue, Format.percent(hud.resolve))
 
 	local visual = hud.visual or "solid"
-	setText(view.gapLabel, if visual == "search" then "SEARCHING" elseif visual == "grace" then "VISUAL LOST" else "VISUAL")
+	setText(
+		view.gapLabel,
+		if visual == "search" then "SEARCHING" elseif visual == "grace" then "VISUAL LOST" else "VISUAL"
+	)
 	local speedUnit = unit()
 	local gapText = if visual == "search"
 		then ""
-		else string.format("%s  ·  %s %s", Format.distance(hud.distance, speedUnit), Format.speed(hud.suspectSpeed, speedUnit), Format.unitLabel(speedUnit))
+		else string.format(
+			"%s  ·  %s %s",
+			Format.distance(hud.distance, speedUnit),
+			Format.speed(hud.suspectSpeed, speedUnit),
+			Format.unitLabel(speedUnit)
+		)
 	setText(view.gapValue, gapText)
 
 	-- LOSING SUSPECT / SEARCHING warning
@@ -292,7 +300,11 @@ local function updateText(hud: Types.PursuitHud)
 		if canSecure then
 			setText(prompt.title, if stop then "TRAFFIC STOP  ·  CONCLUDE" else "SUSPECT STOPPED  ·  SECURE")
 			setVisible(prompt.secondary, stop)
-			Components.setButton(prompt.primary, if stop then "CITATION" else "SECURE", InputController.getBindingText("Secure"))
+			Components.setButton(
+				prompt.primary,
+				if stop then "CITATION" else "SECURE",
+				InputController.getBindingText("Secure")
+			)
 		end
 	end
 
@@ -342,7 +354,9 @@ local function onToast(label: string, credits: number, xp: number)
 	toast.label.Text = string.upper(label)
 	toast.amount.Text = Format.plusCredits(credits) .. "   " .. Format.plusXp(xp)
 	local hud = PursuitController.getHud()
-	toast.counter.Text = if hud and hud.combo and hud.combo > 1
+	toast.counter.Text = if hud
+			and hud.combo
+			and hud.combo > 1
 		then string.format("x%d COMBO  ·  %.1fx PAYOUT", hud.combo, hud.multiplier or 1)
 		else ""
 	toast.frame.Visible = true

@@ -20,7 +20,14 @@ return function(t)
 		end
 		for band = 1, 5 do
 			local credits, xp = ActivityEconomy.typicalHour(band)
-			print(string.format("[measure] Free Patrol typical hour, band %d: %d cr / %d XP (base)", band, math.floor(credits), math.floor(xp)))
+			print(
+				string.format(
+					"[measure] Free Patrol typical hour, band %d: %d cr / %d XP (base)",
+					band,
+					math.floor(credits),
+					math.floor(xp)
+				)
+			)
 		end
 		for _, mode in Activities.all() do
 			local ceilingCredits, ceilingXp = ActivityEconomy.ceiling(mode)

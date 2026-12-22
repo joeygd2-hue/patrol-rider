@@ -833,14 +833,8 @@ return function(t)
 			-- suspect at the origin heading east (+X) at 150
 			local suspect = CFrame.lookAt(Vector3.new(0, 2, 0), Vector3.new(10, 2, 0))
 			local officer = CFrame.lookAt(Vector3.new(-40, 2, 12), Vector3.new(0, 2, 12))
-			local observation = PursuitObserver.observe(
-				9,
-				officer,
-				Vector3.new(160, 0, 0),
-				suspect,
-				Vector3.new(150, 0, 0),
-				true
-			)
+			local observation =
+				PursuitObserver.observe(9, officer, Vector3.new(160, 0, 0), suspect, Vector3.new(150, 0, 0), true)
 			expect(observation.id).toBe(9)
 			expect(observation.along).toBeNear(40, 1e-6)
 			expect(observation.lateral).toBeNear(12, 1e-6) -- +Z is to the right of +X travel
@@ -864,8 +858,14 @@ return function(t)
 
 		t.it("never produces NaN for a stationary, level suspect", function()
 			local suspect = CFrame.new(0, 2, 0)
-			local observation =
-				PursuitObserver.observe(1, CFrame.new(0, 2, 30), Vector3.new(0, 0, 0), suspect, Vector3.new(0, 0, 0), true)
+			local observation = PursuitObserver.observe(
+				1,
+				CFrame.new(0, 2, 30),
+				Vector3.new(0, 0, 0),
+				suspect,
+				Vector3.new(0, 0, 0),
+				true
+			)
 			expect(observation.along).toBeFinite()
 			expect(observation.lateral).toBeFinite()
 			expect(observation.relativeSpeed).toBeFinite()
@@ -900,9 +900,19 @@ return function(t)
 			for step = 0, 60 do
 				local now = step * 0.1
 				local position = Vector3.new(speed * now, 2, 0)
-				tracker:update(1, now, CFrame.lookAt(position, position + Vector3.new(1, 0, 0)), Vector3.new(speed, 0, 0), {
-					{ id = 7, position = Vector3.new(300 + carSpeed * now, 2, side), velocity = Vector3.new(carSpeed, 0, 0) },
-				})
+				tracker:update(
+					1,
+					now,
+					CFrame.lookAt(position, position + Vector3.new(1, 0, 0)),
+					Vector3.new(speed, 0, 0),
+					{
+						{
+							id = 7,
+							position = Vector3.new(300 + carSpeed * now, 2, side),
+							velocity = Vector3.new(carSpeed, 0, 0),
+						},
+					}
+				)
 				for _, pass in tracker:settle(now) do
 					table.insert(found, pass)
 				end
@@ -932,9 +942,15 @@ return function(t)
 			for step = 0, 60 do
 				local now = step * 0.1
 				local position = Vector3.new(230 * now, 2, 0)
-				tracker:update(1, now, CFrame.lookAt(position, position + Vector3.new(1, 0, 0)), Vector3.new(230, 0, 0), {
-					{ id = 7, position = Vector3.new(300 + 100 * now, 2, 9), velocity = Vector3.new(100, 0, 0) },
-				})
+				tracker:update(
+					1,
+					now,
+					CFrame.lookAt(position, position + Vector3.new(1, 0, 0)),
+					Vector3.new(230, 0, 0),
+					{
+						{ id = 7, position = Vector3.new(300 + 100 * now, 2, 9), velocity = Vector3.new(100, 0, 0) },
+					}
+				)
 				-- the pass happens at about 2.3 s; the crash is reported shortly after
 				if math.abs(now - (2.4 + settle / 2)) < 0.05 then
 					tracker:cancel(1)
@@ -952,9 +968,19 @@ return function(t)
 				for step = 0, 40 do
 					local now = lap * 4.1 + step * 0.1
 					local position = Vector3.new(230 * step * 0.1, 2, 0)
-					tracker:update(1, now, CFrame.lookAt(position, position + Vector3.new(1, 0, 0)), Vector3.new(230, 0, 0), {
-						{ id = 7, position = Vector3.new(300 + 100 * step * 0.1, 2, 9), velocity = Vector3.new(100, 0, 0) },
-					})
+					tracker:update(
+						1,
+						now,
+						CFrame.lookAt(position, position + Vector3.new(1, 0, 0)),
+						Vector3.new(230, 0, 0),
+						{
+							{
+								id = 7,
+								position = Vector3.new(300 + 100 * step * 0.1, 2, 9),
+								velocity = Vector3.new(100, 0, 0),
+							},
+						}
+					)
 					for _, pass in tracker:settle(now) do
 						table.insert(found, pass)
 					end

@@ -95,7 +95,16 @@ return function(t)
 		end)
 
 		t.it("clamps out-of-range and NaN values instead of erroring", function()
-			local bad = { id = 3, laneId = 4, s = 0 / 0, lateral = 1e9, speed = -5, accel = -1e9, flags = 511, lateralVelocity = 0 / 0 }
+			local bad = {
+				id = 3,
+				laneId = 4,
+				s = 0 / 0,
+				lateral = 1e9,
+				speed = -5,
+				accel = -1e9,
+				flags = 511,
+				lateralVelocity = 0 / 0,
+			}
 			local decoded = TrafficCodec.decode(TrafficCodec.encode({ bad }, 1, 0, 0)[1])
 			local car = decoded.cars[1]
 			expect(car.s).toBe(0)

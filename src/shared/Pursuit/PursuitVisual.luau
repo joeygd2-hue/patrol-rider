@@ -25,7 +25,13 @@ type Suspect = PursuitTypes.Suspect
 local PursuitVisual = {}
 
 -- Advances the visual state. Returns true when the suspect has escaped.
-function PursuitVisual.step(state: State, dt: number, suspect: Suspect, groundVisual: boolean, events: { Event }): boolean
+function PursuitVisual.step(
+	state: State,
+	dt: number,
+	suspect: Suspect,
+	groundVisual: boolean,
+	events: { Event }
+): boolean
 	local visual = state.config.Visual
 	local air = state.config.Assets.air
 	local assets = state.assets

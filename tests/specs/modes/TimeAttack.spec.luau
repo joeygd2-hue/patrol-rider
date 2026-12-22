@@ -40,7 +40,15 @@ return function(t)
 					expect(straight).toBeGreaterThan(road * 0.3) -- no doubling back
 					expect(straight).toBeLessOrEqual(road + 25)
 				end
-				print(string.format("[measure] route %s: %d gates, %.0f studs, S time %.1f s", variant.id, #route.gates, route.length, route.par))
+				print(
+					string.format(
+						"[measure] route %s: %d gates, %.0f studs, S time %.1f s",
+						variant.id,
+						#route.gates,
+						route.length,
+						route.par
+					)
+				)
 				if variant.id == "tunnel_run" or variant.id == "beltway_sprint" then
 					expect(route.tunnel).toBe(true)
 				end
@@ -185,7 +193,14 @@ return function(t)
 			expect(state.grade).toBeTruthy()
 			expect(state.newBest).toBe(true)
 			expect(LeaderboardService.getOwn(player, "timeattack.beltway_sprint")).toBeNear(state.score, 0.01)
-			print(string.format("[measure] time attack beltway_sprint at 85%% of the starter's top speed: %.1f s, grade %s, paid %d cr", state.score, state.grade, state.reward.totalCredits))
+			print(
+				string.format(
+					"[measure] time attack beltway_sprint at 85%% of the starter's top speed: %.1f s, grade %s, paid %d cr",
+					state.score,
+					state.grade,
+					state.reward.totalCredits
+				)
+			)
 			expect(world.env.errors()).toEqual({})
 		end)
 

@@ -39,11 +39,39 @@ local Leaderboards = {}
 
 Leaderboards.boards = {
 	arrests = { id = "arrests", title = "Arrests", kind = "sum", family = false, scale = 1, unit = "count" },
-	clean_arrests = { id = "clean_arrests", title = "Clean Arrests", kind = "sum", family = false, scale = 1, unit = "count" },
-	timeattack = { id = "timeattack", title = "Time Attack", kind = "best_low", family = true, scale = 1000, unit = "seconds" },
-	challenge = { id = "challenge", title = "Pursuit Challenge", kind = "best_high", family = true, scale = 1, unit = "points" },
+	clean_arrests = {
+		id = "clean_arrests",
+		title = "Clean Arrests",
+		kind = "sum",
+		family = false,
+		scale = 1,
+		unit = "count",
+	},
+	timeattack = {
+		id = "timeattack",
+		title = "Time Attack",
+		kind = "best_low",
+		family = true,
+		scale = 1000,
+		unit = "seconds",
+	},
+	challenge = {
+		id = "challenge",
+		title = "Pursuit Challenge",
+		kind = "best_high",
+		family = true,
+		scale = 1,
+		unit = "points",
+	},
 	-- (added by modes) Highway Enforcement shift score; Elite Pursuit score per scenario
-	enforcement = { id = "enforcement", title = "Highway Enforcement", kind = "best_high", family = false, scale = 1, unit = "points" },
+	enforcement = {
+		id = "enforcement",
+		title = "Highway Enforcement",
+		kind = "best_high",
+		family = false,
+		scale = 1,
+		unit = "points",
+	},
 	elite = { id = "elite", title = "Elite Pursuit", kind = "best_high", family = true, scale = 1, unit = "points" },
 } :: { [string]: BoardDef }
 

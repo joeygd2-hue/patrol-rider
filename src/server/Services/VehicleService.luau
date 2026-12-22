@@ -97,7 +97,8 @@ function VehicleService.getEmergency(player: Player): (number, string)
 		return 0, "off"
 	end
 	local model = entry.model
-	return (model:GetAttribute(Attr.LightStage) :: number?) or 0, (model:GetAttribute(Attr.SirenTone) :: string?) or "off"
+	return (model:GetAttribute(Attr.LightStage) :: number?) or 0,
+		(model:GetAttribute(Attr.SirenTone) :: string?) or "off"
 end
 
 local function driverOf(seat: VehicleSeat?): Player?

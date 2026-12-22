@@ -142,22 +142,38 @@ return function(t)
 					uploaded += 1
 				end
 			end
-			print(string.format("[measure] audio manifest: %d ids playable now, %d waiting for upload", uploaded, pending))
+			print(
+				string.format("[measure] audio manifest: %d ids playable now, %d waiting for upload", uploaded, pending)
+			)
 		end)
 	end)
 
 	t.describe("VehicleAudioController", function()
-		local CONTROLLERS = { "ProfileController", "InputController", "AudioController", "VehicleController", "VehicleAudioController" }
+		local CONTROLLERS =
+			{ "ProfileController", "InputController", "AudioController", "VehicleController", "VehicleAudioController" }
 
 		local function fakeManifest(ui: any)
 			local Catalog = ui.module("Config/VehicleCatalog")
 			local manifest = {}
 			for _, def in Catalog.all() do
 				for band, ref in { low = 1500, mid = 3500, high = 6000 } do
-					manifest["engine_" .. def.audio .. "_" .. band] = { asset = 900, bus = "engine", loop = true, baseVolume = 0.85, refRpm = ref }
+					manifest["engine_" .. def.audio .. "_" .. band] =
+						{ asset = 900, bus = "engine", loop = true, baseVolume = 0.85, refRpm = ref }
 				end
 			end
-			for _, id in { "siren_wail", "siren_yelp", "siren_phaser", "siren_hilo", "siren_airhorn", "horn_standard", "tire_squeal", "wind", "road_rumble" } do
+			for _, id in
+				{
+					"siren_wail",
+					"siren_yelp",
+					"siren_phaser",
+					"siren_hilo",
+					"siren_airhorn",
+					"horn_standard",
+					"tire_squeal",
+					"wind",
+					"road_rumble",
+				}
+			do
 				manifest[id] = { asset = 901, bus = "siren", loop = true, baseVolume = 0.9 }
 			end
 			ui.controller("AudioController").setManifest(manifest)

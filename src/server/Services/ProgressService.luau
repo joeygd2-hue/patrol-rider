@@ -161,16 +161,23 @@ local function checkAchievements(player: Player)
 	end)
 	for _, def in unlocked do
 		Net.send(player, "AchievementUnlocked", def.id)
-		Net.send(player, "Notify", {
-			kind = "achievement",
-			title = def.name,
-			body = def.description,
-			duration = 5,
-		} :: Types.Toast)
+		Net.send(
+			player,
+			"Notify",
+			{
+				kind = "achievement",
+				title = def.name,
+				body = def.description,
+				duration = 5,
+			} :: Types.Toast
+		)
 		AnalyticsService.custom(player, "Commendation", 1, { id = def.id })
 		awardBadge(player, def.badgeId)
 		if def.credits > 0 or def.xp > 0 then
-			EconomyService.grant(player, { credits = def.credits, xp = def.xp, reason = "achievement", silent = true, sku = def.id })
+			EconomyService.grant(
+				player,
+				{ credits = def.credits, xp = def.xp, reason = "achievement", silent = true, sku = def.id }
+			)
 		end
 	end
 end
@@ -243,11 +250,16 @@ function Service.event(player: Player, name: string, amount: number?, context: {
 	end
 	for _, challenge in completed do
 		local template = DailyChallenges.get(challenge.id)
-		Net.send(player, "Notify", {
-			kind = "success",
-			title = "Daily challenge complete",
-			body = (if template then string.format(template.title, challenge.goal) else challenge.id) .. " - claim your reward.",
-		} :: Types.Toast)
+		Net.send(
+			player,
+			"Notify",
+			{
+				kind = "success",
+				title = "Daily challenge complete",
+				body = (if template then string.format(template.title, challenge.goal) else challenge.id)
+					.. " - claim your reward.",
+			} :: Types.Toast
+		)
 	end
 	local board = BOARDS[name]
 	if board then
@@ -326,7 +338,10 @@ function Service.advanceTutorial(player: Player, step: string): string
 	local index = TutorialFlow.indexOf(tutorialSteps, step) or 0
 	AnalyticsService.funnel(player, "Onboarding", index + 1, step)
 	if verdict == "complete" then
-		EconomyService.grant(player, { credits = Economy.Tutorial.credits, xp = Economy.Tutorial.xp, reason = "tutorial" })
+		EconomyService.grant(
+			player,
+			{ credits = Economy.Tutorial.credits, xp = Economy.Tutorial.xp, reason = "tutorial" }
+		)
 		checkAchievements(player)
 	end
 	return verdict
@@ -382,7 +397,10 @@ local function onProfileLoaded(player: Player, profile: any)
 	end
 	if newDay then
 		local credits = Rewards.streak(streak, RankMath.rankForXp(profile.xp))
-		EconomyService.grant(player, { credits = credits, reason = "streak", sku = "day_" .. tostring(math.min(streak, 7)) })
+		EconomyService.grant(
+			player,
+			{ credits = credits, reason = "streak", sku = "day_" .. tostring(math.min(streak, 7)) }
+		)
 		AnalyticsService.custom(player, "DutyStreak", streak)
 	end
 	checkAchievements(player)

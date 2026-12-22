@@ -40,7 +40,13 @@ export type Driver = {
 	tick: (player: Player, run: ActivityCore.Run, dt: number, now: number, event: string?, deps: Deps) -> (),
 	stop: (player: Player, run: ActivityCore.Run, reason: string, deps: Deps) -> (),
 	checkpoint: ((player: Player, run: ActivityCore.Run, index: number, deps: Deps) -> ())?,
-	incidentClosed: ((player: Player, run: ActivityCore.Run, id: number, outcome: Types.IncidentOutcome, deps: Deps) -> ())?,
+	incidentClosed: ((
+		player: Player,
+		run: ActivityCore.Run,
+		id: number,
+		outcome: Types.IncidentOutcome,
+		deps: Deps
+	) -> ())?,
 	countdown: number?,
 }
 

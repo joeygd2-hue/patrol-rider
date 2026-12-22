@@ -38,7 +38,10 @@ return function(t)
 						expect(step.ms).toBeGreaterThan(0)
 						sum += step.ms
 						for channel in step.on do
-							expect(valid[channel] and channel or ("bad channel " .. channel .. " in " .. id .. "/" .. stage)).toBe(channel)
+							expect(
+								valid[channel] and channel
+									or ("bad channel " .. channel .. " in " .. id .. "/" .. stage)
+							).toBe(channel)
 						end
 					end
 					expect(sum).toBe(p.period)

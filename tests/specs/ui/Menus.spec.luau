@@ -52,7 +52,9 @@ return function(t)
 				expect(ui.find(main, "Station").Visible).toBe(false)
 				expect(ui.find(main, "Rank").Text).toBe("CADET")
 				expect(ui.find(main, "Credits").Text).toContain("$")
-				expect(ui.find(main, "Vehicle").Text).toBe(string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name))
+				expect(ui.find(main, "Vehicle").Text).toBe(
+					string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name)
+				)
 				ui.env.advance(1 / 60, 10)
 				-- the menu camera orbits headquarters
 				local camera = ui.env.workspace.CurrentCamera
@@ -177,7 +179,9 @@ return function(t)
 			expect(preview.ClassName).toBe("ViewportFrame")
 			expect(preview:FindFirstChildOfClass("Camera")).toBeTruthy()
 			expect(preview:FindFirstChildOfClass("Model")).toBeTruthy()
-			expect(ui.find(gui, "VehicleName").Text).toBe(string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name))
+			expect(ui.find(gui, "VehicleName").Text).toBe(
+				string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name)
+			)
 			expect(ui.find(gui, "Gate").Text).toBe("ACTIVE VEHICLE")
 			expect(ui.find(gui, "Customize").Visible).toBe(true)
 			expect(ui.find(gui, "Buy").Visible).toBe(false)
@@ -193,7 +197,9 @@ return function(t)
 			local Catalog = ui.module("Config/VehicleCatalog")
 			local warden, sentinel = Catalog.get("warden"), Catalog.get("sentinel")
 			local delta = warden.display.speed - sentinel.display.speed
-			expect(ui.find(gui, "Stat_speed"):FindFirstChild("Delta").Text).toBe(if delta > 0 then "+" .. delta elseif delta < 0 then tostring(delta) else "")
+			expect(ui.find(gui, "Stat_speed"):FindFirstChild("Delta").Text).toBe(
+				if delta > 0 then "+" .. delta elseif delta < 0 then tostring(delta) else ""
+			)
 			expect(ui.find(gui, "Gate").Text).toContain("REQUIRES")
 			expect(ui.find(gui, "Buy").Active).toBe(false)
 		end)
@@ -265,7 +271,9 @@ return function(t)
 			Garage.pickItem(item.id)
 			expect(Garage.getCart()).toEqual({ item.id })
 			expect(Garage.getDraft()[item.slot]).toBe(item.id)
-			expect(ui.find(ui.gui("Garage"), "Total").Text).toBe("TOTAL  $" .. ui.module("UI/Format").thousands(item.price))
+			expect(ui.find(ui.gui("Garage"), "Total").Text).toBe(
+				"TOTAL  $" .. ui.module("UI/Format").thousands(item.price)
+			)
 			ui.click(ui.find(ui.gui("Garage"), "Checkout"))
 			expect(purchased).toEqual({ item.id })
 			expect(applied.vehicleId).toBe("sentinel")

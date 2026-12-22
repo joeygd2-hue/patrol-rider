@@ -6,7 +6,10 @@ return function(t)
 	local UiEnv = t.load("specs/ui/support/UiEnv")
 
 	local function setup()
-		local ui = UiEnv.new(t, { controllers = { "ProfileController", "AudioController", "NotificationController" }, reducedMotion = true })
+		local ui = UiEnv.new(
+			t,
+			{ controllers = { "ProfileController", "AudioController", "NotificationController" }, reducedMotion = true }
+		)
 		ui.profile()
 		return ui, ui.controller("NotificationController")
 	end
@@ -64,7 +67,10 @@ return function(t)
 		local ui, Notifications = setup()
 		local banner = ui.find(ui.gui("Notifications"), "Banner")
 		ui.env.receive("Notify", { kind = "rank", title = "Promoted to Corporal", body = "New vehicles", duration = 6 })
-		ui.env.receive("Notify", { kind = "achievement", title = "First Arrest", body = "Bring your first pursuit to a stop.", duration = 5 })
+		ui.env.receive(
+			"Notify",
+			{ kind = "achievement", title = "First Arrest", body = "Bring your first pursuit to a stop.", duration = 5 }
+		)
 		ui.env.advance(1 / 60, 2)
 		expect(banner.Visible).toBe(true)
 		expect(ui.find(banner, "Tag").Text).toBe("PROMOTED")

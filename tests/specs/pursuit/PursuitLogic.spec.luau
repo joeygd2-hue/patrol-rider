@@ -237,7 +237,10 @@ return function(t)
 			expect(sim.state.visual).toBe("search")
 			expect(sim.state.lastKnown).toBeTruthy()
 			-- nothing regenerates during the grace period
-			expect(resolveAtLoss).toBeNear(PursuitConfig.Resolve.max - PursuitConfig.Resolve.drainByDifficulty[1] * 5, 0.3)
+			expect(resolveAtLoss).toBeNear(
+				PursuitConfig.Resolve.max - PursuitConfig.Resolve.drainByDifficulty[1] * 5,
+				0.3
+			)
 
 			local hud = PursuitLogic.hud(sim.state, 1, 1)
 			expect(hud.visual).toBe("search")
@@ -250,7 +253,10 @@ return function(t)
 			sim:run(100)
 			expect(sim.state.outcome).toBe("escaped")
 			expect(sim.state.phase).toBe("Failed")
-			expect(sim:times("escaped")[1]).toBeBetween(lostAt + visual.searchSeconds - 0.2, lostAt + visual.searchSeconds + 0.3)
+			expect(sim:times("escaped")[1]).toBeBetween(
+				lostAt + visual.searchSeconds - 0.2,
+				lostAt + visual.searchSeconds + 0.3
+			)
 		end)
 
 		t.it("an officer who stops driving loses visual too", function()

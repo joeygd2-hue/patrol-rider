@@ -193,7 +193,13 @@ local modes: { ModeDef } = {
 				description = "Off the Beltway, down the ramp and into the city.",
 				spawn = "beltway_west",
 				-- off at the Central Boulevard West exit and into Harborside
-				route = { walk = "targets", targets = { Vector3.new(-5000, 0, 0) }, length = 6000, gates = 5, parSpeed = 120 },
+				route = {
+					walk = "targets",
+					targets = { Vector3.new(-5000, 0, 0) },
+					length = 6000,
+					gates = 5,
+					parSpeed = 120,
+				},
 			},
 			{
 				id = "downtown_circuit",

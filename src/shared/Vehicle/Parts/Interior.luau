@@ -106,7 +106,9 @@ function Interior.core(kit: Kit, parent: Instance, g: Layout)
 		parent,
 		"SteeringWheel",
 		Vector3.new(0.12, 1.15, 1.15),
-		CFrame.new(g.seatX, pts.wheelY, pts.wheelZ) * CFrame.Angles(math.rad(-22), 0, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		CFrame.new(g.seatX, pts.wheelY, pts.wheelZ)
+			* CFrame.Angles(math.rad(-22), 0, 0)
+			* CFrame.Angles(0, math.pi / 2, 0),
 		WHEEL,
 		SMOOTH,
 		{ skin = "wheel", shape = Enum.PartType.Cylinder, shadow = false }
@@ -116,7 +118,16 @@ end
 
 Interior.CORE_PARTS = 5
 
-local function detail(kit: Kit, parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, skin: string)
+local function detail(
+	kit: Kit,
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	material: Enum.Material,
+	skin: string
+)
 	Kit.part(kit, parent, name, size, cf, color, material, { skin = skin, optional = "detail", shadow = false })
 end
 

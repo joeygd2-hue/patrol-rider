@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Rojo | 7.8.1 | builds the place file / syncs to Studio | `cargo install rojo --locked` or a release binary |
 | Lune | 0.11.2 | runs the offline tests | `cargo install lune --locked` |
-| StyLua | 2.7.0 | formatter | `cargo install stylua --locked` |
+| StyLua | 2.7.0 | formatter (needs the `luau` feature) | `cargo install stylua --features luau --locked` |
 | luau-lsp | 1.71.0 | strict type check against Roblox types | release binary, or build from source (below) |
 
 Put `luau-lsp` at `tools/bin/luau-lsp` (ignored by git) or set `LUAU_LSP=/path/to/luau-lsp`.

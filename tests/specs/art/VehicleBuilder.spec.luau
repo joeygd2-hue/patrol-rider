@@ -29,7 +29,8 @@ return function(t)
 		for _, style in H.STYLES do
 			t.it(style .. ": contract, budget and symmetry", function()
 				local model, def = build(style, { plate = "MHP 123", unit = "4-12" })
-				local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+				local problems =
+					H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
 				expect(table.concat(problems, "; ")).toBe("")
 				expect(table.concat(H.symmetryProblems(model), "; ")).toBe("")
 				expect(VehicleBuilder.countInstances(model)).toBe(H.count(model))
@@ -145,8 +146,11 @@ return function(t)
 			local probe = Vector3.new(g.W / 2 - 0.1, 2 * g.r + 0.05, g.axleF)
 			for _, part in H.parts(body) do
 				if part:GetAttribute("Skin") == "paint" then
-					local p = part.CFrame:PointToObjectSpace(model.PrimaryPart.CFrame * CFrame.new(0, -g.chassisY, 0) * probe)
-					local inside = math.abs(p.X) < part.Size.X / 2 and math.abs(p.Y) < part.Size.Y / 2 and math.abs(p.Z) < part.Size.Z / 2
+					local p =
+						part.CFrame:PointToObjectSpace(model.PrimaryPart.CFrame * CFrame.new(0, -g.chassisY, 0) * probe)
+					local inside = math.abs(p.X) < part.Size.X / 2
+						and math.abs(p.Y) < part.Size.Y / 2
+						and math.abs(p.Z) < part.Size.Z / 2
 					expect(inside and part.Name or "").toBe("")
 				end
 			end
@@ -199,7 +203,8 @@ return function(t)
 			local ids = {}
 			for _, def in VehicleCatalog.all() do
 				local model = VehicleBuilder.build(def, Customization.defaultLoadout(def), { plate = "MHP 1" })
-				local problems = H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
+				local problems =
+					H.contractProblems(model, VehicleBuilder.wheelAnchors(def), VehicleBuilder.INSTANCE_BUDGET)
 				expect(def.id .. ": " .. table.concat(problems, "; ")).toBe(def.id .. ": ")
 				table.insert(ids, def.id .. "=" .. H.count(model))
 			end

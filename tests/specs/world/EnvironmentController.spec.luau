@@ -168,7 +168,13 @@ return function(t)
 		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
 		local parts = {}
 		for className, name in
-			{ Atmosphere = "Atmosphere", BloomEffect = "Bloom", ColorCorrectionEffect = "Grade", SunRaysEffect = "SunRays", Sky = "Sky" }
+			{
+				Atmosphere = "Atmosphere",
+				BloomEffect = "Bloom",
+				ColorCorrectionEffect = "Grade",
+				SunRaysEffect = "SunRays",
+				Sky = "Sky",
+			}
 		do
 			local object = Instance.new(className)
 			object.Name = name
@@ -327,7 +333,17 @@ return function(t)
 		local at21, colours, count = ratioAt(21)
 		local at3 = ratioAt(3)
 		local atNoon = ratioAt(12)
-		print(string.format("lit windows: 21 h %.3f, 3 h %.3f, noon %.3f; warm/cool/tv %d/%d/%d", at21, at3, atNoon, colours[1], colours[2], colours[3]))
+		print(
+			string.format(
+				"lit windows: 21 h %.3f, 3 h %.3f, noon %.3f; warm/cool/tv %d/%d/%d",
+				at21,
+				at3,
+				atNoon,
+				colours[1],
+				colours[2],
+				colours[3]
+			)
+		)
 		expect(at21).toBeBetween(0.25, 0.55)
 		expect(at3).toBeBetween(0.10, 0.20)
 		expect(atNoon).toBe(0)
@@ -394,7 +410,12 @@ return function(t)
 		local inside = true
 		env.setRaycast(function(origin, direction)
 			if direction.Y > 0 and inside then
-				return { Instance = roof, Position = origin + Vector3.new(0, 18, 0), Normal = Vector3.new(0, -1, 0), Distance = 18 }
+				return {
+					Instance = roof,
+					Position = origin + Vector3.new(0, 18, 0),
+					Normal = Vector3.new(0, -1, 0),
+					Distance = 18,
+				}
 			end
 			return nil
 		end)

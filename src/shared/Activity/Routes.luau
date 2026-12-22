@@ -92,7 +92,8 @@ function Routes.build(graph: any, plan: any, variant: Activities.VariantDef, sta
 	local laneId, s = hit.laneId, hit.s
 	local lanes: { number } = { laneId }
 	local tunnel = graph:lane(laneId).tunnel == true
-	local samples: { { position: Vector3, distance: number } } = { { position = graph:sample(laneId, s), distance = 0 } }
+	local samples: { { position: Vector3, distance: number } } =
+		{ { position = graph:sample(laneId, s), distance = 0 } }
 	local step = 20
 	local function sample()
 		table.insert(samples, { position = graph:sample(laneId, s), distance = walked })

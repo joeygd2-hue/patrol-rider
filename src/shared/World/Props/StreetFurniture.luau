@@ -34,7 +34,14 @@ end
 -- A lamp at the arm tip: dark housing over a lens (tag StreetLight,
 -- attribute Lamp = kind) carrying a switched-off SpotLight. The client lights
 -- the lens at dusk and enables only the nearest SpotLights.
-local function lampHead(kit: Kit, tip: Vector3, toward: Vector3, kind: string, roadY: number, parent: Instance?): BasePart
+local function lampHead(
+	kit: Kit,
+	tip: Vector3,
+	toward: Vector3,
+	kind: string,
+	roadY: number,
+	parent: Instance?
+): BasePart
 	local look = WorldConfig.Lights.kinds[kind]
 	local housingAt = tip - Vector3.new(0, 0.1, 0)
 	kit:part("StreetLights", {
@@ -70,7 +77,15 @@ local function lampHead(kit: Kit, tip: Vector3, toward: Vector3, kind: string, r
 end
 
 -- One street light: pole at `foot`, arm reaching `reach` studs toward `toward`.
-local function streetLight(kit: Kit, foot: Vector3, toward: Vector3, reach: number, height: number, kind: string, roadY: number)
+local function streetLight(
+	kit: Kit,
+	foot: Vector3,
+	toward: Vector3,
+	reach: number,
+	height: number,
+	kind: string,
+	roadY: number
+)
 	local pole = kit:part("StreetLights", {
 		size = Vector3.new(0.8, height, 0.8),
 		cframe = CFrame.new(foot + Vector3.new(0, height / 2, 0)),
@@ -208,11 +223,24 @@ local function lightJobs(kit: Kit, plan: Plan, jobs: { Job })
 		elseif (road.class == "Arterial" or road.class == "Street") and not road.oneWay and not road.elevated then
 			local kind = if road.district == "Downtown" then "led" else "sodium"
 			table.insert(jobs, function()
-				along(road.points, WorldConfig.Build.cityLightSpacing, 40, function(p: Vector3, direction: Vector3, index: number)
-					local side = if index % 2 == 0 then 1 else -1
-					local right = flatRight(direction) * side
-					streetLight(kit, p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0), -right, 5, 18, kind, p.Y)
-				end)
+				along(
+					road.points,
+					WorldConfig.Build.cityLightSpacing,
+					40,
+					function(p: Vector3, direction: Vector3, index: number)
+						local side = if index % 2 == 0 then 1 else -1
+						local right = flatRight(direction) * side
+						streetLight(
+							kit,
+							p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0),
+							-right,
+							5,
+							18,
+							kind,
+							p.Y
+						)
+					end
+				)
 			end)
 		end
 	end
@@ -390,7 +418,15 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 			local exitNumber = string.match(text, "^EXIT (%d+)")
 			if exitNumber then
 				local tabCentre = faceCentre + right * (panelSize.X / 2 - 3) + Vector3.new(0, panelSize.Y / 2 + 1.75, 0)
-				signBoard(kit, tabCentre, -direction, Vector3.new(5, 3.5, 0.2), `EXIT {exitNumber}`, F.signGreen, plate.Parent).Name =
+				signBoard(
+					kit,
+					tabCentre,
+					-direction,
+					Vector3.new(5, 3.5, 0.2),
+					`EXIT {exitNumber}`,
+					F.signGreen,
+					plate.Parent
+				).Name =
 					"ExitTab"
 			end
 			-- two flood lights below the panel aimed up at its face (on at night)
@@ -451,7 +487,16 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 				name = "SignPost",
 			})
 			local mph = math.floor(Units.toMph(road.speedLimit) / 5 + 0.5) * 5
-			signBoard(kit, foot + Vector3.new(0, 9.5, 0) - direction * 0.3, -direction, Vector3.new(3.6, 4.6, 0.3), `SPEED\nLIMIT\n{mph}`, Color3.fromRGB(245, 245, 245), post.Parent, Color3.new(0, 0, 0)).Name =
+			signBoard(
+				kit,
+				foot + Vector3.new(0, 9.5, 0) - direction * 0.3,
+				-direction,
+				Vector3.new(3.6, 4.6, 0.3),
+				`SPEED\nLIMIT\n{mph}`,
+				Color3.fromRGB(245, 245, 245),
+				post.Parent,
+				Color3.new(0, 0, 0)
+			).Name =
 				"SpeedLimit"
 		end
 	end)

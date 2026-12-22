@@ -83,7 +83,16 @@ return function(t)
 			expect(state.phase).toBe("finished")
 			expect(state.result).toBe("completed")
 			expect(state.grade).toBeTruthy()
-			print(string.format("[measure] pursuit challenge rush_hour (D2, clean 40-stud tail): %.1f s, score %d, grade %s, paid %d cr / %d XP", seconds, state.score, state.grade, state.reward.totalCredits, state.reward.totalXp))
+			print(
+				string.format(
+					"[measure] pursuit challenge rush_hour (D2, clean 40-stud tail): %.1f s, score %d, grade %s, paid %d cr / %d XP",
+					seconds,
+					state.score,
+					state.grade,
+					state.reward.totalCredits,
+					state.reward.totalXp
+				)
+			)
 			-- the scripted incident paid nothing: the credit change is exactly the activity's reward
 			expect(DataService.getProfile(player).credits - before).toBe(state.reward.totalCredits)
 			expect(DataService.getProfile(player).stats.arrest).toBe(5)
@@ -142,7 +151,15 @@ return function(t)
 			expect(assets.roadblockSetAt ~= nil or assets.roadblockHitAt ~= nil).toBe(true)
 			local seconds = chase(player, 300)
 			local state = world.lastState(player)
-			print(string.format("[measure] elite vault_run (D4, start L4, clean 40-stud tail): %s after %.1f s, score %s, paid %s cr", tostring(state.result), seconds, tostring(state.score), tostring(state.reward and state.reward.totalCredits)))
+			print(
+				string.format(
+					"[measure] elite vault_run (D4, start L4, clean 40-stud tail): %s after %.1f s, score %s, paid %s cr",
+					tostring(state.result),
+					seconds,
+					tostring(state.score),
+					tostring(state.reward and state.reward.totalCredits)
+				)
+			)
 			expect(state.phase).toBe("finished")
 			expect(state.result).toBe("completed")
 			expect(state.reward.totalCredits).toBeGreaterThan(0)

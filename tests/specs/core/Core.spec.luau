@@ -407,25 +407,34 @@ return function(t)
 				module.Source = source
 				module.Parent = folder
 			end
-			add("B", [[
+			add(
+				"B",
+				[[
 				local M = { Priority = 10 }
 				function M.Init() table.insert(__order, "B.Init") end
 				function M.Start() table.insert(__order, "B.Start") end
 				return M
-			]])
-			add("A", [[
+			]]
+			)
+			add(
+				"A",
+				[[
 				local M = { Priority = 50 }
 				function M.Init() table.insert(__order, "A.Init") end
 				function M.Start() task.wait(1) table.insert(__order, "A.Start") end
 				return M
-			]])
+			]]
+			)
 			add("Broken", [[ error("cannot load") ]])
-			add("C", [[
+			add(
+				"C",
+				[[
 				local M = {}
 				function M.Init() error("init failed") end
 				function M.Start() table.insert(__order, "C.Start") end
 				return M
-			]])
+			]]
+			)
 			local loaded = Loader.loadFolder(folder)
 			expect(loaded.A).toBeTruthy()
 			expect(loaded.Broken).toBeNil()

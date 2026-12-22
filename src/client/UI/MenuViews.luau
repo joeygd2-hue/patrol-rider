@@ -104,8 +104,14 @@ function MenuViews.main(parent: Instance): Main
 		Parent = column,
 	})
 	-- a thin red / blue rule under the title: the lightbar colours
-	local rule = make("Frame", { Name = "Rule", BackgroundTransparency = 1, Size = UDim2.fromOffset(220, 4), LayoutOrder = 3, Parent = column })
-	make("Frame", { BackgroundColor3 = Color.EmergencyRed, BorderSizePixel = 0, Size = UDim2.fromScale(0.5, 1), Parent = rule })
+	local rule = make(
+		"Frame",
+		{ Name = "Rule", BackgroundTransparency = 1, Size = UDim2.fromOffset(220, 4), LayoutOrder = 3, Parent = column }
+	)
+	make(
+		"Frame",
+		{ BackgroundColor3 = Color.EmergencyRed, BorderSizePixel = 0, Size = UDim2.fromScale(0.5, 1), Parent = rule }
+	)
 	make("Frame", {
 		BackgroundColor3 = Color.EmergencyBlue,
 		BorderSizePixel = 0,
@@ -113,7 +119,10 @@ function MenuViews.main(parent: Instance): Main
 		Size = UDim2.fromScale(0.5, 1),
 		Parent = rule,
 	})
-	make("Frame", { Name = "Gap", BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 18), LayoutOrder = 4, Parent = column })
+	make(
+		"Frame",
+		{ Name = "Gap", BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 18), LayoutOrder = 4, Parent = column }
+	)
 
 	local buttons: { [string]: TextButton } = {}
 	local order: { string } = {}
@@ -168,7 +177,13 @@ function MenuViews.main(parent: Instance): Main
 		Size = UDim2.new(1, 0, 0, 30),
 		Parent = card,
 	})
-	local xp = Components.bar({ Name = "Xp", color = Color.Accent, Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 6), Parent = card })
+	local xp = Components.bar({
+		Name = "Xp",
+		color = Color.Accent,
+		Position = UDim2.fromOffset(0, 54),
+		Size = UDim2.new(1, 0, 0, 6),
+		Parent = card,
+	})
 	local xpText = Components.label({
 		Name = "XpText",
 		Text = "",

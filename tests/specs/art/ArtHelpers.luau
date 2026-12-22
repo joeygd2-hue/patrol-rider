@@ -33,13 +33,90 @@ ArtHelpers.ALL_SLOTS = {
 -- Hand-built specs (not from the catalog) so the builder is tested on its
 -- own terms: a typical car per style plus extremes.
 ArtHelpers.SPECS = {
-	sedan = { style = "sedan", length = 18.6, width = 6.8, height = 5.2, wheelbase = 10.6, trackFront = 5.7, trackRear = 5.7, wheelRadius = 1.2, wheelWidth = 0.9, rideHeight = 0.75 },
-	compact = { style = "compact", length = 16.0, width = 6.2, height = 5.0, wheelbase = 9.4, trackFront = 5.25, trackRear = 5.2, wheelRadius = 1.1, wheelWidth = 0.8, rideHeight = 0.7 },
-	suv = { style = "suv", length = 19.0, width = 7.1, height = 6.7, wheelbase = 10.8, trackFront = 6.0, trackRear = 6.0, wheelRadius = 1.42, wheelWidth = 1.0, rideHeight = 1.1 },
-	muscle = { style = "muscle", length = 18.0, width = 7.0, height = 4.7, wheelbase = 10.4, trackFront = 5.9, trackRear = 6.0, wheelRadius = 1.28, wheelWidth = 1.05, rideHeight = 0.6 },
-	sport = { style = "sport", length = 17.4, width = 6.8, height = 4.85, wheelbase = 10.2, trackFront = 5.8, trackRear = 5.8, wheelRadius = 1.25, wheelWidth = 1.0, rideHeight = 0.58 },
-	gt = { style = "gt", length = 17.3, width = 7.0, height = 4.5, wheelbase = 10.1, trackFront = 6.0, trackRear = 6.05, wheelRadius = 1.3, wheelWidth = 1.1, rideHeight = 0.5 },
-	super = { style = "super", length = 16.5, width = 7.3, height = 4.05, wheelbase = 9.6, trackFront = 6.1, trackRear = 6.3, wheelRadius = 1.32, wheelWidth = 1.25, rideHeight = 0.42 },
+	sedan = {
+		style = "sedan",
+		length = 18.6,
+		width = 6.8,
+		height = 5.2,
+		wheelbase = 10.6,
+		trackFront = 5.7,
+		trackRear = 5.7,
+		wheelRadius = 1.2,
+		wheelWidth = 0.9,
+		rideHeight = 0.75,
+	},
+	compact = {
+		style = "compact",
+		length = 16.0,
+		width = 6.2,
+		height = 5.0,
+		wheelbase = 9.4,
+		trackFront = 5.25,
+		trackRear = 5.2,
+		wheelRadius = 1.1,
+		wheelWidth = 0.8,
+		rideHeight = 0.7,
+	},
+	suv = {
+		style = "suv",
+		length = 19.0,
+		width = 7.1,
+		height = 6.7,
+		wheelbase = 10.8,
+		trackFront = 6.0,
+		trackRear = 6.0,
+		wheelRadius = 1.42,
+		wheelWidth = 1.0,
+		rideHeight = 1.1,
+	},
+	muscle = {
+		style = "muscle",
+		length = 18.0,
+		width = 7.0,
+		height = 4.7,
+		wheelbase = 10.4,
+		trackFront = 5.9,
+		trackRear = 6.0,
+		wheelRadius = 1.28,
+		wheelWidth = 1.05,
+		rideHeight = 0.6,
+	},
+	sport = {
+		style = "sport",
+		length = 17.4,
+		width = 6.8,
+		height = 4.85,
+		wheelbase = 10.2,
+		trackFront = 5.8,
+		trackRear = 5.8,
+		wheelRadius = 1.25,
+		wheelWidth = 1.0,
+		rideHeight = 0.58,
+	},
+	gt = {
+		style = "gt",
+		length = 17.3,
+		width = 7.0,
+		height = 4.5,
+		wheelbase = 10.1,
+		trackFront = 6.0,
+		trackRear = 6.05,
+		wheelRadius = 1.3,
+		wheelWidth = 1.1,
+		rideHeight = 0.5,
+	},
+	super = {
+		style = "super",
+		length = 16.5,
+		width = 7.3,
+		height = 4.05,
+		wheelbase = 9.6,
+		trackFront = 6.1,
+		trackRear = 6.3,
+		wheelRadius = 1.32,
+		wheelWidth = 1.25,
+		rideHeight = 0.42,
+	},
 }
 
 ArtHelpers.STYLES = { "sedan", "compact", "suv", "muscle", "sport", "gt", "super" }
@@ -119,7 +196,22 @@ function ArtHelpers.contractProblems(model, anchors, budget)
 		end
 	end
 	local lamps = model:FindFirstChild("Lamps")
-	for _, name in { "HeadL", "HeadR", "TailL", "TailR", "BrakeL", "BrakeR", "ReverseL", "ReverseR", "IndicatorFL", "IndicatorFR", "IndicatorRL", "IndicatorRR" } do
+	for _, name in
+		{
+			"HeadL",
+			"HeadR",
+			"TailL",
+			"TailR",
+			"BrakeL",
+			"BrakeR",
+			"ReverseL",
+			"ReverseR",
+			"IndicatorFL",
+			"IndicatorFR",
+			"IndicatorRL",
+			"IndicatorRR",
+		}
+	do
 		local lamp = lamps and lamps:FindFirstChild(name)
 		if not lamp or not lamp:IsA("BasePart") then
 			fail("missing lamp " .. name)

@@ -94,7 +94,22 @@ return function(t)
 					expect(string.match(chunk.Name, "^%-?%d+_%-?%d+$")).toBeTruthy()
 				end
 			end
-			for _, name in { "Roads", "Markings", "Barriers", "Guardrails", "Bridges", "Tunnels", "Buildings", "StreetLights", "TrafficLights", "Signs", "Sites", "Ground" } do
+			for _, name in
+				{
+					"Roads",
+					"Markings",
+					"Barriers",
+					"Guardrails",
+					"Bridges",
+					"Tunnels",
+					"Buildings",
+					"StreetLights",
+					"TrafficLights",
+					"Signs",
+					"Sites",
+					"Ground",
+				}
+			do
 				expect(w.folder:FindFirstChild(name)).toBeTruthy()
 			end
 		end)
@@ -154,7 +169,10 @@ return function(t)
 						local top = cframe * Vector3.new(0, half.Y, 0)
 						local up = cframe.UpVector
 						local y = top.Y - (up.X * (point.X - top.X) + up.Z * (point.Z - top.Z)) / up.Y
-						if math.abs(y - point.Y) < 6 and (best == nil or math.abs(y - point.Y) < math.abs(best - point.Y)) then
+						if
+							math.abs(y - point.Y) < 6
+							and (best == nil or math.abs(y - point.Y) < math.abs(best - point.Y))
+						then
 							best = y
 						end
 					end
@@ -175,20 +193,40 @@ return function(t)
 						checked += 1
 						if y == nil then
 							missing += 1
-							example = example or string.format("no surface under lane %d (%s) at %s", lane.id, lane.roadName, tostring(point))
+							example = example
+								or string.format(
+									"no surface under lane %d (%s) at %s",
+									lane.id,
+									lane.roadName,
+									tostring(point)
+								)
 						else
 							local error_ = math.abs(y - point.Y)
 							if error_ > worst then
 								worst = error_
 							end
 							if error_ > 0.06 then
-								example = example or string.format("lane %d (%s): surface %.3f vs lane %.3f", lane.id, lane.roadName, y, point.Y)
+								example = example
+									or string.format(
+										"lane %d (%s): surface %.3f vs lane %.3f",
+										lane.id,
+										lane.roadName,
+										y,
+										point.Y
+									)
 							end
 						end
 					end
 				end
 			end
-			print(string.format("surface check: %d lane points, worst height error %.4f studs, %d without surface", checked, worst, missing))
+			print(
+				string.format(
+					"surface check: %d lane points, worst height error %.4f studs, %d without surface",
+					checked,
+					worst,
+					missing
+				)
+			)
 			expect(example).toBeNil()
 			expect(missing).toBe(0)
 			expect(worst).toBeLessOrEqual(0.06)
@@ -230,10 +268,21 @@ return function(t)
 								for _, part in bucket do
 									local localPoint = part.CFrame:PointToObjectSpace(point)
 									local half = part.Size / 2
-									if math.abs(localPoint.X) < half.X and math.abs(localPoint.Y) < half.Y and math.abs(localPoint.Z) < half.Z then
+									if
+										math.abs(localPoint.X) < half.X
+										and math.abs(localPoint.Y) < half.Y
+										and math.abs(localPoint.Z) < half.Z
+									then
 										blocked += 1
 										example = example
-											or string.format("lane %d (%s) blocked by %s/%s at %s", lane.id, lane.roadName, part.Parent.Parent.Name, part.Name, tostring(point))
+											or string.format(
+												"lane %d (%s) blocked by %s/%s at %s",
+												lane.id,
+												lane.roadName,
+												part.Parent.Parent.Name,
+												part.Name,
+												tostring(point)
+											)
 									end
 								end
 							end
@@ -268,7 +317,15 @@ return function(t)
 					end
 				end
 			end
-			print(string.format("lane dashes: %d, mean %.2f studs, longest %.2f, dash share %.3f", dashes, dashLength / dashes, longest, dashLength / beltway))
+			print(
+				string.format(
+					"lane dashes: %d, mean %.2f studs, longest %.2f, dash share %.3f",
+					dashes,
+					dashLength / dashes,
+					longest,
+					dashLength / beltway
+				)
+			)
 			expect(longest).toBeLessOrEqual(MARK.dash + 0.01)
 			expect(dashLength / dashes).toBeGreaterThan(MARK.dash * 0.9)
 			expect(dashLength / beltway).toBeNear(MARK.dash / (MARK.dash + MARK.gap), 0.01)
@@ -369,7 +426,15 @@ return function(t)
 					expect(part:FindFirstChildOfClass("SurfaceGui")).toBeTruthy()
 				end
 			end
-			print(string.format("gantries: %d panels, %d exit tabs, %d floods, %d chevrons", names.SignBorder or 0, names.ExitTab or 0, names.SignFlood or 0, names.Chevron or 0))
+			print(
+				string.format(
+					"gantries: %d panels, %d exit tabs, %d floods, %d chevrons",
+					names.SignBorder or 0,
+					names.ExitTab or 0,
+					names.SignFlood or 0,
+					names.Chevron or 0
+				)
+			)
 			expect(names.SignBorder).toBeGreaterOrEqual(12)
 			expect(names.SignFlood).toBe(names.SignBorder * 2)
 			expect(names.ExitTab).toBeGreaterOrEqual(10)
@@ -415,7 +480,9 @@ return function(t)
 					end
 				end
 			end
-			print(string.format("tunnels: %.0f studs of carriageway, %d lamps, %d PointLights", tunnelLength, lamps, lit))
+			print(
+				string.format("tunnels: %.0f studs of carriageway, %d lamps, %d PointLights", tunnelLength, lamps, lit)
+			)
 			expect(lamps).toBeGreaterThan(tunnelLength * 2 / T.lampSpacing)
 			expect(lamps).toBeLessThan(tunnelLength * 2 / T.lampSpacing * 1.3)
 			expect(lit).toBeBetween(lamps / 2 / T.lightEvery, lamps / 2 / T.rampLightEvery)
@@ -427,7 +494,16 @@ return function(t)
 			for _, part in partsIn(w.folder.Bridges) do
 				names[part.Name] = (names[part.Name] or 0) + 1
 			end
-			print(string.format("bridges: fascia %d, caps %d, arch ribs %d, hangers %d, uplights %d", names.Fascia or 0, names.PierCap or 0, names.ArchRib or 0, names.ArchHanger or 0, names.ArchUplight or 0))
+			print(
+				string.format(
+					"bridges: fascia %d, caps %d, arch ribs %d, hangers %d, uplights %d",
+					names.Fascia or 0,
+					names.PierCap or 0,
+					names.ArchRib or 0,
+					names.ArchHanger or 0,
+					names.ArchUplight or 0
+				)
+			)
 			expect(names.Fascia).toBeGreaterThan(4)
 			expect(names.PierCap).toBeGreaterThan(4)
 			expect(names.ArchRib).toBe(2 * w.WorldConfig.Bridge.archSegments)
@@ -464,7 +540,11 @@ return function(t)
 					for _, shaft in shafts do
 						local offset = shaft.CFrame:PointToObjectSpace(part.CFrame.Position)
 						local room = (shaft.Size - part.Size) / 2
-						if math.abs(offset.X) <= room.X + 1e-3 and math.abs(offset.Y) <= room.Y + 1e-3 and math.abs(offset.Z) <= room.Z + 1e-3 then
+						if
+							math.abs(offset.X) <= room.X + 1e-3
+							and math.abs(offset.Y) <= room.Y + 1e-3
+							and math.abs(offset.Z) <= room.Z + 1e-3
+						then
 							inside = true
 							break
 						end
@@ -484,7 +564,15 @@ return function(t)
 					end
 				end
 			end
-			print(string.format("skyline: %d parts (%d tower pieces, %d beacons, %d hills)", #parts, towers, beacons, hills))
+			print(
+				string.format(
+					"skyline: %d parts (%d tower pieces, %d beacons, %d hills)",
+					#parts,
+					towers,
+					beacons,
+					hills
+				)
+			)
 			expect(towers).toBeGreaterOrEqual(S.towers)
 			expect(beacons).toBeGreaterThan(0)
 			expect(hills).toBe(S.hills)
@@ -639,17 +727,19 @@ return function(t)
 			for _, part in partsIn(w.folder.Buildings) do
 				names[part.Name] = (names[part.Name] or 0) + 1
 			end
-			print(string.format(
-				"buildings: %d towers (%d tall), %d shops; spandrels %d, fins %d, window cells %d, beacons %d, sign tubes %d",
-				towers,
-				tall,
-				shops,
-				names.Spandrel or 0,
-				names.Fin or 0,
-				names.WindowCell or 0,
-				names.Beacon or 0,
-				names.SignTube or 0
-			))
+			print(
+				string.format(
+					"buildings: %d towers (%d tall), %d shops; spandrels %d, fins %d, window cells %d, beacons %d, sign tubes %d",
+					towers,
+					tall,
+					shops,
+					names.Spandrel or 0,
+					names.Fin or 0,
+					names.WindowCell or 0,
+					names.Beacon or 0,
+					names.SignTube or 0
+				)
+			)
 			expect(names.Fin).toBe(towers * 4)
 			expect(names.Podium).toBe(towers)
 			expect(names.Parapet).toBe(towers)
@@ -670,7 +760,12 @@ return function(t)
 			expect(tagged).toBe(tall) -- (the skyline adds its own, tested separately)
 			expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBeGreaterOrEqual(tall)
 			for _, part in partsIn(w.folder.Buildings) do
-				if part.Name == "WindowCell" or part.Name == "Spandrel" or part.Name == "Fin" or part.Name == "SignTube" then
+				if
+					part.Name == "WindowCell"
+					or part.Name == "Spandrel"
+					or part.Name == "Fin"
+					or part.Name == "SignTube"
+				then
 					expect(part.CanCollide).toBe(false)
 					expect(part.CastShadow).toBe(false)
 				end

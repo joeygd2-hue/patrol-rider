@@ -175,7 +175,12 @@ local function readPlate(patrol: CFrame): PlateRead?
 	for _, view in TrafficController.getCars() do
 		local offset = view.cframe.Position - patrol.Position
 		local along = Vector3.new(offset.X, 0, offset.Z):Dot(axis)
-		if along > 0 and along <= spec.range and math.abs(offset:Dot(right)) <= spec.lateral and math.abs(offset.Y) < 12 then
+		if
+			along > 0
+			and along <= spec.range
+			and math.abs(offset:Dot(right)) <= spec.lateral
+			and math.abs(offset.Y) < 12
+		then
 			local look = view.cframe.LookVector
 			local heading = Vector3.new(look.X, 0, look.Z)
 			if heading.Magnitude > 1e-3 and heading.Unit:Dot(axis) >= spec.alignment then
@@ -194,7 +199,15 @@ local function signatureOf(): string
 		local display = antennaState(antenna)
 		for _, contact in { display.strongest, display.fastest, display.locked } do
 			if contact then
-				table.insert(parts, string.format("%d:%d:%d", contact.carId, math.floor(contact.speed * 2), math.floor(contact.range / 10)))
+				table.insert(
+					parts,
+					string.format(
+						"%d:%d:%d",
+						contact.carId,
+						math.floor(contact.speed * 2),
+						math.floor(contact.range / 10)
+					)
+				)
 			else
 				table.insert(parts, "-")
 			end

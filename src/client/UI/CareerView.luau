@@ -67,7 +67,14 @@ function CareerView.statText(kind: string?, value: number, unit: Format.SpeedUni
 	return Format.thousands(value)
 end
 
-export type DailyRow = { frame: Frame, title: TextLabel, reward: TextLabel, bar: Components.Bar, progress: TextLabel, claim: TextButton }
+export type DailyRow = {
+	frame: Frame,
+	title: TextLabel,
+	reward: TextLabel,
+	bar: Components.Bar,
+	progress: TextLabel,
+	claim: TextButton,
+}
 export type View = {
 	ladder: { Frame },
 	progress: Components.Bar,
@@ -154,15 +161,37 @@ function CareerView.build(parent: Instance): View
 		LayoutOrder = 50,
 		Parent = left,
 	})
-	local progress = Components.bar({ Name = "Progress", color = Color.Gold, Size = UDim2.new(1, 0, 0, 6), LayoutOrder = 51, Parent = left })
+	local progress = Components.bar({
+		Name = "Progress",
+		color = Color.Gold,
+		Size = UDim2.new(1, 0, 0, 6),
+		LayoutOrder = 51,
+		Parent = left,
+	})
 
 	-- service record
 	local middle = column(parent, "Record", 0.26, 0.26)
 	heading("SERVICE RECORD", middle)
 	local stats: { TextLabel } = {}
 	for index, stat in CareerView.STATS do
-		local row = make("Frame", { Name = stat.key, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = index, Parent = middle })
-		Components.label({ Name = "Label", Text = stat.label, TextSize = Theme.TextSize.Label, TextColor3 = Color.TextDim, Size = UDim2.fromScale(0.62, 1), Parent = row })
+		local row = make(
+			"Frame",
+			{
+				Name = stat.key,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0, 24),
+				LayoutOrder = index,
+				Parent = middle,
+			}
+		)
+		Components.label({
+			Name = "Label",
+			Text = stat.label,
+			TextSize = Theme.TextSize.Label,
+			TextColor3 = Color.TextDim,
+			Size = UDim2.fromScale(0.62, 1),
+			Parent = row,
+		})
 		stats[index] = Components.label({
 			Name = "Value",
 			Text = "0",
@@ -229,7 +258,13 @@ function CareerView.build(parent: Instance): View
 			Size = UDim2.new(1, -150, 0, 14),
 			Parent = row,
 		})
-		local bar = Components.bar({ Name = "Bar", color = Color.Accent, Position = UDim2.new(0, 12, 1, -12), Size = UDim2.new(1, -150, 0, 4), Parent = row })
+		local bar = Components.bar({
+			Name = "Bar",
+			color = Color.Accent,
+			Position = UDim2.new(0, 12, 1, -12),
+			Size = UDim2.new(1, -150, 0, 4),
+			Parent = row,
+		})
 		local progressLabel = Components.label({
 			Name = "Progress",
 			Text = "",
@@ -251,7 +286,8 @@ function CareerView.build(parent: Instance): View
 			Size = UDim2.fromOffset(104, 38),
 			Parent = row,
 		})
-		daily[index] = { frame = row, title = title, reward = reward, bar = bar, progress = progressLabel, claim = claim }
+		daily[index] =
+			{ frame = row, title = title, reward = reward, bar = bar, progress = progressLabel, claim = claim }
 	end
 	heading("COMMENDATIONS", right, 20)
 	local scroll = make("ScrollingFrame", {
@@ -318,10 +354,16 @@ function CareerView.build(parent: Instance): View
 		local nextXp = profile.xpForNextRank
 		if nextXp > 0 then
 			progress.set(profile.xpIntoRank / nextXp)
-			progressText.Text = string.format("%s / %s XP TO %s", Format.thousands(profile.xpIntoRank), Format.thousands(nextXp), string.upper(RankMath.title(profile.rank + 1)))
+			progressText.Text = string.format(
+				"%s / %s XP TO %s",
+				Format.thousands(profile.xpIntoRank),
+				Format.thousands(nextXp),
+				string.upper(RankMath.title(profile.rank + 1))
+			)
 		else
 			progress.set(1)
-			progressText.Text = "TOP RANK" .. (if profile.prestige > 0 then string.format("  ·  PRESTIGE %d", profile.prestige) else "")
+			progressText.Text = "TOP RANK"
+				.. (if profile.prestige > 0 then string.format("  ·  PRESTIGE %d", profile.prestige) else "")
 		end
 		for index, stat in CareerView.STATS do
 			local value = profile.stats[stat.key] or 0
@@ -331,17 +373,32 @@ function CareerView.build(parent: Instance): View
 			end
 		end
 		conduct.Text = string.format("CONDUCT  %d / 100", math.floor(profile.conduct + 0.5))
-		conduct.TextColor3 = if profile.conduct >= 70 then Color.Success elseif profile.conduct >= 40 then Color.Warning else Color.Pursuit
-		streak.Text = if profile.daily.streak > 0 then string.format("Duty streak: %d day%s", profile.daily.streak, if profile.daily.streak == 1 then "" else "s") else ""
+		conduct.TextColor3 = if profile.conduct >= 70
+			then Color.Success
+			elseif profile.conduct >= 40 then Color.Warning
+			else Color.Pursuit
+		streak.Text = if profile.daily.streak > 0
+			then string.format(
+				"Duty streak: %d day%s",
+				profile.daily.streak,
+				if profile.daily.streak == 1 then "" else "s"
+			)
+			else ""
 		for index, row in daily do
 			local challenge = profile.daily.challenges[index]
 			row.frame.Visible = challenge ~= nil
 			if challenge then
 				row.title.Text = DailyChallenges.describe(challenge.id, challenge.goal)
-				row.reward.Text = Format.plusCredits(challenge.rewardCredits) .. "  " .. Format.plusXp(challenge.rewardXp)
+				row.reward.Text = Format.plusCredits(challenge.rewardCredits)
+					.. "  "
+					.. Format.plusXp(challenge.rewardXp)
 				local fraction = if challenge.goal > 0 then challenge.progress / challenge.goal else 0
 				row.bar.set(fraction, if fraction >= 1 then Color.Success else Color.Accent)
-				row.progress.Text = string.format("%s / %s", Format.thousands(math.min(challenge.progress, challenge.goal)), Format.thousands(challenge.goal))
+				row.progress.Text = string.format(
+					"%s / %s",
+					Format.thousands(math.min(challenge.progress, challenge.goal)),
+					Format.thousands(challenge.goal)
+				)
 				local done = challenge.progress >= challenge.goal
 				row.claim.Visible = done and not challenge.claimed
 				row.progress.Visible = not (done and not challenge.claimed)

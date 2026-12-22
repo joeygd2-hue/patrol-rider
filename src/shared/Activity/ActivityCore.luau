@@ -62,7 +62,11 @@ local ActivityCore = {}
 
 -- Whether `rank` may start `mode`; ok plus an error code
 -- ("unknown_variant" | "rank").
-function ActivityCore.canStart(mode: Activities.ModeDef, variant: Activities.VariantDef?, rank: number): (boolean, string?)
+function ActivityCore.canStart(
+	mode: Activities.ModeDef,
+	variant: Activities.VariantDef?,
+	rank: number
+): (boolean, string?)
 	if not variant then
 		return false, "unknown_variant"
 	end

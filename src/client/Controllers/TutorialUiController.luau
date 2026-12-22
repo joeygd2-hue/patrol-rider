@@ -132,7 +132,11 @@ function TutorialUiController.showGraduation(state: Types.ActivityState, first: 
 	setText(
 		view.bonus,
 		if first
-			then string.format("%s  %s  GRADUATION BONUS", Format.plusCredits(Economy.Tutorial.credits), Format.plusXp(Economy.Tutorial.xp))
+			then string.format(
+				"%s  %s  GRADUATION BONUS",
+				Format.plusCredits(Economy.Tutorial.credits),
+				Format.plusXp(Economy.Tutorial.xp)
+			)
 			else "REFRESHER DONE"
 	)
 	local stats = state.stats or {}

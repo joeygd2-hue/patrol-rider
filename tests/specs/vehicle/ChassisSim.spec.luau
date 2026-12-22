@@ -53,7 +53,16 @@ return function(t)
 	end
 
 	local function idleInput()
-		return { throttle = 0, brake = 0, steer = 0, handbrake = false, shiftUp = false, shiftDown = false, boost = false, manual = false }
+		return {
+			throttle = 0,
+			brake = 0,
+			steer = 0,
+			handbrake = false,
+			shiftUp = false,
+			shiftDown = false,
+			boost = false,
+			manual = false,
+		}
 	end
 
 	t.describe("purity", function()
@@ -255,7 +264,8 @@ return function(t)
 
 	t.describe("Drivetrain and ChassisSpec", function()
 		t.it("builds a torque curve that peaks where it was asked to", function()
-			local curve = ChassisSpec.engineCurve({ torque = 500, torqueRpm = 4000, powerRpm = 5800, low = 0.7 }, 800, 6500)
+			local curve =
+				ChassisSpec.engineCurve({ torque = 500, torqueRpm = 4000, powerRpm = 5800, low = 0.7 }, 800, 6500)
 			local bestTorque, bestTorqueRpm, bestPower, bestPowerRpm = 0, 0, 0, 0
 			for _, point in curve do
 				if point[2] > bestTorque then

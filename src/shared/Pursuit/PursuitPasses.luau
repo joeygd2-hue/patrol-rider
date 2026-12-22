@@ -52,7 +52,14 @@ function PursuitPasses.new(settings: Settings): Tracker
 end
 
 -- Feeds one officer's pose and the civilian cars around them.
-function PursuitPasses.update(self: any, officerId: number, now: number, cframe: CFrame, velocity: Vector3, cars: { Car })
+function PursuitPasses.update(
+	self: any,
+	officerId: number,
+	now: number,
+	cframe: CFrame,
+	velocity: Vector3,
+	cars: { Car }
+)
 	local settings: Settings = self._settings
 	local look = cframe.LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)

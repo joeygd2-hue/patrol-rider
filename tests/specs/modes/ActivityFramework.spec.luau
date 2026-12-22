@@ -199,7 +199,10 @@ return function(t)
 			local before = DataService.getProfile(player).credits
 			expect(world.start(player, "timeattack", "tunnel_run")).toBe(true)
 			world.env.advance(0.1, 40)
-			ActivityService.complete(player, { result = "completed", value = 40, par = 40, stats = { { label = "Time", value = "0:40.0" } } })
+			ActivityService.complete(
+				player,
+				{ result = "completed", value = 40, par = 40, stats = { { label = "Time", value = "0:40.0" } } }
+			)
 			local state = world.lastState(player)
 			expect(state.phase).toBe("finished")
 			expect(state.result).toBe("completed")

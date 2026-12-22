@@ -67,7 +67,14 @@ return function(t)
 		local heading = if vz <= 0 then Vector3.new(0, 1, -1000) else Vector3.new(0, 1, 1000)
 		return {
 			id = id,
-			info = { id = id, body = 1, color = 1, plate = plate or ("P" .. id), personality = "normal", suspect = false },
+			info = {
+				id = id,
+				body = 1,
+				color = 1,
+				plate = plate or ("P" .. id),
+				personality = "normal",
+				suspect = false,
+			},
 			cframe = CFrame.lookAt(position, position + heading),
 			velocity = Vector3.new(0, 0, vz),
 			speed = math.abs(vz),

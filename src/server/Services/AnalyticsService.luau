@@ -63,7 +63,10 @@ local recentRecords: { Record } = {}
 local dropped = 0
 
 local function remember(method: string, player: Player, name: string, value: number?)
-	table.insert(recentRecords, { method = method, player = player.UserId, name = name, value = value, time = os.clock() })
+	table.insert(
+		recentRecords,
+		{ method = method, player = player.UserId, name = name, value = value, time = os.clock() }
+	)
 	if #recentRecords > RECENT_SIZE then
 		table.remove(recentRecords, 1)
 	end
@@ -204,7 +207,15 @@ end
 -- Logs a currency movement. `flow` is "Source" or "Sink", `amount` > 0,
 -- `balance` the balance after it, `transactionType` an
 -- Enum.AnalyticsEconomyTransactionType item name ("Gameplay", "Shop", ...).
-function Service.economy(player: Player, flow: "Source" | "Sink", currency: string, amount: number, balance: number, transactionType: string, sku: string?)
+function Service.economy(
+	player: Player,
+	flow: "Source" | "Sink",
+	currency: string,
+	amount: number,
+	balance: number,
+	transactionType: string,
+	sku: string?
+)
 	if type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount == math.huge then
 		return
 	end
@@ -216,7 +227,13 @@ function Service.economy(player: Player, flow: "Source" | "Sink", currency: stri
 end
 
 -- Logs a progression step, e.g. ("Rank", "Complete", 5, "Corporal").
-function Service.progression(player: Player, path: string, status: "Start" | "Complete" | "Fail" | "Custom", level: number, levelName: string?)
+function Service.progression(
+	player: Player,
+	path: string,
+	status: "Start" | "Complete" | "Fail" | "Custom",
+	level: number,
+	levelName: string?
+)
 	local statusEnum = Enum.AnalyticsProgressionType.Custom
 	if status == "Start" then
 		statusEnum = Enum.AnalyticsProgressionType.Start

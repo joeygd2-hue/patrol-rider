@@ -246,10 +246,18 @@ return function(t)
 			local contact = Bridge.newContacts()[1]
 			Bridge.writeContact(contact, nil, 3)
 			expect(contact.hit).toBe(false)
-			Bridge.writeContact(contact, { Distance = 1.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Ice }, 3)
+			Bridge.writeContact(
+				contact,
+				{ Distance = 1.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Ice },
+				3
+			)
 			expect(contact.hit).toBe(true)
 			expect(contact.grip).toBe(0.25)
-			Bridge.writeContact(contact, { Distance = 3.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Asphalt }, 3)
+			Bridge.writeContact(
+				contact,
+				{ Distance = 3.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Asphalt },
+				3
+			)
 			expect(contact.hit).toBe(false)
 			expect(Bridge.surfaceGrip(Enum.Material.Asphalt)).toBe(1)
 
@@ -261,7 +269,16 @@ return function(t)
 			local rolled = Bridge.wheelC0(anchor, 0, 0, 0.3)
 			expect(rolled.UpVector.Z).toBeLessThan(0)
 
-			expect(Bridge.impactSpeed(Vector3.new(0, 0, 0), Vector3.new(0, -196.2 / 60, 0), Vector3.new(0, 0, 0), 1, 196.2, 1 / 60)).toBeNear(0, 1e-6)
+			expect(
+				Bridge.impactSpeed(
+					Vector3.new(0, 0, 0),
+					Vector3.new(0, -196.2 / 60, 0),
+					Vector3.new(0, 0, 0),
+					1,
+					196.2,
+					1 / 60
+				)
+			).toBeNear(0, 1e-6)
 		end)
 	end)
 end

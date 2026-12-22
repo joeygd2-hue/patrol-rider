@@ -291,7 +291,8 @@ return function(t)
 					then Enum.ProductPurchaseDecision.PurchaseGranted
 					else Enum.ProductPurchaseDecision.NotProcessedYet
 			end
-			local first, receipt = env.services.marketplace.simulateReceipt({ PlayerId = 2, ProductId = 9, CurrencySpent = 99 })
+			local first, receipt =
+				env.services.marketplace.simulateReceipt({ PlayerId = 2, ProductId = 9, CurrencySpent = 99 })
 			expect(first).toBe(Enum.ProductPurchaseDecision.NotProcessedYet)
 			expect(receipt.CurrencySpent).toBe(99)
 			grant = true
@@ -348,7 +349,13 @@ return function(t)
 			analytics:LogCustomEvent(player, "Event", nil, { CustomField01 = "Outcome - Caught" })
 			analytics:LogOnboardingFunnelStepEvent(player, 1, "Joined")
 			analytics:LogFunnelStepEvent(player, "FirstPursuit", "session", 2, "Lights on")
-			analytics:LogProgressionEvent(player, "Rank", Enum.AnalyticsProgressionType.Complete, 3, "Trooper First Class")
+			analytics:LogProgressionEvent(
+				player,
+				"Rank",
+				Enum.AnalyticsProgressionType.Complete,
+				3,
+				"Trooper First Class"
+			)
 			expect(#env.services.analytics.calls(nil, player)).toBe(5)
 			expect(env.services.analytics.calls("LogCustomEvent")[1].value).toBe(1)
 		end)

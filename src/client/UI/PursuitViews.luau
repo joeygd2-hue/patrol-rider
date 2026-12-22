@@ -82,8 +82,18 @@ function PursuitViews.panel(parent: Instance): Panel
 		Size = UDim2.fromOffset(130, 24),
 		Parent = frame,
 	})
-	local level = Glyphs.pips({ Name = "Level", count = 5, size = 13, gap = 5, Position = UDim2.fromOffset(132, 5), Parent = frame })
-	local levelLabel = small("L1", { Name = "LevelLabel", Position = UDim2.fromOffset(226, 2), Size = UDim2.fromOffset(30, 20), Parent = frame })
+	local level = Glyphs.pips({
+		Name = "Level",
+		count = 5,
+		size = 13,
+		gap = 5,
+		Position = UDim2.fromOffset(132, 5),
+		Parent = frame,
+	})
+	local levelLabel = small(
+		"L1",
+		{ Name = "LevelLabel", Position = UDim2.fromOffset(226, 2), Size = UDim2.fromOffset(30, 20), Parent = frame }
+	)
 	local timer = Components.label({
 		Name = "Timer",
 		Text = "0:00",
@@ -107,13 +117,23 @@ function PursuitViews.panel(parent: Instance): Panel
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
 		Padding = UDim.new(0, 6),
 	})
-	local air = Components.chip({ Name = "Air", text = "AIR", color = Color.Accent, LayoutOrder = 1, Visible = false, Parent = chips })
+	local air = Components.chip({
+		Name = "Air",
+		text = "AIR",
+		color = Color.Accent,
+		LayoutOrder = 1,
+		Visible = false,
+		Parent = chips,
+	})
 	air.frame.Name = "Air"
 	local units = Components.chip({ text = "1 UNIT", color = Color.TextDim, LayoutOrder = 2, Parent = chips })
 	units.frame.Name = "Units"
 
 	-- resolve
-	small("SUSPECT RESOLVE", { Name = "ResolveCaption", Position = UDim2.fromOffset(0, 30), Size = UDim2.fromOffset(200, 16), Parent = frame })
+	small(
+		"SUSPECT RESOLVE",
+		{ Name = "ResolveCaption", Position = UDim2.fromOffset(0, 30), Size = UDim2.fromOffset(200, 16), Parent = frame }
+	)
 	local resolveValue = Components.label({
 		Name = "ResolveValue",
 		Text = "100%",
@@ -135,7 +155,10 @@ function PursuitViews.panel(parent: Instance): Panel
 	})
 
 	-- gap / visual meter
-	local gapLabel = small("VISUAL", { Name = "GapCaption", Position = UDim2.fromOffset(0, 66), Size = UDim2.fromOffset(90, 16), Parent = frame })
+	local gapLabel = small(
+		"VISUAL",
+		{ Name = "GapCaption", Position = UDim2.fromOffset(0, 66), Size = UDim2.fromOffset(90, 16), Parent = frame }
+	)
 	local gap = Components.bar({
 		Name = "Gap",
 		color = Color.Success,
@@ -280,8 +303,21 @@ function PursuitViews.secure(parent: Instance): Secure
 		HorizontalFlex = Enum.UIFlexAlignment.Fill,
 		Padding = UDim.new(0, Theme.Space.s),
 	})
-	local secondary = Components.button({ Name = "Warning", text = "WARNING", style = "secondary", LayoutOrder = 1, Parent = buttons })
-	local primary = Components.button({ Name = "Primary", text = "SECURE", style = "success", key = "K", LayoutOrder = 2, Parent = buttons })
+	local secondary = Components.button({
+		Name = "Warning",
+		text = "WARNING",
+		style = "secondary",
+		LayoutOrder = 1,
+		Parent = buttons,
+	})
+	local primary = Components.button({
+		Name = "Primary",
+		text = "SECURE",
+		style = "success",
+		key = "K",
+		LayoutOrder = 2,
+		Parent = buttons,
+	})
 	return { frame = frame, title = title, progress = progress, primary = primary, secondary = secondary }
 end
 
@@ -437,7 +473,14 @@ local function row(parent: Instance, name: string, order: number, bold: boolean?
 	})
 	local face = if bold then Theme.Font.BodyHeavy else Theme.Font.Body
 	local size = if bold then Theme.TextSize.Body else Theme.TextSize.Label
-	local label = Components.label({ Name = "Label", Text = "", FontFace = face, TextSize = size, Size = UDim2.new(1, -200, 1, 0), Parent = frame })
+	local label = Components.label({
+		Name = "Label",
+		Text = "",
+		FontFace = face,
+		TextSize = size,
+		Size = UDim2.new(1, -200, 1, 0),
+		Parent = frame,
+	})
 	local credits = Components.label({
 		Name = "Credits",
 		Text = "",
@@ -481,8 +524,12 @@ function PursuitViews.rewardCard(parent: Instance): RewardCard
 	stroke.Transparency = 0.4
 	Components.padding(frame, Theme.Space.xl, Theme.Space.l)
 	Components.list(frame, { Padding = UDim.new(0, 4) })
-	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = 0, Parent = frame })
-	local result = small("CODE 4", { Name = "Result", TextColor3 = Color.Gold, Size = UDim2.new(1, -80, 0, 18), Parent = head })
+	local head = make(
+		"Frame",
+		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = 0, Parent = frame }
+	)
+	local result =
+		small("CODE 4", { Name = "Result", TextColor3 = Color.Gold, Size = UDim2.new(1, -80, 0, 18), Parent = head })
 	local title = Components.label({
 		Name = "Title",
 		Text = "",

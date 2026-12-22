@@ -62,7 +62,15 @@ return function(t)
 			return "none"
 		end
 		local d = worst.details[1]
-		return string.format("step %d: slots %d/%d lanes %d/%d dist %.2f", worst.step, d.a, d.b, d.laneA, d.laneB, d.distance)
+		return string.format(
+			"step %d: slots %d/%d lanes %d/%d dist %.2f",
+			worst.step,
+			d.a,
+			d.b,
+			d.laneA,
+			d.laneB,
+			d.distance
+		)
 	end
 
 	t.describe("TrafficModel long runs", function()

@@ -177,7 +177,9 @@ function TutorialScript.observe(machine: Machine, facts: Facts, now: number): ({
 				machine.spawnRetryAt = now + 2
 				table.insert(actions, "spawn_speeder")
 			end
-		elseif facts.lockCarId == machine.speederId and (facts.lockTime or -math.huge) >= machine.stepStartedAt - 0.5 then
+		elseif
+			facts.lockCarId == machine.speederId and (facts.lockTime or -math.huge) >= machine.stepStartedAt - 0.5
+		then
 			complete(machine, now, done)
 			table.insert(actions, "create_incident")
 		end

@@ -741,11 +741,7 @@ local function stepYielded(state: State, dt: number, suspect: Suspect, events: {
 			officer.secure = false
 		end
 		table.insert(events, { kind = "bolted" })
-		setPhase(
-			state,
-			if state.level >= state.config.Levels.escalatedFrom then "Escalated" else "Pursuit",
-			events
-		)
+		setPhase(state, if state.level >= state.config.Levels.escalatedFrom then "Escalated" else "Pursuit", events)
 	end
 end
 

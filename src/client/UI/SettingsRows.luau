@@ -84,7 +84,16 @@ function SettingsRows.slider(parent: Instance, name: string, label: string, orde
 		Parent = frame,
 	})
 	Components.corner(track, 4)
-	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = Color.Accent, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = track })
+	local fill = make(
+		"Frame",
+		{
+			Name = "Fill",
+			BackgroundColor3 = Color.Accent,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(0, 1),
+			Parent = track,
+		}
+	)
 	Components.corner(fill, 4)
 	local plus = smallButton(frame, "Plus", "+", UDim.new(1, -48 - 70))
 	local value = Components.label({
@@ -105,7 +114,13 @@ function SettingsRows.slider(parent: Instance, name: string, label: string, orde
 	return { frame = frame, track = track, fill = fill, value = value, minus = minus, plus = plus, set = set }
 end
 
-export type Choice = { frame: Frame, previous: TextButton, nextButton: TextButton, value: TextLabel, set: (text: string) -> () }
+export type Choice = {
+	frame: Frame,
+	previous: TextButton,
+	nextButton: TextButton,
+	value: TextLabel,
+	set: (text: string) -> (),
+}
 
 function SettingsRows.choice(parent: Instance, name: string, label: string, order: number): Choice
 	local frame = row(parent, name, label, order)

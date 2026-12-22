@@ -70,10 +70,7 @@ end
 function Check.id(maxLength: number?): Validator
 	local limit = maxLength or 48
 	return function(value: any): boolean
-		return type(value) == "string"
-			and #value > 0
-			and #value <= limit
-			and string.match(value, "^[%w_%-%.]+$") ~= nil
+		return type(value) == "string" and #value > 0 and #value <= limit and string.match(value, "^[%w_%-%.]+$") ~= nil
 	end
 end
 

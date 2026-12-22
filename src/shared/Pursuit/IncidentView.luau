@@ -203,7 +203,11 @@ end
 -- economy simulator's pacing holds in the live game.
 local REFERENCE_INCIDENT = "speeding"
 
-local function weighted(base: { credits: number, xp: number }, value: PursuitRewards.Pay?, reference: PursuitRewards.Pay?): PursuitRewards.Pay
+local function weighted(
+	base: { credits: number, xp: number },
+	value: PursuitRewards.Pay?,
+	reference: PursuitRewards.Pay?
+): PursuitRewards.Pay
 	local creditWeight, xpWeight = 1, 1
 	if value and reference and reference.credits > 0 and reference.xp > 0 then
 		creditWeight = value.credits / reference.credits
@@ -217,7 +221,8 @@ function IncidentView.rewardContext(def: Incidents.IncidentDef, squadMates: numb
 	local referenceArrest = if reference then reference.arrest else def.arrest
 	local referenceWarning = if reference then reference.warning or reference.arrest else def.arrest
 	local referenceCitation = if reference then reference.citation or reference.arrest else def.arrest
-	local arrest = weighted({ credits = Economy.Arrest.credits[1], xp = Economy.Arrest.xp[1] }, def.arrest, referenceArrest)
+	local arrest =
+		weighted({ credits = Economy.Arrest.credits[1], xp = Economy.Arrest.xp[1] }, def.arrest, referenceArrest)
 	return {
 		title = def.title,
 		arrest = arrest,

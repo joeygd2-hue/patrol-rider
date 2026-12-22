@@ -137,7 +137,11 @@ function StreetNetwork.build(self: any): { edges: { EdgeLanes }, radius: { numbe
 			local travelled = d0
 			for index, point in centre do
 				if index > 1 then
-					travelled += (Vector3.new(point.X, 0, point.Z) - Vector3.new(centre[index - 1].X, 0, centre[index - 1].Z)).Magnitude
+					travelled += (Vector3.new(point.X, 0, point.Z) - Vector3.new(
+						centre[index - 1].X,
+						0,
+						centre[index - 1].Z
+					)).Magnitude
 				end
 				centre[index] = Vector3.new(point.X, profile(travelled), point.Z)
 			end
@@ -251,7 +255,9 @@ function StreetNetwork.build(self: any): { edges: { EdgeLanes }, radius: { numbe
 					continue
 				end
 				local target: Target = { leg = legOut, angle = angle }
-				if math.abs(angle) < math.rad(35) and (straight == nil or math.abs(angle) < math.abs(straight.angle)) then
+				if
+					math.abs(angle) < math.rad(35) and (straight == nil or math.abs(angle) < math.abs(straight.angle))
+				then
 					if straight then
 						table.insert(if straight.angle > 0 then rights else lefts, straight)
 					end

@@ -65,7 +65,11 @@ return function(t)
 			expect(m.pursuitAt).toBe(11)
 			expect(TutorialScript.completed(m, "pursuit")).toBe(true)
 			expect(TutorialScript.completed(m, "arrest")).toBe(false)
-			actions, done = TutorialScript.observe(m, facts({ incidentMode = "pursuit", incidentClosed = true, incidentOutcome = "arrested" }), 50)
+			actions, done = TutorialScript.observe(
+				m,
+				facts({ incidentMode = "pursuit", incidentClosed = true, incidentOutcome = "arrested" }),
+				50
+			)
 			expect(done).toEqual({ "arrest" })
 			expect(actions).toEqual({ "finish" })
 			expect(TutorialScript.step(m)).toBe("done")
@@ -84,7 +88,11 @@ return function(t)
 			TutorialScript.observe(m, facts({ speederExists = true, lockCarId = 5, lockTime = 5 }), 5)
 			TutorialScript.incidentCreated(m, 1, 5)
 			-- the suspect is gone before the stop: back to the radar step with a new speeder
-			actions = TutorialScript.observe(m, facts({ incidentMode = "call", incidentClosed = true, incidentOutcome = "cancelled" }), 6)
+			actions = TutorialScript.observe(
+				m,
+				facts({ incidentMode = "call", incidentClosed = true, incidentOutcome = "cancelled" }),
+				6
+			)
 			expect(actions).toEqual({ "spawn_speeder" })
 			expect(TutorialScript.step(m)).toBe("radar")
 			TutorialScript.speederPlaced(m, 6, 6)
@@ -93,7 +101,11 @@ return function(t)
 			TutorialScript.observe(m, facts({ speederExists = true, incidentMode = "pursuit" }), 8)
 			expect(TutorialScript.step(m)).toBe("arrest")
 			-- escape: a new runner a few seconds later, the shift stays at "arrest"
-			actions = TutorialScript.observe(m, facts({ incidentMode = "pursuit", incidentClosed = true, incidentOutcome = "escaped" }), 60)
+			actions = TutorialScript.observe(
+				m,
+				facts({ incidentMode = "pursuit", incidentClosed = true, incidentOutcome = "escaped" }),
+				60
+			)
 			expect(#actions).toBe(0)
 			expect(m.escapes).toBe(1)
 			actions = TutorialScript.observe(m, facts({}), 63.9)
@@ -113,7 +125,11 @@ return function(t)
 			TutorialScript.incidentCreated(m, 1, 3)
 			local _, done = TutorialScript.observe(m, facts({ speederExists = true, incidentMode = "stop" }), 4)
 			expect(done).toEqual({ "stop" })
-			TutorialScript.observe(m, facts({ incidentMode = "stop", incidentClosed = true, incidentOutcome = "warning" }), 20)
+			TutorialScript.observe(
+				m,
+				facts({ incidentMode = "stop", incidentClosed = true, incidentOutcome = "warning" }),
+				20
+			)
 			local actions = TutorialScript.observe(m, facts({}), 25)
 			expect(actions).toEqual({ "retry" })
 			expect(TutorialScript.retried(m, 2, 25)).toEqual({ "pursuit" })
@@ -243,7 +259,13 @@ return function(t)
 			local machine = TutorialService.getMachine(player)
 			expect(machine.pursuitAt).toBeTruthy()
 			local measured = machine.pursuitAt - machine.startedAt
-			print(string.format("[measure] tutorial: PATROL -> pursuit active in %.1f s of game time (loop %.1f s)", measured, toPursuit))
+			print(
+				string.format(
+					"[measure] tutorial: PATROL -> pursuit active in %.1f s of game time (loop %.1f s)",
+					measured,
+					toPursuit
+				)
+			)
 			expect(measured).toBeLessThan(60)
 			expect(DataService.getProfile(player).tutorial.step).toBe("pursuit")
 			local record = IncidentService.getRecord(machine.incidentId)
@@ -251,7 +273,9 @@ return function(t)
 			-- the pursuit to the arrest
 			local more = play(player, nil, 300)
 			state = world.lastState(player)
-			print(string.format("[measure] tutorial: whole first shift %.1f s (pursuit %.1f s)", toPursuit + more, more))
+			print(
+				string.format("[measure] tutorial: whole first shift %.1f s (pursuit %.1f s)", toPursuit + more, more)
+			)
 			expect(state.phase).toBe("finished")
 			expect(state.result).toBe("completed")
 			profile = DataService.getProfile(player)
@@ -259,7 +283,13 @@ return function(t)
 			expect(profile.stats.arrest).toBe(1)
 			local Economy = world.shared("Config/Economy")
 			expect(profile.credits - creditsBefore).toBeGreaterThan(Economy.Tutorial.credits)
-			print(string.format("[measure] tutorial: first shift paid %d credits (graduation %d + arrest + commendations)", profile.credits - creditsBefore, Economy.Tutorial.credits))
+			print(
+				string.format(
+					"[measure] tutorial: first shift paid %d credits (graduation %d + arrest + commendations)",
+					profile.credits - creditsBefore,
+					Economy.Tutorial.credits
+				)
+			)
 			-- the arrest reward card came from the incident
 			expect(world.env.lastSent("RewardSummary", player)).toBeTruthy()
 			expect(ActivityService.getRun(player)).toBeNil()

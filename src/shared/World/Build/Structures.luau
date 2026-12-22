@@ -65,7 +65,15 @@ end
 -- One tunnel run a->b of a carriageway (`half` = half road width),
 -- `travelled` = distance of `a` from the tunnel road's start, `stations` =
 -- Structures.tunnelStations(road length).
-function Structures.tunnelRun(kit: Kit, a: Vector3, b: Vector3, half: number, extend: number, travelled: number, stations: { Station })
+function Structures.tunnelRun(
+	kit: Kit,
+	a: Vector3,
+	b: Vector3,
+	half: number,
+	extend: number,
+	travelled: number,
+	stations: { Station }
+)
 	local width = half * 2
 	kit:slab("Tunnels", a, b, 1.5, 24, {
 		color = T.wallColor,

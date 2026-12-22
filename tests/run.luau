@@ -64,13 +64,7 @@ end
 
 print(string.rep("-", 72))
 print(
-	string.format(
-		"%d spec files, %d tests passed, %d failed, %d skipped",
-		ran,
-		totalPassed,
-		totalFailed,
-		totalSkipped
-	)
+	string.format("%d spec files, %d tests passed, %d failed, %d skipped", ran, totalPassed, totalFailed, totalSkipped)
 )
 if #failedSpecs > 0 then
 	print("FAILED: " .. table.concat(failedSpecs, ", "))

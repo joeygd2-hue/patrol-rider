@@ -22,10 +22,26 @@ local Lamps = {}
 export type LampLook = { on: Color3, off: Color3, offMaterial: Enum.Material }
 
 Lamps.looks = {
-	head = { on = Color3.fromRGB(255, 248, 235), off = Color3.fromRGB(170, 182, 196), offMaterial = Enum.Material.Glass },
-	tail = { on = Color3.fromRGB(200, 22, 16), off = Color3.fromRGB(86, 12, 12), offMaterial = Enum.Material.SmoothPlastic },
-	brake = { on = Color3.fromRGB(255, 42, 30), off = Color3.fromRGB(96, 14, 14), offMaterial = Enum.Material.SmoothPlastic },
-	reverse = { on = Color3.fromRGB(255, 255, 250), off = Color3.fromRGB(150, 154, 160), offMaterial = Enum.Material.Glass },
+	head = {
+		on = Color3.fromRGB(255, 248, 235),
+		off = Color3.fromRGB(170, 182, 196),
+		offMaterial = Enum.Material.Glass,
+	},
+	tail = {
+		on = Color3.fromRGB(200, 22, 16),
+		off = Color3.fromRGB(86, 12, 12),
+		offMaterial = Enum.Material.SmoothPlastic,
+	},
+	brake = {
+		on = Color3.fromRGB(255, 42, 30),
+		off = Color3.fromRGB(96, 14, 14),
+		offMaterial = Enum.Material.SmoothPlastic,
+	},
+	reverse = {
+		on = Color3.fromRGB(255, 255, 250),
+		off = Color3.fromRGB(150, 154, 160),
+		offMaterial = Enum.Material.Glass,
+	},
 	indicator = {
 		on = Color3.fromRGB(255, 150, 20),
 		off = Color3.fromRGB(120, 66, 10),
@@ -86,7 +102,8 @@ local SIGNATURE = {
 
 local function lamp(kit: Kit, parent: Instance, name: string, size: Vector3, cf: CFrame)
 	local kind = Lamps.kindOf(name) :: string
-	local part = Kit.part(kit, parent, name, size, cf, Lamps.looks[kind].off, Lamps.looks[kind].offMaterial, { shadow = false })
+	local part =
+		Kit.part(kit, parent, name, size, cf, Lamps.looks[kind].off, Lamps.looks[kind].offMaterial, { shadow = false })
 	Lamps.tag(part, kind)
 	if kind == "head" or kind == "tail" or kind == "brake" then
 		-- WorldConfig.Tags.WetReflect: lit (Neon) lamps cast a streak on wet roads
@@ -130,8 +147,20 @@ function Lamps.build(kit: Kit, parent: Instance, g: Layout)
 			CFrame.new(tailX - side * (tailW / 2 + brakeW / 2 + 0.04), tailY, zR)
 		)
 		local lowY = tailY - tailH / 2 - 0.12
-		lamp(kit, parent, "Reverse" .. s, Vector3.new(0.34, 0.14, 0.1), CFrame.new(side * (W / 2 - 0.85), lowY, zR - 0.01))
-		lamp(kit, parent, "IndicatorR" .. s, Vector3.new(0.3, 0.14, 0.1), CFrame.new(side * (W / 2 - 0.35), lowY, zR - 0.01))
+		lamp(
+			kit,
+			parent,
+			"Reverse" .. s,
+			Vector3.new(0.34, 0.14, 0.1),
+			CFrame.new(side * (W / 2 - 0.85), lowY, zR - 0.01)
+		)
+		lamp(
+			kit,
+			parent,
+			"IndicatorR" .. s,
+			Vector3.new(0.3, 0.14, 0.1),
+			CFrame.new(side * (W / 2 - 0.35), lowY, zR - 0.01)
+		)
 	end
 end
 

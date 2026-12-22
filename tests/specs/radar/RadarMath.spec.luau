@@ -42,7 +42,9 @@ return function(t)
 			-- another level (overpass) is out of the beam
 			expect((RadarMath.inBeam(patrol(), "front", Vector3.new(0, 40, -100)))).toBe(false)
 			-- tolerance widens it (server verification)
-			expect((RadarMath.inBeam(patrol(), "front", Vector3.new(0, 1, -front.range - 50), { rangeFactor = 1.2 }))).toBe(true)
+			expect((RadarMath.inBeam(patrol(), "front", Vector3.new(0, 1, -front.range - 50), { rangeFactor = 1.2 }))).toBe(
+				true
+			)
 		end)
 	end)
 
@@ -74,9 +76,11 @@ return function(t)
 		t.it("ignores parked cars and cross traffic", function()
 			local v = Vector3.new(0, 0, -100)
 			expect(RadarMath.measure(patrol(), v, "front", target(1, 0, -100, 0))).toBeNil()
-			local cross = { id = 2, position = Vector3.new(0, 1, -100), velocity = Vector3.new(80, 0, 0), speedLimit = 50 }
+			local cross =
+				{ id = 2, position = Vector3.new(0, 1, -100), velocity = Vector3.new(80, 0, 0), speedLimit = 50 }
 			expect(RadarMath.measure(patrol(), v, "front", cross)).toBeNil()
-			local diagonal = { id = 3, position = Vector3.new(0, 1, -100), velocity = Vector3.new(60, 0, -80), speedLimit = 50 }
+			local diagonal =
+				{ id = 3, position = Vector3.new(0, 1, -100), velocity = Vector3.new(60, 0, -80), speedLimit = 50 }
 			expect(RadarMath.measure(patrol(), v, "front", diagonal)).toBeTruthy() -- 37° is still parallel enough
 		end)
 	end)
@@ -94,7 +98,8 @@ return function(t)
 			expect(t1.carId).toBe(1)
 			expect(fast.carId).toBe(2)
 			-- the nearest is also the fastest: no FAST
-			local t2, fast2 = RadarMath.scan(patrol(), v, "front", { target(1, 0, -120, -200), target(2, 0, -300, -90) })
+			local t2, fast2 =
+				RadarMath.scan(patrol(), v, "front", { target(1, 0, -120, -200), target(2, 0, -300, -90) })
 			expect(t2.carId).toBe(1)
 			expect(fast2).toBeNil()
 			-- nothing in the beam

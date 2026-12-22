@@ -111,7 +111,9 @@ return function(t)
 			for _ = 1, 5 do
 				Wet.update(1 / 60)
 			end
-			expect(roads[1].Color).toEqual(Environment.wetColor(WorldConfig.Colors.Asphalt, WorldConfig.Wet.roadFactor, 0.5))
+			expect(roads[1].Color).toEqual(
+				Environment.wetColor(WorldConfig.Colors.Asphalt, WorldConfig.Wet.roadFactor, 0.5)
+			)
 			env.workspace:SetAttribute("Wetness", 0)
 			for _ = 1, 5 do
 				Wet.update(1 / 60)
@@ -173,7 +175,8 @@ return function(t)
 				expect(streak.Transparency).toBe(1)
 			end
 			-- graphicsLow: fewer streaks
-			local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+			local ProfileController =
+				env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
 			ProfileController.getSetting = function(key)
 				return key == "graphicsLow"
 			end
@@ -235,7 +238,8 @@ return function(t)
 			local splash = env.workspace:FindFirstChild("LocalSplash")
 			expect(splash.Splash.Rate).toBe(WorldConfig.Rain.splashRate)
 			expect(splash.CFrame.Position.Y).toBeNear(0.2, 1e-3) -- on the road (harness ground at 0)
-			local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+			local ProfileController =
+				env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
 			ProfileController.getSetting = function(key)
 				return key == "graphicsLow"
 			end

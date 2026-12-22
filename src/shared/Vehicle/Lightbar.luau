@@ -34,7 +34,15 @@ Lightbar.MAX_AUX_PARTS = 2
 
 local HOUSING = Color3.fromRGB(20, 20, 22)
 
-type ModuleSpec = { name: string, group: string, side: string, index: number, size: Vector3, offset: CFrame, shape: Enum.PartType? }
+type ModuleSpec = {
+	name: string,
+	group: string,
+	side: string,
+	index: number,
+	size: Vector3,
+	offset: CFrame,
+	shape: Enum.PartType?,
+}
 
 -- Writes colour attributes and the dark-lens state for one module.
 local function colorModule(part: BasePart, schemeId: string)
@@ -52,13 +60,14 @@ local function colorModule(part: BasePart, schemeId: string)
 end
 
 local function module(kit: Kit, parent: Instance, spec: ModuleSpec, base: CFrame, schemeId: string): BasePart
-	local part = Kit.part(kit, parent, spec.name, spec.size, base * spec.offset, Color3.new(0, 0, 0), Enum.Material.Glass, {
-		skin = "light",
-		optional = "accessory",
-		shadow = false,
-		shape = spec.shape,
-		transparency = 0.05,
-	})
+	local part =
+		Kit.part(kit, parent, spec.name, spec.size, base * spec.offset, Color3.new(0, 0, 0), Enum.Material.Glass, {
+			skin = "light",
+			optional = "accessory",
+			shadow = false,
+			shape = spec.shape,
+			transparency = 0.05,
+		})
 	part:SetAttribute("Group", spec.group)
 	if spec.group == "primary" then
 		-- WorldConfig.Tags.WetReflect: the lit roof bar reflects on wet roads
@@ -68,7 +77,10 @@ local function module(kit: Kit, parent: Instance, spec: ModuleSpec, base: CFrame
 	part:SetAttribute("Index", spec.index)
 	-- physical position: first letter of a bar name (L1), last of an aux name (DeckR)
 	local first, last = string.sub(spec.name, 1, 1), string.sub(spec.name, -1)
-	part:SetAttribute("Pos", if last == "L" or last == "R" then last elseif first == "L" or first == "R" then first else "C")
+	part:SetAttribute(
+		"Pos",
+		if last == "L" or last == "R" then last elseif first == "L" or first == "R" then first else "C"
+	)
 	colorModule(part, schemeId)
 	return part
 end
@@ -142,11 +154,20 @@ function Lightbar.build(kit: Kit, parent: Instance, kind: string, mount: CFrame,
 	end
 	local width = math.min(g.gw * 0.8, 5.2)
 	if kind == "classic" then
-		Kit.part(kit, parent, "Housing", Vector3.new(width + 0.1, 0.14, 0.72), mount * CFrame.new(0, 0.07, 0), HOUSING, Enum.Material.SmoothPlastic, {
-			skin = "black",
-			optional = "accessory",
-			shadow = false,
-		})
+		Kit.part(
+			kit,
+			parent,
+			"Housing",
+			Vector3.new(width + 0.1, 0.14, 0.72),
+			mount * CFrame.new(0, 0.07, 0),
+			HOUSING,
+			Enum.Material.SmoothPlastic,
+			{
+				skin = "black",
+				optional = "accessory",
+				shadow = false,
+			}
+		)
 		count += 1
 	end
 	for _, spec in barSpecs(kind, width) do

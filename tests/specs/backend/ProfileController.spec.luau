@@ -42,9 +42,12 @@ return function(t)
 		end)
 		expect(Controller.get()).toBeNil()
 		expect(Controller.getSetting("speedUnit")).toBe("mph") -- schema default before data
-		env.receive("ProfileSync", snapshot(function(p)
-			p.credits = 1234
-		end))
+		env.receive(
+			"ProfileSync",
+			snapshot(function(p)
+				p.credits = 1234
+			end)
+		)
 		expect(Controller.get().credits).toBe(1234)
 		expect(seen).toBe(1)
 	end)
@@ -77,17 +80,23 @@ return function(t)
 		env.advance(0.1, 6) -- sent
 		env.receive("ProfileSync", snapshot()) -- crossed in flight: still "chase"
 		expect(Controller.getSetting("cameraMode")).toBe("hood")
-		env.receive("ProfileSync", snapshot(function(p)
-			p.settings.cameraMode = "hood"
-		end))
+		env.receive(
+			"ProfileSync",
+			snapshot(function(p)
+				p.settings.cameraMode = "hood"
+			end)
+		)
 		expect(Controller.getSetting("cameraMode")).toBe("hood")
 		-- a change the server refused is reverted once the grace period ends
 		Controller.setSetting("cameraMode", "cockpit")
 		env.advance(0.1, 6)
 		env.advance(1, 3)
-		env.receive("ProfileSync", snapshot(function(p)
-			p.settings.cameraMode = "hood"
-		end))
+		env.receive(
+			"ProfileSync",
+			snapshot(function(p)
+				p.settings.cameraMode = "hood"
+			end)
+		)
 		expect(Controller.getSetting("cameraMode")).toBe("hood")
 	end)
 end

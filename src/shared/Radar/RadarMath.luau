@@ -61,7 +61,12 @@ end
 
 -- Is `position` inside the antenna's beam? Returns inside, range (studs
 -- from the antenna) and the signed lateral offset from the axis.
-function RadarMath.inBeam(patrol: CFrame, antenna: string, position: Vector3, tolerance: Tolerance?): (boolean, number, number)
+function RadarMath.inBeam(
+	patrol: CFrame,
+	antenna: string,
+	position: Vector3,
+	tolerance: Tolerance?
+): (boolean, number, number)
 	local spec = antennaSpec(antenna)
 	local axis = RadarMath.axis(patrol, antenna)
 	local offset = position - patrol.Position
@@ -84,7 +89,13 @@ end
 
 -- A radar contact for one target, or nil when it is outside the beam or not
 -- eligible. `patrolVelocity` is the patrol car's ground velocity.
-function RadarMath.measure(patrol: CFrame, patrolVelocity: Vector3, antenna: string, target: Target, tolerance: Tolerance?): Contact?
+function RadarMath.measure(
+	patrol: CFrame,
+	patrolVelocity: Vector3,
+	antenna: string,
+	target: Target,
+	tolerance: Tolerance?
+): Contact?
 	local inside, range = RadarMath.inBeam(patrol, antenna, target.position, tolerance)
 	if not inside then
 		return nil
@@ -118,7 +129,13 @@ end
 
 -- Scans `targets[1..count]`. Returns TARGET (nearest) and FAST (fastest
 -- other car faster than TARGET), either may be nil.
-function RadarMath.scan(patrol: CFrame, patrolVelocity: Vector3, antenna: string, targets: { Target }, count: number?): (Contact?, Contact?)
+function RadarMath.scan(
+	patrol: CFrame,
+	patrolVelocity: Vector3,
+	antenna: string,
+	targets: { Target },
+	count: number?
+): (Contact?, Contact?)
 	local nearest: Contact? = nil
 	local fastest: Contact? = nil
 	local secondFastest: Contact? = nil

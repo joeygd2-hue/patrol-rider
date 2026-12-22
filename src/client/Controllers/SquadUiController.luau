@@ -98,7 +98,10 @@ local function refreshPage()
 			end
 			setText(row.status, status)
 			local mine = DispatchController.getActive()
-			setVisible(row.join, member.incidentId ~= nil and member.activity == nil and (mine == nil or mine.id ~= member.incidentId))
+			setVisible(
+				row.join,
+				member.incidentId ~= nil and member.activity == nil and (mine == nil or mine.id ~= member.incidentId)
+			)
 		end
 	end
 	setVisible(view.empty, state == nil)
@@ -152,7 +155,15 @@ local function buildMarkers()
 		return
 	end
 	for index = 1, Activities.Squad.maxMembers - 1 do
-		markers[index] = Glyphs.dot({ Name = "Squadmate" .. index, size = 11, color = Color.Success, ring = true, Visible = false, ZIndex = 7, Parent = overlay })
+		markers[index] = Glyphs.dot({
+			Name = "Squadmate" .. index,
+			size = 11,
+			color = Color.Success,
+			ring = true,
+			Visible = false,
+			ZIndex = 7,
+			Parent = overlay,
+		})
 	end
 end
 

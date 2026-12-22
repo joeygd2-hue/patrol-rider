@@ -259,7 +259,10 @@ end
 -- and budgets, then the operation itself.
 local function dataRequest(store: any, method: string, key: string, apply: () -> ...any): ...any
 	local D = S.dataStores
-	table.insert(D.calls, { method = method, store = store.name, key = key, time = ctx.state.clock, ordered = store.ordered })
+	table.insert(
+		D.calls,
+		{ method = method, store = store.name, key = key, time = ctx.state.clock, ordered = store.ordered }
+	)
 	latencyWait(D.latency)
 	if not D.apiAccess then
 		error(ACCESS_ERROR .. " API: " .. method .. ", Data Store: " .. store.name, 0)
@@ -429,7 +432,13 @@ local function makeStore(name: string, scope: string, ordered: boolean): any
 	end
 
 	if ordered then
-		function object.GetSortedAsync(_self: any, ascending: boolean, pageSize: number, minValue: number?, maxValue: number?): any
+		function object.GetSortedAsync(
+			_self: any,
+			ascending: boolean,
+			pageSize: number,
+			minValue: number?,
+			maxValue: number?
+		): any
 			if type(ascending) ~= "boolean" then
 				error("GetSortedAsync: ascending must be a boolean", 0)
 			end
@@ -439,7 +448,9 @@ local function makeStore(name: string, scope: string, ordered: boolean): any
 			return dataRequest(store, "GetSortedAsync", "", function()
 				local list = {}
 				for key, entry in store.entries do
-					if (minValue == nil or entry.value >= minValue) and (maxValue == nil or entry.value <= maxValue) then
+					if
+						(minValue == nil or entry.value >= minValue) and (maxValue == nil or entry.value <= maxValue)
+					then
 						table.insert(list, { key = key, value = entry.value })
 					end
 				end
@@ -699,12 +710,18 @@ local function makeMemoryMap(name: string, sorted: boolean): any
 		return deepCopy(item.value), nil
 	end
 
-	function map.UpdateAsync(_self: any, key: string, transform: (any, any) -> (any, any), expiration: number): (any, any)
+	function map.UpdateAsync(
+		_self: any,
+		key: string,
+		transform: (any, any) -> (any, any),
+		expiration: number
+	): (any, any)
 		checkMemoryKey(key)
 		checkExpiration(expiration)
 		memoryRequest("UpdateAsync", name, key)
 		local item = live(key)
-		local newValue, newSortKey = transform(if item then deepCopy(item.value) else nil, if item then item.sortKey else nil)
+		local newValue, newSortKey =
+			transform(if item then deepCopy(item.value) else nil, if item then item.sortKey else nil)
 		if newValue == nil then
 			return nil, nil
 		end
@@ -1023,7 +1040,8 @@ local function marketplaceControls(): any
 		if purchased then
 			controls.grantPass(player.UserId, passId)
 		end
-		ctx.instanceSignal(service("MarketplaceService"), "PromptGamePassPurchaseFinished"):Fire(player, passId, purchased)
+		ctx.instanceSignal(service("MarketplaceService"), "PromptGamePassPurchaseFinished")
+			:Fire(player, passId, purchased)
 	end
 
 	-- Registers what GetProductInfoAsync returns for an id.
@@ -1088,7 +1106,8 @@ local function marketplaceControls(): any
 				PlaceIdWherePurchased = info.PlaceIdWherePurchased or 0,
 				CurrencySpent = info.CurrencySpent or 0,
 				CurrencyType = ctx.roblox.Enum.CurrencyType.Robux,
-				ProductPurchaseChannel = info.ProductPurchaseChannel or ctx.roblox.Enum.ProductPurchaseChannel.InExperience,
+				ProductPurchaseChannel = info.ProductPurchaseChannel
+					or ctx.roblox.Enum.ProductPurchaseChannel.InExperience,
 			}
 			record = { receipt = receipt, decisions = {}, granted = false }
 			table.insert(M.receipts, record)
@@ -1152,7 +1171,7 @@ local function checkName(label: string, value: any, required: boolean)
 	if required and #value == 0 then
 		error("AnalyticsService: " .. label .. " must not be empty", 0)
 	end
-	if string.find(value, '[,"\'\n]') then
+	if string.find(value, "[,\"'\n]") then
 		error("AnalyticsService: " .. label .. " contains a forbidden character: " .. value, 0)
 	end
 end
@@ -1166,7 +1185,10 @@ local function checkFields(fields: any)
 	end
 	for key, value in fields do
 		if type(key) ~= "string" or not FIELD_KEYS[key] then
-			error("AnalyticsService: customFields key must be Enum.AnalyticsCustomFieldKeys.X.Name, got " .. tostring(key), 0)
+			error(
+				"AnalyticsService: customFields key must be Enum.AnalyticsCustomFieldKeys.X.Name, got " .. tostring(key),
+				0
+			)
 		end
 		if type(value) ~= "string" then
 			error("AnalyticsService: customFields values must be strings, got " .. typeof(value), 0)
@@ -1232,9 +1254,21 @@ local function installAnalytics()
 			end
 			checkName("stepName", stepName, false)
 			checkFields(fields)
-			record("LogOnboardingFunnelStepEvent", player, { step = step, stepName = stepName, customFields = deepCopy(fields) })
+			record(
+				"LogOnboardingFunnelStepEvent",
+				player,
+				{ step = step, stepName = stepName, customFields = deepCopy(fields) }
+			)
 		end,
-		LogFunnelStepEvent = function(_self: any, player: any, funnelName: any, sessionId: any, step: any, stepName: any, fields: any)
+		LogFunnelStepEvent = function(
+			_self: any,
+			player: any,
+			funnelName: any,
+			sessionId: any,
+			step: any,
+			stepName: any,
+			fields: any
+		)
 			checkAnalyticsPlayer(player)
 			checkName("funnelName", funnelName, true)
 			checkName("funnelSessionId", sessionId, false)
@@ -1277,7 +1311,11 @@ local function installAnalytics()
 				error("AnalyticsService: endingBalance must not be negative", 0)
 			end
 			if type(transactionType) ~= "string" then
-				error("AnalyticsService: transactionType is a string parameter (pass the enum item's .Name), got " .. typeof(transactionType), 0)
+				error(
+					"AnalyticsService: transactionType is a string parameter (pass the enum item's .Name), got "
+						.. typeof(transactionType),
+					0
+				)
 			end
 			checkName("transactionType", transactionType, true)
 			checkName("itemSku", itemSku, false)
@@ -1301,9 +1339,20 @@ local function installAnalytics()
 			checkName("eventName", eventName, true)
 			checkNumber("value", value, false)
 			checkFields(fields)
-			record("LogCustomEvent", player, { eventName = eventName, value = if value == nil then 1 else value, customFields = deepCopy(fields) })
+			record(
+				"LogCustomEvent",
+				player,
+				{ eventName = eventName, value = if value == nil then 1 else value, customFields = deepCopy(fields) }
+			)
 		end,
-		LogJourneyEvent = function(_self: any, player: any, journeyName: any, nodeName: any, sessionId: any, fields: any)
+		LogJourneyEvent = function(
+			_self: any,
+			player: any,
+			journeyName: any,
+			nodeName: any,
+			sessionId: any,
+			fields: any
+		)
 			checkAnalyticsPlayer(player)
 			checkName("journeyName", journeyName, true)
 			checkName("nodeName", nodeName, true)
@@ -1356,7 +1405,9 @@ local function filterText(text: string): string
 			if not first or not last then
 				break
 			end
-			result = string.sub(result, 1, first - 1) .. string.rep("#", last - first + 1) .. string.sub(result, last + 1)
+			result = string.sub(result, 1, first - 1)
+				.. string.rep("#", last - first + 1)
+				.. string.sub(result, last + 1)
 			from = last + 1
 		end
 	end
@@ -1376,7 +1427,10 @@ local function installText()
 				error("FilterStringAsync: textContext must be an Enum.TextFilterContext", 0)
 			end
 			local T = S.text
-			table.insert(T.calls, { text = text, fromUserId = fromUserId, context = context and context.Name, time = ctx.state.clock })
+			table.insert(
+				T.calls,
+				{ text = text, fromUserId = fromUserId, context = context and context.Name, time = ctx.state.clock }
+			)
 			latencyWait(T.latency)
 			if T.failFilter > 0 then
 				T.failFilter -= 1
@@ -1473,7 +1527,10 @@ local function installBadges()
 		end,
 		GetBadgeInfoAsync = function(_self: any, badgeId: number): any
 			check("GetBadgeInfoAsync", 0, badgeId)
-			return deepCopy(S.badges.info[badgeId] or { Name = "Badge " .. tostring(badgeId), Description = "", IconImageId = 0, IsEnabled = true })
+			return deepCopy(
+				S.badges.info[badgeId]
+					or { Name = "Badge " .. tostring(badgeId), Description = "", IconImageId = 0, IsEnabled = true }
+			)
 		end,
 	})
 end
@@ -1527,7 +1584,8 @@ local function installPolicy()
 				error("GetPolicyInfoForPlayerAsync expects a Player", 0)
 			end
 			table.insert(S.policy.calls, { userId = player.UserId, time = ctx.state.clock })
-			local fault = takeFault(S.policy.faults, "before", "GetPolicyInfoForPlayerAsync", tostring(player.UserId), "")
+			local fault =
+				takeFault(S.policy.faults, "before", "GetPolicyInfoForPlayerAsync", tostring(player.UserId), "")
 			if fault then
 				error(fault, 0)
 			end

@@ -45,7 +45,8 @@ end
 
 -- A scheduler with no officers.
 function IncidentScheduler.new(settings: Settings, rng: Rng.Rng): Scheduler
-	local self = setmetatable({ _settings = settings, _rng = rng, _entries = {} :: { [number]: Entry } }, IncidentScheduler)
+	local self =
+		setmetatable({ _settings = settings, _rng = rng, _entries = {} :: { [number]: Entry } }, IncidentScheduler)
 	return (self :: any) :: Scheduler
 end
 

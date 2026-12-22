@@ -114,7 +114,9 @@ LightPatterns.sets = {
 		name = "Standard double",
 		stages = {
 			CAUTION,
-			pattern(join(burst("L1 L2 SL", 2, 150, 100), { { 250, "" } }, burst("R1 R2 SR", 2, 150, 100), { { 250, "" } })),
+			pattern(
+				join(burst("L1 L2 SL", 2, 150, 100), { { 250, "" } }, burst("R1 R2 SR", 2, 150, 100), { { 250, "" } })
+			),
 			pattern(join(burst("L1 L2 XL HL", 4, 55, 45, "W"), burst("R1 R2 XR HR", 4, 55, 45, "W"))),
 		},
 	},
@@ -133,7 +135,13 @@ LightPatterns.sets = {
 		stages = {
 			CAUTION,
 			pattern(join(burst("L1 L2 SL", 3, 90, 70), { { 200, "" } }, burst("R1 R2 SR", 3, 90, 70), { { 200, "" } })),
-			pattern(join(burst("L1 L2 XL HL", 4, 45, 40), burst("R1 R2 XR HR", 4, 45, 40), burst("L1 L2 R1 R2 W", 2, 45, 40))),
+			pattern(
+				join(
+					burst("L1 L2 XL HL", 4, 45, 40),
+					burst("R1 R2 XR HR", 4, 45, 40),
+					burst("L1 L2 R1 R2 W", 2, 45, 40)
+				)
+			),
 		},
 	},
 	sweep = {
@@ -282,6 +290,7 @@ function LightPatterns.phaseFor(key: string): number
 	return h % 1000
 end
 
-LightPatterns.CHANNELS = { "L1", "L2", "R1", "R2", "C", "W", "XL", "XR", "SL", "SR", "AL", "AR", "HL", "HR", "IL", "IR" }
+LightPatterns.CHANNELS =
+	{ "L1", "L2", "R1", "R2", "C", "W", "XL", "XR", "SL", "SR", "AL", "AR", "HL", "HR", "IL", "IR" }
 
 return LightPatterns

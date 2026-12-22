@@ -129,7 +129,9 @@ return function(t)
 			end
 			expect(CivilianBuilder.describe(1, 2).color).toBe("black")
 			-- indices wrap instead of erroring
-			expect(CivilianBuilder.describe(CivilianBuilder.bodyCount + 1, 13).class).toBe(CivilianBuilder.describe(1, 1).class)
+			expect(CivilianBuilder.describe(CivilianBuilder.bodyCount + 1, 13).class).toBe(
+				CivilianBuilder.describe(1, 1).class
+			)
 		end)
 
 		t.it("pivots onto a road surface", function()

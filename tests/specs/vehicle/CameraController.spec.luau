@@ -5,7 +5,10 @@ return function(t)
 	local expect = t.expect
 
 	local function scene(fps: number?)
-		local s = ClientScene.new(t, { controllers = { "ProfileController", "InputController", "VehicleController", "CameraController" } })
+		local s = ClientScene.new(
+			t,
+			{ controllers = { "ProfileController", "InputController", "VehicleController", "CameraController" } }
+		)
 		s.Camera = s.controllers.CameraController
 		s.dt = 1 / (fps or 60)
 		return s

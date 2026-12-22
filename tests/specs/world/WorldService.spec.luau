@@ -56,7 +56,9 @@ return function(t)
 			expect(ws:CollisionGroupsAreCollidable(groups.Vehicle, groups.Default)).toBe(true)
 			expect(ws:CollisionGroupsAreCollidable(groups.Vehicle, groups.Traffic)).toBe(true)
 			expect(ws:CollisionGroupsAreCollidable(groups.Vehicle, groups.Vehicle)).toBe(true)
-			for _, other in { groups.Default, groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor } do
+			for _, other in
+				{ groups.Default, groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor }
+			do
 				expect(ws:CollisionGroupsAreCollidable(groups.VehicleDetail, other)).toBe(false)
 				expect(ws:CollisionGroupsAreCollidable(groups.Sensor, other)).toBe(false)
 			end

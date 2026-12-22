@@ -74,7 +74,15 @@ return function(t)
 				expect(gui).toBeTruthy()
 				expect(gui.ResetOnSpawn).toBe(false)
 			end
-			print(string.format("[measure] %s: Activity %d, Modes %d, Tutorial %d instances", device, #ui.gui("Activity"):GetDescendants(), #ui.gui("Modes"):GetDescendants(), #ui.gui("Tutorial"):GetDescendants()))
+			print(
+				string.format(
+					"[measure] %s: Activity %d, Modes %d, Tutorial %d instances",
+					device,
+					#ui.gui("Activity"):GetDescendants(),
+					#ui.gui("Modes"):GetDescendants(),
+					#ui.gui("Tutorial"):GetDescendants()
+				)
+			)
 			expect(ui.env.errors()).toEqual({})
 		end
 	end)
@@ -136,7 +144,19 @@ return function(t)
 			ui.sit()
 			local Vector3 = ui.env.roblox.Vector3
 			local gui = ui.gui("Activity")
-			ui.env.receive("ActivityState", state(ui, { phase = "countdown", startedAt = ui.env.serverTime() + 2.5, checkpoints = { Vector3.new(0, 0, -600), Vector3.new(0, 0, -1200) }, nextCheckpoint = 1 }), {})
+			ui.env.receive(
+				"ActivityState",
+				state(
+					ui,
+					{
+						phase = "countdown",
+						startedAt = ui.env.serverTime() + 2.5,
+						checkpoints = { Vector3.new(0, 0, -600), Vector3.new(0, 0, -1200) },
+						nextCheckpoint = 1,
+					}
+				),
+				{}
+			)
 			ui.env.advance(1 / 60, 10)
 			expect(ui.shown(ui.find(gui, "Strip"))).toBe(true)
 			expect(ui.find(gui, "Countdown").Text).toBe("3")
@@ -147,7 +167,11 @@ return function(t)
 			expect(gates).toBeTruthy()
 			expect(#gates:GetChildren()).toBe(2)
 			-- running: a time counts up
-			ui.env.receive("ActivityState", state(ui, { checkpoints = { Vector3.new(0, 0, -600), Vector3.new(0, 0, -1200) }, nextCheckpoint = 2 }), {})
+			ui.env.receive(
+				"ActivityState",
+				state(ui, { checkpoints = { Vector3.new(0, 0, -600), Vector3.new(0, 0, -1200) }, nextCheckpoint = 2 }),
+				{}
+			)
 			ui.env.advance(1 / 60, 10)
 			expect(ui.find(gui, "Timer").Text).toContain(":")
 			expect(#gates:GetChildren()).toBe(1)
@@ -156,18 +180,30 @@ return function(t)
 			expect(ui.shown(ui.find(gui, "Strip"))).toBe(false)
 			ui.press("Menu")
 			-- finished: the results card
-			ui.env.receive("ActivityState", state(ui, {
-				phase = "finished",
-				result = "completed",
-				grade = "A",
-				best = 61.2,
-				newBest = true,
-				score = 61.2,
-				boardId = "timeattack.tunnel_run",
-				boardRank = 4,
-				stats = { { label = "Time", value = "1:01.2" } },
-				reward = { title = "x", result = "completed", lines = { { label = "Grade A", credits = 384, xp = 84 } }, totalCredits = 384, totalXp = 84, rankBefore = 1, rankAfter = 1 },
-			}), { ["timeattack.tunnel_run"] = 61.2 })
+			ui.env.receive(
+				"ActivityState",
+				state(ui, {
+					phase = "finished",
+					result = "completed",
+					grade = "A",
+					best = 61.2,
+					newBest = true,
+					score = 61.2,
+					boardId = "timeattack.tunnel_run",
+					boardRank = 4,
+					stats = { { label = "Time", value = "1:01.2" } },
+					reward = {
+						title = "x",
+						result = "completed",
+						lines = { { label = "Grade A", credits = 384, xp = 84 } },
+						totalCredits = 384,
+						totalXp = 84,
+						rankBefore = 1,
+						rankAfter = 1,
+					},
+				}),
+				{ ["timeattack.tunnel_run"] = 61.2 }
+			)
 			ui.env.advance(1 / 60, 10)
 			local card = ui.find(gui, "Results")
 			expect(ui.shown(card)).toBe(true)
@@ -208,7 +244,22 @@ return function(t)
 		ui.sit()
 		ui.env.advance(1 / 60, 5)
 		expect(starts).toBe(1)
-		ui.env.receive("ActivityState", state(ui, { modeId = "training", variantId = "academy", title = "Training", endsAt = nil, step = "lights", progress = 1, scoreKind = "none" }), {})
+		ui.env.receive(
+			"ActivityState",
+			state(
+				ui,
+				{
+					modeId = "training",
+					variantId = "academy",
+					title = "Training",
+					endsAt = nil,
+					step = "lights",
+					progress = 1,
+					scoreKind = "none",
+				}
+			),
+			{}
+		)
 		ui.env.advance(1 / 60, 10)
 		local card = ui.find(ui.gui("Tutorial"), "Card")
 		expect(ui.shown(card)).toBe(true)
@@ -231,7 +282,21 @@ return function(t)
 		ui.click(ui.find(card, "Skip"))
 		expect(#ui.env.fired("LeaveActivity")).toBe(1)
 		-- graduation
-		ui.env.receive("ActivityState", state(ui, { modeId = "training", variantId = "academy", title = "Training", phase = "finished", result = "completed", stats = { { label = "Shift time", value = "0:54" } } }), {})
+		ui.env.receive(
+			"ActivityState",
+			state(
+				ui,
+				{
+					modeId = "training",
+					variantId = "academy",
+					title = "Training",
+					phase = "finished",
+					result = "completed",
+					stats = { { label = "Shift time", value = "0:54" } },
+				}
+			),
+			{}
+		)
 		ui.env.advance(1 / 60, 5)
 		local grad = ui.find(ui.gui("Tutorial"), "Graduation")
 		expect(ui.shown(grad)).toBe(true)

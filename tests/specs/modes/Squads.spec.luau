@@ -200,7 +200,14 @@ return function(t)
 			end
 			expect(bonus).toBeTruthy()
 			expect(bonus.credits).toBeGreaterThan(0)
-			print(string.format("[measure] squad arrest (2 squadmates, D1): %.1f s, lead paid %d cr incl. squad bonus %d cr", elapsed, summary.totalCredits, bonus.credits))
+			print(
+				string.format(
+					"[measure] squad arrest (2 squadmates, D1): %.1f s, lead paid %d cr incl. squad bonus %d cr",
+					elapsed,
+					summary.totalCredits,
+					bonus.credits
+				)
+			)
 			local wing = world.env.lastSent("RewardSummary", b).args[1]
 			local wingBonus = false
 			for _, line in wing.lines do
@@ -273,7 +280,13 @@ return function(t)
 				expect(ui.shown(cardFrame)).toBe(false)
 				-- squad state with the other officer in a pursuit: JOIN appears; a dot on the minimap
 				local me = ui.env.game:GetService("Players").LocalPlayer.UserId
-				ui.env.receive("SquadState", { leader = 4242, members = { { userId = 4242, name = "Other", incidentId = 77 }, { userId = me, name = "Me" } } })
+				ui.env.receive(
+					"SquadState",
+					{
+						leader = 4242,
+						members = { { userId = 4242, name = "Other", incidentId = 77 }, { userId = me, name = "Me" } },
+					}
+				)
 				local overlay = ui.controller("MinimapController").getOverlay()
 				expect(overlay:FindFirstChild("Squadmate1")).toBeTruthy()
 				ui.press("Menu")

@@ -243,7 +243,10 @@ function RadarUiController.refresh()
 	local stopView = prompt
 	if stopView then
 		local lockedAny = state.front.locked or state.rear.locked
-		local show = lockedAny ~= nil and lockedAny.overLimit > 0 and DispatchController.getActive() == nil and not stopping
+		local show = lockedAny ~= nil
+			and lockedAny.overLimit > 0
+			and DispatchController.getActive() == nil
+			and not stopping
 		stopView.frame.Visible = show
 		if show and lockedAny then
 			setText(
@@ -347,7 +350,11 @@ function RadarUiController.Start(_self: any)
 			RadarUiController.toggleLock()
 		elseif actionId == "RadarAntenna" then
 			RadarUiController.cycleAntenna()
-		elseif actionId == "Respond" and DispatchController.getOffer() == nil and os.clock() - offerClearedAt > 0.25 then
+		elseif
+			actionId == "Respond"
+			and DispatchController.getOffer() == nil
+			and os.clock() - offerClearedAt > 0.25
+		then
 			local frame = (prompt :: RadarViews.StopPrompt).frame
 			if frame.Visible then
 				RadarUiController.initiateStop()

@@ -388,8 +388,20 @@ WorldConfig.Colors = {
 -- graphicsLow. `kinds` are selected by the lens attribute `Lamp`.
 export type LampKind = { lens: Color3, light: Color3, range: number, brightness: number, angle: number }
 local lampKinds: { [string]: LampKind } = {
-	sodium = { lens = WorldConfig.Colors.StreetLight, light = WorldConfig.Colors.SodiumLight, range = 55, brightness = 1.6, angle = 110 },
-	led = { lens = WorldConfig.Colors.LedLamp, light = WorldConfig.Colors.LedLight, range = 45, brightness = 1.4, angle = 110 },
+	sodium = {
+		lens = WorldConfig.Colors.StreetLight,
+		light = WorldConfig.Colors.SodiumLight,
+		range = 55,
+		brightness = 1.6,
+		angle = 110,
+	},
+	led = {
+		lens = WorldConfig.Colors.LedLamp,
+		light = WorldConfig.Colors.LedLight,
+		range = 45,
+		brightness = 1.4,
+		angle = 110,
+	},
 }
 WorldConfig.Lights = {
 	maxActive = 48,

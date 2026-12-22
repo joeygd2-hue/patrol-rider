@@ -112,7 +112,15 @@ type Issues = { string }
 
 -- Number in [min, max]. Missing -> default silently; wrong type / NaN / out of
 -- range -> clamped or defaulted with an issue.
-local function numberField(issues: Issues, path: string, value: any, min: number, max: number, default: number, integer: boolean): number
+local function numberField(
+	issues: Issues,
+	path: string,
+	value: any,
+	min: number,
+	max: number,
+	default: number,
+	integer: boolean
+): number
 	if value == nil then
 		return default
 	end
@@ -201,7 +209,13 @@ local function flagSetField(issues: Issues, path: string, value: any, maxEntries
 end
 
 -- string -> non-negative number map (stats, achievements, products).
-local function numberMapField(issues: Issues, path: string, value: any, maxEntries: number, max: number): { [string]: number }
+local function numberMapField(
+	issues: Issues,
+	path: string,
+	value: any,
+	maxEntries: number,
+	max: number
+): { [string]: number }
 	local map: { [string]: number } = {}
 	if value == nil then
 		return map
@@ -236,7 +250,13 @@ local function platesField(issues: Issues, value: any): { [string]: string }
 	end
 	local count = 0
 	for vehicleId, text in value do
-		if isId(vehicleId, 48) and type(text) == "string" and #text <= 8 and string.find(text, "[^A-Z0-9 ]") == nil and count < MAX_VEHICLES then
+		if
+			isId(vehicleId, 48)
+			and type(text) == "string"
+			and #text <= 8
+			and string.find(text, "[^A-Z0-9 ]") == nil
+			and count < MAX_VEHICLES
+		then
 			plates[vehicleId] = text
 			count += 1
 		else
@@ -246,7 +266,10 @@ local function platesField(issues: Issues, value: any): { [string]: string }
 	return plates
 end
 
-local function dailyField(issues: Issues, value: any): { day: number, streak: number, lastDutyDay: number, challenges: { Types.DailyChallenge } }
+local function dailyField(
+	issues: Issues,
+	value: any
+): { day: number, streak: number, lastDutyDay: number, challenges: { Types.DailyChallenge } }
 	local daily = { day = 0, streak = 0, lastDutyDay = 0, challenges = {} :: { Types.DailyChallenge } }
 	if value == nil then
 		return daily
@@ -336,7 +359,14 @@ local function boardsField(issues: Issues, value: any): { [string]: ProfileTempl
 	end
 	local count = 0
 	for boardId, record in value do
-		if isId(boardId, 48) and type(record) == "table" and isFinite(record.week) and isFinite(record.weekly) and isFinite(record.total) and count < MAX_BOARDS then
+		if
+			isId(boardId, 48)
+			and type(record) == "table"
+			and isFinite(record.week)
+			and isFinite(record.weekly)
+			and isFinite(record.total)
+			and count < MAX_BOARDS
+		then
 			boards[boardId] = {
 				week = math.floor(record.week),
 				weekly = math.clamp(math.floor(record.weekly), 0, MAX_STAT),
@@ -401,7 +431,15 @@ local function validate(data: any, now: number): (Profile, Issues)
 		xp = xp,
 		credits = credits,
 		prestige = RankMath.prestigeForXp(xp),
-		conduct = numberField(issues, "conduct", data.conduct, Economy.Conduct.min, Economy.Conduct.max, Economy.StartingConduct, false),
+		conduct = numberField(
+			issues,
+			"conduct",
+			data.conduct,
+			Economy.Conduct.min,
+			Economy.Conduct.max,
+			Economy.StartingConduct,
+			false
+		),
 		vehicles = vehicles,
 		activeVehicle = activeVehicle,
 		items = flagSetField(issues, "items", data.items, MAX_ITEMS),
@@ -459,7 +497,13 @@ function ProfileSchema.load(raw: any, now: number): LoadResult
 		return {
 			status = "newer",
 			profile = nil,
-			issues = { string.format("saved by schema version %d, this build understands %d", version, ProfileTemplate.VERSION) },
+			issues = {
+				string.format(
+					"saved by schema version %d, this build understands %d",
+					version,
+					ProfileTemplate.VERSION
+				),
+			},
 			fromVersion = version,
 		}
 	end

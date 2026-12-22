@@ -99,7 +99,14 @@ return function(t)
 				credits = 5200,
 				prestige = 0,
 				conduct = 74,
-				vehicles = { [Catalog.starterIds[1]] = { loadout = { paint = "paint_black" }, plate = "", odometer = 3000, pursuits = 4 } },
+				vehicles = {
+					[Catalog.starterIds[1]] = {
+						loadout = { paint = "paint_black" },
+						plate = "",
+						odometer = 3000,
+						pursuits = 4,
+					},
+				},
 				activeVehicle = Catalog.starterIds[1],
 				items = { paint_black = true },
 				settings = Template.defaultSettings(),
@@ -279,7 +286,9 @@ return function(t)
 			end
 			local result = Schema.load(raw, NOW)
 			expect(#result.profile.receipts).toBe(Monetization.ReceiptHistory)
-			expect(result.profile.receipts[#result.profile.receipts]).toBe("purchase-" .. (Monetization.ReceiptHistory + 30))
+			expect(result.profile.receipts[#result.profile.receipts]).toBe(
+				"purchase-" .. (Monetization.ReceiptHistory + 30)
+			)
 		end)
 	end)
 

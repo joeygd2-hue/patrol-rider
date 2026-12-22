@@ -352,30 +352,38 @@ function DispatchComposer.call(self: any, voice: string, info: Info): Types.Disp
 	local mode = info.addressee or template.addressee
 	local wantsPlate = def ~= nil and def.flagOnly
 
-	return finish(self, voice, "dispatch", priority, if priority >= 2 then "alert" else nil, info, function(draft, detail)
-		say(self, draft, "tone." .. template.tone)
-		local text = addressee(self, draft, info, mode)
-		text ..= ", " .. say(self, draft, "opener." .. template.opener)
-		text ..= " " .. say(self, draft, incidentKey)
-		local described = vehicle(self, draft, info, wantsPlate and detail >= 1)
-		if described then
-			text ..= ", " .. described
+	return finish(
+		self,
+		voice,
+		"dispatch",
+		priority,
+		if priority >= 2 then "alert" else nil,
+		info,
+		function(draft, detail)
+			say(self, draft, "tone." .. template.tone)
+			local text = addressee(self, draft, info, mode)
+			text ..= ", " .. say(self, draft, "opener." .. template.opener)
+			text ..= " " .. say(self, draft, incidentKey)
+			local described = vehicle(self, draft, info, wantsPlate and detail >= 1)
+			if described then
+				text ..= ", " .. described
+			end
+			-- "Any unit near <district>" already names the district
+			local where = location(self, draft, info, if mode == "near" then math.min(detail, 2) else detail, true)
+			if where then
+				text ..= ", " .. where
+			end
+			local band = DispatchComposer.speedBand(info.speed)
+			if band then
+				text ..= ", " .. say(self, draft, band)
+			end
+			text ..= ". " .. say(self, draft, "response." .. template.response)
+			if template.caution and detail >= 3 then
+				text ..= " " .. say(self, draft, "caution." .. template.caution)
+			end
+			return capitalize(text)
 		end
-		-- "Any unit near <district>" already names the district
-		local where = location(self, draft, info, if mode == "near" then math.min(detail, 2) else detail, true)
-		if where then
-			text ..= ", " .. where
-		end
-		local band = DispatchComposer.speedBand(info.speed)
-		if band then
-			text ..= ", " .. say(self, draft, band)
-		end
-		text ..= ". " .. say(self, draft, "response." .. template.response)
-		if template.caution and detail >= 3 then
-			text ..= " " .. say(self, draft, "caution." .. template.caution)
-		end
-		return capitalize(text)
-	end)
+	)
 end
 
 -- A pursuit / incident update (see DispatchComposer.updateKinds).

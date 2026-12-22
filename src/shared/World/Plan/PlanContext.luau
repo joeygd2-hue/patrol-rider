@@ -34,7 +34,13 @@ export type Context = {
 	link: (self: Context, fromId: number, toId: number) -> (),
 	neighbours: (self: Context, leftId: number, rightId: number) -> (),
 	addSignal: (self: Context, position: Vector3, offset: number, timing: SignalTiming) -> PlanTypes.Signal,
-	addIntersection: (self: Context, position: Vector3, radius: number, roadNames: { string }, signalId: number?) -> PlanTypes.Intersection,
+	addIntersection: (
+		self: Context,
+		position: Vector3,
+		radius: number,
+		roadNames: { string },
+		signalId: number?
+	) -> PlanTypes.Intersection,
 	districtAt: (self: Context, position: Vector3) -> string,
 	finalize: (self: Context) -> Plan,
 }
@@ -42,7 +48,11 @@ export type Context = {
 local PlanContext = {}
 PlanContext.__index = PlanContext
 
-function PlanContext.new(seed: number, laneWidth: number, bounds: { minX: number, maxX: number, minZ: number, maxZ: number }): Context
+function PlanContext.new(
+	seed: number,
+	laneWidth: number,
+	bounds: { minX: number, maxX: number, minZ: number, maxZ: number }
+): Context
 	local plan: Plan = {
 		seed = seed,
 		min = Vector3.new(bounds.minX, -60, bounds.minZ),

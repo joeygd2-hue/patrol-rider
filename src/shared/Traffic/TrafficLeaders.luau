@@ -144,7 +144,14 @@ end
 
 -- Must car i stop at the end of lane `laneE` (whose successor on its path
 -- is `nextLane`)? `dist` is from the car centre to the lane end.
-local function mustStop(i: number, laneE: number, nextLane: number, dist: number, isCurrent: boolean, behind: boolean): boolean
+local function mustStop(
+	i: number,
+	laneE: number,
+	nextLane: number,
+	dist: number,
+	isCurrent: boolean,
+	behind: boolean
+): boolean
 	local lanes = M.lanes
 	local lane = lanes[laneE]
 	local nextIsConnector = lanes[nextLane].connector

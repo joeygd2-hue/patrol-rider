@@ -160,7 +160,10 @@ return function(t)
 		t.it("shows the active incident with phase, level and units", function()
 			local ui = setup()
 			local gui = ui.gui("Dispatch")
-			ui.env.receive("IncidentUpdate", incident(ui.env, { phase = "Pursuit", level = 2, units = { 900, 901 }, offeredTo = {} }))
+			ui.env.receive(
+				"IncidentUpdate",
+				incident(ui.env, { phase = "Pursuit", level = 2, units = { 900, 901 }, offeredTo = {} })
+			)
 			ui.env.flush()
 			local card = ui.find(gui, "Active")
 			expect(card.Visible).toBe(true)
@@ -174,7 +177,10 @@ return function(t)
 		t.it("toggles the MDT calls board with Map and attaches to a call", function()
 			local ui, Dispatch = setup({ drive = "sentinel" })
 			local gui = ui.gui("Dispatch")
-			ui.env.receive("IncidentUpdate", incident(ui.env, { id = 11, offeredTo = {}, units = { 901 }, phase = "Responding" }))
+			ui.env.receive(
+				"IncidentUpdate",
+				incident(ui.env, { id = 11, offeredTo = {}, units = { 901 }, phase = "Responding" })
+			)
 			ui.env.flush()
 			ui.press("Map")
 			expect(Dispatch.isCallsOpen()).toBe(true)
@@ -288,7 +294,13 @@ return function(t)
 			local stats = Radio.stats()
 			expect(stats.generated).toBeLessOrEqual(1 + Radio.BURST + 1)
 			expect(stats.budgetSkips).toBeGreaterThan(0)
-			print(string.format("[measure] radio burst of 8 new lines: %d generated, %d subtitle-only", stats.generated - 1, stats.budgetSkips))
+			print(
+				string.format(
+					"[measure] radio burst of 8 new lines: %d generated, %d subtitle-only",
+					stats.generated - 1,
+					stats.budgetSkips
+				)
+			)
 		end)
 
 		t.it("does not generate speech when the radio bus is muted", function()

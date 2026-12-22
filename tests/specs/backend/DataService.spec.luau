@@ -132,31 +132,34 @@ return function(t)
 			expect(Data.waitForProfile(gone, 5)).toBeNil()
 		end)
 
-		t.it("keeps data across leave and rejoin, counts sessions and playtime, and fires ProfileReleasing once", function()
-			local releasing = {}
-			Data.ProfileReleasing:Connect(function(player, profile)
-				table.insert(releasing, profile.credits)
-				-- a synchronous last-second change is still saved
-				profile.stats.released = 1
-			end)
-			local player = world.join("Rookie", 501)
-			Data.update(player, function(profile)
-				profile.credits = 43210
-				profile.xp = 1800
-			end)
-			env.advance(1, 30)
-			world.leave(player)
-			expect(releasing).toEqual({ 43210 })
+		t.it(
+			"keeps data across leave and rejoin, counts sessions and playtime, and fires ProfileReleasing once",
+			function()
+				local releasing = {}
+				Data.ProfileReleasing:Connect(function(player, profile)
+					table.insert(releasing, profile.credits)
+					-- a synchronous last-second change is still saved
+					profile.stats.released = 1
+				end)
+				local player = world.join("Rookie", 501)
+				Data.update(player, function(profile)
+					profile.credits = 43210
+					profile.xp = 1800
+				end)
+				env.advance(1, 30)
+				world.leave(player)
+				expect(releasing).toEqual({ 43210 })
 
-			local again = world.join("Rookie", 501)
-			local profile = Data.getProfile(again)
-			expect(profile.credits).toBe(43210)
-			expect(profile.xp).toBe(1800)
-			expect(profile.stats.released).toBe(1)
-			expect(profile.sessions).toBe(2)
-			expect(profile.playtime).toBeBetween(30, 33)
-			expect(#releasing).toBe(1)
-		end)
+				local again = world.join("Rookie", 501)
+				local profile = Data.getProfile(again)
+				expect(profile.credits).toBe(43210)
+				expect(profile.xp).toBe(1800)
+				expect(profile.stats.released).toBe(1)
+				expect(profile.sessions).toBe(2)
+				expect(profile.playtime).toBeBetween(30, 33)
+				expect(#releasing).toBe(1)
+			end
+		)
 
 		t.it("keeps players apart", function()
 			local a = world.join("A", 501)
@@ -240,7 +243,8 @@ return function(t)
 			local player = world.join("Rookie", 501)
 			Data.update(player, function(profile)
 				profile.credits = 1357
-				profile.vehicles.cruiser = { loadout = { paint = "paint_black" }, plate = "", odometer = 12, pursuits = 2 }
+				profile.vehicles.cruiser =
+					{ loadout = { paint = "paint_black" }, plate = "", odometer = 12, pursuits = 2 }
 				profile.settings.speedUnit = "kph"
 			end)
 			world.leave(player)
@@ -636,7 +640,11 @@ return function(t)
 		end)
 
 		t.it("takes over at once when the other session has not saved for a long time", function()
-			world.seed(501, world.profile({ credits = 100 }), { jobId = "crashed", lastUpdate = math.floor(env.serverTime()) - 3600 })
+			world.seed(
+				501,
+				world.profile({ credits = 100 }),
+				{ jobId = "crashed", lastUpdate = math.floor(env.serverTime()) - 3600 }
+			)
 			local player = world.join("Rookie", 501)
 			expect(Data.getProfile(player)).toBeTruthy()
 		end)
@@ -686,7 +694,10 @@ return function(t)
 			-- The other server marks its request in the key and pings our session.
 			record.MetaData.ForceLoadSession = { 0, "server-B" }
 			env.services.dataStores.set(world.STORE, world.key(501), record)
-			env.services.messaging.publish("PS_" .. sessionId, { LoadCount = record.MetaData.SessionLoadCount, EndSession = true })
+			env.services.messaging.publish(
+				"PS_" .. sessionId,
+				{ LoadCount = record.MetaData.SessionLoadCount, EndSession = true }
+			)
 			env.advance(0.1, 20)
 			expect(releases).toBe(1)
 			expect(world.saved(501).credits).toBe(6060) -- our progress was saved first

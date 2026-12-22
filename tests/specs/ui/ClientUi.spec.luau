@@ -46,8 +46,10 @@ return function(t)
 			elseif device == "gamepad" then roblox.Enum.UserInputType.Gamepad1
 			else roblox.Enum.UserInputType.Keyboard
 		local key = if device == "gamepad" then roblox.Enum.KeyCode.ButtonL3 else roblox.Enum.KeyCode.F10
-		env.signal(UIS, "InputBegan"):Fire({ KeyCode = key, UserInputType = inputType, Position = roblox.Vector3.new() }, false)
-		env.signal(UIS, "InputEnded"):Fire({ KeyCode = key, UserInputType = inputType, Position = roblox.Vector3.new() }, false)
+		env.signal(UIS, "InputBegan")
+			:Fire({ KeyCode = key, UserInputType = inputType, Position = roblox.Vector3.new() }, false)
+		env.signal(UIS, "InputEnded")
+			:Fire({ KeyCode = key, UserInputType = inputType, Position = roblox.Vector3.new() }, false)
 		local Template = env.require("ReplicatedStorage/Shared/Progression/ProfileTemplate")
 		local Schema = env.require("ReplicatedStorage/Shared/Progression/ProfileSchema")
 		env.receive("ProfileSync", Schema.toPublic(Template.new(0)))
@@ -85,7 +87,9 @@ return function(t)
 			total += count
 			table.insert(parts, string.format("%s=%d", name, count))
 		end
-		print(string.format("[measure] UI instances before the minimap build: %d (%s)", total, table.concat(parts, " ")))
+		print(
+			string.format("[measure] UI instances before the minimap build: %d (%s)", total, table.concat(parts, " "))
+		)
 		expect(total).toBeLessThan(4000)
 	end)
 end

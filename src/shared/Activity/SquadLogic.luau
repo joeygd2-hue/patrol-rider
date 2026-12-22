@@ -92,7 +92,13 @@ end
 
 -- Answers an invite. Returns ok, errorCode ("no_invite" | "expired" |
 -- "in_squad" | "full" | "declined"), and the squad joined.
-function SquadLogic.respond(state: State, to: number, from: number, accept: boolean, now: number): (boolean, string?, Squad?)
+function SquadLogic.respond(
+	state: State,
+	to: number,
+	from: number,
+	accept: boolean,
+	now: number
+): (boolean, string?, Squad?)
 	local invite = state.invites[key(from, to)]
 	if not invite then
 		return false, "no_invite", nil

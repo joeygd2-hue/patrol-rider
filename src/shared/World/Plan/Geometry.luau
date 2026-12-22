@@ -166,7 +166,11 @@ export type Path = {
 
 -- A rounded rectangle driven clockwise seen from above (east along the north
 -- side), starting at the west end of the north straight.
-function Geometry.roundedRectangle(halfX: number, halfZ: number, radii: { ne: number, se: number, sw: number, nw: number }): Path
+function Geometry.roundedRectangle(
+	halfX: number,
+	halfZ: number,
+	radii: { ne: number, se: number, sw: number, nw: number }
+): Path
 	local segments: { PathSegment } = {}
 	local s = 0
 	local function line(ax: number, az: number, bx: number, bz: number)

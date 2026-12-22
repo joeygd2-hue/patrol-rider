@@ -46,11 +46,19 @@ return function(t)
 	end
 
 	local function info(id: number, body: number?, color: number?): any
-		return { id = id, body = body or 1, color = color or 1, plate = "1AB" .. id, personality = "normal", suspect = false }
+		return {
+			id = id,
+			body = body or 1,
+			color = color or 1,
+			plate = "1AB" .. id,
+			personality = "normal",
+			suspect = false,
+		}
 	end
 
 	local function record(id: number, s: number, speed: number, extra: any?): any
-		local r = { id = id, laneId = laneId, s = s, lateral = 0, speed = speed, accel = 0, flags = 0, lateralVelocity = 0 }
+		local r =
+			{ id = id, laneId = laneId, s = s, lateral = 0, speed = speed, accel = 0, flags = 0, lateralVelocity = 0 }
 		for k, v in extra or {} do
 			r[k] = v
 		end

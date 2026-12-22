@@ -180,7 +180,26 @@ end
 -- True when every kinematic value is a finite number.
 function RigidBody.isFinite(body: any): boolean
 	for _, key in
-		{ "px", "py", "pz", "vx", "vy", "vz", "wx", "wy", "wz", "r00", "r01", "r02", "r10", "r11", "r12", "r20", "r21", "r22" }
+		{
+			"px",
+			"py",
+			"pz",
+			"vx",
+			"vy",
+			"vz",
+			"wx",
+			"wy",
+			"wz",
+			"r00",
+			"r01",
+			"r02",
+			"r10",
+			"r11",
+			"r12",
+			"r20",
+			"r21",
+			"r22",
+		}
 	do
 		local value = body[key]
 		if value ~= value or value == math.huge or value == -math.huge then

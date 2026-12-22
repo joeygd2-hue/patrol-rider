@@ -69,31 +69,35 @@ return function(t)
 			for _, kind in DispatchComposer.updateKinds do
 				known[kind] = true
 			end
-			for _, asset in {
-				"ai_unit_enroute",
-				"ai_unit",
-				"air_enroute",
-				"air",
-				"air_hold",
-				"air_reacquire",
-				"roadblock_set",
-				"roadblock_hit",
-				"strip_set",
-				"strip_hit",
-			} do
+			for _, asset in
+				{
+					"ai_unit_enroute",
+					"ai_unit",
+					"air_enroute",
+					"air",
+					"air_hold",
+					"air_reacquire",
+					"roadblock_set",
+					"roadblock_hit",
+					"strip_set",
+					"strip_hit",
+				}
+			do
 				local radio = IncidentView.radio({ kind = "asset", asset = asset })
 				expect(radio).toBeTruthy()
 				expect(known[radio.kind]).toBe(true)
 			end
-			for _, kind in {
-				"pursuit_started",
-				"level",
-				"first_contact",
-				"visual_lost",
-				"arrest_open",
-				"stopping",
-				"bolted",
-			} do
+			for _, kind in
+				{
+					"pursuit_started",
+					"level",
+					"first_contact",
+					"visual_lost",
+					"arrest_open",
+					"stopping",
+					"bolted",
+				}
+			do
 				local radio = IncidentView.radio({ kind = kind })
 				expect(radio.form).toBe("update")
 				expect(known[radio.kind]).toBe(true)
@@ -111,14 +115,16 @@ return function(t)
 		end)
 
 		t.it("maps every outcome to a replicated result and a Code 4 phrase", function()
-			for outcome, expected in {
-				arrested = { "resolved", "custody" },
-				warning = { "resolved", "stop" },
-				citation = { "resolved", "stop" },
-				escaped = { "escaped", "lost" },
-				abandoned = { "expired", "cancelled" },
-				cancelled = { "cancelled", "cancelled" },
-			} do
+			for outcome, expected in
+				{
+					arrested = { "resolved", "custody" },
+					warning = { "resolved", "stop" },
+					citation = { "resolved", "stop" },
+					escaped = { "escaped", "lost" },
+					abandoned = { "expired", "cancelled" },
+					cancelled = { "cancelled", "cancelled" },
+				}
+			do
 				local result, phrase = IncidentView.result(outcome)
 				expect(result).toBe(expected[1])
 				expect(phrase).toBe(expected[2])

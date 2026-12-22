@@ -82,7 +82,16 @@ local CONTAINER_COLORS = {
 	Color3.fromRGB(140, 140, 150),
 }
 
-local function box(kit: Kit, category: string, cframe: CFrame, size: Vector3, color: Color3, material: Enum.Material, collide: boolean?, name: string?): BasePart
+local function box(
+	kit: Kit,
+	category: string,
+	cframe: CFrame,
+	size: Vector3,
+	color: Color3,
+	material: Enum.Material,
+	collide: boolean?,
+	name: string?
+): BasePart
 	return kit:part(category, {
 		size = size,
 		cframe = cframe,
@@ -96,14 +105,33 @@ end
 
 -- A lit window band wrapped around a body of footprint (x, z) at height y.
 local function windowBand(kit: Kit, base: CFrame, x: number, z: number, y: number, height: number)
-	local band = box(kit, "Buildings", base * CFrame.new(0, y, 0), Vector3.new(x + 0.3, height, z + 0.3), C.WindowDay, Enum.Material.Glass, false, "Windows")
+	local band = box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, y, 0),
+		Vector3.new(x + 0.3, height, z + 0.3),
+		C.WindowDay,
+		Enum.Material.Glass,
+		false,
+		"Windows"
+	)
 	band.CastShadow = false
 	band:AddTag(WINDOW_TAG)
 end
 
 -- One inset window cell on a face of a box (centre `base`, footprint x by z):
 -- `face` 1..4 = +X, -X, +Z, -Z; `along` offset on the face, `y` its centre.
-local function windowCell(kit: Kit, base: CFrame, x: number, z: number, face: number, along: number, y: number, width: number, height: number)
+local function windowCell(
+	kit: Kit,
+	base: CFrame,
+	x: number,
+	z: number,
+	face: number,
+	along: number,
+	y: number,
+	width: number,
+	height: number
+)
 	local depth = 0.3 -- outer face 0.15 proud of the wall, inside the spandrel plane (0.2)
 	local cframe: CFrame
 	local size: Vector3
@@ -122,11 +150,29 @@ local function windowCell(kit: Kit, base: CFrame, x: number, z: number, face: nu
 end
 
 -- Spandrel bands at floor lines from `from` to `to` (exclusive of the top).
-local function bands(kit: Kit, base: CFrame, x: number, z: number, from: number, to: number, every: number, color: Color3)
+local function bands(
+	kit: Kit,
+	base: CFrame,
+	x: number,
+	z: number,
+	from: number,
+	to: number,
+	every: number,
+	color: Color3
+)
 	local step = B.floor * every
 	local y = from + step
 	while y < to - 2 do
-		local band = box(kit, "Buildings", base * CFrame.new(0, y, 0), Vector3.new(x + 0.4, 1.6, z + 0.4), color, Enum.Material.Concrete, false, "Spandrel")
+		local band = box(
+			kit,
+			"Buildings",
+			base * CFrame.new(0, y, 0),
+			Vector3.new(x + 0.4, 1.6, z + 0.4),
+			color,
+			Enum.Material.Concrete,
+			false,
+			"Spandrel"
+		)
 		band.CastShadow = false
 		y += step
 	end
@@ -134,7 +180,16 @@ end
 
 -- Inset lit window cells scattered over the faces of the box between
 -- heights `from` and `to` (mid-floor, clear of corner fins and bands).
-local function cells(kit: Kit, rng: Rng.Rng, base: CFrame, x: number, z: number, from: number, to: number, count: number)
+local function cells(
+	kit: Kit,
+	rng: Rng.Rng,
+	base: CFrame,
+	x: number,
+	z: number,
+	from: number,
+	to: number,
+	count: number
+)
 	local floors = math.floor((to - from) / B.floor)
 	if floors < 1 then
 		return
@@ -185,7 +240,16 @@ local function tower(kit: Kit, block: Block, rng: Rng.Rng)
 
 	-- podium: two wider floors with a lit shopfront band
 	local podium = B.floor * B.podiumFloors
-	box(kit, "Buildings", base * CFrame.new(0, podium / 2, 0), Vector3.new(x + 6, podium, z + 6), trim, Enum.Material.Concrete, true, "Podium")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, podium / 2, 0),
+		Vector3.new(x + 6, podium, z + 6),
+		trim,
+		Enum.Material.Concrete,
+		true,
+		"Podium"
+	)
 	windowBand(kit, base, x + 6, z + 6, podium * 0.4, B.floor * 0.5)
 
 	-- shaft (+ optional setback): spandrel bands, corner fins, window cells
@@ -196,7 +260,16 @@ local function tower(kit: Kit, block: Block, rng: Rng.Rng)
 	box(kit, "Buildings", base * CFrame.new(0, lower / 2, 0), Vector3.new(x, lower, z), color, material, true, "Tower")
 	bands(kit, base, x, z, podium, lower, every, trim)
 	for _, corner in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
-		local fin = box(kit, "Buildings", base * CFrame.new(corner[1] * x / 2, lower / 2, corner[2] * z / 2), Vector3.new(1.2, lower, 1.2), trim, Enum.Material.Concrete, false, "Fin")
+		local fin = box(
+			kit,
+			"Buildings",
+			base * CFrame.new(corner[1] * x / 2, lower / 2, corner[2] * z / 2),
+			Vector3.new(1.2, lower, 1.2),
+			trim,
+			Enum.Material.Concrete,
+			false,
+			"Fin"
+		)
 		fin.CastShadow = false
 	end
 	local total = rng:NextInteger(B.cells[1], B.cells[2])
@@ -204,7 +277,16 @@ local function tower(kit: Kit, block: Block, rng: Rng.Rng)
 	local ux, uz = x, z
 	if lower < height then
 		ux, uz = x * 0.7, z * 0.7
-		box(kit, "Buildings", base * CFrame.new(0, lower + (height - lower) / 2, 0), Vector3.new(ux, height - lower, uz), color, material, true, "Tower")
+		box(
+			kit,
+			"Buildings",
+			base * CFrame.new(0, lower + (height - lower) / 2, 0),
+			Vector3.new(ux, height - lower, uz),
+			color,
+			material,
+			true,
+			"Tower"
+		)
 		bands(kit, base, ux, uz, lower, height, every, trim)
 		top = height
 		local upperShare = math.floor(total * (height - lower) / (height - podium) + 0.5)
@@ -214,11 +296,38 @@ local function tower(kit: Kit, block: Block, rng: Rng.Rng)
 	cells(kit, rng, base, x, z, podium, lower, total)
 
 	-- crown: parapet cap + mechanical box; mast with an aviation beacon on tall towers
-	box(kit, "Buildings", base * CFrame.new(0, top + 0.6, 0), Vector3.new(ux + 0.8, 1.2, uz + 0.8), trim, Enum.Material.Concrete, true, "Parapet")
-	box(kit, "Buildings", base * CFrame.new(0, top + 5, 0), Vector3.new(ux * 0.4, 8, uz * 0.4), C.Concrete, Enum.Material.Concrete, true, "Roof")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, top + 0.6, 0),
+		Vector3.new(ux + 0.8, 1.2, uz + 0.8),
+		trim,
+		Enum.Material.Concrete,
+		true,
+		"Parapet"
+	)
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, top + 5, 0),
+		Vector3.new(ux * 0.4, 8, uz * 0.4),
+		C.Concrete,
+		Enum.Material.Concrete,
+		true,
+		"Roof"
+	)
 	if height > B.beaconHeight then
 		local mastBase = top + 9
-		local mast = box(kit, "Buildings", base * CFrame.new(0, mastBase + B.mastHeight / 2, 0), Vector3.new(0.6, B.mastHeight, 0.6), C.Metal, Enum.Material.Metal, false, "Mast")
+		local mast = box(
+			kit,
+			"Buildings",
+			base * CFrame.new(0, mastBase + B.mastHeight / 2, 0),
+			Vector3.new(0.6, B.mastHeight, 0.6),
+			C.Metal,
+			Enum.Material.Metal,
+			false,
+			"Mast"
+		)
 		mast.CastShadow = false
 		local beacon = kit:part("Buildings", {
 			size = Vector3.new(1, 1, 1),
@@ -263,7 +372,16 @@ end
 local function commercial(kit: Kit, block: Block, rng: Rng.Rng, roadCells: { [number]: boolean }?)
 	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	local x, z, h = block.size.X - 6, block.size.Z - 6, math.max(block.size.Y, 14)
-	box(kit, "Buildings", base * CFrame.new(0, h / 2, 0), Vector3.new(x, h, z), rng:Pick(COMMERCIAL_COLORS), Enum.Material.Concrete, true, "Store")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h / 2, 0),
+		Vector3.new(x, h, z),
+		rng:Pick(COMMERCIAL_COLORS),
+		Enum.Material.Concrete,
+		true,
+		"Store"
+	)
 	windowBand(kit, base, x, z, h * 0.4, 4) -- shopfront glass
 	-- dark backboard with 2-4 neon tubes on the street side (not a neon box)
 	local face = streetFace(roadCells, block.center, x, z)
@@ -281,7 +399,16 @@ local function commercial(kit: Kit, block: Block, rng: Rng.Rng, roadCells: { [nu
 	local function sized(alongLength: number, height: number, depth: number): Vector3
 		return if face <= 2 then Vector3.new(depth, height, alongLength) else Vector3.new(alongLength, height, depth)
 	end
-	local board = box(kit, "Buildings", onFace(0.25, 0, y), sized(length, 3.6, 0.5), B.backboard, Enum.Material.SmoothPlastic, false, "SignBoard")
+	local board = box(
+		kit,
+		"Buildings",
+		onFace(0.25, 0, y),
+		sized(length, 3.6, 0.5),
+		B.backboard,
+		Enum.Material.SmoothPlastic,
+		false,
+		"SignBoard"
+	)
 	board.CastShadow = false
 	local tubes = rng:NextInteger(B.signTubes[1], B.signTubes[2])
 	local tubeColor = rng:Pick(SIGN_COLORS)
@@ -290,7 +417,16 @@ local function commercial(kit: Kit, block: Block, rng: Rng.Rng, roadCells: { [nu
 		local along = -length / 2 + slot * (index - 0.5)
 		local tubeLength = slot * rng:Range(0.55, 0.85)
 		local lift = if index % 2 == 0 then 0.7 else -0.7
-		local tube = box(kit, "Buildings", onFace(0.65, along, y + lift), sized(tubeLength, 0.5, 0.3), tubeColor, Enum.Material.Neon, false, "SignTube")
+		local tube = box(
+			kit,
+			"Buildings",
+			onFace(0.65, along, y + lift),
+			sized(tubeLength, 0.5, 0.3),
+			tubeColor,
+			Enum.Material.Neon,
+			false,
+			"SignTube"
+		)
 		tube.CastShadow = false
 	end
 end
@@ -298,8 +434,26 @@ end
 local function house(kit: Kit, block: Block, rng: Rng.Rng)
 	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	local x, z, h = block.size.X - 14, block.size.Z - 14, math.max(block.size.Y - 4, 10)
-	box(kit, "Buildings", base * CFrame.new(0, h / 2, 0), Vector3.new(x, h, z), rng:Pick(HOUSE_COLORS), Enum.Material.Plaster, true, "House")
-	box(kit, "Buildings", base * CFrame.new(0, h + 1.5, 0), Vector3.new(x + 3, 3, z + 3), rng:Pick(ROOF_COLORS), Enum.Material.RoofShingles, true, "Roof")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h / 2, 0),
+		Vector3.new(x, h, z),
+		rng:Pick(HOUSE_COLORS),
+		Enum.Material.Plaster,
+		true,
+		"House"
+	)
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h + 1.5, 0),
+		Vector3.new(x + 3, 3, z + 3),
+		rng:Pick(ROOF_COLORS),
+		Enum.Material.RoofShingles,
+		true,
+		"Roof"
+	)
 	if rng:Chance(0.5) then
 		windowBand(kit, base, x, z, h * 0.45, 2.5)
 	end
@@ -309,35 +463,116 @@ local function warehouse(kit: Kit, block: Block, rng: Rng.Rng)
 	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	local x, z, h = block.size.X - 10, block.size.Z - 10, math.max(block.size.Y, 20)
 	local color = if rng:Chance(0.5) then Color3.fromRGB(150, 154, 160) else Color3.fromRGB(170, 150, 120)
-	box(kit, "Buildings", base * CFrame.new(0, h / 2, 0), Vector3.new(x, h, z), color, Enum.Material.CorrodedMetal, true, "Warehouse")
-	box(kit, "Buildings", base * CFrame.new(0, h + 0.75, 0), Vector3.new(x + 1, 1.5, z + 1), C.Metal, Enum.Material.Metal, true, "Roof")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h / 2, 0),
+		Vector3.new(x, h, z),
+		color,
+		Enum.Material.CorrodedMetal,
+		true,
+		"Warehouse"
+	)
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h + 0.75, 0),
+		Vector3.new(x + 1, 1.5, z + 1),
+		C.Metal,
+		Enum.Material.Metal,
+		true,
+		"Roof"
+	)
 end
 
 local function port(kit: Kit, block: Block, rng: Rng.Rng)
 	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	local x, z = block.size.X - 10, block.size.Z - 10
-	box(kit, "Buildings", base * CFrame.new(0, 0.5, 0), Vector3.new(x, 1, z), C.Concrete, Enum.Material.Concrete, true, "Quay")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, 0.5, 0),
+		Vector3.new(x, 1, z),
+		C.Concrete,
+		Enum.Material.Concrete,
+		true,
+		"Quay"
+	)
 	for index = 1, 3 do
 		local stack = rng:NextInteger(1, 3)
 		local offset = (index - 2) * (z / 3.2)
-		box(kit, "Buildings", base * CFrame.new(rng:Range(-x / 4, x / 4), 1 + stack * 4.3, offset), Vector3.new(x * 0.5, stack * 8.6, 9), rng:Pick(CONTAINER_COLORS), Enum.Material.CorrodedMetal, true, "Containers")
+		box(
+			kit,
+			"Buildings",
+			base * CFrame.new(rng:Range(-x / 4, x / 4), 1 + stack * 4.3, offset),
+			Vector3.new(x * 0.5, stack * 8.6, 9),
+			rng:Pick(CONTAINER_COLORS),
+			Enum.Material.CorrodedMetal,
+			true,
+			"Containers"
+		)
 	end
 	if block.id % 2 == 0 then
 		-- gantry crane facing the river (east)
 		local legHeight = 70
 		for _, dz in { -14, 14 } do
-			box(kit, "Buildings", base * CFrame.new(x / 2 - 10, legHeight / 2, dz), Vector3.new(4, legHeight, 4), Color3.fromRGB(220, 120, 40), Enum.Material.Metal, true, "CraneLeg")
+			box(
+				kit,
+				"Buildings",
+				base * CFrame.new(x / 2 - 10, legHeight / 2, dz),
+				Vector3.new(4, legHeight, 4),
+				Color3.fromRGB(220, 120, 40),
+				Enum.Material.Metal,
+				true,
+				"CraneLeg"
+			)
 		end
-		box(kit, "Buildings", base * CFrame.new(x / 2 - 10, legHeight + 3, 0), Vector3.new(6, 6, 34), Color3.fromRGB(220, 120, 40), Enum.Material.Metal, true, "CraneBeam")
-		box(kit, "Buildings", base * CFrame.new(x / 2 + 50, legHeight + 3, 0), Vector3.new(120, 4, 6), Color3.fromRGB(220, 120, 40), Enum.Material.Metal, false, "CraneBoom")
+		box(
+			kit,
+			"Buildings",
+			base * CFrame.new(x / 2 - 10, legHeight + 3, 0),
+			Vector3.new(6, 6, 34),
+			Color3.fromRGB(220, 120, 40),
+			Enum.Material.Metal,
+			true,
+			"CraneBeam"
+		)
+		box(
+			kit,
+			"Buildings",
+			base * CFrame.new(x / 2 + 50, legHeight + 3, 0),
+			Vector3.new(120, 4, 6),
+			Color3.fromRGB(220, 120, 40),
+			Enum.Material.Metal,
+			false,
+			"CraneBoom"
+		)
 	end
 end
 
 local function civic(kit: Kit, block: Block, rng: Rng.Rng)
 	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	local x, z, h = block.size.X - 12, block.size.Z - 12, math.max(block.size.Y, 24)
-	box(kit, "Buildings", base * CFrame.new(0, h / 2, 0), Vector3.new(x, h, z), Color3.fromRGB(196, 190, 176), Enum.Material.Limestone, true, "Civic")
-	box(kit, "Buildings", base * CFrame.new(0, h + 1, 0), Vector3.new(x + 2, 2, z + 2), Color3.fromRGB(120, 116, 110), Enum.Material.Slate, true, "Roof")
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h / 2, 0),
+		Vector3.new(x, h, z),
+		Color3.fromRGB(196, 190, 176),
+		Enum.Material.Limestone,
+		true,
+		"Civic"
+	)
+	box(
+		kit,
+		"Buildings",
+		base * CFrame.new(0, h + 1, 0),
+		Vector3.new(x + 2, 2, z + 2),
+		Color3.fromRGB(120, 116, 110),
+		Enum.Material.Slate,
+		true,
+		"Roof"
+	)
 	if rng:Chance(0.7) then
 		windowBand(kit, base, x, z, h * 0.5, 3)
 	end

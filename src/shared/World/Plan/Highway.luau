@@ -188,7 +188,13 @@ function Highway.build(ctx: Context): Result
 	end
 
 	-- Sample u values from a to b honouring knots and local step.
-	local function sampleU(carriageway: Carriageway, knots: { number }, a: number, b: number, maxStep: number?): { number }
+	local function sampleU(
+		carriageway: Carriageway,
+		knots: { number },
+		a: number,
+		b: number,
+		maxStep: number?
+	): { number }
 		local values: { number } = { a }
 		local u = a
 		while u < b - 1e-6 do
@@ -334,7 +340,8 @@ function Highway.build(ctx: Context): Result
 					end
 				else
 					offset = function(u: number): number
-						return outer - (outer - inner) * Geometry.smoothstep((u - (b - cfg.mergeTaper)) / cfg.mergeTaper)
+						return outer
+							- (outer - inner) * Geometry.smoothstep((u - (b - cfg.mergeTaper)) / cfg.mergeTaper)
 					end
 				end
 				local auxLane = ctx:addLane({
@@ -425,7 +432,10 @@ function Highway.build(ctx: Context): Result
 				district = lane.district,
 				laneIds = { lane.id },
 			})
-			table.insert(restAreas, { name = rest.name, carriageway = carriageway, laneId = lane.id, u0 = a + 400, u1 = b - 400 })
+			table.insert(
+				restAreas,
+				{ name = rest.name, carriageway = carriageway, laneId = lane.id, u0 = a + 400, u1 = b - 400 }
+			)
 		end
 	end
 

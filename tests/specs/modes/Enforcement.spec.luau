@@ -165,7 +165,15 @@ return function(t)
 			expect(state.grade).toBeTruthy()
 			expect(LeaderboardService.getOwn(player, "enforcement")).toBe(state.score)
 			expect(state.reward.totalCredits).toBeGreaterThan(0)
-			print(string.format("[measure] enforcement: shift score %d, grade %s, paid %d cr / %d XP", state.score, state.grade, state.reward.totalCredits, state.reward.totalXp))
+			print(
+				string.format(
+					"[measure] enforcement: shift score %d, grade %s, paid %d cr / %d XP",
+					state.score,
+					state.grade,
+					state.reward.totalCredits,
+					state.reward.totalXp
+				)
+			)
 			expect(world.env.errors()).toEqual({})
 		end)
 	end)

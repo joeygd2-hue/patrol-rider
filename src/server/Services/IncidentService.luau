@@ -289,11 +289,19 @@ local function applyTraffic(incident: Incident)
 	local state = incident.state
 	if state.mode == "pursuit" and PursuitLogic.isActive(state) and state.phase ~= "Stopping" then
 		local factor = state.speedFactor
-		if incident.pulled or state.level ~= incident.appliedLevel or math.abs(factor - incident.appliedFactor) > 1e-3 then
+		if
+			incident.pulled
+			or state.level ~= incident.appliedLevel
+			or math.abs(factor - incident.appliedFactor) > 1e-3
+		then
 			incident.pulled = false
 			incident.appliedLevel = state.level
 			incident.appliedFactor = factor
-			TrafficService.setFleeing(carId, true, Incidents.fleeProfile(incident.def, state.level, incident.topSpeed * factor))
+			TrafficService.setFleeing(
+				carId,
+				true,
+				Incidents.fleeProfile(incident.def, state.level, incident.topSpeed * factor)
+			)
 		end
 	elseif state.mode ~= "call" and not incident.pulled then
 		incident.pulled = true
@@ -704,7 +712,10 @@ local function tickIncident(incident: Incident, dt: number)
 					if near.id ~= carId then
 						local nearCFrame, nearVelocity = TrafficService.getPose(near.id)
 						if nearCFrame and nearVelocity then
-							table.insert(cars, { id = near.id, position = nearCFrame.Position, velocity = nearVelocity })
+							table.insert(
+								cars,
+								{ id = near.id, position = nearCFrame.Position, velocity = nearVelocity }
+							)
 						end
 					end
 				end
@@ -809,7 +820,10 @@ local function sendHud()
 					end
 					local toasts = {}
 					for _, toast in list do
-						table.insert(toasts, { seq = toast.seq, label = toast.label, credits = toast.credits, xp = toast.xp })
+						table.insert(
+							toasts,
+							{ seq = toast.seq, label = toast.label, credits = toast.credits, xp = toast.xp }
+						)
 					end
 					hud.toasts = toasts
 				end
@@ -1010,7 +1024,10 @@ function IncidentService.createScripted(params: ScriptedParams): number?
 		end
 	end
 	if params.flee then
-		handleEvents(incident, PursuitLogic.engage(incident.state, if player then player.UserId else nil, params.startLevel))
+		handleEvents(
+			incident,
+			PursuitLogic.engage(incident.state, if player then player.UserId else nil, params.startLevel)
+		)
 		applyTraffic(incident)
 	end
 	publish(incident, true)

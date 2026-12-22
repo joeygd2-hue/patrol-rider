@@ -418,7 +418,13 @@ function MenuController.Start(_self: any)
 			end
 		elseif state == "pause" then
 			MenuController.close()
-		elseif state == "career" or state == "garage" or state == "settings" or state == "modes" or state == "squad" then
+		elseif
+			state == "career"
+			or state == "garage"
+			or state == "settings"
+			or state == "modes"
+			or state == "squad"
+		then
 			GarageUiController.close()
 			SettingsUiController.close()
 			ActivityUiController.closeModes()
