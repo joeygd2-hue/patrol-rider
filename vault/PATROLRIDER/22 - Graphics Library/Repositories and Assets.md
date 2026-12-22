@@ -65,9 +65,9 @@ distributed as Roblox places/Creator Store items linked from the docs, not as Gi
 
 ## D. Knowledge bases (community)
 
-- **Public Obsidian vaults about Roblox development: none found** (web search returned only generic
-  Obsidian templates). Few markdown knowledge bases exist beyond Roblox's own docs repo and the
-  "awesome" lists above.
+- **Public Obsidian vaults about Roblox development:** a first search found none; a deeper search on
+  2026-12-22 found several (mostly recent and AI-assisted) plus expert wikis and manuals. They are
+  downloaded, with licences and digests, in `23 - External Vaults` (see [[00 Index]]).
 - DevForum tutorials used in the notes (own-words summaries; read on the forum):
   lighting tips 1062421, realistic lighting 1261456 / 915802 / 3144291, wet surfaces 2476461 / 718771 /
   1898779 / 477356, HDRI→skybox 1057869, highway signs 495722, road realism 1504274 / 2080970, low-poly
