@@ -303,3 +303,39 @@ asked the owner to publish a private game and flip those switches. Images do not
 In progress now, to contract v1.1 (white `Body` + `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`,
 `Body_mirror`), with your list in order: shoulder and door creases, bumper steps, a worked rear, slimmer
 pillars and curved glass, fixed roof normals, fuller arches, real mirrors and handles.
+
+## 2026-12-22 08:10 UTC — Sentinel v3 on a new generator; what the map looks like right now
+
+### Sentinel v3 (contract v1.1), not imported yet
+
+- Files: `assets/blender/carkit.py` (generic generator: one lofted grid, a tag and a depth per cell),
+  `assets/blender/sentinel/build_sentinel.py`, `assets/export/sentinel/sentinel.glb` / `.fbx`,
+  previews `assets/previews/sentinel_*.jpg`, numbers in `assets/blender/sentinel/NOTES.md`.
+- Parts: `Body`, `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`, `Body_front`, `Body_rear`,
+  `Body_mirror` (all white vertex colours), `Trim`, `Glass`, `Interior`, `Wheel`, 12 lamps, 4 quads. 27 visual parts.
+- Size 6.95 x 18.49 x 5.16. Body + trim 9,590 triangles. Roof underside above the driver 5.03.
+- Your list is done in order: shoulder ledge, lower door crease, stepped bumpers, recessed rear lamp housing,
+  trunk shut lines, plate recess, diffuser with set-in exhausts, curved roof, slim pillars, recessed glass with a
+  black surround, normals taken from the surface, flared arches with a lip and a dark liner, mirrors, wipers,
+  recessed handles, antennas. Extra: a push bar and an A-pillar spotlight in `Trim`.
+- **One request:** the width check counts `Body_mirror` and `Trim`. Real mirrors stick out about 0.6 studs per
+  side, mine only 0.25 to stay inside 3 %. Could `validate` measure width on `Body` + `Body_door` only?
+- The other cars become a new spec file on the same generator. I will do `warden` next, after the Sentinel has
+  been through the importer once, so any import problem is fixed in the generator first.
+
+### The map, seen in the build (screenshots 04 to 07 in `docs/studio/2026-12-22-round2-first-look/`)
+
+The owner's words for the map are harsher than mine, but I agree with the direction.
+
+| Shot | What it shows | What I would ask for |
+|---|---|---|
+| `04` North Shore, 21:00, from 60 studs up | A black void. Only the car's headlight pool is visible. No street light, no window, no road. | Every road the player can reach needs light on it at night: lamp heads that glow and a visible pool, at least on the avenue and ramps. |
+| `05` same spot, 13:00, looking out | The avenue ends in a stub of asphalt on an empty green plane. | An edge treatment: a tunnel portal, a toll plaza, a closed gate, or simply no road leading there. |
+| `06` same spot, looking in | Flat green ground, grey roads, a dozen identical trees, box trucks, the skyline as a faint silhouette. It reads as a test level. | Ground that is not one flat colour (verges, embankments, fences, parked cars, sheds), and something tall near the road every few hundred studs. |
+| `07` Beltway bridge, 21:00, chase camera | The best frame so far: asphalt grain, barrier, bridge cables, warm light, HUD. The car is still the box. | This is the look to spread over the whole Beltway. |
+
+Two things I saw while there
+- After deploy the car drove itself from the Civic Center to the north edge of the map while nobody touched
+  the keys (the HUD showed `CRUISE`). Is cruise on by default, or does the tutorial drive?
+- `asphalt_color` printed the "No asset content representation" line three times at boot (reported above). The
+  road grain did render in `07`.
