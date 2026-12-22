@@ -50,8 +50,11 @@ Three-row utility: `cars/outrider_hp.py`, with a dash laid out from one interior
    step around such a lip, a badge plate. `bricks` in `cars/fury.py` is a running-bond mesh for `B.keep`.
    Pressings (domes, scoops, vents): triangulate their corners first (`photofit.meet` over two or three photos). When the surface itself is wrong there, press it down to a
    table of measured heights (`HOOD_Y` in `cars/fury.py`), and cut the mesh along every sharp edge before pressing, otherwise the edge comes out serrated.
-   `cars/stingray.py` has two more: `fold` presses a sharp crease along a traced line, `basin` makes a hollow with sloping painted sides (plate, corner outlets) without the slivers
-   that a `recess` of zero depth at its outline leaves. Limb traces of one photo can stand 40 mm off at the roof: check the height against two others before trusting it.
+   `cars/stingray.py` has two more: `fold` presses a sharp crease along a traced line and keeps it as a hard line in the shading (with `band` also the narrow face under it, bounded by a second
+   hard line: the pressed lines of a bonnet, the edge over a grille), `basin` makes a hollow with sloping painted sides (plate, corner outlets) without the slivers that a `recess` of zero depth at its outline leaves.
+   A cage row that runs along the same line must stay under 3.0 there, or both edges fray. Limb traces of one photo can stand 40 mm off at the roof: check the height against two others before trusting it.
+   Surfaces that no photo shows square on (bonnet, upper edge of a lamp, haunch) can be 50 mm wrong while every outline fits: solve a line there from three photos, or from both sides of one
+   (find x and y at a given z so that all pixels agree), and give the points to the cage as `near`. A lamp that one camera only grazes is cut by two outlines together (`lamps` in `cars/stingray.py`).
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
    `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever), `brawler.py` the one of the big muscle coupe (two round dials
@@ -88,6 +91,7 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 
 Cabin options for police cars: `layout='police'` (equipment console, computer on a mount), `partition=<z>` (cage behind the front seats), `lever='column'`,
 `style='classic'` (saloon dash with round dials), `wheel_style='classic'`, `bright=`, `bolster=`, `upper=`, `lower=`.
+Sun visors in the driver's view (low roofs)? `visor=(up, back, depth, tilt, thickness)` lays them flat against the lining (`stingray`).
 Dials hidden from the driver (`eye` view)? `cluster_at=(up, back)` moves them, `hood_rise` lifts the hood of the classic dash, `hood_out` (58) is its overhang; a high eye point needs a short one.
 `dash=<function(cabin) -> parts>` in the car file gives a car its own dashboard and keeps everything else (`sentinel_pi`); `bulkhead=True` closes the gap below the parcel shelf
 (needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
