@@ -10,14 +10,15 @@
 
 	Shows the real state of RadarController and the car's LightStage /
 	SirenTone / Horn attributes; decides nothing. Refreshed at HZ, writing
-	only what changed.
+	only what changed. 400 design pixels high, laid out to the width of the
+	screen (at least MIN_WIDTH).
 ]]
 
 local Draw = require(script.Parent.Draw)
 
 local Console = {}
 
-Console.WIDTH = 640
+Console.MIN_WIDTH = 560
 Console.HEIGHT = 400
 Console.HZ = 10
 
@@ -44,22 +45,29 @@ local GREEN = rgb(80, 236, 120)
 local OFF = rgb(26, 30, 38)
 local DIM = rgb(110, 120, 138)
 
+local MARGIN = 14
+local GAP = 8
+
 local KEYS = {
-	{ "stage1", "1", 58, rgb(60, 110, 255) },
-	{ "stage2", "2", 118, rgb(60, 110, 255) },
-	{ "stage3", "3", 178, RED },
-	{ "wail", "WAIL", 262, AMBER },
-	{ "yelp", "YELP", 350, AMBER },
-	{ "phaser", "PHSR", 438, AMBER },
-	{ "hilo", "HI-LO", 526, AMBER },
-	{ "horn", "HRN", 600, GREEN },
+	{ "stage1", "1", rgb(60, 110, 255) },
+	{ "stage2", "2", rgb(60, 110, 255) },
+	{ "stage3", "3", RED },
+	{ "wail", "WAIL", AMBER },
+	{ "yelp", "YELP", AMBER },
+	{ "phaser", "PHSR", AMBER },
+	{ "hilo", "HI-LO", AMBER },
+	{ "horn", "HRN", GREEN },
 } :: { { any } }
 
 -- Draws the console on `part`. Never yields.
 function Console.build(part: BasePart, accent: Color3): View
-	local gui, root = Draw.surface(part, "Console", Console.WIDTH, Console.HEIGHT, rgb(7, 9, 13))
+	local width = Draw.widthFor(part.Size, Console.HEIGHT, Console.MIN_WIDTH)
+	local gui, root = Draw.surface(part, "Console", width, Console.HEIGHT, rgb(7, 9, 13))
 	local view: View = { gui = gui, labels = {}, keys = {}, timer = 0 }
-	Draw.box(root, "Strip", 320, 5, 640, 10, accent)
+	local middle = width / 2
+	Draw.box(root, "Strip", middle, 5, width, 10, accent)
+	-- three read-outs share the width
+	local pitch = (width - MARGIN) / 3
 	for index, entry in
 		{
 			{ "target", "TARGET", RED },
@@ -67,24 +75,34 @@ function Console.build(part: BasePart, accent: Color3): View
 			{ "patrol", "PATROL", GREEN },
 		} :: { { any } }
 	do
-		local x = 112 + (index - 1) * 208
-		local window = Draw.box(root, "Window", x, 106, 194, 132, rgb(12, 14, 18))
+		local x = MARGIN / 2 + pitch * (index - 0.5)
+		local window = Draw.box(root, "Window", x, 106, pitch - MARGIN, 132, rgb(12, 14, 18))
 		Draw.round(window, 8)
 		Draw.outline(window, rgb(48, 54, 66), 2)
-		Draw.text(root, "Title", x, 58, 190, 18, entry[2], DIM)
-		view.labels[entry[1]] = Draw.text(root, entry[1], x, 118, 190, 82, "", entry[3], Enum.Font.Code)
+		Draw.text(root, "Title", x, 58, pitch - MARGIN, 18, entry[2], DIM)
+		view.labels[entry[1]] = Draw.text(root, entry[1], x, 118, pitch - MARGIN, 82, "", entry[3], Enum.Font.Code)
 	end
 	local left = Enum.TextXAlignment.Left
-	view.labels.antenna = Draw.text(root, "Antenna", 120, 198, 200, 22, "FRONT", DIM, nil, left)
-	Draw.text(root, "PlateTitle", 300, 198, 120, 22, "PLATE", DIM, nil, left)
-	view.labels.plate = Draw.text(root, "Plate", 490, 198, 240, 30, "- - -", rgb(232, 236, 242), Enum.Font.Code, left)
-	view.labels.status = Draw.text(root, "Status", 320, 246, 600, 28, "", rgb(232, 236, 242))
+	view.labels.antenna = Draw.text(root, "Antenna", MARGIN + 100, 198, 200, 22, "FRONT", DIM, nil, left)
+	Draw.text(root, "PlateTitle", middle - 30, 198, 100, 22, "PLATE", DIM, nil, left)
+	view.labels.plate =
+		Draw.text(root, "Plate", middle + 130, 198, 200, 30, "- - -", rgb(232, 236, 242), Enum.Font.Code, left)
+	view.labels.status = Draw.text(root, "Status", middle, 246, width - 40, 28, "", rgb(232, 236, 242))
+	-- a row of keys: the digits narrow, the words 1.5 times as wide
+	local shares = 0
+	for _, entry in KEYS do
+		shares += if #entry[2] > 1 then 1.5 else 1
+	end
+	local unit = (width - MARGIN - GAP * #KEYS) / shares
+	local x = MARGIN / 2 + GAP / 2
 	for _, entry in KEYS do
 		local wide = #entry[2] > 1
-		local frame = Draw.box(root, entry[1], entry[3], 330, if wide then 78 else 52, 84, OFF)
+		local size = if wide then unit * 1.5 else unit
+		local frame = Draw.box(root, entry[1], x + size / 2, 330, size, 84, OFF)
 		Draw.round(frame, 8)
-		local label = Draw.text(frame, "Text", if wide then 39 else 26, 42, 78, if wide then 20 else 34, entry[2], DIM)
-		view.keys[entry[1]] = { frame = frame, label = label, on = nil, color = entry[4] }
+		local label = Draw.text(frame, "Text", size / 2, 42, size, if wide then 20 else 34, entry[2], DIM)
+		view.keys[entry[1]] = { frame = frame, label = label, on = nil, color = entry[3] }
+		x += size + GAP
 	end
 	gui.Parent = part
 	return view

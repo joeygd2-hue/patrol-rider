@@ -6,7 +6,8 @@
 		Cluster.update(view, reading, extra, dt)    every frame
 		Cluster.destroy(view)
 
-	Three layouts on a 1000 x 380 design canvas (Config/CockpitConfig):
+	Three layouts, 380 design pixels high and as wide as the screen's own
+	proportions ask for, at least MIN_WIDTH (Config/CockpitConfig):
 	  classic  two round dials (rpm left, mph right) around an odometer window
 	  digital  big speed, segmented rev bar over the full width, info columns
 	  exotic   gear in a hexagon between two rev wings, flashing at the limiter
@@ -27,7 +28,7 @@ local Draw = require(script.Parent.Draw)
 
 local Cluster = {}
 
-Cluster.WIDTH = 1000
+Cluster.MIN_WIDTH = 960
 Cluster.HEIGHT = 380
 Cluster.TEXT_HZ = 12
 
@@ -129,25 +130,26 @@ local function pill(
 	x: number,
 	y: number,
 	w: number,
+	size: number,
 	text: string,
 	color: Color3
 )
-	local label = Draw.text(root, name, x, y, w, 20, text, color)
+	local label = Draw.text(root, name, x, y, w, size, text, color)
 	lamp(view, name, { label })
 end
 
--- The warning and indicator lamps every layout has.
-local function lamps(view: View, root: Instance, y: number, from: number, to: number)
+-- The warning and indicator lamps every layout has, centred `from` .. `to`.
+local function lamps(view: View, root: Instance, y: number, from: number, to: number, size: number)
 	local entries = {
-		{ "beam", "HI BEAM", BLUE },
+		{ "beam", "HIGH", BLUE },
 		{ "lights", "LIGHTS", GREEN },
-		{ "brake", "BRAKE", RED },
+		{ "brake", "PARK", RED },
 		{ "engine", "CHECK", AMBER },
 		{ "traction", "TCS", AMBER },
 	} :: { { any } }
 	local step = (to - from) / (#entries - 1)
 	for index, entry in entries do
-		pill(view, root, entry[1], from + step * (index - 1), y, step, entry[2], entry[3])
+		pill(view, root, entry[1], from + step * (index - 1), y, step, size, entry[2], entry[3])
 	end
 end
 
@@ -188,10 +190,10 @@ end
 -- Layouts
 --------------------------------------------------------------------------
 
-local function classic(view: View, root: Frame, scale: Instruments.Scale, theme: Theme, needles: Needles)
+local function classic(view: View, root: Frame, width: number, scale: Instruments.Scale, theme: Theme, needles: Needles)
 	local radius = 168
 	local left = needles.rpm or Vector2.new(200, 196)
-	local right = needles.speed or Vector2.new(800, 196)
+	local right = needles.speed or Vector2.new(width - 200, 196)
 	Draw.disc(root, "RpmDial", left, radius + 8, theme.face, rgb(96, 100, 108), 4)
 	Draw.disc(root, "SpeedDial", right, radius + 8, theme.face, rgb(96, 100, 108), 4)
 	local thousands = scale.rpmMax // 1000
@@ -231,25 +233,33 @@ local function classic(view: View, root: Frame, scale: Instruments.Scale, theme:
 
 	-- centre column: a small LCD window between the dials
 	local x = (left.X + right.X) / 2
-	local width = math.max(right.X - left.X - 2 * radius - 40, 150)
-	local lcd = Draw.box(root, "Window", x, 206, width, 172, rgb(18, 26, 24))
+	local column = math.clamp(right.X - left.X - 2 * radius - 40, 150, 320)
+	local lcd = Draw.box(root, "Window", x, 206, column, 172, rgb(18, 26, 24))
 	Draw.round(lcd, 10)
 	local ink = rgb(170, 240, 200)
-	view.labels.gear = Draw.text(root, "Gear", x, 160, width, 62, "P", ink)
-	view.labels.odometer = Draw.text(root, "Odometer", x, 212, width, 28, "000000", ink, Enum.Font.Code)
-	view.labels.trip = Draw.text(root, "Trip", x, 242, width, 22, "TRIP 0.0", ink, Enum.Font.Code)
-	view.labels.clock = Draw.text(root, "Clock", x, 272, width, 22, "12:00 AM", ink, Enum.Font.Code)
-	view.labels.selector = Draw.text(root, "Selector", x, 316, width, 24, "P R N D", rgb(210, 212, 216))
+	view.labels.gear = Draw.text(root, "Gear", x, 160, column, 62, "P", ink)
+	view.labels.odometer = Draw.text(root, "Odometer", x, 212, column, 28, "000000", ink, Enum.Font.Code)
+	view.labels.trip = Draw.text(root, "Trip", x, 242, column, 22, "TRIP 0.0", ink, Enum.Font.Code)
+	view.labels.clock = Draw.text(root, "Clock", x, 272, column, 22, "12:00 AM", ink, Enum.Font.Code)
+	view.labels.selector = Draw.text(root, "Selector", x, 316, column, 24, "P R N D", rgb(210, 212, 216))
 	arrows(view, root, 50, x - 62, x + 62, 40)
-	level(view, root, "fuel", x - width / 2 + 24, 342, width - 48, theme, { "E", "F" })
-	level(view, root, "temperature", x - width / 2 + 24, 94, width - 48, theme, { "C", "H" })
-	lamps(view, root, 366, 330, 670)
+	level(view, root, "fuel", x - column / 2 + 24, 342, column - 48, theme, { "E", "F" })
+	level(view, root, "temperature", x - column / 2 + 24, 94, column - 48, theme, { "C", "H" })
+	lamps(view, root, 366, x - 155, x + 155, 17)
 end
 
-local function digital(view: View, root: Frame, scale: Instruments.Scale, theme: Theme, _needles: Needles)
+local function digital(
+	view: View,
+	root: Frame,
+	width: number,
+	scale: Instruments.Scale,
+	theme: Theme,
+	_needles: Needles
+)
 	local ink = if theme.face.G > 0.5 then rgb(235, 238, 242) else theme.ink
 	local count = 48
-	local x1, x2 = 60, 940
+	local x1, x2 = 60, width - 60
+	local middle, right = width / 2, width - 150
 	local pitch = (x2 - x1) / count
 	view.segmentOff = rgb(30, 34, 42)
 	for index = 1, count do
@@ -275,13 +285,13 @@ local function digital(view: View, root: Frame, scale: Instruments.Scale, theme:
 			if red then RED else theme.dim
 		)
 	end
-	view.labels.speed = Draw.text(root, "Speed", 500, 212, 420, 150, "0", ink)
-	view.labels.unit = Draw.text(root, "Unit", 500, 298, 120, 26, "MPH", theme.dim)
-	arrows(view, root, 206, 292, 708, 48)
+	view.labels.speed = Draw.text(root, "Speed", middle, 212, 420, 150, "0", ink)
+	view.labels.unit = Draw.text(root, "Unit", middle, 298, 120, 26, "MPH", theme.dim)
+	arrows(view, root, 206, middle - 208, middle + 208, 48)
 
-	view.labels.gear = Draw.text(root, "Gear", 850, 196, 160, 104, "P", ink)
-	view.labels.selector = Draw.text(root, "Selector", 850, 268, 200, 26, "P R N D", theme.dim)
-	view.labels.rpm = Draw.text(root, "Rpm", 850, 302, 200, 24, "0 RPM", theme.dim, Draw.MEDIUM)
+	view.labels.gear = Draw.text(root, "Gear", right, 196, 160, 104, "P", ink)
+	view.labels.selector = Draw.text(root, "Selector", right, 268, 200, 26, "P R N D", theme.dim)
+	view.labels.rpm = Draw.text(root, "Rpm", right, 302, 200, 24, "0 RPM", theme.dim, Draw.MEDIUM)
 
 	local left = Enum.TextXAlignment.Left
 	view.labels.clock = Draw.text(root, "Clock", 160, 160, 200, 32, "12:00 AM", ink, nil, left)
@@ -290,13 +300,14 @@ local function digital(view: View, root: Frame, scale: Instruments.Scale, theme:
 	Draw.text(root, "TripTitle", 160, 250, 200, 16, "TRIP", theme.dim, nil, left)
 	view.labels.trip = Draw.text(root, "Trip", 160, 272, 200, 26, "0.0", ink, Enum.Font.Code, left)
 	level(view, root, "fuel", 74, 322, 170, theme, { "E", "F" })
-	level(view, root, "temperature", 756, 336, 170, theme, { "C", "H" })
-	lamps(view, root, 356, 320, 680)
+	level(view, root, "temperature", right - 94, 336, 170, theme, { "C", "H" })
+	lamps(view, root, 356, middle - 180, middle + 180, 20)
 end
 
-local function exotic(view: View, root: Frame, scale: Instruments.Scale, theme: Theme, _needles: Needles)
+local function exotic(view: View, root: Frame, width: number, scale: Instruments.Scale, theme: Theme, _needles: Needles)
 	local ink = if theme.face.G > 0.5 then rgb(235, 238, 242) else theme.ink
-	local cx, cy, radius = 500, 186, 164
+	local cx, cy, radius = width / 2, 186, 164
+	local left, right = cx - 330, cx + 330
 	-- hexagon outline: six bars between the corners
 	for side = 0, 5 do
 		local mid = Draw.direction(side * 60) * (radius * math.cos(math.rad(30)))
@@ -322,24 +333,37 @@ local function exotic(view: View, root: Frame, scale: Instruments.Scale, theme: 
 			table.insert(view.segmentColors, color)
 		end
 	end
-	view.labels.rpm = Draw.text(root, "Rpm", 170, 226, 240, 40, "0", ink)
-	Draw.text(root, "RpmUnit", 170, 254, 240, 16, "RPM", theme.dim)
-	view.labels.selector = Draw.text(root, "Selector", 830, 226, 240, 34, "P R N D", ink)
-	view.labels.clock = Draw.text(root, "Clock", 830, 256, 240, 20, "12:00 AM", theme.dim)
-	view.labels.odometer = Draw.text(root, "Odometer", 170, 300, 240, 24, "000000", theme.dim, Enum.Font.Code)
-	view.labels.trip = Draw.text(root, "Trip", 830, 300, 240, 24, "TRIP 0.0", theme.dim, Enum.Font.Code)
-	arrows(view, root, 40, 330, 670, 40)
-	level(view, root, "fuel", 85, 330, 170, theme, { "E", "F" })
-	level(view, root, "temperature", 745, 330, 170, theme, { "C", "H" })
-	lamps(view, root, 364, 330, 670)
+	view.labels.rpm = Draw.text(root, "Rpm", left, 226, 240, 40, "0", ink)
+	Draw.text(root, "RpmUnit", left, 254, 240, 16, "RPM", theme.dim)
+	view.labels.selector = Draw.text(root, "Selector", right, 226, 240, 34, "P R N D", ink)
+	view.labels.clock = Draw.text(root, "Clock", right, 256, 240, 20, "12:00 AM", theme.dim)
+	view.labels.odometer = Draw.text(root, "Odometer", left, 300, 240, 24, "000000", theme.dim, Enum.Font.Code)
+	view.labels.trip = Draw.text(root, "Trip", right, 300, 240, 24, "TRIP 0.0", theme.dim, Enum.Font.Code)
+	arrows(view, root, 40, cx - 170, cx + 170, 40)
+	level(view, root, "fuel", left - 85, 330, 170, theme, { "E", "F" })
+	level(view, root, "temperature", right - 85, 330, 170, theme, { "C", "H" })
+	lamps(view, root, 364, cx - 170, cx + 170, 20)
 end
 
-type Layout = (view: View, root: Frame, scale: Instruments.Scale, theme: Theme, needles: Needles) -> ()
+type Layout = (
+	view: View,
+	root: Frame,
+	width: number,
+	scale: Instruments.Scale,
+	theme: Theme,
+	needles: Needles
+) -> ()
 local LAYOUTS: { [string]: Layout } = { classic = classic, digital = digital, exotic = exotic }
+
+-- Design width of the cluster on this screen part. Pure.
+function Cluster.widthOf(part: BasePart): number
+	return Draw.widthFor(part.Size, Cluster.HEIGHT, Cluster.MIN_WIDTH)
+end
 
 -- Draws a cluster on `part` (see header). Never yields.
 function Cluster.build(part: BasePart, kind: string, scale: Instruments.Scale, theme: Theme, needles: Needles?): View
-	local gui, root = Draw.surface(part, "Cluster", Cluster.WIDTH, Cluster.HEIGHT, theme.background)
+	local width = Cluster.widthOf(part)
+	local gui, root = Draw.surface(part, "Cluster", width, Cluster.HEIGHT, theme.background)
 	local view: View = {
 		gui = gui,
 		kind = kind,
@@ -357,7 +381,7 @@ function Cluster.build(part: BasePart, kind: string, scale: Instruments.Scale, t
 		blink = 0,
 	}
 	local layout: Layout = LAYOUTS[kind] or digital
-	layout(view, root, scale, theme, needles or {})
+	layout(view, root, width, scale, theme, needles or {})
 	gui.Parent = part
 	return view
 end

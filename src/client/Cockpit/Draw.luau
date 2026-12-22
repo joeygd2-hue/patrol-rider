@@ -3,9 +3,10 @@
 	Draw — small drawing kit for dashboard screens: frames, text, rings,
 	dial ticks, needles and segments on a SurfaceGui. No image assets.
 
-	`surface` makes a SurfaceGui whose canvas has a fixed pixel size and a
-	centred `Root` frame of width x height design pixels scaled to fit, so the
-	views place things in one coordinate system on every car's screen.
+	A screen's canvas has a fixed design height; its width follows the quad's
+	own proportions (`widthFor`), so pixels are square and the views lay out to
+	the width. A quad narrower than the view's minimum gets the minimum width
+	scaled down to fit, with bars above and below.
 	Angles are clockwise degrees from straight up, as on a dial.
 ]]
 
@@ -24,6 +25,18 @@ function Draw.faceOf(part: Instance): Enum.NormalId
 	return if name == "Front" then Enum.NormalId.Front else Enum.NormalId.Back
 end
 
+-- Design width of a screen `height` pixels high on a quad of this size, never
+-- below `minimum`. Pure.
+function Draw.widthFor(size: Vector3, height: number, minimum: number): number
+	local aspect = size.X / math.max(size.Y, 0.01)
+	return math.floor(math.max(height * aspect, minimum) + 0.5)
+end
+
+local function canvasFor(part: BasePart, width: number, height: number): Vector2
+	-- as wide as the design; taller than it only when the quad is narrow
+	return Vector2.new(width, math.max(math.floor(width * part.Size.Y / math.max(part.Size.X, 0.01) + 0.5), height))
+end
+
 -- A SurfaceGui on `part` with a Root frame of `width` x `height` design pixels.
 function Draw.surface(
 	part: BasePart,
@@ -32,8 +45,7 @@ function Draw.surface(
 	height: number,
 	background: Color3
 ): (SurfaceGui, Frame)
-	local aspect = math.clamp(part.Size.X / math.max(part.Size.Y, 0.01), 0.5, 6)
-	local canvas = Vector2.new(width, math.floor(width / aspect + 0.5))
+	local canvas = canvasFor(part, width, height)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = name
 	gui.Face = Draw.faceOf(part)
@@ -58,27 +70,15 @@ function Draw.surface(
 	root.Size = UDim2.fromOffset(width, height)
 	root.BackgroundTransparency = 1
 	root.Parent = back
-	local scale = Instance.new("UIScale")
-	scale.Scale = Draw.fit(canvas, width, height)
-	scale.Parent = root
 	return gui, root
-end
-
--- Scale at which width x height design pixels fit a canvas. Pure.
-function Draw.fit(canvas: Vector2, width: number, height: number): number
-	return math.min(canvas.X / width, canvas.Y / height)
 end
 
 -- Design-pixel position of a point given in the screen part's object space.
 function Draw.project(part: BasePart, point: Vector3, width: number, height: number): Vector2
-	local aspect = math.clamp(part.Size.X / math.max(part.Size.Y, 0.01), 0.5, 6)
-	local canvas = Vector2.new(width, math.floor(width / aspect + 0.5))
+	local canvas = canvasFor(part, width, height)
 	-- seen from the Front face (-Z), +X is on the left
 	local sx = if Draw.faceOf(part) == Enum.NormalId.Front then -1 else 1
-	local u = 0.5 + sx * point.X / part.Size.X
-	local v = 0.5 - point.Y / part.Size.Y
-	local scale = Draw.fit(canvas, width, height)
-	return Vector2.new(width / 2 + (u - 0.5) * canvas.X / scale, height / 2 + (v - 0.5) * canvas.Y / scale)
+	return Vector2.new(width / 2 + sx * point.X / part.Size.X * canvas.X, height / 2 - point.Y / part.Size.Y * canvas.Y)
 end
 
 -- A plain rectangle centred at (x, y).

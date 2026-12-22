@@ -223,6 +223,10 @@ def detailed():
     fin = box("Metal", (0, HEIGHT + 0.1, 3.0), (0.2, 0.2, 0.6), dark)
     parts = [p for p in parts if p["name"] != "Metal"]
     parts.append(meshpack.right_half("Metal", fin["verts"], fin["tris"], fin["normals"], fin["colors"]))
+    # a throttle hinged at the floor: origin at its foot, axis to the left
+    parts = [p for p in parts if p["name"] != "PedalThrottle"]
+    parts.append(box("PedalThrottle", (0, 0.25, 0), (0.18, 0.5, 0.05), dark))
+    empties["PedalThrottle"] = (-1.0, 1.1, -2.4, -1, 0, 0)
     return parts, empties
 
 

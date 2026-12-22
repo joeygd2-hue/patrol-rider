@@ -117,7 +117,8 @@ local function needleSpot(o: Own, part: BasePart, name: string): Vector2?
 		return nil
 	end
 	local pivot = o.root.CFrame * joint.rest
-	return Draw.project(part, part.CFrame:PointToObjectSpace(pivot.Position), Cluster.WIDTH, Cluster.HEIGHT)
+	local at = part.CFrame:PointToObjectSpace(pivot.Position)
+	return Draw.project(part, at, Cluster.widthOf(part), Cluster.HEIGHT)
 end
 
 local function buildScreens(o: Own)
