@@ -143,7 +143,7 @@ def build(levels=2):
     ring, _, er, _ = cut(a, lambda m, f=B.region('F', kid, -5): -f(m), size=30); r2 = ring.inset(8); B.put('Trim', r2, wall(r2, er, 40), color=GLOSS)
 
     # lower intakes and air slits
-    q = rounded(INTAKE, 5); a, _ = B.opening(B.region('F', q), fz, 80, size=36, wall_color=GLOSS); B.put('Trim', a.inset(78), color=DARK)
+    q = rounded(INTAKE, 5); a, _ = B.opening(B.region('F', q), fz, 80, size=36, wall_color=(9, 9, 10)); B.put('Trim', a.inset(78), color=(9, 9, 10))
     q, _, eq, _ = cut(a.inset(26), B.region('F', [(618, 655), (630, 655), (672, 745), (655, 750)]), size=36); B.put('Trim', q, wall(q, eq, 50), color=GLOSS)
     a, _ = B.opening(B.region('F', rounded(SLIT, 3)), B.zone((.7, 0, -.7), -.1, (700, 960, 100, 700, -800, -300)), 60, size=26, wall_color=GLOSS); B.put('Trim', a.inset(58), color=DARK)
 
@@ -161,7 +161,7 @@ def build(levels=2):
     a, _ = B.opening(B.region('R', tail), rz, 34, size=28, wall_color=GLOSS); B.put('Trim', a.inset(32), color=(44, 8, 11))
     band, rest, ebd, _ = cut(a.inset(9), B.line('R', spline([(712, 251), (738, 262), (752, 285), (776, 293), (812, 289), (840, 274), (862, 267), (955, 261)], 5), 11), size=18)
     br, tl, _, _ = cut(band, B.region('R', [(864, 200), (1100, 200), (1100, 330), (864, 330)]), size=40); B.put('BrakeR', br); B.put('TailR', tl); B.put('Trim', wall(band, ebd, 18), color=(70, 8, 11))
-    smoke, _, es, _ = cut(rest, B.region('R', rounded([(752, 249), (848, 254), (850, 262), (826, 276), (790, 283), (768, 277)], 3)), size=18); s2, ind, _, _ = cut(smoke, B.region('R', [(700, 240), (900, 240), (900, 266), (700, 262)]), size=20); B.put('Trim', s2, wall(smoke, es, 12), color=(66, 70, 78)); B.put('IndicatorRR', ind)
+    smoke, _, es, _ = cut(rest, B.region('R', rounded([(752, 249), (848, 254), (850, 262), (826, 276), (790, 283), (768, 277)], 3)), size=18); s2, ind, _, _ = cut(smoke, B.region('R', [(700, 240), (900, 240), (900, 258), (700, 256)]), size=20); B.put('Trim', s2, wall(smoke, es, 12), color=(52, 30, 30)); B.put('IndicatorRR', ind)
     rv, _, ev, _ = cut(rest, B.region('R', [(872, 275), (935, 271), (930, 276), (874, 280)]), size=16); B.put('ReverseR', rv, wall(rv, ev, 14))
     a, _ = B.opening(B.region('R', [(778.5, 383), (782, 381), (784, 388), (770, 472), (762.5, 472)]), B.zone((.6, 0, .8), -.2, (700, 960, 250, 760, 3500, 4000)), 8, size=24, wall_color=DARK); B.put('Trim', a.inset(3), color=(150, 12, 16))
 

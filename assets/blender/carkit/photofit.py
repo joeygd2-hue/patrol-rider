@@ -70,6 +70,28 @@ def meet(a, pa, b, pb):
     A, d = a.ray(*pa); B, e = b.ray(*pb); t = np.linalg.lstsq(np.stack([d, -e], 1), B - A, rcond=None)[0]; p, q = A + d * t[0], B + e * t[1]; return ((p + q) / 2).round(), round(float(np.linalg.norm(p - q)))
 
 
+def level(cam, pts, lo=0, hi=1500):
+    """A line that runs level across the car (bumper groove, lamp edge, chrome strip): finds the height at which it is
+    symmetric about the middle. Returns (y, mismatch in mm, points (x, z) in car space)."""
+    P = np.asarray(pts, float); best = None
+    for y in np.arange(lo, hi, 4.0):
+        Q = np.array([cam.at(u, v, 1, y) for u, v in P]); Q = Q[np.argsort(Q[:, 0])]; a = min(-Q[0, 0], Q[-1, 0])
+        if a < 150 or a > 1300: continue
+        t = np.linspace(a * .15, a * .97, 12); d = np.abs(np.interp(t, Q[:, 0], Q[:, 2]) - np.interp(-t, Q[:, 0], Q[:, 2])).mean()
+        if best is None or d < best[1]: best = (float(y), round(float(d), 1), Q[:, [0, 2]].round().astype(int).tolist())
+    return best
+
+
+def hit(mesh, cam, pts):
+    """Where the pixels of a traced line lie on the model: (x, y, z) per point, nan when the ray misses."""
+    A, B, C = (mesh.V[mesh.F[:, i]] for i in range(3)); e1, e2 = B - A, C - A; out = []
+    for u, v in pts:
+        o, d = cam.ray(u, v); p = np.cross(d, e2); det = (e1 * p).sum(1); ok = np.abs(det) > 1e-9; inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+        t0 = o - A; a = (t0 * p).sum(1) * inv; q = np.cross(t0, e1); b = (d * q).sum(1) * inv; t = (e2 * q).sum(1) * inv; g = ok & (a > -1e-3) & (b > -1e-3) & (a + b < 1.002) & (t > 0)
+        out.append(o + d * t[g].min() if g.any() else np.full(3, np.nan))
+    return np.array(out)
+
+
 def crop(src, box, k, step, out):
     """Enlarged part of a photo with a pixel grid, for reading coordinates."""
     from PIL import Image, ImageDraw
