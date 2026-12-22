@@ -85,6 +85,8 @@ class Cabin:
     kit = None                                                             # module with its own dash, console, wheel and lever (exotic.py)
     line_from, line_z = 960, 560                                           # the inside of the body is lined above this height, behind this z
     partition = 0                                                          # z of the partition behind the front seats, 0 = none
+    dash, bulkhead = None, False                                           # function(cabin) -> parts of this car's own dashboard; wall below the parcel shelf
+    lining_error = 0.0                                                     # mm: coarser inside skin (saves 1,000 triangles at 2.0)
     cargo, load_y = 0, 740                                                 # utilities: z of the inner tailgate (0 = none), height of the loading floor
 
     def __init__(self, **k):
@@ -287,6 +289,7 @@ def tub(c, z_end=2700):
         q = grid([[(s * (X - 6), c.belt + 40, 2000), (s * (X - 60), c.belt + 60, z_end)], [(s * (X - 40), c.belt - 30, 2000), (s * (X - 110), c.belt - 10, z_end)], [(s * (X - 40), f + 100, 2000), (s * (X - 110), f + 100, z_end)]], SOFT); out.append(q if q.N[:, 0].mean() * s < 0 else q.flipped())
         out.append(plate(rrect(150, 210, 16, 2), 8, (s * (c.seat_x + 0), f + 6, c.dash_z1 + 130), rot('x', -90), (28, 28, 31), 2))
     if c.rear_seat and not c.cargo: g = grid([[(-X, c.belt + 40, z_end - 90), (X, c.belt + 40, z_end - 90)], [(-X + 120, c.belt + 92, 3420), (X - 120, c.belt + 92, 3420)]], (22, 22, 24)); out.append(g if g.N[:, 1].mean() > 0 else g.flipped())
+    if c.bulkhead: out.append(grid([[(-X, y, z_end - 90), (X, y, z_end - 90)] for y in (c.belt + 41, f)], (22, 22, 24), toward=(0, 900, 0)))
     return out
 
 
@@ -371,7 +374,7 @@ def pedals():
 
 def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=2700):
     """Returns ({part: full mesh}, {empty: (position, axis)}) in car millimetres."""
-    police = c.layout == 'police'; X = c.kit; s, cl, ds = X.screens(c) if X else screens(c); st = X.dashboard(c) if X else dash_classic(c) if c.style == 'classic' else dash_utility(c) if c.style == 'utility' else dashboard(c)
+    police = c.layout == 'police'; X = c.kit; s, cl, ds = X.screens(c) if X else screens(c); st = X.dashboard(c) if X else c.dash(c) if c.dash else dash_classic(c) if c.style == 'classic' else dash_utility(c) if c.style == 'utility' else dashboard(c)
     if police: more, ds = computer(c); s = s[:1] + more
     st += s + (X.console(c) if X else police_console(c) if police else console(c)) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
     st += cowl(c)
@@ -379,7 +382,10 @@ def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=27
     if c.partition: st += partition(c, c.partition)
     for side in (-1, 1): st += seat(c, side)
     if c.rear_seat: st += rear_bench(c)
-    if base is not None: st += lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z)
+    if base is not None:
+        skin = lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z)
+        if c.lining_error: from slim import slim; skin = [slim(join(*skin), c.lining_error)]
+        st += skin
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
     t, b = pedals(); lev = np.array([-28., c.console_y + 12, c.dash_z1 + 215]) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)
