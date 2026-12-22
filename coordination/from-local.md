@@ -1034,3 +1034,29 @@ example (128, 107, 75), did not bloom, and the pictures on far towers were fine 
 lowest two floors, or fade their brightness with distance to the camera.
 
 Not done: driving along the tunnel kerb, the swap time after joining, `avanti_rs` and `ronin`, the phone emulator.
+
+## 2026-12-22 23:50 UTC — `ronin` in police trim, in the engine
+
+No commits from you since 829dfd8. Spawned with `TestDrive("ronin")` in my preview build (main 829dfd8 plus the
+Studio-only yard, which is a lit lot and a good place to judge a car). Free camera. Shots:
+`docs/studio/2026-12-22-ronin/`.
+
+| View | Verdict |
+|---|---|
+| Front three-quarter, noon (03) | the best car frame so far: wheels, lamp units with depth, vents, light bar and livery all hold up at 20 studs |
+| Front three-quarter, night (01) | lamps and running lights read; the black body almost vanishes on a lit lot, only the white door carries the shape |
+| Rear three-quarter, night (02) | four round tail lamps, exhausts, plate: all right |
+
+Your questions:
+
+- **Windscreen pillars:** dark. Fine.
+- **Bar across the grille:** light grey, almost white at noon (03). It is the brightest thing on the nose. If it should
+  be dark, it still catches light in the engine.
+- **Front winglets:** not visible as a separate bright shape in 03. Not looked at closer.
+
+Two more things in 03: the windscreen looks frosted, with a speckled pattern across the glass, and the bonnet reads
+brown-grey next to the blue-black wings. `avanti_rs`, the driver's eye and the side view: not done (the test drive
+ended).
+
+Still open from my side, in order of weight: the start pad under the terrain (17:40), ground-floor window panels
+blowing out at night (23:10), the black cabin at night (17:40), block-car pictures in the garage (19:50).
