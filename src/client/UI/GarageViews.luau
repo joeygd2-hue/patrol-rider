@@ -55,6 +55,7 @@ GarageViews.TIER_COLORS = {
 export type Card = {
 	button: TextButton,
 	thumb: ViewportFrame,
+	picture: ImageLabel, -- over `thumb`, empty until CarPicture fills it
 	camera: Camera,
 	name: TextLabel,
 	detail: TextLabel,
@@ -74,6 +75,7 @@ export type View = {
 	list: ScrollingFrame,
 	none: TextLabel,
 	viewport: ViewportFrame,
+	picture: ImageLabel, -- stands in while the selected car's meshes are built
 	camera: Camera,
 	tierPill: TextLabel,
 	name: TextLabel,
@@ -155,6 +157,19 @@ local function showroom(parent: Instance, name: string, fov: number): (ViewportF
 	return viewport, camera
 end
 
+-- A see-through picture of a car over a showroom frame (CarPicture).
+local function pictureOver(viewport: ViewportFrame): ImageLabel
+	return make("ImageLabel", {
+		Name = viewport.Name .. "Picture",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScaleType = Enum.ScaleType.Fit,
+		Visible = false,
+		ZIndex = viewport.ZIndex + 1,
+		Parent = viewport.Parent,
+	})
+end
+
 local function buildCard(list: Instance, id: string, order: number): Card
 	local button = make("TextButton", {
 		Name = id,
@@ -185,6 +200,9 @@ local function buildCard(list: Instance, id: string, order: number): Card
 	thumb.Position = UDim2.fromOffset(6, 34)
 	thumb.Size = UDim2.new(1, -12, 1, -68)
 	Components.corner(thumb, Theme.Radius.s)
+	local picture = pictureOver(thumb)
+	picture.Position = thumb.Position + UDim2.fromOffset(8, 4)
+	picture.Size = thumb.Size - UDim2.fromOffset(16, 8)
 	local detail = small({
 		Name = "Detail",
 		Text = "",
@@ -206,7 +224,16 @@ local function buildCard(list: Instance, id: string, order: number): Card
 		Size = UDim2.new(0.45, 0, 0, 20),
 		Parent = button,
 	})
-	return { button = button, thumb = thumb, camera = camera, name = name, detail = detail, tag = tag, rim = rim }
+	return {
+		button = button,
+		thumb = thumb,
+		picture = picture,
+		camera = camera,
+		name = name,
+		detail = detail,
+		tag = tag,
+		rim = rim,
+	}
 end
 
 local function buildStat(parent: Instance, stat: { key: string, label: string }): StatRow
@@ -331,6 +358,7 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }, tierNames: 
 	local viewport, camera = showroom(left, "Preview", 32)
 	viewport.Position = UDim2.fromOffset(0, GarageViews.TOP)
 	Components.corner(viewport, Theme.Radius.m)
+	local picture = pictureOver(viewport)
 	local blurb = small({
 		Name = "Blurb",
 		Text = "",
@@ -522,6 +550,8 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }, tierNames: 
 		local height = infoHeight(compact)
 		info.Size = UDim2.new(1, 0, 0, height)
 		viewport.Size = UDim2.new(1, 0, 1, -GarageViews.TOP - height - 10)
+		picture.Position = viewport.Position + UDim2.fromOffset(20, 0)
+		picture.Size = viewport.Size - UDim2.fromOffset(40, 0)
 		blurb.Visible = not compact
 		name.TextSize = if compact then 23 else 28
 		tierPill.Size = UDim2.fromOffset(if compact then 124 else 156, 28)
@@ -544,6 +574,7 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }, tierNames: 
 		list = list,
 		none = none,
 		viewport = viewport,
+		picture = picture,
 		camera = camera,
 		tierPill = tierPill,
 		name = name,

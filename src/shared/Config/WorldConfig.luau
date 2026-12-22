@@ -290,12 +290,12 @@ WorldConfig.Furniture = {
 -- only the `maxLights` nearest within `lightDistance` (`lowMaxLights` on
 -- graphicsLow) and lifts exposure by `exposureBoost` inside (blend seconds).
 WorldConfig.Tunnel = {
-	lampSpacing = 12,
-	lampLength = 8,
+	lampSpacing = 9,
+	lampLength = 6,
 	rampLength = 50,
 	rampSpacing = 6,
 	rampLampLength = 4.5,
-	lightEvery = 3,
+	lightEvery = 2, -- 18 studs; at 36 the walls went black in between (engine-tested)
 	rampLightEvery = 2,
 	lampColor = Color3.fromRGB(255, 232, 196),
 	-- Engine-tested on the local session's test road: the light hangs off the
@@ -317,8 +317,8 @@ WorldConfig.Tunnel = {
 	ribColor = Color3.fromRGB(34, 124, 106),
 	ribEvery = 2.2, -- client decor: long ribs up both walls
 	ribSize = Vector2.new(0.3, 0.55), -- depth, height
-	maxLights = 24,
-	lowMaxLights = 6,
+	maxLights = 40,
+	lowMaxLights = 10,
 	lightDistance = 260,
 	exposureBoost = 0.3,
 	exposureBlend = 1.5,
@@ -446,7 +446,7 @@ WorldConfig.Build = {
 	maxPartLength = 2048,
 	partsPerStep = 300, -- parts created per chunk when building in steps
 	streetLightSpacing = 100, -- engine-tested: no dark stretch between two lamps
-	cityLightSpacing = 160,
+	cityLightSpacing = 100, -- at 160 the side streets were black (engine-tested)
 	rampLightSpacing = 130, -- ramps, overpass decks, rest areas, Proving Grounds
 	pierSpacing = 120,
 }

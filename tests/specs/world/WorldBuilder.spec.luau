@@ -536,10 +536,11 @@ return function(t)
 					expect(part:HasTag(w.WorldConfig.Tags.TunnelLight)).toBe(true)
 				end
 			end
-			-- two lines every 12 studs over 2 x 1,000 studs per carriageway, denser in the ramps
-			local tunnelLength = 0
+			-- two lines of lamps over 2 x 1,000 studs per carriageway, denser in the ramps
+			local tunnelLength, tubes = 0, 0
 			for _, road in w.plan.roads do
 				if road.tunnel then
+					tubes += 1
 					for index = 2, #road.points do
 						tunnelLength += (road.points[index] - road.points[index - 1]).Magnitude
 					end
@@ -550,7 +551,9 @@ return function(t)
 			)
 			expect(lamps).toBeGreaterThan(tunnelLength * 2 / T.lampSpacing)
 			expect(lamps).toBeLessThan(tunnelLength * 2 / T.lampSpacing * 1.3)
-			expect(lit).toBeBetween(lamps / 2 / T.lightEvery, lamps / 2 / T.rampLightEvery)
+			-- every tube starts with a light, so an odd row count adds one per tube
+			local least = lamps / 2 / math.max(T.lightEvery, T.rampLightEvery)
+			expect(lit).toBeBetween(least, lamps / 2 / math.min(T.lightEvery, T.rampLightEvery) + tubes)
 		end)
 
 		t.it("details bridges: fascia, hammerhead caps and a landmark arch per river crossing", function()

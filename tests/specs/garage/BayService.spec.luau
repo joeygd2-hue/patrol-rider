@@ -79,10 +79,11 @@ return function(t)
 	t.it("lends any car for a test drive, then brings the player's own car back", function()
 		local credits = Data.getProfile(player).credits
 		env.advance(1, 2)
-		local _, ok, seconds = env.invokeRemote("TestDrive", player, "apex")
+		expect(select(2, Bay.testDrive(player, "apex"))).toBe("coming_soon") -- no modelled body yet
+		local _, ok, seconds = env.invokeRemote("TestDrive", player, "monarch")
 		expect(ok).toBe(true)
 		expect(seconds).toBe(Bay.TEST_SECONDS)
-		expect(Vehicles.getVehicleId(player)).toBe("apex")
+		expect(Vehicles.getVehicleId(player)).toBe("monarch")
 		expect(select(2, Bay.enter(player))).toBe("no_vehicle") -- a borrowed car is not customised
 		expect(select(2, Bay.testDrive(player, "warden"))).toBe("cooldown")
 		-- a borrowed car earns nothing on duty; other rewards still count
@@ -97,7 +98,7 @@ return function(t)
 		expect(Dispatch.isAvailable(player)).toBe(false)
 		env.advance(0.5, Bay.TEST_SECONDS * 2 + 4)
 		expect(Vehicles.getVehicleId(player)).toBe("sentinel")
-		expect(Data.getProfile(player).vehicles.apex).toBeNil()
+		expect(Data.getProfile(player).vehicles.monarch).toBeNil()
 		expect(Data.getProfile(player).credits).toBe(credits)
 		expect(Economy.grant(player, { credits = 500, reason = "arrest" }).totalCredits).toBeGreaterThan(0)
 		expect(Dispatch.isAvailable(player)).toBe(true)

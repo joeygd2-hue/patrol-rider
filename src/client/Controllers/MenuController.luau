@@ -43,6 +43,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Customization = require(Shared.Config.Customization)
 local GameConfig = require(Shared.Config.GameConfig)
 local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
@@ -168,7 +169,7 @@ local function showScene()
 		return
 	end
 	sceneTried = key
-	MenuScene.show(def, owned.loadout, owned.plate, showSpot(), owned.style)
+	MenuScene.show(def, Customization.worn(def, owned.loadout), owned.plate, showSpot(), owned.style)
 end
 
 local PAGES =

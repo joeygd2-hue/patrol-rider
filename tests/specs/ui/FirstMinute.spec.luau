@@ -75,6 +75,10 @@ return function(t)
 			expect(SceneReady.missing()).toBe("car") -- the profile has not arrived
 			ui.profile()
 			expect(ready()).toBe(false)
+			expect(SceneReady.missing()).toBe("car body") -- its meshes are still being built
+			ui.controller("CarMeshController").isPending = function()
+				return false
+			end
 			expect(SceneReady.missing()).toBe("buildings")
 			scenery.ready, scenery.units, scenery.queued = true, 40, 12
 			expect(ready()).toBe(false)

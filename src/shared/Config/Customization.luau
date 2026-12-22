@@ -666,4 +666,13 @@ function Customization.sanitize(
 	return result
 end
 
+-- What a saved car wears: the profile holds only the changed slots, so the
+-- standard item goes into every other one. For previews; the server decides
+-- with `sanitize`. Never errors.
+function Customization.worn(def: VehicleDef, saved: Types.Loadout?): Types.Loadout
+	return Customization.sanitize(def, saved or {}, function()
+		return true
+	end)
+end
+
 return Customization

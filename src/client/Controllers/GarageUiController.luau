@@ -37,6 +37,7 @@ local Customization = require(Shared.Config.Customization)
 local GameConfig = require(Shared.Config.GameConfig)
 local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
+local PackLibrary = require(Shared.Vehicle.Mesh.PackLibrary)
 local RankMath = require(Shared.Progression.RankMath)
 local Types = require(Shared.Types)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
@@ -59,6 +60,7 @@ local Theme = require(UI.Theme)
 local ActivityUiController = require(script.Parent.ActivityUiController)
 local AudioController = require(script.Parent.AudioController)
 local BayController = require(script.Parent.BayController)
+local CarMeshController = require(script.Parent.CarMeshController)
 local DispatchUiController = require(script.Parent.DispatchUiController)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
@@ -113,7 +115,7 @@ local function wearOf(def: VehicleCatalog.VehicleDef): GaragePreview.Wear
 	local p = profile()
 	local owned = p and p.vehicles[def.id]
 	if owned then
-		return { loadout = owned.loadout, style = owned.style or {}, plate = owned.plate }
+		return { loadout = Customization.worn(def, owned.loadout), style = owned.style or {}, plate = owned.plate }
 	end
 	return { loadout = Customization.defaultLoadout(def), style = {}, plate = nil }
 end
@@ -147,11 +149,18 @@ end
 -- Rendering
 --------------------------------------------------------------------------
 
+-- A car without a modelled body: on show, not for sale (the server refuses too).
+local function comingSoon(def: VehicleCatalog.VehicleDef, p: Types.PublicProfile?): boolean
+	return not PackLibrary.modelled(def.id) and not (p and p.vehicles[def.id])
+end
+
 local function cardTag(def: VehicleCatalog.VehicleDef, p: Types.PublicProfile?): (string, Color3)
 	if p and p.activeVehicle == def.id then
 		return "ACTIVE", Theme.readable(Color.Progress)
 	elseif p and p.vehicles[def.id] then
 		return "OWNED", Color.Money
+	elseif comingSoon(def, p) then
+		return "COMING SOON", Color.TextDim
 	elseif p and p.rank < def.unlockRank then
 		return "RANK " .. def.unlockRank, Color.TextDim
 	end
@@ -185,7 +194,7 @@ local function renderCards(v: GarageViews.View)
 		card.rim.Color = if selected then Color.Go else Color.Stroke
 		card.rim.Transparency = if selected then 0 else 0.86
 		card.rim.Thickness = if selected then 2 else 1
-		if visible then
+		if visible and not comingSoon(def, p) then
 			table.insert(stills, { card = card, def = def, wear = wearOf(def) })
 		end
 	end
@@ -238,10 +247,14 @@ local function renderDetails(v: GarageViews.View)
 	local owned = p ~= nil and p.vehicles[def.id] ~= nil
 	local locked = p ~= nil and p.rank < def.unlockRank
 	local affordable = p ~= nil and p.credits >= def.price
+	local soon = comingSoon(def, p)
 	local price = if def.price > 0 then Format.credits(def.price) else "FREE"
 	if owned then
 		v.gate.Text = if p and p.activeVehicle == def.id then "ACTIVE VEHICLE" else "OWNED"
 		v.gate.TextColor3 = Color.Money
+	elseif soon then
+		v.gate.Text = "STILL BEING BUILT"
+		v.gate.TextColor3 = Color.TextDim
 	elseif locked then
 		v.gate.Text = string.format("REQUIRES %s  ·  %s", string.upper(RankMath.title(def.unlockRank)), price)
 		v.gate.TextColor3 = Color.Warning
@@ -251,11 +264,26 @@ local function renderDetails(v: GarageViews.View)
 	end
 	-- one lime action, one quiet one beside it
 	v.buy.Visible = not owned
-	v.testDrive.Visible = not owned
+	v.testDrive.Visible = not owned and not soon
 	v.selectButton.Visible = owned
 	v.customize.Visible = owned
-	setAction(v.buy, not locked and affordable and not busy, if locked then "LOCKED" else "BUY  " .. price)
+	setAction(
+		v.buy,
+		not soon and not locked and affordable and not busy,
+		if soon then "COMING SOON" elseif locked then "LOCKED" else "BUY  " .. price
+	)
 	setAction(v.selectButton, not busy, "SPAWN THIS VEHICLE")
+end
+
+-- The picture instead of the block-built car until its meshes are ready.
+local standingIn: string? = nil
+local function standIn(v: GarageViews.View)
+	local car = GaragePreview.getShowroom()
+	local id = if car and CarMeshController.isPending(car) then selectedId else nil
+	if id ~= standingIn then
+		standingIn = id
+		GaragePreview.standIn(v.viewport, v.picture, selectedId, id ~= nil)
+	end
 end
 
 -- Redraws the whole screen.
@@ -272,8 +300,12 @@ function GarageUiController.refresh()
 	end
 	renderCards(v)
 	local def = VehicleCatalog.get(selectedId)
-	if def then
+	if def and comingSoon(def, p) then
+		GaragePreview.empty()
+		standIn(v)
+	elseif def then
 		GaragePreview.show(v.viewport, v.camera, def, wearOf(def), spin)
+		standIn(v)
 	end
 end
 
@@ -667,6 +699,9 @@ function GarageUiController.Start(_self: any)
 			return
 		end
 		GaragePreview.step()
+		if view then
+			standIn(view)
+		end
 		if GaragePreview.getShowroom() and not Motion.reduced() then
 			spin = (spin + dt * GarageUiController.SPIN_RATE) % (2 * math.pi)
 			GaragePreview.turn(spin)

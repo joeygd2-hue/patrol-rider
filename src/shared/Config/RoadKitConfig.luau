@@ -39,9 +39,9 @@ RoadKitConfig.overlap = 0.05 -- studs each piece reaches into the next one
 local looks: { [string]: Look } = {
 	Barrier = { material = Enum.Material.Concrete, color = Color3.fromRGB(216, 212, 200), shadow = true },
 	GlareScreen = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(190, 190, 190), shadow = false },
-	GuardRail = { material = Enum.Material.Metal, color = Color3.fromRGB(215, 218, 222), shadow = true },
-	ParapetRail = { material = Enum.Material.Metal, color = Color3.fromRGB(200, 200, 200), shadow = false },
-	NoiseWall = { material = Enum.Material.Metal, color = Color3.fromRGB(235, 235, 235), shadow = true },
+	GuardRail = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(215, 218, 222), shadow = true },
+	ParapetRail = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(200, 200, 200), shadow = false },
+	NoiseWall = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(235, 235, 235), shadow = true },
 	NoiseGlass = {
 		material = Enum.Material.Glass,
 		color = Color3.new(1, 1, 1),

@@ -76,6 +76,7 @@ BayEditor.DRESS_RATE = 0.08 -- while dragging a colour, seconds between repaints
 BayEditor.ERRORS = {
 	insufficient_funds = "Not enough credits.",
 	locked = "Your rank is too low for this.",
+	coming_soon = "This car is still being built. Check back soon.",
 	not_owned = "You need to own this car first.",
 	pass_required = "This needs a game pass.",
 	busy = "Still working on the last request.",
