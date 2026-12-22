@@ -33,26 +33,35 @@ def _sweep_curve(n: int, period_s: float, lo: float, hi: float, rise: float, cur
     return lo * (hi / lo) ** shape
 
 
+# Tone patterns checked against typical published electronic-siren figures
+# (ranges and cycles per minute as commonly specified for police sirens;
+# no recording was used): wail ~650-1475 Hz at ~11-12 cycles/min, yelp the
+# same range at ~185-190 cycles/min, phaser / piercer a fast ~12 Hz sweep a
+# little higher, hi-lo two tones about a fourth apart at ~55 cycles/min.
+SIREN_PATTERNS = {
+    # kind: (period s, low Hz, high Hz, share of the period rising, curve, periods per loop)
+    "wail": (5.2, 650, 1475, 0.55, 0.85, 1),
+    "yelp": (0.32, 650, 1475, 0.5, 0.9, 12),
+    "phaser": (0.08, 800, 1650, 0.5, 1.0, 40),
+}
+HILO = (725, 975, 1.1, 3)  # low Hz, high Hz, cycle s, cycles per loop
+
+
 def siren(name: str, kind: str) -> np.ndarray:
     r = dsp.rng(name)
-    if kind == "wail":
-        n = int(SR * 4.4)
-        f = _sweep_curve(n, 4.4, 620, 1420, 0.55, 0.85)
-        x = _siren_wave(dsp.periodic_phase(f), 2.2)
-    elif kind == "yelp":
-        n = int(SR * 0.33 * 12)
-        f = _sweep_curve(n, 0.33, 680, 1520, 0.5, 0.9)
-        x = _siren_wave(dsp.periodic_phase(f), 2.4)
-    elif kind == "phaser":
-        n = int(SR * 0.105 * 30)
-        f = _sweep_curve(n, 0.105, 820, 1720, 0.5, 1.0)
-        x = _siren_wave(dsp.periodic_phase(f), 2.8)
+    if kind in SIREN_PATTERNS:
+        period, lo, hi, rise, curve, count = SIREN_PATTERNS[kind]
+        n = int(round(SR * period * count))
+        f = _sweep_curve(n, period, lo, hi, rise, curve)
+        hardness = {"wail": 2.2, "yelp": 2.4, "phaser": 2.8}[kind]
+        x = _siren_wave(dsp.periodic_phase(f), hardness)
     elif kind == "hilo":
-        n = int(SR * 1.3 * 2)
-        u = (np.arange(n) * 2 / n) % 1.0
+        lo, hi, cycle, count = HILO
+        n = int(round(SR * cycle * count))
+        u = (np.arange(n) * count / n) % 1.0
         # two tones with short glides so the step does not click
         step = np.clip((np.abs(u - 0.5) - 0.24) / 0.02, -1, 1) * 0.5 + 0.5
-        f = 760 + (980 - 760) * step
+        f = lo + (hi - lo) * step
         x = _siren_wave(dsp.periodic_phase(f), 2.0)
     elif kind == "mechanical":
         # rotary siren: slow rise, rough harmonics, rotor whoosh

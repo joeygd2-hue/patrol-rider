@@ -10,8 +10,8 @@
    "file": "siren/siren_wail.ogg",
    "rms_target": -14,
    "priority": 2,
-   "samples": 194040,
-   "sha256": "a6f195a3d5aafc2cf3c5873e79d093980442c6694adeabda105d08ff26da56f3"
+   "samples": 229320,
+   "sha256": "f54295f12e34d026fae7dfebbc6052b303882f482e64530198bdc5df1a4ef7fe"
   },
   {
    "id": "siren_yelp",
@@ -22,8 +22,8 @@
    "file": "siren/siren_yelp.ogg",
    "rms_target": -14,
    "priority": 2,
-   "samples": 174636,
-   "sha256": "28fc0b62191fb79e976e93f16708c611e49aeed20508766df7d8a209573f8412"
+   "samples": 169344,
+   "sha256": "229156d37c3dad79628f9178b028314bd7bfaf0df5d86425ef98bcb69aa14366"
   },
   {
    "id": "siren_phaser",
@@ -34,8 +34,8 @@
    "file": "siren/siren_phaser.ogg",
    "rms_target": -14,
    "priority": 2,
-   "samples": 138915,
-   "sha256": "d77518af8d0b828e746807737ff1190395bb539a22b322a0d653bac6ecfa6704"
+   "samples": 141120,
+   "sha256": "beb274791a1f8d0b804f0fff07ae257a1d27c6d42d7d9755d6c09fe34c9662fe"
   },
   {
    "id": "siren_hilo",
@@ -46,8 +46,8 @@
    "file": "siren/siren_hilo.ogg",
    "rms_target": -14,
    "priority": 2,
-   "samples": 114660,
-   "sha256": "3aee2c9dcdb0310b08a13d759393909331a0e9612d1974bd268d0087cf734105"
+   "samples": 145530,
+   "sha256": "bc056ae4b546df8984e352d40541c988a95d02a799347275d3de85df8074b1f8"
   },
   {
    "id": "siren_mechanical",
@@ -120,18 +120,6 @@
    "priority": 2,
    "samples": 44100,
    "sha256": "faf68e31fc123b928e6b5cb83982a4f8c6ef6366eb979705823fcba14f3f11dc"
-  },
-  {
-   "id": "horn_air",
-   "bus": "siren",
-   "loop": true,
-   "volume": 0.9,
-   "ref_rpm": null,
-   "file": "horn/horn_air.ogg",
-   "rms_target": -14,
-   "priority": 2,
-   "samples": 52920,
-   "sha256": "8f57c2692073b1e27bddaf0767bd7af8ae0a1f92f216e98f10c9e9cfdcfdd327"
   },
   {
    "id": "horn_short",

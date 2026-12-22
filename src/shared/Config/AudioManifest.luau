@@ -42,7 +42,6 @@ local AudioManifest: { [string]: Entry } = {
 	["horn_standard"] = { asset = 0, bus = "siren", loop = true, baseVolume = 0.8, file = "horn/horn_standard.ogg" },
 	["horn_dual"] = { asset = 0, bus = "siren", loop = true, baseVolume = 0.8, file = "horn/horn_dual.ogg" },
 	["horn_deep"] = { asset = 0, bus = "siren", loop = true, baseVolume = 0.85, file = "horn/horn_deep.ogg" },
-	["horn_air"] = { asset = 0, bus = "siren", loop = true, baseVolume = 0.9, file = "horn/horn_air.ogg" },
 	["horn_short"] = { asset = 0, bus = "siren", loop = false, baseVolume = 0.8, file = "horn/horn_short.ogg" },
 	["engine_i4_compact_idle"] = {
 		asset = 0,

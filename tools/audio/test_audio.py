@@ -19,6 +19,7 @@ import catalog  # noqa: E402
 import dsp  # noqa: E402
 import engines  # noqa: E402
 import mixsheet  # noqa: E402
+import sounds  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
@@ -127,6 +128,53 @@ def test_apply_ids_records_the_uploaded_file_hash():
         assert ledger["click"]["asset"] == 42
         assert ledger["click"]["file"] == "ui/click.ogg"
         assert len(ledger["click"]["sha256"]) == 64
+
+
+def pitch_track(x, hop_s=0.004, win_s=0.024, lo=450, hi=2200):
+    """Dominant frequency per frame (parabolic peak of a Hann-windowed FFT)."""
+    hop, win = int(hop_s * dsp.SR), int(win_s * dsp.SR)
+    pad = np.concatenate([x, x[:win]])
+    w = np.hanning(win)
+    nfft = 8192
+    f = np.fft.rfftfreq(nfft, 1 / dsp.SR)
+    band = (f >= lo) & (f <= hi)
+    out = []
+    for start in range(0, len(x), hop):
+        spec = np.abs(np.fft.rfft(pad[start : start + win] * w, nfft))
+        spec[~band] = 0
+        k = int(np.argmax(spec))
+        a, b, c = spec[k - 1], spec[k], spec[k + 1]
+        out.append(f[k] + 0.5 * (a - c) / (a - 2 * b + c + 1e-12) * (f[1] - f[0]))
+    return np.array(out), hop_s
+
+
+def measure_siren(sound_id, win_s=0.024):
+    """(low Hz, high Hz, period s) of a siren loop from its pitch track: the
+    period is the loop length over the number of sweeps (mean up-crossings
+    with hysteresis, counted around the loop)."""
+    x = catalog.CATALOG[sound_id]["recipe"](sound_id)
+    track, hop = pitch_track(x, win_s=win_s)
+    lo, hi = np.percentile(track, 2), np.percentile(track, 98)
+    mid, band = 0.5 * (lo + hi), 0.15 * (hi - lo)
+    state, crossings = track[-1] > mid, 0
+    for value in track:
+        if not state and value > mid + band:
+            state, crossings = True, crossings + 1
+        elif state and value < mid - band:
+            state = False
+    return lo, hi, len(track) * hop / max(crossings, 1)
+
+
+def test_siren_tones_match_their_patterns():
+    for kind, (period, lo, hi, _rise, _curve, _count) in sounds.SIREN_PATTERNS.items():
+        m_lo, m_hi, m_period = measure_siren(f"siren_{kind}", min(0.024, period / 6))
+        assert abs(m_lo - lo) / lo < 0.06, (kind, m_lo, lo)
+        assert abs(m_hi - hi) / hi < 0.06, (kind, m_hi, hi)
+        assert abs(m_period - period) / period < 0.06, (kind, m_period, period)
+    lo, hi, cycle, _count = sounds.HILO
+    m_lo, m_hi, m_period = measure_siren("siren_hilo")
+    assert abs(m_lo - lo) / lo < 0.04 and abs(m_hi - hi) / hi < 0.04, (m_lo, m_hi)
+    assert abs(m_period - cycle) / cycle < 0.06, m_period
 
 
 def test_mix_sheet_rules_hold():

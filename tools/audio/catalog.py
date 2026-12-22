@@ -42,7 +42,6 @@ add("siren_airhorn", "siren", True, 1.0, "siren", sounds.air_horn, rms=-13)
 add("horn_standard", "siren", True, 0.8, "horn", lambda n: sounds.horn(n, (415, 494), 0.5, 1.0), rms=-15)
 add("horn_dual", "siren", True, 0.8, "horn", lambda n: sounds.horn(n, (370, 466), 0.7, 1.0), rms=-15)
 add("horn_deep", "siren", True, 0.85, "horn", lambda n: sounds.horn(n, (220, 277), 0.3, 1.0), rms=-15)
-add("horn_air", "siren", True, 0.9, "horn", sounds.air_horn, rms=-14)
 add("horn_short", "siren", False, 0.8, "horn", lambda n: sounds.fade_short(sounds.horn(n, (523, 622), 0.6, 0.18)))
 
 # Engines: nine profiles x six layers (tools/audio/engines.py). Every loop is

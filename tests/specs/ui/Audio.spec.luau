@@ -577,6 +577,23 @@ return function(t)
 			expect(chassis:FindFirstChild("Loop_siren_airhorn")).toBeTruthy()
 			expect(yelp.Volume).toBeNear(before * VA.SIREN_DUCK, 1e-6)
 			remote:SetAttribute("Horn", false)
+			ui.env.advance(1 / 30, 2)
+			-- Doppler: a car closing in sounds higher, a car leaving lower
+			chassis.AssemblyLinearVelocity = ui.env.roblox.Vector3.new(-150, 0, 0)
+			ui.env.advance(1 / 30, 15)
+			local closing = yelp.PlaybackSpeed
+			expect(closing).toBeGreaterThan(1.1)
+			chassis.AssemblyLinearVelocity = ui.env.roblox.Vector3.new(150, 0, 0)
+			ui.env.advance(1 / 30, 15)
+			expect(yelp.PlaybackSpeed).toBeLessThan(0.92)
+			print(
+				string.format(
+					"[measure] siren doppler at 150 studs/s: x%.3f closing, x%.3f leaving",
+					closing,
+					yelp.PlaybackSpeed
+				)
+			)
+			chassis.AssemblyLinearVelocity = ui.env.roblox.Vector3.new(0, 0, 0)
 			remote:SetAttribute("LightStage", 1)
 			ui.env.advance(1 / 30, 2)
 			expect(chassis:FindFirstChild("Loop_siren_yelp")).toBeNil()
