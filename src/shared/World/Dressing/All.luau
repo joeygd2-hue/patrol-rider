@@ -8,10 +8,12 @@
 ]]
 
 local Dressing = require(script.Parent.Dressing)
+local Billboards = require(script.Parent.Billboards)
 local Landmarks = require(script.Parent.Landmarks)
 
 if Dressing.phaseCount() == 0 then
 	Dressing.addPhase(Landmarks.generate)
+	Dressing.addPhase(Billboards.generate)
 end
 
 return Dressing
