@@ -115,6 +115,9 @@ DressingConfig.clearance = {
 	-- turntable, canopy and parked patrol cars there): nothing of ours inside
 	-- the HQ block grown by `hqMargin` on every side.
 	hqMargin = 140,
+	-- Plan points other streams build at (S: Meridian Tower, City Hall, the
+	-- port; speed-trap units on the shoulder): half size of the square kept free.
+	poiPad = { Landmark = 260, SpeedTrap = 160 },
 }
 
 -- Kit selection by district kind (PlanTypes.District.kind).
@@ -126,18 +129,6 @@ DressingConfig.kitForDistrict = {
 	Civic = "civic",
 	Highway = "rural",
 	Rural = "rural",
-}
-
--- District light colours (accents, signs, lamp glow) — one family per district.
---   "downtown looks like a candy shop" -> desaturate districtLight.downtown
-DressingConfig.districtLight = {
-	downtown = { Color3.fromRGB(255, 70, 160), Color3.fromRGB(60, 210, 255), Color3.fromRGB(150, 110, 255) },
-	commercial = { Color3.fromRGB(255, 196, 110), Color3.fromRGB(255, 150, 60) },
-	residential = { Color3.fromRGB(255, 205, 140) },
-	industrial = { Color3.fromRGB(255, 170, 80) },
-	waterfront = { Color3.fromRGB(120, 230, 220), Color3.fromRGB(200, 240, 255) },
-	civic = { Color3.fromRGB(225, 235, 255) },
-	rural = { Color3.fromRGB(255, 190, 120) },
 }
 
 -- Looks -------------------------------------------------------------------
@@ -154,6 +145,7 @@ local looks: { [string]: Look } = {
 	Paint = { color = Color3.fromRGB(214, 214, 206), material = Enum.Material.SmoothPlastic },
 	Grass = { color = Color3.fromRGB(62, 86, 52), material = Enum.Material.Grass },
 	Dirt = { color = Color3.fromRGB(104, 88, 66), material = Enum.Material.Ground },
+	Hay = { color = Color3.fromRGB(176, 150, 92), material = Enum.Material.Fabric },
 	Wood = { color = Color3.fromRGB(120, 92, 66), material = Enum.Material.WoodPlanks },
 	Picket = { color = Color3.fromRGB(222, 220, 212), material = Enum.Material.WoodPlanks },
 	ChainLink = { color = Color3.fromRGB(150, 156, 160), material = Enum.Material.DiamondPlate, transparency = 0.55 },
@@ -603,10 +595,9 @@ DressingConfig.billboards = {
 	vEvery = 3,
 	skipChance = 0.15,
 }
--- Downtown "spectaculars" (big lit boards in surface lots) and commercial
--- pylons (one per store front at most).
+-- Commercial lot pylons (a lit brand sign on a pole at the lot's street corner).
+--   "pylon signs hidden behind parked cars" -> raise pylons.height
 DressingConfig.pylons = { height = 30, panel = Vector3.new(10, 7, 1.2), chance = 0.55 }
-DressingConfig.totems = { height = 16, chance = 0.35, spacing = 150 }
 
 -- Parked cars -------------------------------------------------------------
 --   "parking lots look empty" -> raise parked.occupancy
@@ -616,13 +607,9 @@ DressingConfig.parked = {
 	stallWidth = 9.5,
 	stallDepth = 19,
 	occupancy = 0.55,
-	driveway = 0.45, -- share of houses with a car in the driveway
+	driveway = 0.45, -- share of houses with a car on a pad beside them
 	collide = true, -- parked cars block the player (their Body part only)
 	stripPlates = true, -- drop the plate SurfaceGui (saves 2 instances per car)
-	lotMin = Vector2.new(64, 44), -- smallest surface lot
-	lotMax = Vector2.new(120, 70),
-	lotChance = 0.6,
-	restAreaTrucks = 4, -- semis / box trucks parked at each rest area lot
 }
 
 -- Roadside life -----------------------------------------------------------
@@ -660,14 +647,53 @@ DressingConfig.hubYard = {
 }
 
 -- District kits -----------------------------------------------------------
+-- Free ground in each district (no road, sidewalk, block, river, POI) is
+-- scanned every `scanStep` studs; with probability `chance` a spot gets one
+-- of its district's lot kinds (picked by `weights`). A spot with a street
+-- band within `streetReach` turns to front it; others are kept only with
+-- probability `inlandShare`. Lot sizes are X along the street, Y deep.
+--   "downtown feels empty between towers"   -> raise kits.chance.downtown
+--   "frame drops in downtown / commercial"  -> lower kits.chance or parked.occupancy
+--   "farms too regular on the horizon"      -> raise kits.rural.step
 DressingConfig.kits = {
-	shelterSpacing = 320, -- downtown bus shelters along arterials
-	containerChance = 0.5, -- industrial yard stacks per warehouse
-	floodChance = 0.6,
-	fenceChance = 0.5, -- residential front fences
+	scanStep = 150,
+	streetReach = 150, -- a lot within this of a street band fronts it
+	inlandShare = 0.35, -- of the spots with no street in reach, this share is still used
+	chance = { downtown = 0.6, commercial = 0.3, residential = 0.12, industrial = 0.3, civic = 0.3 },
+	weights = {
+		downtown = { lot = 3, spectacular = 3, kiosk = 3, plaza = 1 },
+		commercial = { lot = 5, kiosk = 2 },
+		residential = { park = 1 },
+		industrial = { containers = 3, trailers = 2 },
+		civic = { plaza = 1 },
+	},
+	sizes = {
+		lot = Vector2.new(84, 44),
+		spectacular = Vector2.new(48, 18),
+		kiosk = Vector2.new(30, 24),
+		plaza = Vector2.new(54, 40),
+		park = Vector2.new(60, 48),
+		containers = Vector2.new(96, 56),
+		trailers = Vector2.new(96, 50),
+		farm = Vector2.new(130, 90),
+	},
+	-- neon accents per district (Looks names): one family per district
+	--   "downtown looks like a candy shop" -> use fewer / calmer looks here
+	accent = {
+		downtown = { "NeonPink", "NeonCyan", "NeonViolet" },
+		commercial = { "NeonGold", "NeonRed" },
+		residential = { "WarmWindow" },
+		industrial = { "SodiumLamp" },
+		civic = { "WhiteLamp" },
+		rural = { "SodiumLamp" },
+	},
+	spectacularHeight = 44, -- downtown roof-height boards
+	rural = { step = 760, chance = 0.32, beltwayGap = 240 }, -- farmsteads outside the loop
+	fenceChance = 0.55, -- residential front fences
 	mailboxChance = 0.8,
-	waterfrontLampEvery = 70,
+	waterfrontLampEvery = 70, -- river promenade lamps (both banks, inside the loop)
 	riverRailSegment = 120,
+	riverInset = 4, -- rail distance from the water's edge (on land)
 	flagpoles = 3,
 }
 

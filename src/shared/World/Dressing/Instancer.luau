@@ -11,8 +11,8 @@
 		Instancer.itemCost(item)                -- instances an item creates
 
 	Parts are anchored, never touchable or queryable, and collide only when
-	the item says so (parked cars collide through their Body part when
-	DressingConfig.parked.collide is true).
+	the item says so (parked cars collide through their Body part when the
+	generator set item.collide, i.e. DressingConfig.parked.collide).
 ]]
 
 local CivilianBuilder = require(script.Parent.Parent.Parent.Vehicle.CivilianBuilder)
@@ -117,13 +117,8 @@ local function carTemplate(key: string, spec: Pieces.CarSpec): Model
 		if d:IsA("BasePart") then
 			d.Anchored = true
 			d.CanTouch = false
-			if d.Name == "Body" then
-				d.CanCollide = PARKED.collide
-				d.CanQuery = false
-			else
-				d.CanCollide = false
-				d.CanQuery = false
-			end
+			d.CanCollide = false -- Body is switched per item in build()
+			d.CanQuery = false
 		end
 	end
 	model.Name = "ParkedCar"
@@ -224,6 +219,10 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 			then (table.remove(pool) :: any) :: Model
 			else carTemplate(key, car):Clone()
 		model:PivotTo(item.cframe)
+		local body = model:FindFirstChild("Body")
+		if body and body:IsA("BasePart") then
+			body.CanCollide = item.collide == true
+		end
 		model.Parent = self.parent
 		local count = templateCost[key] or CAR_COST
 		self.alive += count

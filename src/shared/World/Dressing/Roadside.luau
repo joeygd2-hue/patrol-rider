@@ -20,12 +20,14 @@
 local Clearance = require(script.Parent.Clearance)
 local Dressing = require(script.Parent.Dressing)
 local Pieces = require(script.Parent.Pieces)
+local RngModule = require(script.Parent.Parent.Parent.Core.Rng)
 local CivilianVehicles = require(script.Parent.Parent.Parent.Config.CivilianVehicles)
 local DressingConfig = require(script.Parent.Parent.Parent.Config.DressingConfig)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Ctx = Dressing.Ctx
+type Rng = RngModule.Rng
 type Road = PlanTypes.Road
 
 export type Spot = {
@@ -254,7 +256,7 @@ local function excavator(P: Pieces.Collector, ground: CFrame)
 end
 
 -- One construction zone around `spot` (zone start = spot.s - zoneLength / 2).
-function Roadside.zone(ctx: Ctx, spot: Spot, rng: any)
+function Roadside.zone(ctx: Ctx, spot: Spot, rng: Rng)
 	local P = Pieces.new()
 	local small = Pieces.new()
 	local half = CFG.zoneLength / 2
@@ -306,7 +308,7 @@ function Roadside.zone(ctx: Ctx, spot: Spot, rng: any)
 end
 
 -- A broken-down car (hazards, triangle), optionally with a police unit.
-function Roadside.breakdown(ctx: Ctx, spot: Spot, police: boolean, rng: any)
+function Roadside.breakdown(ctx: Ctx, spot: Spot, police: boolean, rng: Rng)
 	local P = Pieces.new()
 	local surfaceY = spot.position.Y
 	local function shoulderFrame(along: number, offset: number): CFrame
@@ -383,9 +385,12 @@ end
 function Roadside.generate(ctx: Ctx)
 	local rng = ctx:rng("roadside")
 	local plan = ctx.plan
+	local function clearOfPoi(spot: Spot, radius: number): boolean
+		return ctx.clearance:free(spot.position.X, spot.position.Z, radius, Clearance.POI)
+	end
 	for _, at in CFG.zones do
 		local spot = Roadside.snap(plan, at, CFG.zoneLength + 560)
-		if spot then
+		if spot and clearOfPoi(spot, CFG.zoneLength) then
 			-- shift so the signs ahead (520 upstream) stay on this section
 			local shifted = spotOn(spot.road, math.min(spot.s + 280, spot.length - END_MARGIN - CFG.zoneLength / 2))
 			Roadside.zone(ctx, shifted, rng)
@@ -393,7 +398,7 @@ function Roadside.generate(ctx: Ctx)
 	end
 	for _, entry in CFG.breakdowns do
 		local spot = Roadside.snap(plan, entry.at, 120)
-		if spot then
+		if spot and clearOfPoi(spot, 80) then
 			Roadside.breakdown(ctx, spot, entry.police, rng)
 		end
 	end

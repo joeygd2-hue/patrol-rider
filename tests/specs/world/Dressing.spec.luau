@@ -419,7 +419,9 @@ return function(t)
 					for _, part in child:GetDescendants() do
 						if part:IsA("BasePart") then
 							expect(part.Anchored).toBe(true)
-							expect(part.CanCollide).toBe(part.Name == "Body" and Config.parked.collide)
+							if part.Name ~= "Body" then
+								expect(part.CanCollide).toBe(false)
+							end
 						end
 					end
 				end

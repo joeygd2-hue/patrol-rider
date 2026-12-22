@@ -52,8 +52,9 @@ Clearance.HQ = 64
 Clearance.EDGE = 128
 Clearance.PROVING = 256
 Clearance.DRESSING = 512 -- claimed by an earlier dressing generator
+Clearance.POI = 1024 -- around plan landmarks and speed traps (other streams build there)
 -- Everything a land item must avoid.
-Clearance.LAND = 1 + 2 + 4 + 8 + 16 + 32 + 64 + 128 + 256 + 512
+Clearance.LAND = 1 + 2 + 4 + 8 + 16 + 32 + 64 + 128 + 256 + 512 + 1024
 -- A landmark in the river avoids everything but the river.
 Clearance.WATER = Clearance.LAND - Clearance.RIVER
 
@@ -154,6 +155,14 @@ function Clearance.new(plan: Plan): Clearance
 			local m = CFG.hqMargin
 			hqRect = { minX = c.X - hx - m, maxX = c.X + hx + m, minZ = c.Z - hz - m, maxZ = c.Z + hz + m }
 			markBox(hqRect.minX, hqRect.maxX, hqRect.minZ, hqRect.maxZ, Clearance.HQ)
+		end
+	end
+
+	for _, poi in plan.pois do
+		local r = (CFG.poiPad :: any)[poi.kind]
+		if r then
+			local p = poi.cframe.Position
+			markBox(p.X - r, p.X + r, p.Z - r, p.Z + r, Clearance.POI)
 		end
 	end
 
