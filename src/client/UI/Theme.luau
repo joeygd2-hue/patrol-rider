@@ -142,6 +142,34 @@ Theme.Gradient = {
 	}),
 }
 
+-- Night map (minimap and the full map): a deep navy base, roads that glow
+-- brighter by class, the route in lime. Roads hard to tell apart at night
+-- -> spread the class colours; the base too bright -> darken Base.
+Theme.Map = {
+	Base = rgb(7, 11, 19),
+	BaseTransparency = 0.06,
+	Grid = rgb(20, 30, 46),
+	Road = {
+		Highway = rgb(150, 212, 255),
+		Ramp = rgb(118, 176, 228),
+		Arterial = rgb(104, 124, 158),
+		Street = rgb(58, 72, 96),
+	} :: { [string]: Color3 },
+	RoadTransparency = { Highway = 0, Ramp = 0.05, Arterial = 0.1, Street = 0.2 } :: { [string]: number },
+	Glow = 0.55, -- highway glow stroke transparency: no glow -> lower
+	Route = rgb(150, 234, 52),
+	-- district washes on the full map, by district kind
+	District = {
+		Downtown = rgb(56, 150, 255),
+		Commercial = rgb(146, 96, 255),
+		Residential = rgb(92, 228, 118),
+		Industrial = rgb(255, 150, 44),
+		Civic = rgb(240, 196, 96),
+		Highway = rgb(70, 198, 206),
+	} :: { [string]: Color3 },
+	DistrictTransparency = 0.9,
+}
+
 -- Italic faces: if Studio shows upright text, the family has no italic face
 -- and the engine fell back; switch HEADING_FAMILY to one that ships italics.
 local HEADING_FAMILY = "Montserrat"

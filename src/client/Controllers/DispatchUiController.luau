@@ -353,6 +353,13 @@ local function renderCalls()
 	end
 end
 
+local mapOwned = false
+
+-- MapUiController takes the Map action (the board then opens with the map).
+function DispatchUiController.setMapOwner(owned: boolean)
+	mapOwned = owned
+end
+
 -- Opens / closes the MDT calls board (toggles when `open` is nil).
 function DispatchUiController.toggleCalls(open: boolean?)
 	local value = if open == nil then not callsOpen else open
@@ -424,7 +431,7 @@ function DispatchUiController.step(dt: number)
 end
 
 function DispatchUiController.Init(_self: any)
-	local screen, root = Components.screen("Dispatch", { order = 12, enabled = false })
+	local screen, root = Components.screen("Dispatch", { order = 13, enabled = false }) -- above the full map (12)
 	gui = screen
 	local column = DispatchViews.column(root)
 	transcript = DispatchViews.transcript(column)
@@ -476,7 +483,9 @@ function DispatchUiController.Start(_self: any)
 	end)
 	InputController.DeviceChanged:Connect(updateKeys)
 	InputController.Action:Connect(function(actionId: string, pressed: boolean)
-		if pressed and actionId == "Map" and VehicleController.getModel() then
+		-- with MapUiController loaded the Map action opens the full map, which
+		-- opens this board beside it
+		if pressed and actionId == "Map" and not mapOwned and VehicleController.getModel() then
 			DispatchUiController.toggleCalls()
 		end
 	end)

@@ -16,6 +16,10 @@
 		incident       diamond at the active incident's reported position
 		route          DispatchController.getRoute() polyline (pooled bars)
 		compass        an N tick on the rim that turns with the map
+		district       the district's name on a pill at the bottom (2 Hz)
+
+	Night look (Theme.Map): deep navy base, roads brighter by class, the
+	motorway with a glow stroke, the route in lime, a teal rim.
 
 		MinimapController.build()        -- (re)build the road drawing; returns instance count
 		MinimapController.update(dt)     -- per-frame driver (PreRender)
@@ -51,13 +55,8 @@ MinimapController.ZOOM_RATE = 2.5
 
 local Color = Theme.Color
 
-local CLASS_COLOR: { [string]: Color3 } = {
-	Highway = Color3.fromRGB(214, 220, 232),
-	Ramp = Color3.fromRGB(190, 198, 212),
-	Arterial = Color3.fromRGB(150, 160, 178),
-	Street = Color3.fromRGB(96, 106, 124),
-}
-local CLASS_TRANSPARENCY: { [string]: number } = { Highway = 0.05, Ramp = 0.15, Arterial = 0.2, Street = 0.35 }
+local MAP = Theme.Map
+local DISTRICT_HZ = 2
 
 local gui: ScreenGui? = nil
 local clip: CanvasGroup? = nil
@@ -73,6 +72,8 @@ local lastKnown: Frame? = nil
 local searchRing: Frame? = nil
 local incidentMarker: Frame? = nil
 local compass: TextLabel? = nil
+local districtLabel: TextLabel? = nil
+local districtTimer = 0
 local hiddenBy: { [string]: boolean } = {}
 local zoom = 1.7
 local routeTimer, cellTimer = 0, 0
@@ -129,16 +130,25 @@ function MinimapController.build(): number
 				Visible = false,
 			})
 			for _, segment in cell.segments do
-				Components.make("Frame", {
+				local bar = Components.make("Frame", {
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					Position = UDim2.fromOffset(segment.x, segment.y),
 					Size = UDim2.fromOffset(segment.length, segment.width),
 					Rotation = segment.angle,
-					BackgroundColor3 = CLASS_COLOR[segment.class] or CLASS_COLOR.Street,
-					BackgroundTransparency = CLASS_TRANSPARENCY[segment.class] or 0.3,
+					BackgroundColor3 = MAP.Road[segment.class] or MAP.Road.Street,
+					BackgroundTransparency = MAP.RoadTransparency[segment.class] or 0.2,
 					BorderSizePixel = 0,
 					Parent = frame,
 				})
+				if segment.class == "Highway" then
+					-- the motorway glows: a soft halo in its own colour
+					Components.make("UIStroke", {
+						Color = MAP.Road.Highway,
+						Thickness = 2,
+						Transparency = MAP.Glow,
+						Parent = bar,
+					})
+				end
 			end
 			frame.Parent = map
 			cellFrames[cell.key] = frame
@@ -277,6 +287,18 @@ function MinimapController.update(dt: number)
 		updateRoute()
 	end
 	updateMarkers(dt)
+	districtTimer += dt
+	local label = districtLabel
+	if label and districtTimer >= 1 / DISTRICT_HZ then
+		districtTimer = 0
+		local ok, name = pcall(function(): string
+			return WorldData.get().graph:districtAt(position)
+		end)
+		local text = if ok and type(name) == "string" then string.upper(name) else ""
+		if label.Text ~= text then
+			label.Text = text
+		end
+	end
 end
 
 -- Current auto-zoom factor (tests).
@@ -294,15 +316,22 @@ function MinimapController.Init(_self: any)
 		Size = UDim2.fromOffset(size + 8, size + 8),
 		radius = 22,
 		gradient = false,
+		hud = true,
 		Parent = root,
 	})
+	local rim = frame:FindFirstChildOfClass("UIStroke")
+	if rim then
+		rim.Color = Color.Outline
+		rim.Transparency = 0.45
+		rim.Thickness = 1.5
+	end
 	local group = Components.make("CanvasGroup", {
 		Name = "Clip",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = Color3.fromRGB(16, 20, 27),
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = MAP.Base,
+		BackgroundTransparency = MAP.BaseTransparency,
 		BorderSizePixel = 0,
 		GroupTransparency = 0,
 		Parent = frame,
@@ -336,7 +365,7 @@ function MinimapController.Init(_self: any)
 		local bar = Components.make("Frame", {
 			Name = "Route" .. index,
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundColor3 = Color.Accent,
+			BackgroundColor3 = MAP.Route,
 			BackgroundTransparency = 0.05,
 			BorderSizePixel = 0,
 			Visible = false,
@@ -397,6 +426,26 @@ function MinimapController.Init(_self: any)
 		Parent = group,
 	})
 	Components.textStroke(compass :: TextLabel, 0.3)
+	-- where am I: district name on a dark pill at the bottom of the map
+	local where = Components.label({
+		Name = "District",
+		Text = "",
+		FontFace = Theme.Font.HeadingHeavy,
+		TextSize = 13,
+		TextColor3 = Color.Text,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		BackgroundColor3 = Color.Panel,
+		BackgroundTransparency = Theme.Transparency.Hud,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.fromOffset(0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = 9,
+		Parent = group,
+	})
+	Components.corner(where, Theme.Radius.pill)
+	Components.padding(where, 10, 0)
+	districtLabel = where
 end
 
 function MinimapController.Start(_self: any)
