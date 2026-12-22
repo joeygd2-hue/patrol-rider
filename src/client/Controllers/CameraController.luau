@@ -12,7 +12,8 @@
 	Config/VehicleLooks.Camera through Vehicle/ChaseCamera (the car is ~35 %
 	of the view width parked, ~14 % at 55 mph, ~9.5 % at 150 mph); the speed
 	that drives them is smoothed by a spring, the FOV by another (Focus boost
-	adds to it). Every smoothed value uses Core/Spring (closed form), so the
+	adds to it). The eye's height follows the car through a spring too, so road
+	seams do not shake the view. Every smoothed value uses Core/Spring (closed form), so the
 	camera behaves identically at 20 and 240 FPS. Impacts shake the view
 	unless the cameraShake setting is off. Per-vehicle feel: framing scales
 	with the body width; the follow stiffness rises with the vehicle tier.
@@ -61,6 +62,7 @@ local bound = false
 -- Per-drive smoothing state.
 local heading = Spring.new(Vector3.new(0, 0, -1), 1.6, 1)
 local chaseMph = Spring.new(0, LOOKS.speedFrequency, 1) -- speed (mph) that drives the chase framing
+local eyeHeight = Spring.new(0, LOOKS.heightFrequency, 1) -- smoothed height of the car, world Y
 local fov = Spring.new(70, LOOKS.fovFrequency, 1)
 local cinematicPoint: Vector3? = nil
 
@@ -173,9 +175,16 @@ function CameraController.computePose(carFrame: CFrame, speed: number, dt: numbe
 
 	-- chase
 	heading.Target = forward
+	local fast = math.clamp((chaseMph.Value - 60) / 100, 0, 1)
+	heading.Frequency = feel.stiffness * (1 + LOOKS.headingSpeedGain * fast)
+	if math.abs(position.Y - eyeHeight.Value) > LOOKS.heightSnap then
+		eyeHeight:Snap(position.Y)
+	end
+	eyeHeight.Target = position.Y
+	local centre = Vector3.new(position.X, eyeHeight:Step(dt), position.Z)
 	local smoothed = flat(heading:Step(dt), forward)
 	local direction = if lookBack then -forward else smoothed
-	return ChaseCamera.pose(position, feel.centreHeight, direction, framing), fieldOfView
+	return ChaseCamera.pose(centre, feel.centreHeight, direction, framing), fieldOfView
 end
 
 local function render(dt: number)
@@ -208,6 +217,7 @@ local function onEntered(model: Model, vehicleId: string)
 	local forward = if root then flat(root.CFrame.LookVector, Vector3.new(0, 0, -1)) else Vector3.new(0, 0, -1)
 	heading:Snap(forward)
 	chaseMph:Snap(0)
+	eyeHeight:Snap(if root then root.CFrame.Position.Y else 0)
 	fov:Snap(ChaseCamera.frame(feel.body, 0).fov)
 	shakeAmount = 0
 	lookBack = false

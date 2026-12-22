@@ -61,6 +61,40 @@ return function(t)
 		expect((positions[30] - positions[240]).Magnitude).toBeLessThan(0.05)
 	end)
 
+	t.it("does not pass road seams on to the view, and keeps up on a ramp", function()
+		for _, fps in { 30, 144 } do
+			local s = scene(fps)
+			local camera = s.env.workspace.CurrentCamera
+			local Vector3 = s.env.roblox.Vector3
+			s:sit()
+			s.env.advance(s.dt, fps)
+			local base = s.root.CFrame
+			local eye = camera.CFrame.Position.Y
+			-- the car's height rattles by 0.2 studs, 15 times a second
+			local worst = 0
+			for frame = 1, fps do
+				local up = if (frame * s.dt * 15) % 1 < 0.5 then 0.2 else 0
+				s.root.CFrame = base + Vector3.new(0, up, 0)
+				s.env.advance(s.dt)
+				if frame > fps / 2 then
+					worst = math.max(worst, math.abs(camera.CFrame.Position.Y - (eye + 0.1)))
+				end
+			end
+			expect(worst).toBeLessThan(0.05) -- 0.1 without the spring
+			-- a 5 % ramp at 300 studs/s: 15 studs/s of climb
+			local start = camera.CFrame.Position.Y
+			for frame = 1, fps * 2 do
+				s.root.CFrame = base + Vector3.new(0, 15 * frame * s.dt, 0)
+				s.env.advance(s.dt)
+			end
+			expect(camera.CFrame.Position.Y - start).toBeBetween(28, 30.2)
+			-- a recover far away does not leave the camera behind
+			s.root.CFrame = base + Vector3.new(0, 80, 0)
+			s.env.advance(s.dt)
+			expect(camera.CFrame.Position.Y).toBeNear(eye + 80, 0.2)
+		end
+	end)
+
 	t.it("looks back while LookBack is held; cycles modes", function()
 		local s = scene()
 		local camera = s.env.workspace.CurrentCamera
