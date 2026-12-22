@@ -341,7 +341,7 @@ function MenuViews.screenShell(parent: Instance, name: string, titleText: string
 		key = "",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(150, 40),
+		Size = UDim2.fromOffset(150, 48), -- >= 44 for thumbs
 		Parent = frame,
 	})
 	Icons.make("back", { Name = "Icon", size = 16, color = Color.White, LayoutOrder = 0, Parent = back })
