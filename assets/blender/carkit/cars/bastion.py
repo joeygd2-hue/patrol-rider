@@ -236,7 +236,7 @@ def door_mirror():
     def ring(d, b, z=None): q = O + (c - O) * d / np.linalg.norm(c - O, axis=1)[:, None]; return np.c_[q, 735 + .45 * (q[:, 0] - 930) + b if z is None else np.full(len(q), float(z))]
     tip = np.array([*c, 735 + .45 * (c[0] - 930) - 5]); h = loft([ring(34, 0), ring(11, 5), ring(0, 20), ring(3, 0, 903), ring(15, 0, 903), ring(17, 0, 894)], tip); n = len(O); glass = h.keep((h.F >= 5 * n).all(1) & (h.F != 6 * n).all(1)); h = facet(h.keep(~((h.F >= 5 * n).all(1) & (h.F != 6 * n).all(1))), 34)
     e = lambda m: np.interp(m.V[:, 0], [930, 1100, 1118, 1151, 1178, 1211], [1284, 1291, 1300, 1333, 1346, 1351]) - m.V[:, 1]; cap, low, _, _ = cut(h, lambda m: np.maximum(e(m), m.V[:, 2] - 896), size=60)
-    arm = loft([np.array(q, float) for q in ([(934, 1217, 640), (962, 1178, 634), (962, 1178, 722), (936, 1206, 800)], [(934, 1240, 690), (1010, 1212, 712), (1008, 1212, 806), (938, 1232, 846)], [(934, 1266, 737), (1072, 1256, 803), (1070, 1256, 884), (940, 1262, 884)])]); return cap, join(low, facet(arm, 40)), glass
+    arm = loft([np.array(q, float) for q in ([(934, 1217, 640), (962, 1178, 634), (962, 1178, 722), (936, 1206, 800)], [(934, 1240, 690), (1010, 1212, 712), (1008, 1212, 806), (938, 1232, 846)], [(934, 1266, 737), (1072, 1256, 803), (1070, 1256, 884), (940, 1262, 884)])]); return cap, join(low, facet(arm, 40)), Mesh(glass.V, glass.F, np.tile((0., 0., 1.), (len(glass.V), 1)))
 
 
 def build(levels=2):
