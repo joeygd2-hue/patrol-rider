@@ -31,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioCredits = require(Shared.Config.AudioCredits)
 local SettingsSchema = require(Shared.Progression.SettingsSchema)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -322,6 +323,7 @@ function SettingsUiController.Init(_self: any)
 		end
 		controls[def.key] = control
 	end
+	SettingsRows.credits(scroller, AudioCredits, #SettingsUiController.DEFS * 2 + 1)
 end
 
 function SettingsUiController.Start(_self: any)
