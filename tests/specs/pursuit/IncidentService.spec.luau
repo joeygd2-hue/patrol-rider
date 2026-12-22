@@ -140,6 +140,13 @@ return function(t)
 			end
 			expect(record.state.mode).toBe("pursuit")
 			expect(DispatchService.getStatus(player)).toBe("OnScene")
+			local carriedOut = 0
+			local maneuver = TrafficService.maneuver
+			TrafficService.maneuver = function(...)
+				local ok = maneuver(...)
+				carriedOut += if ok then 1 else 0
+				return ok
+			end
 			local seconds = chase(player, id, 40, 300)
 			print(
 				string.format(
@@ -169,6 +176,21 @@ return function(t)
 			expect(DataService.getProfile(player).stats.arrest).toBe(1)
 			expect(DispatchService.getStatus(player)).toBe("Busy")
 			expect(IncidentService.getActiveFor(player)).toBeNil()
+
+			-- the suspect fought back, announced on the HUD before it moved
+			expect(record.state.driver.moves).toBeGreaterThan(1)
+			expect(carriedOut).toBeGreaterThan(0)
+			local told, done = 0, 0
+			for _, sent in env.sent("PursuitHud", player) do
+				local hud = PursuitHudCodec.decode(sent.args[1])
+				if hud.move and hud.moveNow then
+					done += 1
+				elseif hud.move then
+					told += 1
+				end
+			end
+			expect(told).toBeGreaterThan(0)
+			expect(done).toBeGreaterThan(0)
 
 			-- HUD packets decode and are ordered
 			local last = 0

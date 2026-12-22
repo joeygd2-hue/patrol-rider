@@ -82,7 +82,7 @@ return function(t)
 
 	t.describe("winning", function()
 		t.it("a clean close tail wins inside the tuned window at every difficulty", function()
-			local windows = { { 38, 55 }, { 44, 62 }, { 50, 70 }, { 56, 78 }, { 62, 88 } }
+			local windows = { { 45, 62 }, { 51, 69 }, { 55, 74 }, { 60, 82 }, { 68, 94 } }
 			local previous = 0
 			for difficulty = 1, 5 do
 				local sim = newSim({ difficulty = difficulty })
@@ -236,10 +236,12 @@ return function(t)
 			expect(lostAt).toBeBetween(5 + visual.graceSeconds, 5.4 + visual.graceSeconds)
 			expect(sim.state.visual).toBe("search")
 			expect(sim.state.lastKnown).toBeTruthy()
-			-- nothing regenerates during the grace period
-			expect(resolveAtLoss).toBeNear(
-				PursuitConfig.Resolve.max - PursuitConfig.Resolve.drainByDifficulty[1] * 5,
-				0.3
+			-- a little comes back during the grace period: nobody presses the suspect
+			local drained = PursuitConfig.Resolve.max - PursuitConfig.Resolve.drainByDifficulty[1] * 5
+			local alone = visual.graceSeconds + 0.4 - PursuitConfig.Resolve.apartAfter
+			expect(resolveAtLoss).toBeBetween(
+				drained - 0.3,
+				drained + 0.3 + math.max(0, alone) * PursuitConfig.Resolve.apartPerSecond
 			)
 
 			local hud = PursuitLogic.hud(sim.state, 1, 1)
@@ -432,7 +434,12 @@ return function(t)
 			local factorBefore = sim.state.speedFactor
 			sim:run(1.5)
 			expect(sim:count("asset", "asset", "roadblock_hit")).toBe(1)
-			expect(sim.state.resolve).toBeNear(before - PursuitConfig.Assets.roadblock.chunk, 1e-6)
+			-- (the suspect is alone meanwhile and recovers a little)
+			local recovered = 1.5 * PursuitConfig.Resolve.apartPerSecond
+			expect(sim.state.resolve).toBeBetween(
+				before - PursuitConfig.Assets.roadblock.chunk - 1e-6,
+				before - PursuitConfig.Assets.roadblock.chunk + recovered
+			)
 			expect(sim.state.speedFactor).toBeNear(factorBefore * PursuitConfig.Assets.roadblock.slowFactor, 1e-6)
 			sim:run(PursuitConfig.Assets.roadblock.slowSeconds + 0.5)
 			expect(sim.state.speedFactor).toBeGreaterThan(factorBefore * 0.9)
@@ -447,7 +454,7 @@ return function(t)
 
 		t.it("the AI unit adds pressure only while an officer is near", function()
 			local function drainedBetween(along: number): number
-				local sim = newSim({ difficulty = 2 })
+				local sim = newSim({ difficulty = 2, tactics = false })
 				sim:officer(1, PursuitSim.tail(along))
 				sim:start(2)
 				sim:run(10) -- AI unit arrives at 8 s

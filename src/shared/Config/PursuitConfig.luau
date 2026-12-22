@@ -26,9 +26,17 @@ PursuitConfig.Resolve = {
 	max = 100,
 	-- Resolve points per second drained by ONE officer holding the pressure
 	-- zone perfectly (weight 1), by difficulty 1..5.
-	drainByDifficulty = { 2.4, 2.0, 1.65, 1.4, 1.2 },
+	-- Beating the suspect's evasive moves (Config/SuspectConfig) comes on top.
+	drainByDifficulty = { 1.7, 1.35, 1.1, 0.92, 0.78 },
 	-- Regeneration while nobody has visual (search phase only).
 	regenPerSecond = 1.2,
+	-- In sight but nobody in the pressure zone: after `apartAfter` seconds the
+	-- suspect catches its breath, up to `apartMax` above its lowest point so
+	-- far. What gadgets and dispatch assets took stays gone. A pursuit gets
+	-- longer that way, never endless.
+	apartAfter = 3,
+	apartPerSecond = 0.9,
+	apartMax = 14,
 	-- Speed steps: below `below` (fraction of max) the suspect's top speed is
 	-- multiplied by `factor`. Ordered high to low; the last matching wins.
 	steps = {

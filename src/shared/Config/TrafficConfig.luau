@@ -166,6 +166,7 @@ TrafficConfig.Model = {
 	MergePriorityMargin = 60, -- studs: a yielding branch gives the main branch this much
 	LaneChangeCheck = 0.5, -- seconds between lane-change evaluations per car
 	LaneChangeMinRemaining = 70, -- no lane change this close to the lane end
+	LaneChangeOffset = 5, -- studs off the lane centre beyond which nobody starts a change
 	LaneChangeMargin = 4, -- extra studs required in both gaps
 	GhostClear = 3.0, -- |lateral| below which a lane-changer stops occupying its old lane
 	StopServeTime = 1.0, -- seconds stopped at a stop sign before proceeding
@@ -196,18 +197,59 @@ TrafficConfig.Emergency = {
 	ResumeDelay = 1.5, -- seconds after the emergency vehicle passed / left
 	FleeAwareness = 160, -- studs: cars this close to a fleeing car brake and hold lane
 	FleeSpeedFactor = 0.8,
+	FleeHoldTime = 1.6, -- further ahead (seconds of the suspect's driving) they only hold their lane
+	-- making room for a car that is pulling over (studs around it)
+	GiveWayBehind = 90,
+	GiveWayAhead = 14,
+	GiveWaySide = 34,
+	GiveWayFactor = 0.45,
+	-- the car that is pulling over: share of the limit it does on its way
+	-- across, and while the next lane is blocked (it drops back into a gap)
+	CrossFactor = 0.85,
+	BlockedFactor = 0.5,
 }
 
 TrafficConfig.Flee = {
 	SpeedFactor = 1.7, -- default flee desired speed (× limit) without maxSpeed
 	TurnFactor = 1.6, -- flee speed through turn connectors (× connector limit)
+	-- threading through traffic (TrafficLaneChange)
 	ChangeThreshold = 0.05,
-	ChangeCooldown = 1.2,
-	ChangeTime = 1.4,
-	Decel = 20,
-	Accel = 16,
-	Headway = 0.5,
+	ChangeCooldown = 0.25,
+	ChangeTime = 1.0, -- unless the override names one
+	Check = 0.15, -- seconds between two looks
+	Horizon = 1100, -- studs a suspect looks up each lane
+	Eagerness = 35, -- studs/s above its present speed it plans with
+	Clear = 9, -- "nobody in reach", seconds
+	Content = 5, -- seconds of open road that are good enough to stay
+	Worthwhile = 0.3, -- seconds of open road a change must gain
+	Blocked = 0.7, -- less than this everywhere: make for the shoulder
+	ShoulderRate = 11, -- studs/s sideways onto the shoulder and back
+	ShoulderNotice = 2, -- seconds before the shoulder ends it starts back
+	Decel = 38, -- brakes late and hard
+	MaxDecel = 55, -- studs/s²
+	Accel = 16, -- unless the override names one
+	Headway = 0.3,
 	MinGap = 3,
+	-- Sideways grip a suspect uses in bends, studs/s² (1.7 g). Player cars
+	-- have 2.1 to 3 g, so an officer can always follow through a corner.
+	CornerGrip = 60,
+}
+
+-- Evasive moves of a suspect (Traffic/TrafficManeuver). How often and how
+-- hard they come is decided by Config/SuspectConfig.
+TrafficConfig.Maneuver = {
+	RunHeadway = 0.35, -- seconds kept to the car in front while flooring it
+	JukeOffset = 4.2, -- studs the car first jumps the wrong way
+	JukeTime = 0.35, -- seconds of that jump
+	JukeRate = 16, -- studs/s
+	SwipeOffset = 6.5, -- studs toward the officer alongside
+	SwipeTime = 0.5, -- seconds out before it steers back
+	SwipeRate = 17,
+	SwipeClear = 45, -- studs of the next lane that must be free of other traffic
+	SlipOffset = 3.2, -- studs the car slides about while out of control
+	SlipRate = 13,
+	SlipSwing = 8.5, -- rad/s
+	ExitReach = 55, -- studs before the end of an exit lane: last place to dive in
 }
 
 --------------------------------------------------------------------------

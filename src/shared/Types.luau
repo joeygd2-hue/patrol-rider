@@ -320,6 +320,10 @@ export type PursuitHud = {
 	dartTimer: number?, -- seconds the tracker dart still holds
 	canSecure: boolean?, -- "secure" (pursuit) or warning/citation (stop) is available
 	secureProgress: number?, -- 0..1 standstill confirm
+	driver: string?, -- the suspect's temperament (SuspectConfig labels)
+	move: string?, -- evasive move announced or under way ("slip": it lost control)
+	moveSide: number?, -- -1 left, 1 right, 0 neither
+	moveNow: boolean?, -- false while it is only announced
 	-- recent toasts, deduplicated by seq: { seq, label, credits, xp }
 	toasts: { { seq: number, label: string, credits: number, xp: number } }?,
 }

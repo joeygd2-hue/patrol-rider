@@ -25,6 +25,7 @@ local TrafficRouting = require(script.Parent.TrafficRouting)
 
 local MODEL = TrafficConfig.Model
 local FLEE = TrafficConfig.Flee
+local RUN_HEADWAY = TrafficConfig.Maneuver.RunHeadway
 local HARD = MODEL.HardGap
 local LAT_CLEAR = TrafficConfig.LateralClear
 
@@ -35,10 +36,19 @@ local cv, cT, cS0, cA, cB, cSqrtAB, cFree = 0, 0, 0, 0, 0, 1, 0
 local accMin, maxAdv = 0, math.huge
 local selfIndex = 0
 local M: any = nil
+local cLate = false -- a suspect: stays on the throttle until it has to brake
+
+-- Extra distance wanted behind a leader that is `dv` slower. Ordinary
+-- drivers ease off early (IDM); a suspect needs its braking distance.
+local function approach(v: number, dv: number): number
+	if cLate then
+		return v * cT + (if dv > 0 then dv * dv / (2 * cB) else 0)
+	end
+	return v * cT + v * dv / (2 * cSqrtAB)
+end
 
 local function consider(gap: number, vLeader: number, hard: boolean, hardGap: number?)
-	local dv = cv - vLeader
-	local dynamic = cv * cT + cv * dv / (2 * cSqrtAB)
+	local dynamic = approach(cv, cv - vLeader)
 	local sStar = cS0 + (if dynamic > 0 then dynamic else 0)
 	local g = if gap > 0.1 then gap else 0.1
 	local r = sStar / g
@@ -59,8 +69,13 @@ function TrafficLeaders.loadParams(model: any, i: number)
 	local p = model.P[model.pers[i]]
 	cT, cS0, cA, cB = p.headway, p.minGap, p.accel, p.decel
 	local override = model.override[i]
+	cLate = model.fleeing[i]
 	if model.fleeing[i] then
-		cT, cS0, cA, cB = FLEE.Headway, FLEE.MinGap, FLEE.Accel, FLEE.Decel
+		cT, cS0, cA, cB = FLEE.Headway, FLEE.MinGap, (override and override.accel) or FLEE.Accel, FLEE.Decel
+		local move = model.maneuver[i]
+		if move and move.kind == "run" then
+			cT, cA = RUN_HEADWAY, math.max(cA, move.power)
+		end
 	elseif override and override.aggression then
 		local x = math.clamp(override.aggression, 0, 1)
 		cT = cT + (0.6 - cT) * x
@@ -89,6 +104,8 @@ function TrafficLeaders.laneDesired(model: any, i: number, laneId: number): numb
 		elseif lane.class ~= "Highway" then
 			v = math.min(v, limit * FLEE.SpeedFactor * 1.4)
 		end
+		-- no suspect corners harder than the police car behind it could
+		v = math.min(v, math.sqrt(FLEE.CornerGrip * model.info.bend[laneId]))
 	else
 		local factor = (override and override.speedFactor) or model.v0Scale[i]
 		v = limit * factor + model.v0Offset[i]
@@ -111,8 +128,7 @@ function TrafficLeaders.accelFor(model: any, slot: number, gap: number, vLeader:
 	if gap == math.huge then
 		return free
 	end
-	local dv = v - vLeader
-	local dynamic = v * cT + v * dv / (2 * cSqrtAB)
+	local dynamic = approach(v, v - vLeader)
 	local sStar = cS0 + (if dynamic > 0 then dynamic else 0)
 	local g = if gap > 0.1 then gap else 0.1
 	return free - cA * (sStar / g) ^ 2
@@ -241,8 +257,18 @@ function TrafficLeaders.arriving(model: any, e: number): boolean
 	return ref > 0 and model.fromLane[ref] ~= 0 and model.myEntry[ref] == e
 end
 
+-- The hard limit behind entry `e`. A police car that pushes in right next to
+-- a suspect slows it to that car's speed; it does not freeze it on the spot.
+local function hardGapTo(e: number, gap: number): number
+	if M.eRef[e] < 0 and M.fleeing[selfIndex] then
+		return math.max(gap, HARD + M.eSpeed[e] * M.dt)
+	end
+	return gap
+end
+
 -- First laterally overlapping entry ahead of `entry` in `lane`.
-local function scanLane(lane: number, entry: number, myLat: number): boolean
+-- (`soft`: only brake for it, the car is not in its way yet.)
+local function scanLane(lane: number, entry: number, myLat: number, soft: boolean?): boolean
 	local bucket = M.buckets[lane]
 	if not bucket then
 		return false
@@ -263,7 +289,7 @@ local function scanLane(lane: number, entry: number, myLat: number): boolean
 			end
 		else
 			local gap = eS[e] - myS - (len + eLen[e]) * 0.5
-			consider(gap, eSpeed[e], true)
+			consider(gap, eSpeed[e], not soft, hardGapTo(e, gap))
 			local ref = eRef[e]
 			if ref > 0 and eSpeed[e] < 1 and eLat[e] >= 3.5 and gap < 40 then
 				M.kerbBlocked[selfIndex] = true
@@ -274,7 +300,7 @@ local function scanLane(lane: number, entry: number, myLat: number): boolean
 	return false
 end
 
-local function firstInLane(lane: number, dist: number, myLat: number): boolean
+local function firstInLane(lane: number, dist: number, myLat: number, soft: boolean?): boolean
 	local bucket = M.buckets[lane]
 	if not bucket then
 		return false
@@ -284,7 +310,8 @@ local function firstInLane(lane: number, dist: number, myLat: number): boolean
 	for k = 1, #bucket do
 		local e = bucket[k]
 		if eRef[e] ~= selfIndex and math.abs(eLat[e] - myLat) < LAT_CLEAR then
-			consider(dist + eS[e] - (len + eLen[e]) * 0.5, eSpeed[e], true)
+			local gap = dist + eS[e] - (len + eLen[e]) * 0.5
+			consider(gap, eSpeed[e], not soft, hardGapTo(e, gap))
 			return true
 		end
 	end
@@ -392,6 +419,11 @@ function TrafficLeaders.compute(model: any, i: number, freeV0: number): (number,
 	local laneId = model.laneId[i]
 	local lat = model.lateral[i]
 	local found = scanLane(laneId, model.myEntry[i], lat)
+	-- steering back from the shoulder: the cars in the lane count already
+	local back = model.headingBack[i]
+	if back and scanLane(laneId, model.myEntry[i], 0, true) then
+		back = false
+	end
 	local from = model.fromLane[i]
 	local ghost = model.ghostEntry[i]
 	if from ~= 0 and ghost ~= 0 then
@@ -422,6 +454,9 @@ function TrafficLeaders.compute(model: any, i: number, freeV0: number): (number,
 		if not found then
 			found = firstInLane(nextLane, dist, lat)
 		end
+		if back and k == 1 then
+			firstInLane(nextLane, dist, 0, true)
+		end
 		dist += laneLength[nextLane]
 		prev = nextLane
 		if dist > look then
@@ -430,8 +465,9 @@ function TrafficLeaders.compute(model: any, i: number, freeV0: number): (number,
 	end
 
 	local acc = accMin
-	if acc < -MODEL.MaxDecel then
-		acc = -MODEL.MaxDecel
+	local hardest = if model.fleeing[i] then FLEE.MaxDecel else MODEL.MaxDecel
+	if acc < -hardest then
+		acc = -hardest
 	end
 	if acc > cA then
 		acc = cA
