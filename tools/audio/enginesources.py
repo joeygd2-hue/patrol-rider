@@ -12,27 +12,27 @@ Cylinder counts were checked against the harmonic orders of each recording
 """
 
 SOURCES = {
-    # id: (file stem, author, title, licence, engine)
-    "113213": ("mustang_v8", "victormalloy", "Mustang Ehxaust.aif", "CC0 1.0", "Ford Mustang, cross-plane V8"),
-    "119449": ("mustang85_v8", "lmbubec", "Ford Mustang Engine (1985).wav", "CC0 1.0", "1985 Ford Mustang, cross-plane V8"),
-    "213976": ("hotrod_blown_v8", "Ears68", "Rough Idle-V-8HotRod-Startup-Idle-and Burnout-editedDR082.wav", "CC0 1.0", "supercharged cross-plane V8, open headers"),
-    "213665": ("dyno_v8", "Ears68", "DynomometerPulls-1700HP-DR0000_0073-cutNamplified.mp3", "CC0 1.0", "1700 hp cross-plane V8 on a dynamometer"),
-    "113206": ("maserati_v8", "victormalloy", "Maserati Exhaust 1.aif", "CC0 1.0", "Maserati V8"),
-    "505321": ("s63_v8tt", "marcelweiss", "S63 AMG V8 Engine Revs", "CC0 1.0", "Mercedes-Benz S63 AMG, twin-turbo V8"),
-    "415275": ("m3_i6", "ikbenraar", "BMWM3_02.wav", "CC BY 4.0", "BMW M3, straight six, on board"),
-    "772801": ("c43_v6tt", "jerry.berumen", "mercedes benz c43 AMG exhaust rev slow rear", "CC BY 4.0", "Mercedes-AMG C43, twin-turbo V6"),
-    "185152": ("formula_v6", "Ears68", "6-cyl-V-6-FormulaRaceCar-comeToStart-Burnout-Start-and Climb-056.wav", "CC0 1.0", "V6 formula hill-climb car"),
-    "113214": ("porsche_f6", "victormalloy", "Porsche Exhaust.aif", "CC0 1.0", "Porsche 911, flat six"),
-    "113216": ("porsche_f6_idle", "victormalloy", "Porsche idle.aif", "CC0 1.0", "Porsche 911, flat six"),
-    "183654": ("frs_f4_dyno", "dezoris", "DynoJet Scion FR-S", "CC0 1.0", "Scion FR-S, flat four, on a dynamometer"),
-    "273334": ("wrx_f4", "ulose2piranha", "WRX - Exhaust sounds", "CC0 1.0", "2003 Subaru Impreza WRX, turbo flat four"),
-    "457560": ("lambo_v10_pull", "florianreichelt", "Acceleration of a Sports Car Engine like Ferrari or Lamborghini or Porsche", "CC0 1.0", "V10 (orders 2.5 and 5), launch through four gears"),
-    "457559": ("lambo_v10_rev", "florianreichelt", "Sound of a Lamborghini Engine Start up and Kick Down", "CC0 1.0", "Lamborghini V10"),
-    "457733": ("r8_v10", "Jonas_Jocys", "Audi R8 Idling Reving Backfire", "CC BY 4.0", "Audi R8, V10"),
-    "112075": ("murcielago_v12", "cheesepuff", "Lambo idle and rev.mp3", "CC0 1.0", "Lamborghini Murcielago, V12"),
+    # Freesound id: (author, title, licence, engine)
+    "113213": ("victormalloy", "Mustang Ehxaust.aif", "CC0 1.0", "Ford Mustang, cross-plane V8 by its orders"),
+    "119449": ("lmbubec", "Ford Mustang Engine (1985).wav", "CC0 1.0", "1985 Ford Mustang, cross-plane V8"),
+    "213976": ("Ears68", "Rough Idle-V-8HotRod-Startup-Idle-and Burnout-editedDR082.wav", "CC0 1.0", "supercharged cross-plane V8, open headers"),
+    "213665": ("Ears68", "DynomometerPulls-1700HP-DR0000_0073-cutNamplified.mp3", "CC0 1.0", "supercharged and turbocharged 454 ci V8, 1700 hp, on a dynamometer"),
+    "113206": ("victormalloy", "Maserati Exhaust 1.aif", "CC0 1.0", "Maserati (model not stated), V8 by its orders"),
+    "505321": ("marcelweiss", "S63 AMG V8 Engine Revs", "CC0 1.0", "Mercedes-Benz S63 AMG, twin-turbo V8"),
+    "415275": ("ikbenraar", "BMWM3_02.wav", "CC BY 4.0", "BMW M3 on an airstrip, straight six by its orders"),
+    "772801": ("jerry.berumen", "mercedes benz c43 AMG exhaust rev slow rear", "CC BY 4.0", "Mercedes-AMG C43, twin-turbo V6"),
+    "185152": ("Ears68", "6-cyl-V-6-FormulaRaceCar-comeToStart-Burnout-Start-and Climb-056.wav", "CC0 1.0", "V6 formula hill-climb car"),
+    "113214": ("victormalloy", "Porsche Exhaust.aif", "CC0 1.0", "Porsche (model not stated), flat six by its orders"),
+    "113216": ("victormalloy", "Porsche idle.aif", "CC0 1.0", "Porsche (model not stated), flat six by its orders"),
+    "183654": ("dezoris", "DynoJet Scion FR-S", "CC0 1.0", "Scion FR-S, flat four, on a dynamometer"),
+    "273334": ("ulose2piranha", "WRX - Exhaust sounds", "CC0 1.0", "2003 Subaru Impreza WRX, turbo flat four"),
+    "457560": ("florianreichelt", "Acceleration of a Sports Car Engine like Ferrari or Lamborghini or Porsche", "CC0 1.0", "unnamed sports car, V10 by its orders, launch through four gears"),
+    "457559": ("florianreichelt", "Sound of a Lamborghini Engine Start up and Kick Down", "CC0 1.0", "Lamborghini (model not stated), V10 by its orders"),
+    "457733": ("Jonas_Jocys", "Audi R8 Idling Reving Backfire", "CC BY 4.0", "Audi R8, V10 by its orders"),
+    "112075": ("cheesepuff", "Lambo idle and rev.mp3", "CC0 1.0", "a Lamborghini at a dealer (model not stated), V12 by its orders"),
     # not engines
-    "271337": ("peel_off", "therisingorder", "Car peels off", "CC0 1.0", "tyres spinning on asphalt"),
-    "438638": ("tire_squeals", "craigsmith", "G39-21-Tire Squeals.wav", "CC0 1.0", "assorted tyre squeals on pavement"),
+    "271337": ("therisingorder", "Car peels off", "CC0 1.0", "tyres spinning on asphalt"),
+    "438638": ("craigsmith", "G39-21-Tire Squeals.wav", "CC0 1.0", "assorted tyre squeals on pavement"),
 }
 
 

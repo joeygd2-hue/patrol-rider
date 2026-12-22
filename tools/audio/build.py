@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Make every sound in catalog.py into assets/audio/ and regenerate
-src/shared/Config/AudioManifest.luau, assets/audio/manifest.json and
-assets/audio/upload_list.csv, then run verify.py.
+src/shared/Config/AudioManifest.luau, assets/audio/manifest.json,
+assets/audio/upload_list.csv, assets/audio/SOURCES.md and
+src/shared/Config/AudioCredits.luau, then run verify.py.
 
     python3 tools/audio/build.py                  # build + verify
     python3 tools/audio/build.py --only engine_v8_sedan_low
@@ -41,6 +42,7 @@ sys.path.insert(0, HERE)
 
 import catalog  # noqa: E402
 import dsp  # noqa: E402
+import sourcesdoc  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 AUDIO = os.path.join(ROOT, "assets", "audio")
@@ -251,6 +253,7 @@ def main():
 
     stale = []
     write_manifest(entries, stale)
+    sourcesdoc.write()
     # manifest.json describes the files; uploaded ids live only in AudioManifest.luau
     serial = []
     for e in entries:

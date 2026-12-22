@@ -15,7 +15,7 @@ return function(t)
 		AudioMath = env.require("ReplicatedStorage/Shared/Audio/AudioMath")
 	end)
 
-	-- the v8_sedan layers as tools/audio/engines.py records them (refRpm)
+	-- a bank of loops (refRpm)
 	local function layers()
 		return {
 			{ kind = "idle", ref = 800 },
@@ -142,7 +142,7 @@ return function(t)
 			local mix = settle(state, profile, input(3070, 1, 2, false), 1)
 			expect(mix.rpm).toBeNear(3070, 5)
 			for index, layer in layers() do
-				expect(mix.pitches[index]).toBeNear(math.clamp(mix.rpm / layer.ref, 0.3, 3), 1e-6)
+				expect(mix.pitches[index]).toBeNear(math.clamp(mix.rpm * profile.tone / layer.ref, 0.3, 3), 1e-6)
 			end
 			expect(argmax(mix.gains)).toBe(ON_MID)
 			-- equal power: squared gains (without layer-group levels) sum to one
@@ -279,6 +279,142 @@ return function(t)
 		end)
 	end)
 
+	t.describe("garage tuning", function()
+		local ROSTER = {
+			{ "sentinel", "dart", "sentinel_pi" },
+			{ "outrider", "patrolman", "bastion", "vantage" },
+			{ "warden", "mustero", "rally_rs", "bruiser", "outrider_hp" },
+			{ "stratos", "regent", "avanti_rs", "fury", "ronin", "stingray" },
+			{ "warden_srx", "kestrel", "apex", "fury_interceptor", "argent" },
+			{ "vantor", "colossus", "papilio" },
+			{ "tempest", "monarch" },
+		}
+
+		t.it("gives all 28 cars of the roster an engine of their own", function()
+			local count = 0
+			local engines = {}
+			for _, tier in ROSTER do
+				for _, id in tier do
+					count += 1
+					expect(EngineAudio.vehicles[id] ~= nil and id or ("no engine for " .. id)).toBe(id)
+					local profileId, p = EngineAudio.resolve(id, nil)
+					expect(EngineAudio.profiles[profileId]).toBeTruthy()
+					engines[p.bank] = (engines[p.bank] or 0) + 1
+				end
+			end
+			expect(count).toBe(28)
+			local banks = 0
+			for _ in engines do
+				banks += 1
+			end
+			expect(banks).toBe(10)
+		end)
+
+		t.it("every exhaust stage is louder, brighter, raspier and crackles more; stock is civil", function()
+			for id in EngineAudio.vehicles do
+				local _, p = EngineAudio.resolve(id, nil)
+				local last = nil
+				for stage = 0, 4 do
+					local tune = EngineAudio.tune(p, { exhaust = stage })
+					if last then
+						expect(tune.levelDb).toBeGreaterThan(last.levelDb + 1)
+						expect(tune.onHz).toBeGreaterThan(last.onHz)
+						expect(tune.offHz).toBeGreaterThan(last.offHz)
+						expect(tune.drive).toBeGreaterThan(last.drive)
+						expect(tune.crackle).toBeGreaterThan(last.crackle)
+						expect(tune.popVolume).toBeGreaterThan(last.popVolume)
+						-- tone (without the makeup gain common to all bands) tilts up
+						expect(tune.highDb - tune.midDb).toBeGreaterThan(last.highDb - last.midDb)
+					end
+					last = tune
+				end
+				expect(last.launch).toBeGreaterThan(0)
+				expect(EngineAudio.tune(p, nil).launch).toBe(0)
+				expect(EngineAudio.tune(p, nil).limiterShots).toBe(0)
+			end
+			local _, patrol = EngineAudio.resolve("dart", nil)
+			local stock, open = EngineAudio.tune(patrol, nil), EngineAudio.tune(patrol, { exhaust = 4 })
+			print(
+				string.format(
+					"[measure] dart exhaust 0 -> 4: level %+.1f -> %+.1f dB, low-pass %.0f -> %.0f Hz, overdrive %.2f -> %.2f, %.1f -> %.1f pops/s",
+					stock.levelDb,
+					open.levelDb,
+					stock.onHz,
+					open.onHz,
+					stock.drive,
+					open.drive,
+					stock.crackle,
+					open.crackle
+				)
+			)
+		end)
+
+		t.it("ignores bad stages and fits a turbo to an engine without one", function()
+			local _, p = EngineAudio.resolve("warden", nil)
+			local stock = EngineAudio.tune(p, nil)
+			expect(EngineAudio.tune(p, { exhaust = 0 / 0, turbo = "x", engine = -3 }).levelDb).toBe(stock.levelDb)
+			expect(EngineAudio.tune(p, { exhaust = 99 }).levelDb).toBe(EngineAudio.tune(p, { exhaust = 4 }).levelDb)
+			expect(stock.induction).toBeNil()
+			expect(EngineAudio.tune(p, { turbo = 1 }).induction).toBe("turbo")
+			local _, m4 = EngineAudio.resolve("stratos", nil)
+			local first, last = EngineAudio.tune(m4, nil), EngineAudio.tune(m4, { turbo = 4 })
+			expect(last.inductionLevel).toBeGreaterThan(first.inductionLevel)
+			expect(last.blowoff).toBeGreaterThan(first.blowoff)
+			expect(last.spoolTau).toBeLessThan(first.spoolTau)
+		end)
+
+		local function countShots(stages, seconds, feed)
+			local _, p = EngineAudio.resolve("stratos", nil)
+			local tune = EngineAudio.tune(p, stages)
+			local state = EngineModel.new(800, 42)
+			local counts = { pop = 0, bang = 0 }
+			local lastShot, gap = -1, math.huge
+			for frame = 1, math.floor(seconds * 60) do
+				local mix = EngineModel.step(state, p, layers(), feed(frame / 60), 1 / 60, tune.induction, 1, tune)
+				for _, event in mix.events do
+					if counts[event] then
+						counts[event] += 1
+						gap = math.min(gap, frame / 60 - lastShot)
+						lastShot = frame / 60
+					end
+				end
+			end
+			return counts, gap
+		end
+
+		t.it("crackles longer and denser on the overrun with every stage", function()
+			local function lift(time)
+				return if time < 1 then input(6200, 1, 3, false) else input(5200, 0, 3, false)
+			end
+			local stock = countShots(nil, 3, lift)
+			local open, gap = countShots({ exhaust = 4 }, 3, lift)
+			print(
+				string.format("[measure] stratos lift at 6200 rpm: %d pops stock, %d at stage 4", stock.pop, open.pop)
+			)
+			expect(open.pop).toBeGreaterThan(stock.pop + 3)
+			expect(gap).toBeGreaterOrEqual(EngineAudio.POP_GAP - 1e-6)
+		end)
+
+		t.it("bangs at a launch and stutters on the limiter only with a tuned exhaust", function()
+			local function launch(time)
+				if time < 0.5 then
+					return input(800, 0, 1, false)
+				end
+				return input(math.min(800 + (time - 0.5) * 2500, 5000), 1, 1, false)
+			end
+			expect(countShots(nil, 2, launch).bang).toBe(0)
+			expect(countShots({ exhaust = 1 }, 2, launch).bang).toBe(0)
+			expect(countShots({ exhaust = 4 }, 2, launch).bang).toBe(3)
+			local function limiter()
+				return input(6700, 1, 3, false)
+			end
+			local quiet = countShots(nil, 3, limiter)
+			local loud = countShots({ exhaust = 4, engine = 4 }, 3, limiter)
+			expect(quiet.pop + quiet.bang).toBe(0)
+			expect(loud.pop + loud.bang).toBeGreaterThan(4)
+		end)
+	end)
+
 	t.describe("EngineAudio", function()
 		t.it("gives every vehicle a profile with its own character", function()
 			local Catalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
@@ -293,10 +429,14 @@ return function(t)
 				end
 			end
 			expect(EngineAudio.resolve("vantor", "v12_exotic")).toBe("v10_super")
-			expect(EngineAudio.resolve("outrider", "v6_turbo")).toBe("v8_suv")
+			expect(EngineAudio.resolve("outrider", "v6_sedan")).toBe("v6_turbo")
 			local _, _, induction = EngineAudio.resolve("warden_srx", "v8_muscle")
 			expect(induction).toBe("supercharger")
 			expect(EngineAudio.resolve(nil, "nonsense")).toBe(EngineAudio.DEFAULT_PROFILE)
+			-- a car's own differences never leak into the shared profile
+			local _, car = EngineAudio.resolve("bruiser", nil)
+			expect(car.tone).toBeNear(0.9, 1e-9)
+			expect(EngineAudio.profiles.v6_turbo.tone).toBe(1)
 			local names = {}
 			for id, n in seen do
 				table.insert(names, id .. "=" .. n)

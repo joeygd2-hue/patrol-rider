@@ -17,7 +17,9 @@ import apply_ids  # noqa: E402
 import build  # noqa: E402
 import catalog  # noqa: E402
 import dsp  # noqa: E402
-import engines  # noqa: E402
+import engineloops  # noqa: E402
+import enginesources  # noqa: E402
+import enginetrack  # noqa: E402
 import mixsheet  # noqa: E402
 import sounds  # noqa: E402
 import ui_sounds  # noqa: E402
@@ -49,7 +51,7 @@ def test_apply_ids():
 
 def test_loops_are_periodic():
     # a periodic buffer repeated twice must have no step at the joint bigger than inside
-    for sound_id in ("siren_wail", "engine_v8_sedan_mid", "engine_v8_muscle_idle", "wind", "radar_lock"):
+    for sound_id in ("siren_wail", "engine_v8_mid", "engine_v10_idle", "wind", "radar_lock"):
         x = catalog.CATALOG[sound_id]["recipe"](sound_id)
         twice = np.concatenate([x, x])
         steps = np.abs(np.diff(twice))
@@ -57,55 +59,70 @@ def test_loops_are_periodic():
         assert joint <= np.max(np.abs(np.diff(x))) * 1.05, sound_id
 
 
-def test_engine_loop_lengths_hold_whole_cycles():
-    for profile in engines.PROFILES:
-        rpms = engines.layer_rpms(profile)
-        for layer in engines.LAYERS:
-            seconds = 3 * engines.LOPE_PERIOD if layer == "idle" else engines.LOOP_SECONDS
-            n, cycles, exact = engines.loop_length(rpms[layer], seconds)
-            assert abs(exact - rpms[layer]) / rpms[layer] < 0.01, (profile, layer, exact)
-            assert abs(n * exact / 120 / dsp.SR - cycles) < 1e-6
-        # on-throttle references ascend and the overrun loops sit between them
-        assert rpms["idle"] < rpms["low"] < rpms["mid"] < rpms["high"] < engines.PROFILES[profile]["redline"]
-        assert rpms["low"] < rpms["off_low"] < rpms["off_high"] < rpms["high"]
+def test_tracker_follows_a_known_engine():
+    # a made-up V8 pull, 2000 -> 6000 rpm in 3 s, half orders and noise included
+    n = 3 * dsp.SR
+    rpm = np.linspace(2000, 6000, n)
+    phase = np.cumsum(rpm / 120 / dsp.SR)
+    r = dsp.rng("tracker")
+    x = sum(a * np.sin(2 * np.pi * k * phase + k) for k, a in ((3, 0.3), (5, 0.3), (8, 1.0), (16, 0.6), (24, 0.3)))
+    x = x + 0.5 * r.standard_normal(n)
+    track = enginetrack.track(x, 8, 1500, 7000)
+    t = np.linspace(0.2, 2.8, 50)
+    error = np.abs(track.rpm(t) / np.interp(t, np.arange(n) / dsp.SR, rpm) - 1)
+    assert np.median(error) < 0.01 and np.max(error) < 0.04, (np.median(error), np.max(error))
 
 
-def test_catalog_covers_profiles_layers_and_tones():
-    for profile in engines.PROFILES:
-        for layer in engines.LAYERS:
-            sound_id = f"engine_{profile}_{layer}"
+def test_warped_takes_turn_at_one_speed():
+    # a pull resampled to 4500 rpm: the firing order stands still at 300 Hz
+    name = "dyno_on1"
+    t0, t1 = engineloops.stretches(name, 4500, 0.12)[0]
+    y = engineloops.warp(name, t0, t1, 4500)
+    f = np.fft.rfftfreq(1 << 18, 1 / dsp.SR)
+    half = len(y) // 2
+    for part in (y[:half], y[half:]):
+        spec = np.abs(np.fft.rfft(part * np.hanning(len(part)), 1 << 18))
+        spec[(f < 270) | (f > 330)] = 0
+        assert abs(f[np.argmax(spec)] - 300) < 2.5, f[np.argmax(spec)]
+
+
+def test_catalog_covers_banks_layers_and_tones():
+    for bank, spec in engineloops.BANKS.items():
+        refs = [spec["layers"][layer]["ref"] for layer in ("idle", "low", "mid", "high", "top")]
+        assert refs == sorted(refs), bank
+        for layer in engineloops.LAYERS:
+            sound_id = f"engine_{bank}_{layer}"
             assert sound_id in catalog.CATALOG, sound_id
-            spec = catalog.CATALOG[sound_id]
-            assert spec["bus"] == "engine" and spec["loop"], sound_id
-            assert abs(spec["ref_rpm"] - engines.exact_rpm(profile, layer)) < 0.1
+            entry = catalog.CATALOG[sound_id]
+            assert entry["bus"] == "engine" and entry["loop"], sound_id
+            assert entry["origin"] in ("recording", "stretched", "derived") and entry["sources"], sound_id
     for tone in ("wail", "yelp", "phaser", "hilo"):
         assert f"siren_{tone}" in catalog.CATALOG
     for spec in catalog.CATALOG.values():
         assert spec["bus"] in catalog.BUSES
 
 
-def test_runtime_profiles_match_the_synthesis():
-    # Config/EngineAudio.luau must know every synthesized profile, with the same idle
+def test_runtime_banks_match_the_loops():
+    # Config/EngineAudio.luau may only name banks that exist, and must use them all
     with open(os.path.join(ROOT, "src", "shared", "Config", "EngineAudio.luau"), encoding="utf-8") as f:
-        text = f.read()
-    for profile, p in engines.PROFILES.items():
-        m = re.search(r"\b%s = profile\(\"%s\", \{\s*idleRpm = (\d+)" % (profile, profile), text)
-        assert m, f"{profile} missing from EngineAudio.luau"
-        assert int(m.group(1)) == p["idle"], (profile, m.group(1), p["idle"])
+        used = set(re.findall(r'\bbank = "(\w+)"', f.read()))
+    assert used == set(engineloops.BANKS), used ^ set(engineloops.BANKS)
 
 
-def test_firing_patterns_are_even_where_they_should_be():
-    # crossplane V8 fires every 90 degrees (uneven per bank), V12 every 60
-    for layout, step in (("inline4", 180), ("v8_cross", 90), ("v8_flat", 90), ("v12", 60), ("v10", 72)):
-        events = engines.firing(layout)
-        angles = sorted(angle for angle, _bank in events)
-        gaps = np.diff(angles + [angles[0] + 720])
-        assert np.allclose(gaps, step), (layout, gaps)
-    # the crossplane burble: each bank fires at uneven intervals, the flat-plane one evenly
-    for layout, uneven in (("v8_cross", True), ("v8_flat", False)):
-        left = sorted(angle for angle, bank in engines.firing(layout) if bank == 0)
-        gaps = np.diff(left + [left[0] + 720])
-        assert (len(set(gaps.tolist())) > 1) == uneven, (layout, gaps)
+def test_recordings_are_free_to_redistribute():
+    used = {p["src"] for p in enginesources.PASSES.values()} | {c[0] for c in enginesources.CLIPS.values()}
+    for source in used:
+        assert enginesources.SOURCES[source][2] in ("CC0 1.0", "CC BY 4.0"), source
+    for entry in catalog.CATALOG.values():
+        assert entry["origin"] == "synthetic" or entry["sources"]
+
+
+def test_stretched_loops_are_labelled():
+    # a loop called "recording" is resampled by at most a fifth, on average
+    for bank, spec in engineloops.BANKS.items():
+        for layer, loop in spec["layers"].items():
+            ratio = max(loop["ref"], loop["at"]) / min(loop["ref"], loop["at"])
+            assert ratio <= 1.2 or engineloops.origin(bank, layer) != "recording", (bank, layer, ratio)
 
 
 def test_ledger_keeps_uploaded_ids_only_for_the_same_file():

@@ -13,7 +13,7 @@
    "origin": "synthetic",
    "sources": [],
    "samples": 229320,
-   "sha256": "f54295f12e34d026fae7dfebbc6052b303882f482e64530198bdc5df1a4ef7fe"
+   "sha256": "de28ece00f3251c502b4fe7576450c0029941042bf09de69b75b782f056eae75"
   },
   {
    "id": "siren_yelp",
@@ -27,7 +27,7 @@
    "origin": "synthetic",
    "sources": [],
    "samples": 169344,
-   "sha256": "229156d37c3dad79628f9178b028314bd7bfaf0df5d86425ef98bcb69aa14366"
+   "sha256": "7193019eedc33dbf7e1c37cf6604797338190cf55ae1dd29b3442f766b745b62"
   },
   {
    "id": "siren_phaser",
@@ -41,7 +41,7 @@
    "origin": "synthetic",
    "sources": [],
    "samples": 141120,
-   "sha256": "beb274791a1f8d0b804f0fff07ae257a1d27c6d42d7d9755d6c09fe34c9662fe"
+   "sha256": "3490ead065d30dd30e3d29545a420e064a5e4552d6b5fa78aba74acb67a159ac"
   },
   {
    "id": "siren_hilo",
@@ -51,11 +51,11 @@
    "ref_rpm": null,
    "file": "siren/siren_hilo.ogg",
    "rms_target": -14,
-   "priority": 1,
+   "priority": 2,
    "origin": "synthetic",
    "sources": [],
    "samples": 145530,
-   "sha256": "bc056ae4b546df8984e352d40541c988a95d02a799347275d3de85df8074b1f8"
+   "sha256": "fdcdacdf6007bf34620d7c7e50d1467ba5551e0b6af58afec6a3c617dab40fef"
   },
   {
    "id": "siren_mechanical",
@@ -69,7 +69,7 @@
    "origin": "synthetic",
    "sources": [],
    "samples": 264600,
-   "sha256": "938c7f3173222960edb1c2eb9d63cc3180f8ad29c07b83ab1eeba71c76c0f417"
+   "sha256": "476842583baef371ad66759c58435883f214db3b40e55600bf68679a41053e60"
   },
   {
    "id": "siren_rumbler",
@@ -83,7 +83,7 @@
    "origin": "synthetic",
    "sources": [],
    "samples": 194040,
-   "sha256": "d0eb65531d54bd10e0de02e8b1106b17897473baae848c08f0cd54e47e4f4d84"
+   "sha256": "9d591de15825c765132087d451d8eca827e5eaf3d6c67b1113786d071114aefb"
   },
   {
    "id": "siren_airhorn",
@@ -1474,7 +1474,7 @@
    "origin": "synthetic",
    "sources": [],
    "samples": 352800,
-   "sha256": "c1fe4325a7e325b3c441f2c8cfe38b8f1d32e5b1ae74b6abdfe6ed6774e561fd"
+   "sha256": "988c9ca0d1bb4f12fe3ec7bae9c2b88bacb8fe97b7878a56f10b5c5f22906d02"
   },
   {
    "id": "susp_thump_1",
@@ -1484,7 +1484,7 @@
    "ref_rpm": null,
    "file": "vehicle/susp_thump_1.ogg",
    "rms_target": null,
-   "priority": 1,
+   "priority": 2,
    "origin": "synthetic",
    "sources": [],
    "samples": 18963,
@@ -1515,8 +1515,8 @@
    "priority": 2,
    "origin": "synthetic",
    "sources": [],
-   "samples": 29326,
-   "sha256": "a1065432bba8c76e5c75f19b1cdc03d62e5791ffa67b98ff90020d5dcc51c9a4"
+   "samples": 32854,
+   "sha256": "85f68c540b8e711a53bc0a4753194b67a12e46d374185802ed641d005d4b8c13"
   },
   {
    "id": "impact_medium",
@@ -1529,8 +1529,8 @@
    "priority": 1,
    "origin": "synthetic",
    "sources": [],
-   "samples": 43218,
-   "sha256": "04b511851fc1018a793e9b5181f17386c5d950b0e1975d0cda5e1139d1796290"
+   "samples": 49833,
+   "sha256": "d1b958d90983161a89fe8f2ecbb911adf87a3618d74f37b87bc507d34ce03d81"
   },
   {
    "id": "impact_heavy",
@@ -1543,8 +1543,8 @@
    "priority": 2,
    "origin": "synthetic",
    "sources": [],
-   "samples": 63062,
-   "sha256": "4a7777d82d0f326eecf70028fabd7ceec882dbfffe62e76286503ca7f56c6e89"
+   "samples": 74088,
+   "sha256": "65b7a460e117d916388a20a06ddc40738a61c5c17a732a9edf90d4f312f86a69"
   },
   {
    "id": "radio_static",
@@ -1708,7 +1708,7 @@
    "ref_rpm": null,
    "file": "ambient/amb_hq.ogg",
    "rms_target": -20,
-   "priority": 1,
+   "priority": 2,
    "origin": "synthetic",
    "sources": [],
    "samples": 882000,
