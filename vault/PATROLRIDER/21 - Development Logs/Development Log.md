@@ -8,6 +8,12 @@
 - Decisions: raycast single-rigid-body chassis with classic network ownership (Server Authority later as an adapter); server-simulated lane-agent traffic rendered client-side; non-contact pursuit (Resolve + Arrest Progress); UserInputService behind an InputController interface (Input Action System swappable later); ProfileStore to be vendored for persistence; 16-player servers.
 - Launched six engineers in isolated worktrees: vehicle, world, traffic & radar, dispatch & pursuit, art & audio, backend.
 
+## 2026-12-21 — First run in Roblox Studio (local session)
+- Verified in the engine, code level `f6645ac` (prebuilt place, scripts checksum-identical to `src/`): clean boot with 0 errors and 0 warnings in two runs; world ready in 4.1 to 4.6 s with 16,117 parts; the player spawns at 2.5 s and does not fall; traffic-light cycle 18 / 3.5 / 1.5 with no conflicting greens (one client); day/night light switch; Terrain water river; overpass clearance 19.0 studs; road seams (54,000 raycast samples, no holes, largest step 0.052 studs on the bridge ramps); 60 fps at 102 to 126 draw calls on an RTX 2060.
+- Not verified: anything that needs a car, two clients or a settings UI; everything merged after `f6645ac`.
+- Failed visually: rain cannot be seen; the overall look (ten problems listed in the report).
+- Report: `docs/studio/2026-12-21-first-run.md`.
+
 ## 2026-12-21 (evening) — Phases 3 to 5 in code: first complete patrol loop
 - The owner opened the first build (city only) and called it "horrible"; a graphics library (30 notes, 54 licensed Roblox sources, verified asset sources) and a visual upgrade plan followed, and track A (code-only visuals) was implemented.
 - Work split into a cloud session (code) and a local session on the owner's computer (Studio, Blender, assets), talking through `coordination/`. The local session has not reported yet.

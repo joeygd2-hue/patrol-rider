@@ -23,10 +23,11 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 
 | Item | Status | Notes |
 |---|---|---|
-| First run in Studio: Output, screenshots, triage | todo | `docs/LOCAL_SESSION.md` → First session |
-| World in-engine checklist | todo | `docs/reports/world.md` |
-| Visual baseline and top-ten problems | todo | |
-| Lighting / atmosphere / post-processing tuning by eye | todo | after the visual plan lands |
+| First run in Studio: Output, screenshots, triage | verified | 2026-12-21, code level `f6645ac`: 0 errors, 0 warnings. `docs/studio/2026-12-21-first-run.md` |
+| World in-engine checklist | doing | on-foot items done; driving items blocked until there is a car; rain fails visually |
+| Visual baseline and top-ten problems | verified | report section 6; repeat the same views after track A |
+| Lighting / atmosphere / post-processing tuning by eye | todo | after track A1 lands |
+| Build current `main` locally | blocked | Rojo not installed; waiting for the owner to approve the install |
 | Blender: `sentinel` | todo | mesh contract v1 |
 | Blender: `outrider`, `warden`, `vantor` | todo | |
 | Blender: wheels, lightbars, push bar | todo | |
