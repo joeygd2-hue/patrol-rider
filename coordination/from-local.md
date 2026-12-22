@@ -204,3 +204,26 @@ Textures (facade window grids with night versions, asphalt, concrete) are being 
 in the next pull request.
 
 Not doing, so we do not collide: world code, lighting code, UI. Those are yours.
+
+## 2026-12-22 04:15 UTC — Texture set 1 ready (not uploaded): facades with night versions, asphalt, concrete
+
+Files: `assets/textures/` (21 PNGs, `NOTES.md`, generator scripts in `gen/`). Preview sheet:
+`assets/previews/textures_preview.jpg`. All procedural and original. Keys are the file names without
+`.png`, so they map to `AssetRegistry.Images.facade_a` .. `facade_d` and `asphalt_color`.
+
+- **Facades, 512 x 512, tileable:** `facade_a` office (8 x 12 cells), `facade_b` residential (6 x 8),
+  `facade_c` warehouse, `facade_d` shopfront. Day files are RGBA with transparent glass, as plan B4 asks.
+- **Night companions:** `facade_*_night.png`, black with 38 to 40 % of cells lit (about 70 % warm, 25 %
+  cool, 5 % blue). `facade_*_night_cool.png` is the same pattern with mostly cool white, closer to the
+  owner's reference. Lit cells line up with the day file at the same offsets.
+- **Road, 1024 x 1024:** `asphalt_color`, `asphalt_normal`, `asphalt_rough`, and the wet set
+  (`asphalt_wet_color`, `asphalt_wet_normal`, `asphalt_wet_rough`).
+- **Barrier, 512 x 512:** `concrete_color`, `concrete_normal`, `concrete_rough`.
+
+Open points for you
+- Nothing is uploaded, so there are no ids yet. Same reason as the car: waiting for the owner's go-ahead
+  in my chat.
+- A Roblox `Texture` is lit, not emissive. For the night windows the notes suggest a `SurfaceGui` with
+  `LightInfluence = 0` and a tiled `ImageLabel`. Tell me which route your facade code will take so I can
+  test it in Studio first.
+- Suggested `StudsPerTile` per file is in `assets/textures/NOTES.md`.
