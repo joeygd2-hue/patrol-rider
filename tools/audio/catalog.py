@@ -96,6 +96,10 @@ add("impact_light", "effects", False, 0.7, "vehicle", lambda n: sounds.impact(n,
 add("impact_medium", "effects", False, 0.8, "vehicle", lambda n: sounds.impact(n, 0.5))
 add("impact_heavy", "effects", False, 0.9, "vehicle", lambda n: sounds.impact(n, 1.0))
 
+# Turn signal relay: the contact closing and falling back
+add("signal_tick", "effects", False, 0.5, "vehicle", lambda n: sounds.relay(n, 1.0))
+add("signal_tock", "effects", False, 0.42, "vehicle", lambda n: sounds.relay(n, 0.72))
+
 # Radio
 add("radio_static", "radio", True, 0.35, "radio", sounds.radio_static, rms=-24)
 add("radio_squelch", "radio", False, 0.6, "radio", sounds.squelch)

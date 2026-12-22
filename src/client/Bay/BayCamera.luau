@@ -53,7 +53,8 @@ BayCamera.PITCH_MIN, BayCamera.PITCH_MAX = 2, 68
 BayCamera.SHIFT = -0.28
 BayCamera.FLOOR = 0.9 -- lowest eye height over the floor
 -- The bay's inside, from the ring: the eye stays in front of the walls.
-BayCamera.ROOM = { x = 58, front = 62, back = 50, top = 24 }
+-- (`top`: under the ceiling's light grid).
+BayCamera.ROOM = { x = 58, front = 62, back = 50, top = 17 }
 
 BayCamera.SHOTS = {
 	rear = { yaw = 5, pitch = 10, distance = 1.3, target = Vector3.new(0, 0.62, 0), fov = 55 },

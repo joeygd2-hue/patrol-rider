@@ -10,6 +10,7 @@
 	            paid as given. Rank-ups fire RankChanged, toast and log a
 	            progression event.
 	spend()     deducts credits if (and only if) the balance covers them.
+	setUnpaid() duty pay is worth nothing while it is on (test drives).
 	purchase()  spend + apply in ONE profile mutation, so a purchase can never
 	            charge without delivering or deliver without charging.
 
@@ -47,6 +48,14 @@ export type Grant = {
 local EconomyService = {
 	RankChanged = Signal.new() :: Signal.Signal<Player, number, number>,
 }
+
+local unpaid: { [Player]: string } = {} -- why duty pays nothing right now
+
+-- Duty pay is worth nothing while `reason` is set (shown in the summary);
+-- nil: pay again. Fixed rewards are paid either way.
+function EconomyService.setUnpaid(player: Player, reason: string?)
+	unpaid[player] = reason :: any
+end
 
 local function wholeNonNegative(value: number?, cap: number): number
 	if type(value) ~= "number" or value ~= value or value <= 0 then
@@ -109,7 +118,11 @@ function EconomyService.grant(player: Player, grant: Grant): Types.RewardSummary
 	local rankBefore = RankMath.rankForXp(profile.xp)
 	local credits, xp = baseCredits, baseXp
 	local extraLines: { Types.RewardLine } = {}
-	if def.duty then
+	local noPay = if def.duty then unpaid[player] else nil
+	if noPay then
+		baseCredits, baseXp, credits, xp = 0, 0, 0, 0
+		extraLines = { { label = noPay, credits = 0, xp = 0 } }
+	elseif def.duty then
 		local final = Rewards.finalize(baseCredits, baseXp, {
 			rank = rankBefore,
 			conduct = profile.conduct,

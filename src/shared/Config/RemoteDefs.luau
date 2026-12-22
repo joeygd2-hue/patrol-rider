@@ -123,6 +123,14 @@ local defs: { [string]: RemoteDef } = {
 	SetEmergency = { kind = "Event", from = "Client", args = { int(0, 3), id }, rate = 6, burst = 12 },
 	-- (on) horn / air horn held
 	SetHorn = { kind = "Event", from = "Client", args = { Check.boolean() }, rate = 8, burst = 16 },
+	-- (mode) turn signal of the own car
+	SetTurnSignal = {
+		kind = "Event",
+		from = "Client",
+		args = { Check.oneOf({ "off", "left", "right", "hazard" }) },
+		rate = 4,
+		burst = 8,
+	},
 
 	----------------------------------------------------------------------
 	-- Traffic replication (server simulated, client rendered)

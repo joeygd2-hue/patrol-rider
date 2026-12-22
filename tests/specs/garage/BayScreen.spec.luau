@@ -440,6 +440,29 @@ return function(t)
 			anchor.Parent = ui.env.workspace
 		end
 
+		t.it("shows another patrol car up on the lift, not on low graphics", function()
+			local ui = drive()
+			local BayScene = ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Bay/BayScene")
+			local Catalog = ui.module("Config/VehicleCatalog")
+			local room = ui.module("Config/WorldConfig").Hub.bay
+			placeSpot(ui, ui.env.roblox.Vector3.new(0, 0, 0))
+			local BayProps = ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Bay/BayProps")
+			for _, id in { "stratos", BayProps.GUESTS[1] } do
+				local scene = BayScene.new(Catalog.get(id), { guest = true, onSpot = function() end })
+				local car = scene.folder:FindFirstChild("LiftCar")
+				expect(car:GetAttribute("CarId") ~= id).toBe(true)
+				expect(car:GetAttribute("Backdrop")).toBe(true)
+				local at = car.PrimaryPart.CFrame
+				expect(math.abs(at.Position.X + room.liftX)).toBeLessThan(0.01)
+				expect(at.Position.Y).toBeGreaterThan(room.liftRaise)
+				expect(at.LookVector.X).toBeGreaterThan(0.999) -- nose to the ring
+				scene.destroy()
+			end
+			local plain = BayScene.new(Catalog.get("stratos"), { guest = false, onSpot = function() end })
+			expect(plain.folder:FindFirstChild("LiftCar")).toBeNil()
+			plain.destroy()
+		end)
+
 		t.it("asks the server to park the car, opens, and hands the car back on leaving", function()
 			local ui, Bay = drive()
 			local asked = 0

@@ -6,7 +6,7 @@
 	the hood, a duty kit in the trunk, and clickable hot spots on doors, hood
 	and trunk.
 
-		local scene = BayScene.new(def, { plate, onSpot })
+		local scene = BayScene.new(def, { plate, guest, onSpot })  -- guest: a car on the lift
 		scene.dress(loadout, style, tuning)
 		scene.setLights(on)           -- emergency lights demo
 		scene.toggle("hood")          -- swing a panel; returns whether it is open now
@@ -33,6 +33,7 @@ local Geometry = require(Shared.Vehicle.Parts.Geometry)
 local StyleApply = require(Shared.Vehicle.StyleApply)
 local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 
+local BayProps = require(script.Parent.BayProps)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
 local Layout = require(UI.Layout)
@@ -73,10 +74,6 @@ type Hinge = {
 
 local BayScene = {}
 
-BayScene.TITLE = "CUSTOMIZATION"
-BayScene.TITLE_DISTANCE = 30 -- studs ahead of the ring: hidden by the car -> raise TITLE_HEIGHT
-BayScene.TITLE_HEIGHT = 8.5
-BayScene.TITLE_LAYERS = 6 -- depth of the letters: stacked copies, 0.22 studs apart
 BayScene.SPOT = 44 -- hot spot size in pixels; phones get SPOT_SMALL (they are close together there)
 BayScene.SPOT_SMALL = 34
 BayScene.SWING = 4.5 -- panel speed, 1/s
@@ -85,191 +82,13 @@ BayScene.ANGLES = { hood = 52, trunk = 62, doorL = 58, doorR = 58 }
 BayScene.FALLBACK = CFrame.new(0, 3000, 0)
 
 local SMOOTH = Enum.Material.SmoothPlastic
-local METAL = Enum.Material.Metal
-
-local function rgb(r: number, g: number, b: number): Color3
-	return Color3.fromRGB(r, g, b)
-end
-
-local function prop(
-	parent: Instance,
-	name: string,
-	cframe: CFrame,
-	size: Vector3,
-	color: Color3,
-	material: Enum.Material
-)
-	return make("Part", {
-		Name = name,
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		CastShadow = false,
-		TopSurface = Enum.SurfaceType.Smooth,
-		BottomSurface = Enum.SurfaceType.Smooth,
-		Size = size,
-		CFrame = cframe,
-		Color = color,
-		Material = material,
-		Parent = parent,
-	})
-end
-
-local function buildTitle(parent: Instance, spot: CFrame)
-	local base = spot * CFrame.new(0, BayScene.TITLE_HEIGHT, -BayScene.TITLE_DISTANCE)
-	for layer = BayScene.TITLE_LAYERS, 1, -1 do
-		local front = layer == 1
-		local sheet = prop(
-			parent,
-			"Title",
-			base * CFrame.new(0, 0, -(layer - 1) * 0.22),
-			Vector3.new(60, 8, 0.05),
-			Theme.Color.White,
-			SMOOTH
-		)
-		sheet.Transparency = 1
-		local gui = make("SurfaceGui", {
-			Name = "Letters",
-			Face = Enum.NormalId.Back, -- towards the car
-			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-			PixelsPerStud = 14,
-			LightInfluence = 0,
-			Brightness = if front then 1.3 else 1,
-			ZOffset = 0,
-		})
-		make("TextLabel", {
-			Name = "Text",
-			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(1, 1),
-			Text = BayScene.TITLE,
-			FontFace = Theme.Font.Block,
-			TextSize = 62,
-			TextColor3 = if front then Theme.Color.White else rgb(150, 154, 162),
-			Parent = gui,
-		})
-		gui.Parent = sheet
-	end
-end
-
--- Engine, intake, battery and strut brace on a dark tray; seen only with the
--- hood up. `cf` is the tray's centre (world), `size` the opening.
-local function buildEngine(parent: Instance, cf: CFrame, size: Vector3)
-	local w, l = size.X, size.Z
-	local cast, dark = rgb(120, 124, 130), rgb(20, 21, 24)
-	prop(parent, "EngineTray", cf, Vector3.new(w * 0.94, 0.06, l * 0.92), dark, SMOOTH)
-	prop(parent, "EngineBlock", cf * CFrame.new(0, 0.2, l * 0.05), Vector3.new(w * 0.36, 0.36, l * 0.56), cast, METAL)
-	for side = -1, 1, 2 do
-		local bank = cf * CFrame.new(side * w * 0.17, 0.36, l * 0.05) * CFrame.Angles(0, 0, -side * 0.35)
-		prop(parent, "CamCover", bank, Vector3.new(w * 0.15, 0.16, l * 0.54), rgb(176, 26, 30), SMOOTH)
-		for coil = 1, 4 do
-			local z = (coil - 2.5) * l * 0.12
-			prop(parent, "Coil", bank * CFrame.new(0, 0.1, z), Vector3.new(0.14, 0.08, 0.2), dark, SMOOTH)
-		end
-	end
-	prop(
-		parent,
-		"Plenum",
-		cf * CFrame.new(0, 0.5, l * 0.02),
-		Vector3.new(w * 0.16, 0.2, l * 0.5),
-		rgb(196, 200, 206),
-		METAL
-	)
-	prop(
-		parent,
-		"IntakePipe",
-		cf * CFrame.new(-w * 0.2, 0.42, -l * 0.3) * CFrame.Angles(0, 0.7, 0),
-		Vector3.new(w * 0.4, 0.2, 0.24),
-		rgb(150, 154, 160),
-		METAL
-	)
-	prop(
-		parent,
-		"AirBox",
-		cf * CFrame.new(-w * 0.35, 0.24, -l * 0.26),
-		Vector3.new(w * 0.2, 0.4, l * 0.24),
-		dark,
-		SMOOTH
-	)
-	prop(
-		parent,
-		"Battery",
-		cf * CFrame.new(w * 0.36, 0.2, l * 0.28),
-		Vector3.new(w * 0.16, 0.34, l * 0.18),
-		dark,
-		SMOOTH
-	)
-	prop(
-		parent,
-		"BatteryTop",
-		cf * CFrame.new(w * 0.36, 0.38, l * 0.28),
-		Vector3.new(w * 0.15, 0.03, l * 0.17),
-		rgb(206, 170, 40),
-		SMOOTH
-	)
-	prop(
-		parent,
-		"Radiator",
-		cf * CFrame.new(0, 0.2, -l * 0.42),
-		Vector3.new(w * 0.72, 0.34, 0.14),
-		rgb(64, 68, 74),
-		METAL
-	)
-	prop(
-		parent,
-		"StrutBrace",
-		cf * CFrame.new(0, 0.56, l * 0.24),
-		Vector3.new(w * 0.86, 0.09, 0.14),
-		rgb(226, 228, 232),
-		METAL
-	)
-end
-
--- Duty kit in the trunk: cones, medical bag, equipment case.
-local function buildTrunk(parent: Instance, cf: CFrame, size: Vector3)
-	local w, l = size.X, size.Z
-	prop(parent, "TrunkTray", cf, Vector3.new(w * 0.92, 0.06, l * 0.9), rgb(24, 25, 28), Enum.Material.Fabric)
-	prop(
-		parent,
-		"EquipmentCase",
-		cf * CFrame.new(-w * 0.2, 0.18, 0),
-		Vector3.new(w * 0.42, 0.3, l * 0.6),
-		rgb(38, 42, 48),
-		SMOOTH
-	)
-	prop(
-		parent,
-		"CaseLatch",
-		cf * CFrame.new(-w * 0.2, 0.2, l * 0.31),
-		Vector3.new(w * 0.2, 0.1, 0.05),
-		rgb(190, 194, 200),
-		METAL
-	)
-	prop(
-		parent,
-		"MedicalBag",
-		cf * CFrame.new(w * 0.24, 0.2, -l * 0.1),
-		Vector3.new(w * 0.3, 0.34, l * 0.4),
-		rgb(176, 26, 30),
-		Enum.Material.Fabric
-	)
-	prop(
-		parent,
-		"MedicalStripe",
-		cf * CFrame.new(w * 0.24, 0.38, -l * 0.1),
-		Vector3.new(w * 0.3, 0.02, 0.12),
-		rgb(236, 238, 242),
-		SMOOTH
-	)
-	for index = 0, 1 do
-		local at = cf * CFrame.new(w * (0.14 + index * 0.2), 0.12, l * 0.3)
-		prop(parent, "ConeBase", at, Vector3.new(0.6, 0.06, 0.6), rgb(240, 104, 24), SMOOTH)
-		prop(parent, "ConeTop", at * CFrame.new(0, 0.18, 0), Vector3.new(0.28, 0.3, 0.28), rgb(240, 104, 24), SMOOTH)
-	end
-end
+local prop = BayProps.prop
 
 -- Builds the scene; nil when the car cannot be built (logged).
-function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?, onSpot: (id: string) -> () }): Scene?
+function BayScene.new(
+	def: VehicleCatalog.VehicleDef,
+	options: { plate: string?, guest: boolean?, onSpot: (id: string) -> () }
+): Scene?
 	local found = BaySpot.get()
 	local spot = found or BayScene.FALLBACK
 	local ok, result = pcall(function(): Model
@@ -283,12 +102,22 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 	local g = Geometry.layout(def.body)
 	local folder = make("Folder", { Name = "PatrolriderBay" })
 	if not found then
-		prop(folder, "Floor", spot * CFrame.new(0, -0.5, 0), Vector3.new(130, 1, 130), rgb(60, 62, 66), SMOOTH)
-		prop(folder, "Wall", spot * CFrame.new(0, 14, -40), Vector3.new(130, 30, 1), rgb(36, 38, 42), SMOOTH)
+		prop(
+			folder,
+			"Floor",
+			spot * CFrame.new(0, -0.5, 0),
+			Vector3.new(130, 1, 130),
+			Color3.fromRGB(60, 62, 66),
+			SMOOTH
+		)
+		prop(folder, "Wall", spot * CFrame.new(0, 14, -40), Vector3.new(130, 30, 1), Color3.fromRGB(36, 38, 42), SMOOTH)
 	end
 	car:PivotTo(spot * CFrame.new(0, g.chassisY, 0))
 	car.Parent = folder
-	buildTitle(folder, spot)
+	BayProps.title(folder, spot)
+	if found and options.guest then
+		BayProps.guest(folder, spot, def.id)
+	end
 	local bench = make("Folder", { Name = "UnderPanels" }) -- shown while a panel is up
 
 	-- the bay's own wall sign would show through the letters
@@ -421,9 +250,9 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 		end
 		bench:SetAttribute(id, true)
 		if id == "hood" then
-			buildEngine(bench, tray, size)
+			BayProps.engine(bench, tray, size)
 		elseif id == "trunk" then
-			buildTrunk(bench, tray, size)
+			BayProps.trunk(bench, tray, size)
 		end
 	end
 

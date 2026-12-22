@@ -55,6 +55,10 @@ export type LampInput = {
 	brakeInput: number?, -- local driver's brake pedal 0..1
 	frame: { [string]: boolean },
 	stage: number,
+	-- the driver's turn signals, nil while they are off: they win over the
+	-- hazard lamps of the light patterns
+	signalL: boolean?,
+	signalR: boolean?,
 }
 
 export type LampState = {
@@ -78,14 +82,15 @@ function RoadLights.lampStates(input: LampInput): LampState
 		headL, headR = frame.HL == true, frame.HR == true
 	end
 	local decelerating = moving and input.accel * (if input.speed > 0 then 1 else -1) < -RoadLights.BRAKE_DECEL
+	local signalled = input.signalL ~= nil or input.signalR ~= nil
 	return {
 		headL = headL,
 		headR = headR,
 		tail = head,
 		brake = (input.brakeInput or 0) > 0.1 or decelerating,
 		reverse = input.speed < -0.5,
-		indicatorL = frame.IL == true,
-		indicatorR = frame.IR == true,
+		indicatorL = if signalled then input.signalL == true else frame.IL == true,
+		indicatorR = if signalled then input.signalR == true else frame.IR == true,
 	}
 end
 

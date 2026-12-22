@@ -279,6 +279,26 @@ local looks: { [string]: Look } = {
 		glow = Color3.fromRGB(255, 140, 40),
 		transparency = 0.15,
 	},
+	-- outfitting bay (Workshop): lit day and night
+	BayNeon = { color = Color3.fromRGB(240, 244, 255), material = Enum.Material.Neon },
+	BayBlue = { color = Color3.fromRGB(50, 120, 255), material = Enum.Material.Neon },
+	BayWarm = { color = Color3.fromRGB(255, 214, 150), material = Enum.Material.Neon },
+	OfficeWall = { color = Color3.fromRGB(150, 124, 88), material = Enum.Material.Neon },
+	OfficeGlass = { color = Color3.fromRGB(150, 170, 186), material = Enum.Material.Glass, transparency = 0.65 },
+	BayLensRed = {
+		color = Color3.fromRGB(120, 16, 18),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(255, 40, 40),
+	},
+	BayLensBlue = {
+		color = Color3.fromRGB(18, 34, 130),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(50, 90, 255),
+	},
+	CladdingRib = { color = Color3.fromRGB(116, 125, 141), material = Enum.Material.Metal },
+	ToolRed = { color = Color3.fromRGB(168, 26, 30), material = Enum.Material.SmoothPlastic },
+	Chrome = { color = Color3.fromRGB(196, 200, 206), material = Enum.Material.Metal, reflectance = 0.2 },
+	FloorJoint = { color = Color3.fromRGB(70, 72, 78), material = Enum.Material.SmoothPlastic },
 	-- surfaces of billboard panels (the SurfaceGui covers the face)
 	Panel = { color = Color3.fromRGB(30, 32, 36), material = Enum.Material.SmoothPlastic },
 }

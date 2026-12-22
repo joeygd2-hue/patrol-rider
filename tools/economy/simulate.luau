@@ -5,13 +5,14 @@
 
 	Loads the REAL shipped modules from the built place through the offline
 	harness — Config/Economy, Config/Ranks, Config/VehicleCatalog,
-	Config/Achievements, Config/DailyChallenges and the Progression formulas
-	(Rewards, Conduct, Daily, AchievementLogic, RankMath) — and plays a
-	deterministic model player through them: the same base rewards and the
-	same Rewards.finalize the server applies, achievements and daily
-	challenges fed from the simulated events, the login streak, and a greedy
-	garage (buy the cheapest vehicle of the next tier as soon as it is both
-	unlocked and affordable).
+	Config/Achievements, Config/DailyChallenges, Config/Incidents, the
+	Progression formulas (Rewards, Conduct, Daily, AchievementLogic, RankMath)
+	and the pursuit pay path (IncidentView.rewardContext +
+	PursuitRewards.summary) — and plays a deterministic model player through
+	them: the same payouts the server makes, achievements and daily challenges
+	fed from the simulated events, the login streak, and a greedy garage (buy
+	the cheapest vehicle of the next tier as soon as it is both unlocked and
+	affordable).
 
 	There is no randomness: every activity has an hourly rate and fires when
 	its accumulator reaches 1, so a run is reproducible and a config change
@@ -35,6 +36,10 @@ local Conduct = shared("Progression/Conduct")
 local Daily = shared("Progression/Daily")
 local AchievementLogic = shared("Progression/AchievementLogic")
 local RankMath = shared("Progression/RankMath")
+local Incidents = shared("Config/Incidents")
+local PursuitConfig = shared("Config/PursuitConfig")
+local IncidentView = shared("Pursuit/IncidentView")
+local PursuitRewards = shared("Pursuit/PursuitRewards")
 local Units = shared("Core/Units")
 
 local MILE = Units.metersToStuds(1609.344)
@@ -54,9 +59,10 @@ type Profile = {
 	calls: number, -- dispatch calls closed (non-pursuit), per hour
 	stolen: number, -- stolen vehicles recovered, per hour
 	closePasses: number, -- clean close passes (toast pay), per hour
-	level: number, -- pursuit level reached on average
-	clean: number, -- clean score held at the arrest on average (0..1)
-	precision: number, -- close passes in the precision combo at the arrest
+	chase: { number }, -- seconds to an arrest by difficulty (docs/reports/pursuit.md, medians)
+	contacts: { number }, -- cars touched in a pursuit that is not clean, by difficulty (same table)
+	clean: number, -- share of the arrests without any contact
+	precision: number, -- close passes in the precision combo at a clean arrest
 	civilianHits: number, -- per hour
 	activities: number, -- graded activities finished, per hour
 	activityGrade: string,
@@ -75,7 +81,8 @@ local PROFILES: { Profile } = {
 		calls = 2,
 		stolen = 0.4,
 		closePasses = 24,
-		level = 2,
+		chase = { 79, 103, 117, 138, 199 },
+		contacts = { 1, 2, 3, 6, 8 },
 		clean = 0.5,
 		precision = 3,
 		civilianHits = 1,
@@ -94,7 +101,8 @@ local PROFILES: { Profile } = {
 		calls = 1.5,
 		stolen = 0.2,
 		closePasses = 12,
-		level = 1.5,
+		chase = { 90, 132, 156, 204, 200 },
+		contacts = { 1, 4, 6, 7, 10 },
 		clean = 0.3,
 		precision = 1,
 		civilianHits = 2,
@@ -113,7 +121,8 @@ local PROFILES: { Profile } = {
 		calls = 2.5,
 		stolen = 0.6,
 		closePasses = 40,
-		level = 3,
+		chase = { 66, 74, 83, 101, 132 },
+		contacts = { 1, 1, 3, 2, 6 },
 		clean = 0.8,
 		precision = 6,
 		civilianHits = 0.3,
@@ -130,20 +139,80 @@ local MODEL = {
 	maxHours = 400,
 }
 
--- Incident difficulty band by rank (assumption; the incident owner's own
--- mapping may differ): ranks 1-2 band 1, 3-4 band 2, 5-7 band 3, 8-10 band 4,
--- 11-12 band 5.
-local function bandFor(rank: number): number
-	if rank <= 2 then
-		return 1
-	elseif rank <= 4 then
-		return 2
-	elseif rank <= 7 then
-		return 3
-	elseif rank <= 10 then
-		return 4
+-- One arrest or lost pursuit as the server pays it. The incident types come
+-- half from dispatch (dispatchWeight) and half from traffic around the player
+-- (ambientOneIn), times the chance that the driver runs. Types, difficulties
+-- and clean runs follow fixed low-discrepancy sequences, so runs repeat.
+local function sequence(index: number, step: number): number
+	return (index * step) % 1
+end
+
+local function incidentFor(rank: number, roll: number): any
+	local band = Incidents.rankBand(rank)
+	local dispatched, ambient = 0, 0
+	for _, def in Incidents.all() do
+		if Incidents.eligible(def, rank) then
+			dispatched += def.dispatchWeight
+			ambient += if def.ambientOneIn then 1 / def.ambientOneIn else 0
+		end
 	end
-	return 5
+	local weights, total = {}, 0
+	for _, def in Incidents.all() do
+		if Incidents.eligible(def, rank) then
+			local complies = Incidents.complianceOdds(def, band) * (1 - def.stopFleeChance)
+			local share = def.dispatchWeight / dispatched
+				+ (if def.ambientOneIn then 1 / def.ambientOneIn else 0) / ambient
+			table.insert(weights, { def = def, weight = share * (1 - complies) })
+			total += share * (1 - complies)
+		end
+	end
+	local at = roll * total
+	for _, entry in weights do
+		at -= entry.weight
+		if at < 0 then
+			return entry.def
+		end
+	end
+	return weights[#weights].def
+end
+
+local function pursuitPay(
+	profile: Profile,
+	rank: number,
+	tier: number,
+	index: number,
+	outcome: string
+): (any, boolean, string)
+	local def = incidentFor(rank, sequence(index, 0.618034))
+	local difficulty = Incidents.pickDifficulty(def, Incidents.rankBand(rank), tier, sequence(index, 0.414214))
+	local clean = outcome == "arrested" and sequence(index, 0.732051) < profile.clean
+	local seconds = profile.chase[difficulty]
+	local level = 1
+	for step, at in PursuitConfig.Levels.times do
+		if seconds >= at then
+			level = step
+		end
+	end
+	local officer = {
+		id = 1,
+		attached = true,
+		contribution = 1,
+		cleanScore = if clean then 1 else 0,
+		contacts = if clean then 0 else profile.contacts[difficulty],
+		multiplier = if clean then 1 + profile.precision * PursuitConfig.Precision.close.multiplier else 1,
+	}
+	local state = {
+		config = PursuitConfig,
+		difficulty = difficulty,
+		outcome = outcome,
+		pursuitTime = seconds,
+		peakLevel = level,
+		resolve = PursuitConfig.Resolve.max * 0.5, -- lost pursuits: half worn down
+		order = { 1 },
+		officers = { [1] = officer },
+	}
+	local summary = PursuitRewards.summary(state, 1, IncidentView.rewardContext(def, nil))
+	return { credits = summary.totalCredits, xp = summary.totalXp }, clean, def.id
 end
 
 --------------------------------------------------------------------------
@@ -288,22 +357,23 @@ local function simulate(profile: Profile): Result
 		{ key = "activity", perHour = profile.activities },
 	}
 	local acc: { [string]: number } = {}
-	local stopCount = 0
+	local stopCount, pursuits = 0, 0
 	local marks = { 1, 5, 10, 25, 50, 100 }
 	local nextMark = 1
 	local day = 0
 
 	local function fire(key: string)
-		local band = bandFor(rank())
 		if key == "arrest" then
-			local amount = Rewards.arrest({ difficulty = band, level = profile.level, cleanScore = profile.clean, passes = profile.precision })
+			pursuits += 1
+			local amount, clean, kind = pursuitPay(profile, rank(), state.bestTier, pursuits, "arrested")
 			duty("arrests", amount.credits, amount.xp)
-			event("arrest", 1)
-			if profile.clean >= 0.75 then
+			event("arrest", 1, { incident = kind })
+			if clean then
 				event("clean_arrest", 1)
 			end
 		elseif key == "escape" then
-			local amount = Rewards.escape(band)
+			pursuits += 1
+			local amount = pursuitPay(profile, rank(), state.bestTier, pursuits, "escaped")
 			duty("escapes", amount.credits, amount.xp)
 			event("escape", 1)
 		elseif key == "stop" then
@@ -419,12 +489,22 @@ for _, profile in PROFILES do
 	table.insert(results, simulate(profile))
 end
 
-print(string.format("Catalog: %d vehicles (%d free starters: %s).", #vehicles, #VehicleCatalog.starterIds, table.concat(VehicleCatalog.starterIds, ", ")))
+print(
+	string.format(
+		"Catalog: %d vehicles (%d free starters: %s).",
+		#vehicles,
+		#VehicleCatalog.starterIds,
+		table.concat(VehicleCatalog.starterIds, ", ")
+	)
+)
 local tierLine = {}
 for tier = 2, #VehicleCatalog.TIER_NAMES do
 	local def = cheapestByTier[tier]
 	if def then
-		table.insert(tierLine, string.format("T%d %s %s cr (rank %d)", tier, def.name, money(def.price), def.unlockRank))
+		table.insert(
+			tierLine,
+			string.format("T%d %s %s cr (rank %d)", tier, def.name, money(def.price), def.unlockRank)
+		)
 	end
 end
 print("Cheapest paid vehicle per tier: " .. (if #tierLine > 0 then table.concat(tierLine, "; ") else "none") .. ".")

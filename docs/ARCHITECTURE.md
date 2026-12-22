@@ -238,6 +238,7 @@ VehicleController.getModel(): Model?
 -- Client/Controllers/InputController (vehicle)
 InputController.getDrive(): { throttle: number, brake: number, steer: number, handbrake: boolean }
 InputController.Action: Signal<string, boolean>   -- action id, pressed. Ids: "LightsUp" "LightsDown" "SirenCycle" "Horn"
+    -- "SignalLeft" "SignalRight" "Hazard"
     -- "RadarLock" "RadarAntenna" "Respond" "Decline" "Gadget1" "Gadget2" "Boost" "CameraCycle" "LookBack"
     -- "ShiftUp" "ShiftDown" "ExitVehicle" "Recover" "Menu" "Map" "Secure"
 InputController.press(actionId: string, pressed: boolean)     -- called by touch UI buttons

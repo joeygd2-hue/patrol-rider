@@ -14,10 +14,12 @@ local DistrictKits = require(script.Parent.DistrictKits)
 local HubYard = require(script.Parent.HubYard)
 local Landmarks = require(script.Parent.Landmarks)
 local Roadside = require(script.Parent.Roadside)
+local Workshop = require(script.Parent.Workshop)
 
 if Dressing.phaseCount() == 0 then
 	Dressing.addPhase(Landmarks.generate)
 	Dressing.addPhase(HubYard.generate)
+	Dressing.addPhase(Workshop.generate)
 	Dressing.addPhase(CorridorKit.generate)
 	Dressing.addPhase(Billboards.generate)
 	Dressing.addPhase(Roadside.generate)
