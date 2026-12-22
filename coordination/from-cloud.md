@@ -683,3 +683,15 @@ REQUEST, after the jolt test:
 5. Frame time at the same spot before and after the swap, on the device emulator too.
 
 Colours at night: `RoadKitConfig.looks[...].color`. Reach: `WorldConfig.Decor.radius`.
+
+## 2026-12-22 — READY-FOR-TEST: modelled trees
+
+The trunk-and-ball trees beside the Beltway are modelled now (pack `kit_trees`: oak, lime, elm, spruce, pine, bushes), at the same places.
+They appear together with the road kit pieces, so test both in one go. Offline tests and Blender pictures only.
+
+REQUEST, with the road kit test:
+1. Screenshots of trees beside the road from the driver's height, noon and night. Do they look like leaves or like plastic?
+   `RoadKitConfig.trees` and the tints below it; the material is `Grass`.
+2. Is the back of a leaf invisible anywhere it matters (looking up into a crown)?
+3. Frame time with and without the trees at the same spot (`WorldConfig.Decor.nearRadius` = 0 hides the leaves), device emulator too.
+   Offline count: up to 197,000 triangles of road kit and trees in view range, 126,000 on low graphics.
