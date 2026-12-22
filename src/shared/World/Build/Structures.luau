@@ -99,7 +99,7 @@ function Structures.tunnelRun(
 	})
 	kit:slab("Tunnels", a, b, 0.2, T.tileHeight, {
 		color = T.tileColor,
-		material = Enum.Material.CeramicTiles,
+		material = Enum.Material.Metal,
 		lateral = half - 0.1,
 		raise = T.tileHeight,
 		extend = extend,
@@ -115,18 +115,16 @@ function Structures.tunnelRun(
 		name = "TunnelRoof",
 	})
 	Structures.reverbZone(roof, "tunnel")
-	-- warm light strip along the ceiling over the middle of the carriageway
-	-- (non-colliding, so CanQuery is off: the client's TunnelRoof raycast
-	-- passes through it)
-	kit:slab("Tunnels", a, b, T.stripWidth, 0.3, {
-		color = T.stripColor,
-		material = Enum.Material.Neon,
-		collide = false,
-		shadow = false,
-		lateral = 0,
+	-- inner wall: closes the tube towards the other carriageway, in front of
+	-- the median barrier
+	kit:slab("Tunnels", a, b, 1, 23, {
+		color = T.tileColor,
+		material = Enum.Material.Metal,
+		collide = true,
+		lateral = -half + HW.medianHalf - T.innerWall - 0.5,
 		raise = 22,
 		extend = extend,
-		name = "TunnelCeilingStrip",
+		name = "TunnelInnerWall",
 	})
 	-- solid roof block over the bore up to the portal headwall's top: its end
 	-- faces hide behind the headwalls and the Terrain earth (TunnelCover)
@@ -149,21 +147,26 @@ function Structures.tunnelRun(
 	end
 	local direction = delta / length
 	local right = rightOf(a, b)
-	-- 45° chamfer across the upper outer corner (rotated about the run axis)
+	-- 45° chamfer across the upper outer corner: from the wall up to the roof
 	local corner = (a + b) / 2 + right * (half - 1.4) + Vector3.new(0, 20.6, 0)
 	kit:part("Tunnels", {
 		size = Vector3.new(4.2, 0.8, length + extend * 2),
-		cframe = CFrame.lookAt(corner, corner + delta) * CFrame.Angles(0, 0, math.rad(45)),
+		cframe = CFrame.lookAt(corner, corner + delta) * CFrame.Angles(0, 0, math.rad(-45)),
 		color = T.wallColor,
 		material = Enum.Material.Concrete,
 		name = "TunnelChamfer",
 	})
-	-- lamp lines: on the chamfer face and over the median
+	-- lamp lines: on the chamfer face and along the top of the inner wall; the
+	-- real lights alternate between the two sides
 	local lines = {
 		{ lateral = half - 2.2, height = 19.9 },
-		{ lateral = -half + HW.medianHalf - 2, height = 22 - 0.15 },
+		{ lateral = -half + HW.medianHalf - T.innerWall + 0.9, height = 21.2 },
 	}
+	local litCount = 0
 	for _, station in stations do
+		if station.light then
+			litCount += 1
+		end
 		if station.s < travelled or station.s >= travelled + length then
 			continue
 		end
@@ -178,7 +181,7 @@ function Structures.tunnelRun(
 				material = Enum.Material.Neon,
 				name = "TunnelLamp",
 			})
-			if station.light and lineIndex == 1 then
+			if station.light and lineIndex == 1 + litCount % 2 then
 				local light = Instance.new("PointLight")
 				light.Range = T.lightRange
 				light.Brightness = T.lightBrightness
@@ -189,6 +192,32 @@ function Structures.tunnelRun(
 				lamp:AddTag(WorldConfig.Tags.TunnelLight)
 			end
 		end
+	end
+end
+
+-- Long ribs up both walls of the tunnel run a->b (client decor).
+function Structures.tunnelRibs(
+	a: Vector3,
+	b: Vector3,
+	half: number,
+	extend: number,
+	emit: (string, CFrame, Vector3, number) -> ()
+)
+	local delta = b - a
+	if delta.Magnitude < 1e-6 then
+		return
+	end
+	local right = rightOf(a, b)
+	local depth, height = T.ribSize.X, T.ribSize.Y
+	local size = Vector3.new(depth, height, delta.Magnitude + extend * 2)
+	local faces = { half - 0.2 - depth / 2, -half + HW.medianHalf - T.innerWall + depth / 2 }
+	local y = T.ribEvery
+	while y < T.tileHeight do
+		for _, lateral in faces do
+			local at = (a + b) / 2 + right * lateral + Vector3.new(0, y, 0)
+			emit("TunnelRib", CFrame.lookAt(at, at + delta), size, 1)
+		end
+		y += T.ribEvery
 	end
 end
 

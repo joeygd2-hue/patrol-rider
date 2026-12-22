@@ -266,8 +266,9 @@ WorldConfig.Furniture = {
 	signFloodRange = 14,
 }
 
--- Tunnels (graphics note 14): chamfered upper corner with a sodium lamp line,
--- a second line over the median, lamps every `lampSpacing` (every
+-- Tunnels (graphics note 14, owner's second recording at 2:12): one closed tube
+-- per carriageway, dark green ribbed walls on both sides, a nearly black
+-- ceiling and a dashed line of cream lamps along the top of each wall; lamps every `lampSpacing` (every
 -- `rampSpacing` in the `rampLength` entrance zones), a PointLight on every
 -- `lightEvery`-th lamp (`rampLightEvery`-th in the ramps); the client enables
 -- only the `maxLights` nearest within `lightDistance` (`lowMaxLights` on
@@ -280,22 +281,23 @@ WorldConfig.Tunnel = {
 	rampLampLength = 4.5,
 	lightEvery = 5,
 	rampLightEvery = 2,
-	lampColor = Color3.fromRGB(255, 160, 70),
-	lightColor = Color3.fromRGB(255, 170, 90),
+	lampColor = Color3.fromRGB(255, 232, 196),
+	lightColor = Color3.fromRGB(255, 206, 140),
 	lightRange = 34,
 	lightBrightness = 1.8,
-	-- Teal walls and a warm ceiling strip (owner reference; L's night
-	-- NightLook.tunnelAmbient is the matching teal wash):
-	--   walls read grey, not teal    -> more G/B in tileColor / wallColor
-	--   tunnel too green under lamps -> lower G in tileColor
-	--   tile band too low            -> raise tileHeight (wall is 22 tall)
-	--   ceiling strip blooms / blown -> darken stripColor; too thin -> stripWidth
-	tileColor = Color3.fromRGB(78, 150, 138),
-	tileHeight = 14,
-	wallColor = Color3.fromRGB(58, 104, 100),
-	ceilingColor = Color3.fromRGB(36, 40, 44),
-	stripColor = Color3.fromRGB(240, 156, 82),
-	stripWidth = 2.4,
+	-- Walls (NightLook.tunnelAmbient is the matching teal wash):
+	--   walls read black             -> raise tileColor / ribColor together
+	--   walls read grey, not green   -> more G/B in tileColor
+	--   ribs flicker at speed        -> ribEvery up, or ribColor closer to tileColor
+	--   lamps bloom / blown          -> darken lampColor
+	tileColor = Color3.fromRGB(24, 92, 80),
+	tileHeight = 16,
+	wallColor = Color3.fromRGB(26, 44, 42),
+	ceilingColor = Color3.fromRGB(26, 25, 24),
+	innerWall = 2.5, -- face of the inner wall, studs from the lane 1 edge line
+	ribColor = Color3.fromRGB(34, 124, 106),
+	ribEvery = 2.2, -- client decor: long ribs up both walls
+	ribSize = Vector2.new(0.3, 0.55), -- depth, height
 	maxLights = 16,
 	lowMaxLights = 4,
 	lightDistance = 260,

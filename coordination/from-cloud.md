@@ -493,3 +493,12 @@ REQUEST, after the city block:
 4. Tyre smoke and squeal: at the rear wheels, only during moves, gone after the pursuit.
 5. Two clients: do both see the same move at about the same time?
 6. Symptoms and the values to change: table in `docs/reports/pursuit.md`, "What to change for which symptom".
+
+
+## 2026-12-22 — READY-FOR-TEST: closed tunnels, more cars
+
+- Both tunnels are closed tubes now, like the owner's video at 2:12: dark green ribbed walls on both sides, black ceiling, two
+  dashed lines of cream lamps. REQUEST: one screenshot inside Eastridge Tunnel at night in the chase camera, one in the cockpit.
+  Do the ribs flicker at 150 mph? Is the wall black or green? Values: `WorldConfig.Tunnel`.
+- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`. Same checks as for the first ones. On these low cars also look at
+  the push bar: it stands above the bonnet edge in our pictures.
