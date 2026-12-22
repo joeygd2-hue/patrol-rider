@@ -257,7 +257,7 @@ function WorldService.Start(_self: any)
 	local folder = worldFolder :: Folder
 	local plan = WorldData.get().plan
 	local started = os.clock()
-	local current = WorldBuilder.new(plan, folder, workspace.Terrain)
+	local current = WorldBuilder.new(plan, folder)
 	builder = current
 	log.info("building Meridian City: %d lanes, %d blocks, %d build jobs", #plan.lanes, #plan.blocks, current.jobCount)
 

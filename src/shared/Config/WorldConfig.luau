@@ -24,16 +24,39 @@ WorldConfig.Bounds = { minX = -13600, maxX = 13400, minZ = -18000, maxZ = 17600 
 -- suspension bridge, ground and sea.
 WorldConfig.Expressway = {
 	elevatedFrom = 14, -- studs: a road higher than this stands on piers
-	deck = 3, -- thickness of the slab under the wheels
-	girder = 5, -- depth of the beams under a raised deck
+	girder = 5, -- thickness of a raised deck, beams included
 	wall = 3.5, -- height of the outer walls over the road
 	wallThick = 0.9,
-	median = 3.2,
-	medianThick = 1.6,
 	pierSpacing = 130,
 	pier = 11, -- width of a pier's shaft
 	tunnelHeight = 22, -- clear height
+	tunnelLight = 40, -- studs between two lamps that light, in each tube
+	tunnelLamp = 19.6, -- their height over the road
+	tunnelNames = { -- by road, in the order of travel
+		inner = { "Palace Tunnel", "Market Tunnel", "Westgate Tunnel" },
+		outer = { "Port Tunnel" },
+		bridge = {},
+	} :: { [string]: { string } },
 	seaY = -1.5,
+	-- Bay by night or day too bright: darken seaColor first, then less reflectance
+	seaColor = Color3.fromRGB(34, 58, 72),
+	seaReflectance = 0.18,
+	groundColor = Color3.fromRGB(92, 92, 90),
+	wallColor = Color3.fromRGB(150, 150, 146),
+	pierColor = Color3.fromRGB(136, 136, 132),
+	portalColor = Color3.fromRGB(128, 126, 122),
+	-- The suspension bridge on the Harbor Link: stations along that road.
+	bridge = {
+		road = "bridge",
+		anchors = { 718, 3568 },
+		towers = { 1125, 3161 },
+		top = 440, -- height of the towers over the ground
+		leg = Vector3.new(12, 0, 18),
+		sag = 10, -- lowest point of the cables over the deck
+		hangers = 44,
+		color = Color3.fromRGB(196, 200, 204),
+		cableColor = Color3.fromRGB(170, 174, 178),
+	},
 }
 
 WorldConfig.Speeds = {

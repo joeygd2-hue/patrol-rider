@@ -1,8 +1,7 @@
 --!strict
 --[[
-	StreetLights — every lamp beside a road: double-arm poles on the Beltway
-	median, single poles in the city, on ramps, overpass decks, rest areas and
-	the Proving Grounds. No road a player can reach is without one
+	StreetLights — every lamp beside a road: double-arm poles on the median of
+	the expressway, single poles on the ramps. No open road is without one
 	(tests/specs/world/StreetLights.spec.luau).
 
 	The server builds a pole and the lens (tag StreetLight) with a switched-off
@@ -16,6 +15,7 @@
 
 local Kit = require(script.Parent.Parent.Build.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local Staging = require(script.Parent.Parent.Build.Staging)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -124,25 +124,32 @@ local function cellKey(cx: number, cz: number): number
 	return cx * 100000 + cz
 end
 
--- 48-stud cells of the decks of overpasses: no median pole stands under one.
-local function overpassCells(plan: Plan): { [number]: boolean }
-	local cells: { [number]: boolean } = {}
+local OVER = 40 -- cell size, and studs from a pole to a ramp that crosses over it
+
+-- Points of every ramp by cell: a pole may not stand under one.
+local function rampCells(plan: Plan): { [number]: { Vector3 } }
+	local cells: { [number]: { Vector3 } } = {}
 	for _, road in plan.roads do
-		if road.class ~= "Highway" and road.elevated then
-			along(road.points, 24, 0, function(p: Vector3)
-				cells[cellKey(math.floor(p.X / 48), math.floor(p.Z / 48))] = true
+		if road.class ~= "Highway" then
+			along(road.points, 16, 0, function(p: Vector3)
+				local key = cellKey(math.floor(p.X / OVER), math.floor(p.Z / OVER))
+				local list = cells[key] or {}
+				cells[key] = list
+				table.insert(list, p)
 			end)
 		end
 	end
 	return cells
 end
 
-local function anyNear(cells: { [number]: boolean }, p: Vector3): boolean
-	local cx, cz = math.floor(p.X / 48), math.floor(p.Z / 48)
+local function under(cells: { [number]: { Vector3 } }, p: Vector3): boolean
+	local cx, cz = math.floor(p.X / OVER), math.floor(p.Z / OVER)
 	for dx = -1, 1 do
 		for dz = -1, 1 do
-			if cells[cellKey(cx + dx, cz + dz)] then
-				return true
+			for _, q in cells[cellKey(cx + dx, cz + dz)] or {} do
+				if q.Y > p.Y + 8 and Vector3.new(q.X - p.X, 0, q.Z - p.Z).Magnitude < OVER then
+					return true
+				end
 			end
 		end
 	end
@@ -183,20 +190,20 @@ end
 
 export type MedianPole = { road: Road, foot: Vector3, direction: Vector3, right: Vector3 }
 
--- The double-arm poles on the Beltway median: on the loop centre line at road
--- height, none under an overpass. Both carriageways walk the median, so gaps
+-- The double-arm poles on the median: on the road's centre line at road
+-- height, none under a ramp. Both carriageways walk the median, so gaps
 -- where one changes its lane count are filled by the other; a pole within
 -- half a spacing of another one is left out. Pure.
 function StreetLights.medianPoles(plan: Plan): { MedianPole }
 	local result: { MedianPole } = {}
-	local overpasses = overpassCells(plan)
+	local ramps = rampCells(plan)
 	local spacing = BUILD.streetLightSpacing
 	local placed: { [number]: { Vector3 } } = {}
 	local function keyOf(p: Vector3, dx: number, dz: number): number
 		return cellKey(math.floor(p.X / spacing) + dx, math.floor(p.Z / spacing) + dz)
 	end
 	local function blocked(p: Vector3): boolean
-		if anyNear(overpasses, p) then
+		if under(ramps, p) then
 			return true
 		end
 		for dx = -1, 1 do
@@ -243,29 +250,21 @@ local function medianJob(kit: Kit, road: Road, poles: { MedianPole })
 	end
 end
 
-local function singleJob(kit: Kit, road: Road, inLane: () -> (Vector3) -> boolean)
-	local kind = if road.district == "Downtown" then "led" else "sodium"
-	local city = not road.oneWay and not road.elevated
-	-- short roads get their one lamp in the middle
-	local spacing = if city then BUILD.cityLightSpacing else BUILD.rampLightSpacing
-	local first = if city then 40 else math.min(spacing / 2, lengthOf(road.points) / 2)
-	along(road.points, spacing, first, function(p: Vector3, direction: Vector3, index: number)
-		local right = flatRight(direction)
-		local out = road.width / 2 + 3
-		local up = 0.7
-		if road.elevated then
-			out, up = road.width / 2 - 0.4, 0 -- inside the parapet
-		elseif not city then
-			up = 0
+local function singleJob(kit: Kit, plan: Plan, road: Road, inLane: () -> (Vector3) -> boolean)
+	-- short ramps get their one lamp in the middle
+	local spacing = BUILD.rampLightSpacing
+	local first = math.min(spacing / 2, lengthOf(road.points) / 2)
+	along(road.points, spacing, first, function(p: Vector3, direction: Vector3)
+		if Staging.inside(plan, p) then
+			return -- the lot has its own masts
 		end
-		-- the city alternates; elsewhere the right-hand side unless a lane runs there
-		local sides = if city or not road.oneWay then { if index % 2 == 0 then 1 else -1 } else { 1, -1 }
-		for _, side in sides do
-			local outward = right * side
-			local foot = p + outward * out + Vector3.new(0, up, 0)
-			if city or road.elevated or not inLane()(foot) then
+		-- inside the right-hand wall, unless a lane runs there
+		for _, side in { 1, -1 } do
+			local outward = flatRight(direction) * side
+			local foot = p + outward * (road.width / 2 - 0.4)
+			if not inLane()(foot) then
 				local top, parent = pole(kit, foot, CITY_HEIGHT, 0.8)
-				lampHead(kit, top, -outward * CITY_REACH, kind, p.Y, parent)
+				lampHead(kit, top, -outward * CITY_REACH, "sodium", p.Y, parent)
 				return
 			end
 		end
@@ -294,7 +293,7 @@ function StreetLights.jobs(kit: Kit, plan: Plan, jobs: { Job })
 			if road.class == "Highway" then
 				medianJob(kit, road, poles())
 			else
-				singleJob(kit, road, inLane)
+				singleJob(kit, plan, road, inLane)
 			end
 		end)
 	end

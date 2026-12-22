@@ -1,103 +1,28 @@
 --!strict
 --[[
-	StreetFurniture — traffic lights at signalised stop lines (tag
-	TrafficLight, attributes SignalId/SignalGroup, lamp children
-	Red/Yellow/Green), overhead exit and rest-area signs on the Beltway and
-	speed-limit signs. Street lights: StreetLights beside this file.
+	StreetFurniture — overhead signs before the exits and speed limit signs on
+	the outer wall. Street lights: StreetLights beside this file.
 ]]
 
 local Kit = require(script.Parent.Parent.Build.Kit)
+local Layout = require(script.Parent.Parent.Map.Layout)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
-local Staging = require(script.Parent.Parent.Build.Staging)
 local StreetLights = require(script.Parent.StreetLights)
-local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local Units = require(script.Parent.Parent.Parent.Core.Units)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
 type Plan = PlanTypes.Plan
-type Lane = PlanTypes.Lane
 export type Job = () -> ()
 
 local C = WorldConfig.Colors
 local F = WorldConfig.Furniture
-local LAMPS = WorldConfig.SignalLamps
-local HW = WorldConfig.Highway
-local LANE = WorldConfig.LaneWidth
 
 local StreetFurniture = {}
 
 local function flatRight(direction: Vector3): Vector3
 	local flat = Vector3.new(-direction.Z, 0, direction.X)
 	return if flat.Magnitude > 1e-6 then flat.Unit else Vector3.new(1, 0, 0)
-end
-
-local function trafficLightJobs(kit: Kit, plan: Plan, jobs: { Job })
-	-- One head per signalised approach, built over its rightmost lane.
-	table.insert(jobs, function()
-		for _, lane in plan.lanes do
-			if lane.control ~= "signal" or lane.right ~= nil or lane.connector then
-				continue
-			end
-			local count = #lane.points
-			local finish = lane.points[count]
-			local direction = (finish - lane.points[count - 1]).Unit
-			local right = flatRight(direction)
-			local lanesAcross = 1
-			local cursor: Lane = lane
-			while cursor.left and plan.lanes[cursor.left].control == "signal" do
-				lanesAcross += 1
-				cursor = plan.lanes[cursor.left]
-			end
-			local foot = finish + right * (LANE / 2 + 6)
-			local model = Instance.new("Model")
-			model.Name = "TrafficLight"
-			model:SetAttribute("SignalId", lane.signalId)
-			model:SetAttribute("SignalGroup", lane.signalGroup)
-			kit:part("TrafficLights", {
-				size = Vector3.new(0.9, 22, 0.9),
-				cframe = CFrame.new(foot + Vector3.new(0, 11, 0)),
-				color = C.Metal,
-				material = Enum.Material.Metal,
-				collide = true,
-				name = "Pole",
-				parent = model,
-			})
-			local reach = 6 + (lanesAcross - 0.5) * LANE
-			local armMid = foot - right * (reach / 2) + Vector3.new(0, 21, 0)
-			kit:part("TrafficLights", {
-				size = Vector3.new(reach, 0.6, 0.6),
-				cframe = CFrame.lookAt(armMid, armMid + direction),
-				color = C.Metal,
-				material = Enum.Material.Metal,
-				name = "Arm",
-				parent = model,
-			})
-			local headPos = foot - right * (reach - LANE / 2) + Vector3.new(0, 18, 0)
-			local facing = CFrame.lookAt(headPos, headPos - direction)
-			kit:part("TrafficLights", {
-				size = Vector3.new(2.2, 6.6, 1.6),
-				cframe = facing,
-				color = Color3.fromRGB(30, 30, 30),
-				material = Enum.Material.SmoothPlastic,
-				name = "Housing",
-				parent = model,
-			})
-			for index, name in { "Red", "Yellow", "Green" } do
-				local look = LAMPS[name]
-				kit:part("TrafficLights", {
-					size = Vector3.new(1.5, 1.5, 0.3),
-					cframe = facing * CFrame.new(0, 2.1 * (2 - index), -0.85),
-					color = look.off,
-					material = Enum.Material.SmoothPlastic,
-					name = name,
-					parent = model,
-				})
-			end
-			model.Parent = kit:chunk("TrafficLights", foot)
-			model:AddTag(GameConfig.Tags.TrafficLight)
-		end
-	end)
 end
 
 local function signBoard(
@@ -122,66 +47,63 @@ local function signBoard(
 	return board
 end
 
-local function nearestIntersectionName(plan: Plan, position: Vector3): string?
-	local best, bestDistance = nil, math.huge
-	for _, intersection in plan.intersections do
-		local d = (intersection.position - position).Magnitude
-		if intersection.radius > 0 and d < bestDistance then
-			best, bestDistance = intersection, d
-		end
-	end
-	return if best then best.roadNames[1] else nil
-end
-
 export type Gantry = {
-	lane: PlanTypes.Lane, -- the deceleration lane it announces
-	at: Vector3, -- start of that lane
-	direction: Vector3,
-	left: Vector3, -- feet: next to the median, and outside the shoulder
+	at: Vector3, -- road height, in the middle of the outermost lane
+	direction: Vector3, -- of the traffic that reads it
+	left: Vector3, -- feet: next to the median, and outside the wall
 	right: Vector3,
+	text: string,
 }
 
--- Overhead sign gantries: one where each deceleration lane begins. Pure.
-function StreetFurniture.gantries(plan: Plan): { Gantry }
+-- Studs before the deceleration lane where an exit is announced, and the
+-- line under its name there and at the lane itself.
+local GANTRIES = {
+	{ before = 1437, line = "EXIT 1/4 MILE" },
+	{ before = 0, line = "EXIT RIGHT" },
+}
+
+-- Overhead sign gantries: before every deceleration lane and where it begins.
+-- None in a tunnel. Pure.
+function StreetFurniture.gantries(): { Gantry }
 	local result: { Gantry } = {}
-	for _, lane in plan.lanes do
-		if lane.class ~= "Ramp" or not lane.left or lane.turn == "merge" then
-			continue
+	for _, road in Layout.list do
+		for _, aux in road.aux do
+			if aux.kind ~= "off" or aux.drop then
+				continue
+			end
+			local title = ""
+			for _, ramp in Layout.ramps do
+				if ramp.from.aux == aux.id then
+					title = ramp.title
+				end
+			end
+			for _, sign in GANTRIES do
+				local u = aux.u0 - sign.before
+				if not road.closed and u < 200 then
+					continue
+				end
+				local s = Layout.station(road, aux.way, u)
+				if Layout.inTunnel(road, s) then
+					continue
+				end
+				local at, direction = Layout.pose(road, aux.way, u, Layout.offset(road, Layout.lanesAt(road, s)))
+				table.insert(result, {
+					at = at,
+					direction = direction,
+					left = (Layout.pose(road, aux.way, u, 1.2)),
+					right = (Layout.pose(road, aux.way, u, Layout.half(road, s) + 1.6)),
+					text = `{string.upper(title)}\n{sign.line}`,
+				})
+			end
 		end
-		if plan.lanes[lane.left].class ~= "Highway" or #lane.next ~= 1 then
-			continue
-		end
-		local p, q = lane.points[1], lane.points[2]
-		local direction = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Unit
-		local right = flatRight(direction)
-		local loopOffset = HW.medianHalf + (HW.lanes - 0.5) * HW.laneWidth
-		-- no post on the strip where cars leave the motor pool yard
-		p -= direction * Staging.stripAhead(plan, p + right * (HW.laneWidth + HW.shoulder + 4))
-		table.insert(result, {
-			lane = lane,
-			at = p,
-			direction = direction,
-			left = p - right * (loopOffset - 1.5),
-			right = p + right * (HW.laneWidth + HW.shoulder + 4),
-		})
 	end
 	return result
 end
 
 local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 	table.insert(jobs, function()
-		for _, gantry in StreetFurniture.gantries(plan) do
-			local lane = gantry.lane
-			local ramp = plan.lanes[lane.next[1]]
-			local text: string
-			if string.find(ramp.roadName, "Rest Area") then
-				text = `{string.upper(ramp.roadName)}\nFUEL  FOOD  NEXT RIGHT`
-			else
-				local exit = string.match(ramp.roadName, "Exit (%d+)") or "?"
-				local last = ramp.points[#ramp.points]
-				local destination = nearestIntersectionName(plan, last) or HW.name
-				text = `EXIT {exit}\n{string.upper(destination)}\nNEXT RIGHT`
-			end
+		for _, gantry in StreetFurniture.gantries() do
+			local text = gantry.text
 			local p, direction = gantry.at, gantry.direction
 			local right = flatRight(direction)
 			local leftFoot, rightFoot = gantry.left, gantry.right
@@ -226,21 +148,6 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 				F.signGreen,
 				plate.Parent
 			)
-			-- exit tab on the top-right corner
-			local exitNumber = string.match(text, "^EXIT (%d+)")
-			if exitNumber then
-				local tabCentre = faceCentre + right * (panelSize.X / 2 - 3) + Vector3.new(0, panelSize.Y / 2 + 1.75, 0)
-				signBoard(
-					kit,
-					tabCentre,
-					-direction,
-					Vector3.new(5, 3.5, 0.2),
-					`EXIT {exitNumber}`,
-					F.signGreen,
-					plate.Parent
-				).Name =
-					"ExitTab"
-			end
 			-- two flood lights below the panel aimed up at its face (on at night)
 			for _, offset in { -6, 6 } do
 				local floodAt = panelCentre - direction * 2 + right * offset - Vector3.new(0, panelSize.Y / 2 + 0.6, 0)
@@ -267,7 +174,7 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 	end)
 
 	table.insert(jobs, function()
-		-- speed limits: Beltway sections where the limit changes, city roads once per direction
+		-- speed limits where the limit changes, on the outer wall
 		local previous: { [number]: number } = {}
 		for _, lane in plan.lanes do
 			for _, nextId in lane.next do
@@ -275,27 +182,24 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 			end
 		end
 		for _, road in plan.roads do
-			local first = plan.lanes[road.laneIds[1]]
-			local before = previous[first.id]
-			local show = false
-			if road.class == "Highway" then
-				show = before ~= nil and math.abs(plan.lanes[before].speedLimit - road.speedLimit) > 0.5
-			elseif (road.class == "Arterial" or road.class == "Street") and not road.oneWay and not road.elevated then
-				show = (road.points[1] - road.points[#road.points]).Magnitude > 260
-			end
-			if not show then
+			local before = previous[plan.lanes[road.laneIds[1]].id]
+			if
+				road.class ~= "Highway"
+				or road.tunnel
+				or not before
+				or math.abs(plan.lanes[before].speedLimit - road.speedLimit) < 0.5
+			then
 				continue
 			end
 			local p, q = road.points[1], road.points[2]
 			local direction = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Unit
 			local right = flatRight(direction)
-			local foot = p + direction * 30 + right * (road.width / 2 + 3)
+			local foot = p + direction * 30 + right * (road.width / 2 + 0.5) + Vector3.new(0, 3, 0)
 			local post = kit:part("Signs", {
 				size = Vector3.new(0.5, 9, 0.5),
 				cframe = CFrame.new(foot + Vector3.new(0, 4.5, 0)),
 				color = C.Metal,
 				material = Enum.Material.Metal,
-				collide = true,
 				name = "SignPost",
 			})
 			local mph = math.floor(Units.toMph(road.speedLimit) / 5 + 0.5) * 5
@@ -318,7 +222,6 @@ end
 function StreetFurniture.jobs(kit: Kit, plan: Plan): { Job }
 	local jobs: { Job } = {}
 	StreetLights.jobs(kit, plan, jobs)
-	trafficLightJobs(kit, plan, jobs)
 	signJobs(kit, plan, jobs)
 	return jobs
 end
