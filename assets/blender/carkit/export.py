@@ -1,4 +1,4 @@
-"""Builds a car and writes its mesh pack: python export.py <id> [--error 1.2] [--cache file.pkl]"""
+"""Builds a car and writes its mesh pack: python export.py <id> [--error <mm>] [--cache file.pkl]"""
 import argparse, importlib, os, pickle, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -27,10 +27,12 @@ def collect(mod, B):
 def _slim(job): n, m, s, e = job; return n, slim(m, e * (.45 if n in ('Interior', 'SteeringWheel', 'Shifter') else 1)), s
 
 
-def build(car, error=1.2):
-    mod = importlib.import_module(car); B = mod.build(); P = collect(mod, B)
+def build(car, error=None):
+    """A car module may set ERROR = <mm> (allowed error of the reduction, 1.2 without it) and SLIM = {part: factor} on it; pieces from B.keep are added after the reduction."""
+    mod = importlib.import_module(car); B = mod.build(); P = collect(mod, B); error = getattr(mod, 'ERROR', 1.2) if error is None else error
     if error > 0:
-        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error) for n, (m, s) in P.items()])}
+        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error * getattr(mod, 'SLIM', {}).get(n, 1)) for n, (m, s) in P.items()])}
+    for n, ms in B.fixed.items(): a, s = P[n]; k = join(*ms); P[n] = (join(a, k, k.mirrored()) if s == 'whole' else join(a, k), s)
     E = {k: (np.asarray(p, float), a) for k, (p, a) in B.empties.items()}
     for ax, (x, y, z) in mod.AXLES.items():
         for s, sx in (('L', -1), ('R', 1)): E['Wheel' + ax + s] = (np.array([sx * x, y, z], float), (sx, 0, 0))
@@ -52,7 +54,7 @@ def write(car, mod, P, E, out=None):
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('car'); a.add_argument('--error', type=float, default=1.2); a.add_argument('--cache'); a.add_argument('--no-pack', action='store_true'); a.add_argument('--raw', action='store_true', help='no triangle reduction, no pack: for looking at shapes'); o = a.parse_args(); t = time.time()
+    a = argparse.ArgumentParser(); a.add_argument('car'); a.add_argument('--error', type=float, help='instead of ERROR in the car file'); a.add_argument('--cache'); a.add_argument('--no-pack', action='store_true'); a.add_argument('--raw', action='store_true', help='no triangle reduction, no pack: for looking at shapes'); o = a.parse_args(); t = time.time()
     mod, P, E = build(o.car, 0 if o.raw else o.error); drawn = {n: len(m) * (2 if s in ('half', 'lamp') or n.startswith(('Wheel', 'Rear')) else 1) for n, (m, s) in P.items()}
     print('built in', round(time.time() - t, 1), 's,', sum(drawn.values()), 'triangles drawn', drawn)
     if o.cache: pickle.dump((P, E, mod.AXLES), open(o.cache, 'wb'))
