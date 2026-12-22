@@ -50,7 +50,7 @@ for (look, shape), items in rows.items():
     P = np.einsum('nij,nvj->nvi', R, V[None] * S[:, None]) + C[:, None]; P = np.stack([P[..., 0], -P[..., 2], P[..., 1]], -1).reshape(-1, 3); k = len(V)
     me = bpy.data.meshes.new(look + shape); lens = np.array([len(f) for f in F]); flat = np.concatenate([np.array(f) for f in F]); q = len(items)
     me.vertices.add(len(P)); me.vertices.foreach_set('co', P.ravel()); loops = (flat[None] + np.arange(q)[:, None] * k).ravel(); me.loops.add(len(loops)); me.loops.foreach_set('vertex_index', loops)
-    tot = np.tile(lens, q); me.polygons.add(len(tot)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(tot)[:-1]])); me.polygons.foreach_set('loop_total', tot); me.update(calc_edges=True)
+    tot = np.tile(lens, q); me.polygons.add(len(tot)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(tot)[:-1]])); me.polygons.foreach_set('loop_total', tot); me.polygons.foreach_set('use_smooth', [shape in ('Ball', 'Cylinder')] * len(tot)); me.update(calc_edges=True)
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); col.data.foreach_set('color', np.repeat(np.c_[K ** 2.2, np.ones(q)], k, 0).ravel())
     o = bpy.data.objects.new(look + shape, me); bpy.context.collection.objects.link(o); mats.setdefault(look, None); mats[look] = mats[look] or material(look); me.materials.append(mats[look])
 # --- light: Roblox's flat outdoor ambient as a sky that only lights, a navy sky the camera sees, the nearest lamps
