@@ -68,18 +68,11 @@ def bonnet_scoop(B):
     B.keep('Trim', comb(grid(L((y0 - 3, 20), (y1 - 6, 20)), toward=(0, 950, -900)), 32, 4, 8, squash=.5))
 
 
-def hollow(x, y):
-    """Depth of the number plate hollow: a plane leaning in towards the top, sloping sides."""
-    a, b = 50 * (y - 452) / 235, 2 + 1.15 * np.maximum(0, (425 - np.abs(x)) * .822 - (y - 455) * .57); return np.clip(-7 * np.log(np.exp(-a / 7) + np.exp(-b / 7)), 0, 60)
-
-
 def rear(B):
     """Bumper with plate hollow and side slots, dark valance with two round tips, boot spoiler."""
     q = ref(PLATE, 10); f = lambda V: hollow(V[:, 0], V[:, 1]); B.recess(B.region('rear', q), B.zone((0, 0, 1), .3, (-1, 500, 430, 720, 3900, 4300)), f, size=20, fine=11)
     sz = B.zone((.8, 0, .6), .1, (560, 1000, 400, 720, 3700, 4110)); R = B.cam['R']; B.recess(B.region('R', ref(SLOT, 2)), sz, lambda V: 42 * step((R(V)[:, 0] - 337) / 108) ** .8, size=18, fine=13); a, _ = B.opening(B.region('R', ref(VENT, 1.5)), sz, 16, size=16, wall_color=DARK); B.keep('Trim', comb(a.inset(8), 28, 4, 8, axes=(2, 1), squash=.6)); B.put('Trim', a.inset(15), color=(5, 5, 6))
-    v = ref(VALANCE, 3); a, ea, b, eb = B.take(B.region('R', v), B.zone((0, 0, 1), -.35, (-1, 860, 150, 480, 3840, 4300)), 26); B.put('Trim', wall(b, eb, 8), color=DARK)
-    c = (531, 322); r = lambda V: np.hypot(V[:, 0] - c[0], np.minimum(V[:, 1] - c[1], 0) * .0 + np.maximum(V[:, 1] - c[1], 0)); a = refine(a, lambda m: np.maximum(r(m.V) - 105, 0) + 0, 14); a = press(a, lambda V: 7 * step(-sd_poly(R(V), v) / 2.4) + 34 * (1 - step((r(V) - 60) / 48)))
-    hole, a, _, ea = cut(a, lambda m: np.where(m.V[:, 1] > c[1], np.hypot(m.V[:, 0] - c[0], m.V[:, 1] - c[1]), np.abs(m.V[:, 0] - c[0])) - 66, size=16); B.put('Trim', a, color=(50, 51, 54)); B.put('Trim', wall(a, ea, 150, direction=(0, 0, -1)), color=(20, 20, 21))
+    c = (531, 322); valance(B, 'R', VALANCE, c)
     M = rot('y', -90); tip = lathe([(230, 44), (10, 44), (2, 46), (0, 49), (3, 52), (12, 52), (230, 51)], 26); tip = facet(tip, 40).transform(rot('y', 90)); hol = lathe([(0, 45), (0, .5)], 26).transform(M); hol = hol if hol.N[:, 2].mean() > 0 else hol.flipped(); B.put('Metal', tip.moved((c[0], 316, 4050 - tip.V[:, 2].max())), color=(186, 188, 193)); B.put('Trim', hol.moved((c[0], 316, 3990 - hol.V[:, 2].max())), color=(4, 4, 4))
     x = np.array(DECK)[:, 0]; ducktail(B, DECK, np.interp(x, [0, 337, 410, 440, 540, 625, 669, 700, 714, 724, 731], [1154, 1149, 1151, 1158, 1146, 1130, 1118, 1105, 1094, 1081, 1066]), np.interp(x, [0, 230, 440, 540, 625, 669, 700, 714, 724, 731], [1112, 1110, 1102, 1093, 1081, 1068, 1061, 1059, 1060, 1063]))
 
@@ -92,5 +85,5 @@ def build(levels=2):
 
 def wheels():
     sy = lambda c, P: [(r, c - t) for r, t in P[::-1]] + [(r, c + t) for r, t in P if t]
-    W = [sy(180, [(.395, 0), (.40, 9), (.425, 12.4), (.50, 15.2), (.62, 18.3), (.78, 20.9), (.955, 22.8), (.957, 11)]) + [(.957, 180)], sy(0, [(.305, 0), (.315, 9), (.345, 16), (.40, 17.2), (.5, 14.6), (.62, 12.5), (.78, 10.8), (.955, 9.5)])]     # five U loops, open between them
+    W = [sy(180, [(.40, 0), (.405, 8), (.43, 11.3), (.50, 14.0), (.62, 16.4), (.78, 18.6), (.955, 20.6), (.957, 10)]) + [(.957, 180)], sy(0, [(.31, 0), (.32, 8), (.35, 14.6), (.40, 15.9), (.5, 14.1), (.62, 12.9), (.78, 11.6), (.955, 10.2)])]     # five U loops, open between them
     ri, cap = cast_wheel(280, 235, W, 5, profile=[(1, 6), (.9, 12), (.62, 36), (.38, 58), (.2, 66), (.01, 66)], lug=.225, cap=.145, bevel=(.009, 4), thick=46, turn=-10.5); ty = tyre(364, 245, 280); d, c = brake(280, color=(26, 26, 28), inset=108); s = 245 / 2; m = lambda x: x.moved((s, 0, 0)); return {'WheelTire': m(ty), 'WheelRim': m(ri), 'WheelDisc': m(join(d, cap)), 'WheelCaliper': m(c)}

@@ -231,14 +231,15 @@ def multi_spoke(rim, width, dish=22, n=5, pair=.17, hub=.2, w0=30, w1=17, twin=T
     out.append(lathe([(-dish - 34, hub * R * 1.45), (-dish - 6, hub * R * 1.42), (-dish, hub * R * 1.2), (-dish + 1, hub * R * .62), (-dish + 6, hub * R * .58), (-dish + 7, 1)], 30)); m = join(*out); m.C = None; return m
 
 
-def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
-    """Pressed steel police wheel: bowl with a ring of slots near the rim, lug nuts and a small bright cap. Returns (rim, cap)."""
-    R = rim - 14; pr = [(-dish - 2, R), (-dish + 6, R * .93), (-dish + 13, R * .84), (-dish + 13, R * .72), (-dish + 2, R * .60), (-dish - 12, R * .50), (-dish - 6, R * .40), (-dish + 8, R * .33), (-dish + 10, R * .1)]
+def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26, hole=(.062, .012, .042), profile=None, nuts=True, fine=16):
+    """Pressed steel police wheel: bowl with a ring of slots near the rim, lug nuts and a small bright cap. hole = (half length, half height, corner radius) / R;
+    profile = own bowl section [(x, r / R)]. Returns (rim, cap)."""
+    R = rim - 14; pr = [(x, r * R) for x, r in profile] if profile else [(-dish - 2, R), (-dish + 6, R * .93), (-dish + 13, R * .84), (-dish + 13, R * .72), (-dish + 2, R * .60), (-dish - 12, R * .50), (-dish - 6, R * .40), (-dish + 8, R * .33), (-dish + 10, R * .1)]
     p = np.array(pr); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s = np.linspace(0, t[-1], 26); bowl = lathe(np.stack([np.interp(s, t, p[:, 0]), np.interp(s, t, p[:, 1])], 1), 64); bowl = bowl if bowl.N[:, 0].mean() > 0 else bowl.flipped()
     def f(m):
-        r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * slots / (2 * np.pi); a = (a - np.round(a)) * 2 * np.pi / slots * r; return np.hypot(np.maximum(np.abs(a) - R * .062, 0), np.maximum(np.abs(r - R * .80) - R * .012, 0)) - R * .042
-    _, disc, _, e = cut(bowl, f, size=16); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
-    for i in range(5): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
+        r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * slots / (2 * np.pi); a = (a - np.round(a)) * 2 * np.pi / slots * r; return np.hypot(np.maximum(np.abs(a) - R * hole[0], 0), np.maximum(np.abs(r - R * .80) - R * hole[1], 0)) - R * hole[2]
+    _, disc, _, e = cut(bowl, f, size=fine); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
+    for i in range(5 * nuts): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
 
 
