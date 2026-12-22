@@ -3,7 +3,7 @@ traced in solved reference photos (`python cagefit.py dart`)."""
 import os
 import numpy as np
 from cage import Cage
-from kit import DARK, GLOSS, Builder, bars, brake, police_wheel, rgb, strip, tyre
+from kit import DARK, GLOSS, Builder, bars, brake, dish, police_wheel, rgb, strip, tyre
 from photofit import cameras, hit
 from slim import slim
 from surf import Mesh, box, cut, join, lathe, norm, refine, rot, rounded, sd_poly, spline, sweep, wall
@@ -173,15 +173,6 @@ def ring(mesh, field, width):
 def round_on(cam, at, r, squash=1.0):
     """Field of an ellipse in photo pixels."""
     return lambda m: np.hypot((cam(m.V)[:, 0] - at[0]), (cam(m.V)[:, 1] - at[1]) / squash) - r
-
-
-def dish(base, cam, at, r, squash, depth, rings=5, n=28, core=3, lift=3, tone=(206, 210, 216), swing=.5):
-    """Round reflector on the lens around a photo point, deepest in the middle: (bowl with light and dark facets, bright core of `core` rings)."""
-    a = np.arange(n) * 2 * np.pi / n; q = [at] + [np.add(at, (r * k * np.cos(t), r * k * squash * np.sin(t))) for k in np.arange(1, rings + 1) / rings for t in a]
-    P = np.array(hit(base, cam, q)); k = np.r_[0, np.repeat(np.arange(1, rings + 1) / rings, n)]; F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-    for j in range(rings - 1): F += [t for i in range(n) for t in ((1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n), (1 + j * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n))]
-    m = Mesh(P, F); d = norm(m.N[-n:].mean(0)); m = m if d @ (cam.eye() - P[0]) > 0 else m.flipped(); d = norm(m.N[-n:].mean(0)); m = Mesh(m.V - d * (lift + depth * (1 - k ** 2))[:, None], m.F); c = n * (2 * core - 1); w = np.r_[0, np.tile(a, rings)]
-    m.C = np.array(rgb(tone))[None] * (1 - swing * (.5 - .5 * np.sin(4 * w + 5 * k)) - 1.1 * swing * (1 - k))[:, None]; bowl = Mesh(m.V, m.F[c:], m.N, m.C); return bowl, Mesh(m.V, m.F[:c], m.N)
 
 
 def build(levels=2):

@@ -65,9 +65,14 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 - Nothing hangs out below the body: wheel housing plates end above the sill, the underbody plane stays inside the bumpers, exhaust pipes sit where the photo has them.
 - No broken lines: narrow lines are cut with `seam`, `strip` or `groove`, never with `cut(B.line(...))` (that one skips places where the mesh is coarse).
   Pressed lines in body colour: `seam(..., paint=True)`.
+- No splinters: `cut` returns one edge list per piece, and a piece that is cut again gets new vertex numbers. `wall(piece, edges, ...)` with the list of another piece, or of an earlier cut, weaves triangles across the opening. Make the wall before the next cut.
+- Outlines traced in a slanted photo also hit the far side of the car. Limit them with a tight `B.zone(box=...)`, then look at the rear window and the roof.
+- Small shapes (under about 30 mm) need `size=` near a quarter of their width, long ones do not: fine cuts in a lamp cost several hundred triangles.
 - Reflections are calm: no dents or kinks beside lamps, arches and pillars. If there are, a cage number is off; fix the number, do not smooth it over.
 - Grille pattern is whole to the edge, with a dark plate behind it; lamps have depth and inner detail; plate and handles sit on the surface.
 - Lamp colours: most American cars have a red rear turn signal, then set `RED_SIGNALS = True` in the car file.
+  The cache remembers it, so `preview.py` shows them red without `--red-signals`.
+- Lamp insides: `dish` (kit) makes a reflector bowl with light and dark facets as vertex colours. Do not use `Metal` in small bowls, it mirrors the bowl's own walls and looks shattered.
 - From the driver's eye: cluster fully visible above the wheel hub, no daylight or engine parts between dash and windscreen, pillars and mirror in place.
 - `python export.py` ends with `problems: []`, 40,000 to 60,000 triangles.
 
@@ -87,6 +92,8 @@ through them, also where no row or station of the cage runs (bonnet vents, fende
 from the body mesh; its `sheet()` lays an even, smooth grid through the patch first.
 
 A photo cropped to a wide strip (side views often are) has its optical centre off the middle: give it `"centre": 1` in the fit file, else the camera height comes out wrong.
+Straight body lines that come out bowed near the photo's edge are lens distortion: give that photo `"bend": -.03` (try -.06 to .03, keep what lowers its median error).
+No photo of the right-hand side? A mirrored copy of a left-hand photo is a full extra view (`dart`, photo I); ignore everything that differs between the sides.
 
 ## Rules
 

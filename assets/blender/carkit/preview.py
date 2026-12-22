@@ -16,7 +16,7 @@ geo = t.nodes.new('ShaderNodeNewGeometry'); mul = t.nodes.new('ShaderNodeMath');
 
 def look(n):
     if n == 'Body_door': return 'doors'
-    if a.red_signals and n == 'IndicatorRR': return 'red'
+    if n == 'IndicatorRR' and (a.red_signals or getattr(P[n][0], 'red', False)): return 'red'
     for k, v in (('Body', 'paint'), ('Glass', 'glass'), ('Trim', 'trim'), ('Metal', 'metal'), ('Head', 'lamp'), ('Reverse', 'lamp'), ('Tail', 'red'), ('Brake', 'red'), ('Indicator', 'amber'), ('Plate', 'plate'), ('Cluster', 'screen'), ('Dash', 'screen')):
         if n.startswith(k): return v
     if n.startswith(('Wheel', 'Rear')): return 'tyre' if 'Tire' in n else 'rim' if 'Rim' in n else 'metal' if 'Disc' in n else 'trim'
