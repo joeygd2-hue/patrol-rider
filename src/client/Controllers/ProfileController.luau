@@ -11,9 +11,14 @@
 	answered, a change stays laid over incoming snapshots so a slider does not
 	jump back; once a snapshot agrees, or ACK_TIMEOUT passes, the server's
 	value wins (it may have clamped or refused the change).
+
+	Low graphics starts on for phones and tablets (touch, no mouse): until the
+	player has set it (`graphicsChosen`), getSetting("graphicsLow") answers for
+	the device. The player's own choice always wins and is saved.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Core.Net)
@@ -42,6 +47,14 @@ local function effectiveSettings(): { [string]: any }?
 	return if profile then profile.settings :: any else nil
 end
 
+-- A phone or a tablet: touch and no mouse (a laptop with a touch screen has one).
+local function isHandheld(): boolean
+	local ok, handheld = pcall(function(): boolean
+		return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	end)
+	return ok and handheld == true
+end
+
 local function flushPending()
 	sendScheduled = false
 	if next(pending) == nil then
@@ -65,6 +78,9 @@ end
 -- default before the first snapshot.
 function ProfileController.getSetting(key: string): any
 	local settings = effectiveSettings()
+	if key == "graphicsLow" and not (settings and settings.graphicsChosen) and isHandheld() then
+		return true
+	end
 	if settings and settings[key] ~= nil then
 		return settings[key]
 	end
@@ -83,14 +99,20 @@ function ProfileController.setSetting(key: string, value: any): boolean
 	end
 	local settings = effectiveSettings()
 	if settings then
-		local before = settings[key]
+		local before = ProfileController.getSetting(key)
 		settings[key] = normalized
+		if key == "graphicsLow" then
+			settings.graphicsChosen = true
+		end
 		if before ~= normalized then
 			ProfileController.SettingChanged:Fire(key, normalized)
 		end
 		ProfileController.Changed:Fire(current :: Types.PublicProfile)
 	end
 	pending[key] = normalized
+	if key == "graphicsLow" then
+		pending.graphicsChosen = true
+	end
 	if not sendScheduled then
 		sendScheduled = true
 		task.delay(SEND_INTERVAL, flushPending)
