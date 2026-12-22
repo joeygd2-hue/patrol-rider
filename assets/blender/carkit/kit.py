@@ -78,11 +78,13 @@ class Builder:
         return f
 
     # ---- shape
-    def arch_lip(self, poly, width, turn, crest=3.0, box=None, size=24):
-        """Ridge at `width` mm around a wheel arch (z, y outline); from there the body turns in by `turn` mm down to the opening."""
+    def arch_lip(self, poly, width, turn, crest=3.0, box=None, size=24, sharp=False):
+        """Ridge at `width` mm around a wheel arch (z, y outline); from there the body turns in by `turn` mm down to the opening. sharp: a clear edge at `width`, the body outside of it stays as it is."""
         f = self.region('side', poly); m = refine(self.shell, lambda m: f(m) - width, size, reach=width * .9, where=self.zone((1, 0, 0), .2, box)); m = m.copy(); d = f(m); on = (m.N[:, 0] > .2) & (d < width * 2.2)
         if box is not None:
             for a in range(3): on &= (m.V[:, a] > box[2 * a]) & (m.V[:, a] < box[2 * a + 1])
+        if sharp:
+            a, b, _, _ = cut(m, lambda m: f(m) - width, where=self.zone((1, 0, 0), .2, box)); a = a.copy(); a.V[:, 0] -= turn * np.clip(1 - np.maximum(f(a), 0) / width, 0, 1); a.N = Mesh(a.V, a.F).N; self.shell = join(a, b); self.base = self.shell.copy(); return
         m.V[:, 0] += on * np.where(d < width, crest - (turn + crest) * (1 - np.maximum(d, 0) / width), crest * np.clip(1 - (d - width) / (width * 1.2), 0, 1) ** 2); g = Mesh(m.V, m.F); m.N[on] = g.N[on]; self.shell = m; self.base = m.copy()
 
     # ---- parts
