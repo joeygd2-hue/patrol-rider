@@ -32,7 +32,15 @@ Cluster.MIN_WIDTH = 960
 Cluster.HEIGHT = 380
 Cluster.TEXT_HZ = 12
 
-export type Theme = { background: Color3, ink: Color3, dim: Color3, accent: Color3, needle: Color3, face: Color3 }
+export type Theme = {
+	background: Color3,
+	ink: Color3,
+	dim: Color3,
+	accent: Color3,
+	needle: Color3,
+	face: Color3,
+	glow: { Color3 },
+}
 export type Needles = { rpm: Vector2?, speed: Vector2? }
 -- What the cluster shows besides the gauges.
 export type Extra = {
@@ -78,6 +86,7 @@ Cluster.themes = {
 		accent = rgb(80, 130, 255),
 		needle = rgb(255, 80, 40),
 		face = rgb(12, 15, 21),
+		glow = { rgb(40, 120, 255), rgb(190, 60, 255) },
 	},
 	night = {
 		background = rgb(10, 4, 4),
@@ -86,6 +95,7 @@ Cluster.themes = {
 		accent = rgb(255, 60, 50),
 		needle = rgb(255, 230, 220),
 		face = rgb(18, 7, 7),
+		glow = { rgb(255, 40, 30), rgb(255, 120, 30) },
 	},
 	amber = {
 		background = rgb(10, 7, 3),
@@ -94,6 +104,7 @@ Cluster.themes = {
 		accent = rgb(255, 150, 30),
 		needle = rgb(255, 60, 30),
 		face = rgb(19, 13, 6),
+		glow = { rgb(255, 150, 30), rgb(255, 60, 40) },
 	},
 	digital = {
 		background = rgb(3, 8, 11),
@@ -102,6 +113,7 @@ Cluster.themes = {
 		accent = rgb(40, 220, 230),
 		needle = rgb(40, 220, 230),
 		face = rgb(6, 15, 19),
+		glow = { rgb(20, 220, 210), rgb(255, 60, 170) },
 	},
 	analog = {
 		background = rgb(12, 12, 13),
@@ -110,6 +122,7 @@ Cluster.themes = {
 		accent = rgb(200, 40, 34),
 		needle = rgb(200, 36, 28),
 		face = rgb(232, 230, 222),
+		glow = { rgb(255, 196, 130), rgb(255, 120, 70) },
 	},
 } :: { [string]: Theme }
 

@@ -278,6 +278,39 @@ return function(t)
 			expect(s.screen("Radar")).toBeTruthy()
 		end)
 
+		t.it("light strips lie inside the car on both sides, in the colours of the dash theme", function()
+			local s = scene("sentinel")
+			local function strips()
+				local list = {}
+				for _, part in s.model:GetChildren() do
+					if part.Name == "AmbientStrip" then
+						table.insert(list, part)
+					end
+				end
+				return list
+			end
+			local left, right = 0, 0
+			local first = strips()
+			for _, part in first do
+				local at = s.root.CFrame:PointToObjectSpace(part.CFrame.Position)
+				expect(math.abs(at.X)).toBeLessThan(s.def.body.width / 2)
+				expect(at.Y).toBeBetween(0, 3)
+				left += if at.X < 0 then 1 else 0
+				right += if at.X > 0 then 1 else 0
+			end
+			expect(left).toBeGreaterOrEqual(2)
+			expect(right).toBeGreaterOrEqual(2)
+			expect(#first).toBeLessOrEqual(40)
+			local before = first[1].Color
+			s.model:SetAttribute("DashTheme", "night")
+			s.env.advance(s.dt, 20)
+			expect(#strips()).toBe(#first)
+			expect(strips()[1].Color == before).toBe(false)
+			s.controllers.CameraController.setMode("chase")
+			s.env.advance(s.dt, 20)
+			expect(#strips()).toBe(0)
+		end)
+
 		t.it("makes nothing new while driving", function()
 			local s = scene("sentinel")
 			local before = #s.model:GetDescendants()

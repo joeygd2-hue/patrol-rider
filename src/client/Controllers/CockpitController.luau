@@ -27,7 +27,6 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CockpitConfig = require(Shared.Config.CockpitConfig)
 local GameConfig = require(Shared.Config.GameConfig)
-local Geometry = require(Shared.Vehicle.Parts.Geometry)
 local Instruments = require(Shared.Vehicle.Cockpit.Instruments)
 local Lever = require(Shared.Vehicle.Cockpit.Lever)
 local Log = require(Shared.Core.Log)
@@ -44,13 +43,10 @@ local CockpitCamera = require(Cockpit.CockpitCamera)
 local Console = require(Cockpit.Console)
 local Draw = require(Cockpit.Draw)
 local Hands = require(Cockpit.Hands)
-local Mirrors = require(Cockpit.Mirrors)
+local InsideView = require(Cockpit.InsideView)
 local MovingParts = require(Cockpit.MovingParts)
 local ScreenFeed = require(Cockpit.ScreenFeed)
-local Windscreen = require(Cockpit.Windscreen)
 local PartBuilt = require(script.Parent.Parent.CarMesh.PartBuilt)
-local AudioController = require(script.Parent.AudioController)
-local EnvironmentController = require(script.Parent.EnvironmentController)
 local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
@@ -58,7 +54,6 @@ local VehicleController = require(script.Parent.VehicleController)
 local CockpitController = { Priority = 55 }
 
 CockpitController.DRAW_DISTANCE = 14 -- studs from the camera to the car centre
-CockpitController.GAP_RANGE = 40 -- studs the reversing camera warns about
 CockpitController.CHECK_INTERVAL = 0.25 -- seconds between looks for changed parts and near cars
 local BINDING = "PatrolriderCockpit"
 local SWEEP = CockpitConfig.Needles.dialSweep
@@ -87,11 +82,7 @@ type Own = {
 	inside: boolean, -- cockpit view dressing applied
 	fades: { BasePart },
 	arms: Arms.Arms?, -- cockpit view only
-	glass: Windscreen.View?, -- rain and wipers, cockpit view only
-	strokes: number,
-	mirrors: Mirrors.Mirrors?, -- cockpit view only
-	reflects: boolean, -- false once the mirrors failed: leave them alone
-	reversing: boolean,
+	view: InsideView.View?, -- mirrors, light strips, rain on the glass; cockpit view only
 	input: Instruments.Input,
 	extra: Cluster.Extra,
 	info: Console.Info,
@@ -161,7 +152,6 @@ local function buildScreens(o: Own)
 		o.console = Console.build(consolePart, theme.accent, function(picked: string)
 			page = picked
 		end)
-		o.reversing = false
 	end
 end
 
@@ -191,8 +181,8 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 		local info = o.info
 		info.page = page
 		ScreenFeed.fill(info, o.model, drive.speed, unit, o.extra.emergency, dt)
-		if console.reverse and o.mirrors then
-			ScreenFeed.reverse(info, o.def, drive.steer, Mirrors.gap(o.mirrors, CockpitController.GAP_RANGE), unit)
+		if console.reverse and o.view then
+			ScreenFeed.reverse(info, o.def, drive.steer, InsideView.gap(o.view), unit)
 		end
 		Console.update(console, info, dt)
 	end
@@ -215,23 +205,18 @@ local function applyInside(o: Own)
 			Arms.destroy(o.arms)
 			o.arms = nil
 		end
-		if o.glass then
-			Windscreen.destroy(o.glass)
-			o.glass = nil
+		if o.view then
+			InsideView.destroy(o.view)
+			o.view = nil
 		end
-		if o.console then
-			Console.reversing(o.console, nil)
-		end
-		if o.mirrors then
-			Mirrors.destroy(o.mirrors)
-			o.mirrors = nil
-		end
-		o.reversing = false
 		return
 	end
 	if not o.arms or o.arms.folder.Parent == nil then
 		o.arms = Arms.new(o.model, o.root, CockpitCamera.eyeOf(o.def.id))
 	end
+	local view = o.view or InsideView.new(o.def, o.model, o.root)
+	o.view = view
+	InsideView.dress(view)
 	if character then
 		for _, part in character:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -319,11 +304,7 @@ local function enter(model: Model, vehicleId: string)
 		inside = false,
 		fades = {},
 		arms = nil,
-		glass = nil,
-		strokes = 0,
-		mirrors = nil,
-		reflects = true,
-		reversing = false,
+		view = nil,
 		input = { speed = 0, rpm = 0, gear = 0, throttle = 0, brake = 0, handbrake = false, manual = false },
 		extra = {
 			clock = 0,
@@ -346,65 +327,6 @@ local function enter(model: Model, vehicleId: string)
 		o.hands = Hands.new(humanoid, root)
 	end
 	Arms.prepare()
-end
-
--- Rain on the windscreen: made with the first drops, gone when it is dry again.
-local function stepGlass(o: Own, speed: number, dt: number)
-	local rain = EnvironmentController.getLighting().rain
-	local glass = o.glass
-	if not glass then
-		if rain <= 0.05 then
-			return
-		end
-		glass = Windscreen.new(o.def.id, o.model, o.root, Geometry.layout(o.def.body).chassisY)
-		o.glass, o.strokes = glass, 0
-	end
-	if glass then
-		-- under a roof (tunnel) no new drops land
-		local falling = if EnvironmentController.isCovered() then 0 else rain
-		local strokes = Windscreen.step(glass, falling, speed, dt)
-		if strokes ~= o.strokes then
-			o.strokes = strokes
-			AudioController.playOneShot("wiper", "effects", 0.5)
-		end
-		if not Windscreen.active(glass) then
-			Windscreen.destroy(glass)
-			o.glass = nil
-		end
-	end
-end
-
--- The mirrors, and the reversing camera while the car is in reverse.
-local function stepMirrors(o: Own, reverse: boolean, dt: number)
-	local mirrors = o.mirrors
-	if not mirrors then
-		if not o.reflects then
-			return
-		end
-		local ok, made =
-			pcall(Mirrors.new, o.def.id, o.model, o.root, ProfileController.getSetting("graphicsLow") == true)
-		if not ok or not made then
-			o.reflects = false
-			log.warn("mirrors unavailable: %s", tostring(made))
-			return
-		end
-		mirrors = made :: Mirrors.Mirrors
-		o.mirrors = mirrors
-	end
-	local console = o.console
-	local working = mirrors :: Mirrors.Mirrors
-	if console and reverse ~= o.reversing then
-		o.reversing = reverse
-		if reverse then
-			Console.reversing(console, Mirrors.lens(o.def.body.length), function(parent: Instance)
-				Mirrors.camera(working, parent)
-			end)
-		else
-			Mirrors.closeCamera(working)
-			Console.reversing(console, nil)
-		end
-	end
-	Mirrors.step(working, dt)
 end
 
 local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
@@ -456,9 +378,8 @@ local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
 	if o.arms then
 		Arms.step(o.arms, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
 	end
-	if o.inside then
-		stepGlass(o, drive.speed, dt)
-		stepMirrors(o, drive.gear < 0, dt)
+	if o.view then
+		InsideView.step(o.view, o.console, drive.speed, drive.gear < 0, dt)
 	end
 	local close = eye ~= nil and (o.root.CFrame.Position - eye).Magnitude < CockpitController.DRAW_DISTANCE
 	if o.drawn and (inside or close) then

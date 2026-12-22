@@ -1,5 +1,6 @@
 """Measures what the cockpit view needs from every police car's mesh pack: the
-windscreen (rain drops, wipers) and the glass of the three mirrors.
+windscreen (rain drops, wipers), the glass of the three mirrors, and the lines on
+the dashboard and the doors where the ambient light strips lie.
 
     python3 tools/vehicle/cockpit_fit.py            writes src/shared/Config/CockpitFit.luau
 
@@ -99,6 +100,89 @@ def windscreen(pack):
     return [*centre, *normal, height, 2 * (low - 0.2 * slope), 2 * (low + 0.8 * slope)]
 
 
+def cast(q, origin, direction):
+    """Distance along a ray to the first of the triangles `q`, inf when it misses."""
+    a, e1, e2 = q[:, 0], q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]
+    p = np.cross(direction, e2)
+    det = (e1 * p).sum(axis=1)
+    hit = np.abs(det) > 1e-9
+    inv = 1 / np.where(hit, det, 1)
+    s = origin - a
+    u = (s * p).sum(axis=1) * inv
+    r = np.cross(s, e1)
+    v, t = (r @ direction) * inv, (e2 * r).sum(axis=1) * inv
+    hit &= (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 1e-3)
+    return t[hit].min() if hit.any() else np.inf
+
+
+def strip(q, eye, starts, direction, reach):
+    """A smooth, visible line across a surface: `starts(y)` are the ray origins at a
+    height. Looks from a hand below the top edge of the surface downwards and
+    returns the points of the longest unbroken run, or None."""
+    direction = np.array(direction, float)
+    heights = eye[1] - np.arange(0.2, 1.9, 0.05)
+    top, best = None, []
+    for y in heights:
+        origins = starts(y)
+        t = np.array([cast(q, o, direction) for o in origins])
+        solid = t < reach
+        if top is None:
+            if solid.mean() >= 0.7:
+                top = y
+            continue
+        if y > top - 0.25 or y < top - 1.1:
+            continue
+        points = origins + direction * (np.where(solid, t, 0) - 0.02)[:, None]
+        for i, point in enumerate(points):
+            if solid[i]:  # nothing between the driver and the strip
+                way = point - eye
+                far = np.linalg.norm(way)
+                solid[i] = cast(q, eye, way / far) > far - 0.08
+        run, longest = [], []
+        for i, point in enumerate(points):
+            if not solid[i] or (run and abs(t[i] - t[i - 1]) > 0.12):
+                run = []
+            if solid[i]:
+                run = run + [point]
+            if len(run) > len(longest):
+                longest = run
+        if len(longest) > len(best):
+            best = longest
+        if len(best) == len(origins):
+            break
+    return [x for point in thin(best) for x in point] if len(best) >= 4 else None
+
+
+def thin(points, tolerance=0.012):
+    """Drops the points a straight line through its neighbours already covers."""
+    a, b = points[0], points[-1]
+    way = (b - a) / np.linalg.norm(b - a)
+    off = [np.linalg.norm((p - a) - way * ((p - a) @ way)) for p in points]
+    worst = int(np.argmax(off))
+    if off[worst] <= tolerance:
+        return [a, b]
+    return thin(points[: worst + 1], tolerance)[:-1] + thin(points[worst:], tolerance)
+
+
+def ambient(pack):
+    """The strips: across the dash on both sides of the console, along the left door (the right one mirrors it)."""
+    eye = np.array(pack["empties"]["EyeDriver"][:3])
+    v, t, _ = whole(pack["parts"]["Interior"])
+    q = v[t]
+
+    def across(x0, x1):
+        return lambda y: np.array([[x, y, eye[2] - 0.4] for x in np.linspace(x0, x1, 9)])
+
+    def along(y):
+        return np.array([[-1.5, y, z] for z in np.linspace(eye[2] - 2.0, eye[2] - 0.2, 9)])
+
+    return {
+        "dashLeft": strip(q, eye, across(-2.4, -0.5), (0, 0, -1), 4.5),
+        "dashRight": strip(q, eye, across(0.5, 2.4), (0, 0, -1), 4.5),
+        "door": strip(q, eye, along, (-1, 0, 0), 2.2),
+    }
+
+
 def text(row):
     return "nil" if row is None else "{ " + ", ".join(meshpack._number(round(float(x), 3)) for x in row) + " }"
 
@@ -114,6 +198,7 @@ def main():
             "inner": mirror(pack, INNER, 0),
             "left": mirror(pack, DOOR, -1),
             "right": mirror(pack, DOOR, 1),
+            **ambient(pack),
         }
         missing = [k for k, r in rows.items() if r is None]
         if missing:
@@ -126,6 +211,7 @@ def main():
         "-- Build space (studs, ground y = 0, forward -Z).\n"
         "--   windscreen: centre xyz, outward normal xyz, height, width at the foot, width at the top\n"
         "--   inner, left, right (mirror glass): centre xyz, normal xyz, width, height\n"
+        "--   dashLeft, dashRight, door (ambient light strips; the right door mirrors the left): points xyz, xyz, ...\n"
         "return {\n" + "\n".join(lines) + "\n} :: { [string]: { [string]: { number } } }\n"
     )
     print(f"{OUT.relative_to(ROOT)}: {sum(1 for x in lines if x.endswith('= {'))} cars")
