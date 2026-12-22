@@ -71,9 +71,10 @@ return function(t)
 			local toGate = Vector3.new(H.avenueX, position.Y, H.gatewayZ) - position
 			expect(look:Dot(toGate.Unit)).toBeGreaterThan(0.95)
 			expect(toGate.Magnitude).toBeLessThan(400)
-			-- every hub spawn faces the same way
+			-- every deploy spawn of the hub faces the same way (hq_downtown is the
+			-- southbound start of the Downtown time attack)
 			for _, spawn in w.plan.spawns do
-				if spawn.kind == "HQ" then
+				if spawn.kind == "HQ" and spawn.id ~= "hq_downtown" then
 					expect(spawn.cframe.LookVector:Dot(look)).toBeGreaterThan(0.999)
 				end
 			end

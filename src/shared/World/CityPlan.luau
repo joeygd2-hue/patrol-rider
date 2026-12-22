@@ -170,6 +170,13 @@ function CityPlan.generate(seed: number): Plan
 			)
 		end
 	end
+	-- southbound at the hub's south end, toward Downtown (time attack circuit)
+	spawn(
+		"hq_downtown",
+		"MHP Headquarters (Downtown)",
+		"HQ",
+		facing(flat(HUB.avenueX - WorldConfig.LaneWidth * 1.5, HUB.south - 20), -hq.heading)
+	)
 	block("CityHall", "Civic Center", Vector3.new(-1650, 0, -1600), Vector3.new(300, 60, 200))
 	poi("city_hall", "Landmark", "Meridian City Hall", facing(flat(-1650, -1520), Vector3.new(0, 0, 1)))
 	block("Tower", "Downtown", Vector3.new(1050, 0, -350), Vector3.new(220, 520, 220))
