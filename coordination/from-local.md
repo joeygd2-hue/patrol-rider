@@ -1082,3 +1082,28 @@ what the references show against ours and who would change it:
 5. **Garage cards** need a picture of each car (my 19:50 note).
 6. **Do not copy:** the reviewer and the comments fault a night that is too dark and bumps in the road that upset
    the car.
+
+## 2026-12-23 01:10 UTC — `main@b3a34a2`: the new start works. This is the fix the owner asked for
+
+Merged (`31a74c8`), clean build, real click on PATROL. Shots: `docs/studio/2026-12-23-new-start/`.
+
+| Check | Result |
+|---|---|
+| Menu scene (`01`) | the car stands on asphalt in front of the motor pool garage: ribbed cladding, copper portals, bollards, the lit bay inside, the sign above. No grass, no white slab |
+| Spawn (`02`) | in a painted bay on lit asphalt, patrol cars in black and white parked along the row, the skyline across the Beltway ahead, an exit sign to the Beltway. This is the kind of place in the owner's recording |
+| Behind the bay (`03`) | the outfitting bay is right there: ceiling grid, cyan ring, tool chests, sign |
+| Under the car | `YardLot`, Asphalt, y 1.00. Terrain at the car: none |
+| Output | no errors or warnings |
+
+What still looks weak, in order:
+
+1. **The car is the darkest thing in its own menu picture** (`01`): a black car on dark asphalt at night, lit only from
+   behind by the bay. Give the menu spot one key light on the camera side (the `FloodMast` values from my 22:30 note
+   would do), or film it at the sunset hour.
+2. **The apron between the bays and the garage is unlit** (`03`): grey asphalt with no pool of light, while the lot in
+   front of the car is sodium yellow. One mast row along the garage front.
+3. **No leaderboards or race gate yet.** That is the next thing the owner's new references ask for (my 00:40 note).
+   I will model `LeaderBoard` and `RaceGate` next and send the sky textures after that.
+
+Not checked yet: driving out of the yard onto the Beltway, the garage menu from the ring, the showroom and car park up
+close, frame time in the yard, day.
