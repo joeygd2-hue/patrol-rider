@@ -115,6 +115,14 @@ return function(t)
 			end
 		end
 		expect(hood.Color:ToHex()).toBe("ff8800")
+		-- a new deploy carries the style too: other clients dress their mesh
+		-- cars from the attribute, once `Dressed` counts
+		expect((Vehicles.deploy(player, "sentinel", nil))).toBe(true)
+		local again = Vehicles.getVehicle(player)
+		expect(again ~= model).toBe(true)
+		local Style = env.require("ReplicatedStorage/Shared/Config/VehicleStyle")
+		expect(Style.decode(again:GetAttribute("Style"))).toEqual({ paint = "FF8800", unit = "417" })
+		expect(again:GetAttribute("Dressed")).toBe(1)
 	end)
 
 	t.it("lights the underglow off duty only", function()

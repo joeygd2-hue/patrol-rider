@@ -49,8 +49,8 @@ local ACCESSORY = "accessory"
 -- Name of the model attribute that carries the style (VehicleStyle.encode),
 -- so a client that swaps in other meshes can colour them the same way.
 StyleApply.ATTRIBUTE = "Style"
--- Counts up each time `dress` has finished: the moment to copy bolt-ons and
--- colours onto other meshes.
+-- Counts up each time a style has been applied: the moment to copy bolt-ons
+-- and colours onto other meshes.
 StyleApply.REVISION = "Dressed"
 
 -- Colours every part under `model` that a style changes: paint, accents,
@@ -297,6 +297,8 @@ function StyleApply.apply(model: Model, def: VehicleCatalog.VehicleDef, loadout:
 
 	local unit = VehicleStyle.value(style, "unit")
 	VehicleBuilder.setText(model, "UnitNumber", if unit ~= "" then unit else GameConfig.DepartmentShort)
+	model:SetAttribute(StyleApply.ATTRIBUTE, VehicleStyle.encode(style))
+	model:SetAttribute(StyleApply.REVISION, ((model:GetAttribute(StyleApply.REVISION) :: number?) or 0) + 1)
 end
 
 -- Switches the underglow of a model on or off (no-op without one).
@@ -331,7 +333,6 @@ function StyleApply.dress(
 	end
 	StyleApply.apply(model, def, loadout, style or {})
 	Tuning.write(model, stages)
-	model:SetAttribute(StyleApply.REVISION, ((model:GetAttribute(StyleApply.REVISION) :: number?) or 0) + 1)
 end
 
 return StyleApply
