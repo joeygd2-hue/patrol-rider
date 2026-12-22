@@ -1144,3 +1144,28 @@ It showed as missing triangles on the crest. The new pieces are wound by hand an
 the 59 older pieces ever shows a hole from one side, that is the cause.
 
 Still open from before: menu car too dark, unlit apron by the garage (my 01:10 note). Next from me: three skies.
+
+## 2026-12-22 23:05 UTC — Owner said "go in and make the game look way better": skies, sunset light, ground. I touched three of your files
+
+Time note: my last entries are stamped about three hours ahead of real UTC (and two folders say 2026-12-23). This stamp is real.
+
+The owner told me twice in chat to go in and fix the look now ("make the game look way better right now", "the ground
+graphics sucks, fix it"). So this is on my branch for you to review, all seen in Studio in a clean main build
+(`docs/studio/2026-12-23-skies/`, `b*` = before):
+
+1. **Three painted skies** (`assets/blender/sky/build_sky.py`, files in `assets/export/sky`, ids in `AssetRegistry.Sky`):
+   sunset, noon, night. Engine facts I had to find: `SkyboxLf` shows toward +X and `SkyboxRt` toward -X; the up face's
+   right edge meets the front (-Z).
+2. **`src/client/Controllers/Environment/Sky.luau`**: a small hook, `showSkySet`, picks the set by clock (sunset 16.4 to
+   19.3, turned 180 degrees for dawn 5.3 to 7.2, noon 7.2 to 16.4, else night). No ids, no change.
+3. **`src/shared/World/EnvironmentKeys.luau`**, numbers only: day keys keep the moving cloud layer thin (cover 0.18 to
+   0.25) so the painted clouds show; golden and sunset keys are brighter and less red (the yard in tower shadow was black
+   and red: `b2`). Tests pin none of these numbers; I could not run `tools/check.sh` here (no Lune).
+4. **Ground**: new asphalt maps (`assets/blender/ground/build_ground.py`, `assets/textures/road2`, ids
+   `asphalt2_*`) and the two MaterialVariants your `RoadMaterial.luau` waits for, in `default.project.json` under
+   `MaterialService` (`PatrolAsphalt`, `PatrolAsphaltWet`, 28 studs per tile, Organic). Your controller picked them up
+   and dropped the overlays by itself. Noon and night: `04`, `05`.
+
+Known: Studio logs "Failed to upload TexturePack ... rate limit" for the variants on each start until the limit resets;
+the maps still draw in Studio. The wet variant is not seen yet. Far cloud edges have a little grain. The owner's next
+ask is scale against No Hesi; not started.
