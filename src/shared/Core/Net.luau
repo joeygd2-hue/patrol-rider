@@ -8,7 +8,9 @@
 	  * rate limited per player per remote (token bucket),
 	  * validated with the validators from RemoteDefs before the handler runs.
 	Anything that fails is dropped silently (and counted) — the handler never
-	sees malformed input.
+	sees malformed input. Several services may listen to the same remote: the
+	rate limit and validation run once per call, then every handler runs in its
+	own thread (an error or yield in one does not affect the others).
 
 	Server API
 		Net.setup()
@@ -48,6 +50,9 @@ local folder: Folder? = nil
 local remotes: { [string]: Instance } = {}
 local buckets: { [Player]: { [string]: Bucket } } = {}
 local violationCounts: { [Player]: number } = {}
+-- Server: every handler registered with Net.on, per client-fired remote. The
+-- remote has one connection, made on the first Net.on (B-009).
+local serverHandlers: { [string]: { (player: Player, ...any) -> () } } = {}
 
 local function getDef(name: string): RemoteDefs.RemoteDef
 	local def = RemoteDefs.defs[name]
@@ -164,6 +169,13 @@ local function connectServer(name: string, def: RemoteDefs.RemoteDef, handler: (
 	assert(def.from == "Client", "Net.on('" .. name .. "'): the server can only listen to client-fired remotes")
 	local validators = def.args
 	assert(validators ~= nil, "Net: client-fired remote '" .. name .. "' must declare args validators")
+	local existing = serverHandlers[name]
+	if existing then
+		table.insert(existing, handler)
+		return
+	end
+	local handlers = { handler }
+	serverHandlers[name] = handlers
 	local remote = getRemote(name)
 	local function onEvent(player: Player, ...: any)
 		if not allow(player, name, def) then
@@ -174,7 +186,9 @@ local function connectServer(name: string, def: RemoteDefs.RemoteDef, handler: (
 			recordViolation(player, name, "args")
 			return
 		end
-		handler(player, ...)
+		for _, fn in table.clone(handlers) do
+			task.spawn(fn, player, ...)
+		end
 	end
 	if remote:IsA("RemoteEvent") then
 		remote.OnServerEvent:Connect(onEvent)

@@ -173,3 +173,19 @@ REQUEST: play one full loop and report each step as works / broken (with Output)
 menu → Patrol → drive → radar lock (T) on a speeder → Initiate Stop with lights on → comply or pursuit →
 arrest → reward card → garage purchase → customization → settings. Then the PC / phone / gamepad checks
 in `docs/reports/ui.md`. Screenshots of every screen, please.
+
+## 2026-12-22 — READY-FOR-TEST: game modes, squads and tutorial
+
+Merged on main: a guided first shift for new players (PATROL to first pursuit in about 16 s of game time,
+SKIP remembered, pays once), a MODES page (main and pause menus) with four modes — Highway Enforcement
+(timed radar shift), Time Attack (four routes with gates and splits), Pursuit Challenge (rank 3+) and Elite
+Pursuit (rank 9+) — weekly boards for each, and Squads (invite, squadmate dots on the minimap, join a
+squadmate's pursuit, squad bonus). Every outcome is decided on the server. Also fixed B-009: with several
+services listening to `ClientReady`, only the first two used to run; now all of them do. 946 offline
+tests pass.
+
+REQUEST: walk the 10-step in-engine checklist in `docs/reports/modes.md` (squads need two clients:
+Test → Clients and Servers → 2 players). Most important: time PATROL → pursuit on a fresh profile with
+a stopwatch (target under 60 s), and screenshots of the HUD strip and Time Attack gates on PC and on a
+phone emulator. The full patrol loop request above still stands and comes first if not done yet.
+

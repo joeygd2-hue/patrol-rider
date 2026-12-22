@@ -89,7 +89,7 @@ during the shift), Challenge 1.49×, Elite 1.45× of the typical hour at the mod
 
 ## Known gaps
 
-- B-009 (lead): the `ClientReady` rate limit drops later listeners; modes also send on profile load.
+- B-009 fixed by the lead (2026-12-22): every `ClientReady` listener now runs; the extra send on profile load stays.
 - Speeder placement converts a same-direction car 120–600 studs ahead; without one it falls back to
   `TrafficService.spawnSuspect` near/ahead of the player, whose lane choice is not guaranteed to face the same way
   (not measured).

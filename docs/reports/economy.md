@@ -120,8 +120,15 @@ Per hour on duty, after the tutorial:
 
 - If live data shows sessions much shorter than 45 minutes, either lower the tier-2 entry price (vehicle
   owner) or move part of `Economy.Tutorial` into the First Arrest commendation.
-- **Important (docs/BUGS.md B-006):** on main, `IncidentService` pays arrests and stops from
-  `Config/Incidents` + `PursuitRewards` (arrest base 220–320 cr at difficulty 1, × 1–2.5 by difficulty), not
-  from `Economy.Arrest`. Those amounts are roughly 3–5× lower than what this report models, so until the two
-  tables are unified the live game will pace far slower than the tables above. Re-run the simulator once
-  the lead has chosen the single source of truth.
+- B-006 is fixed: `Config/Economy` is the single source of payout size (lead, 2026-12-21). The simulator
+  still models arrests with `Progression/Rewards.arrest` rather than the live path
+  (`IncidentView.rewardContext` + `PursuitRewards.summary`), so live pacing is probably somewhat faster than
+  the tables above (B-008, open, backend).
+
+## Game modes (lead decision, 2026-12-22)
+
+Modes may pay at most **1.5× Free Patrol's typical hour** for the player's band (`Activities.MaxHourlyFactor`,
+held by `tests/specs/modes/ModeEconomy.spec.luau`). Free Patrol stays the main earning loop; a mode pays once
+per cooldown, and faster finishes count only for score and boards. Worst case (every run graded S, back to
+back): 1.21–1.49× on credits, 1.31–1.48× on XP. Elite Pursuit is compared with a rank-9 player's Free Patrol
+rate. Details: `docs/reports/modes.md`.

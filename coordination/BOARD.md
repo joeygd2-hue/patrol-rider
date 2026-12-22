@@ -16,7 +16,8 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Traffic AI and radar | ready-for-test | merged; checklist in `docs/reports/traffic.md` |
 | Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | ready-for-test | follows the mesh contract in `docs/LOCAL_SESSION.md` |
 | UI, HUD, menus, runtime audio | ready-for-test | merged; full loop test requested |
-| Game modes, squads, tutorial | todo | |
+| Game modes, squads, tutorial | ready-for-test | merged; 946 offline tests; checklist in `docs/reports/modes.md` |
+| Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
 ## Local session (Studio, Blender, assets)
 

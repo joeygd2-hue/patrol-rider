@@ -14,3 +14,9 @@
 - Merged on main, each offline-tested only: vehicle chassis + 14 cars + cameras + motion validation; dispatch, incidents and pursuit; backend (data, economy, garage, monetization, leaderboards, QA docs); traffic AI and radar; part-built car bodies, emergency lights, 138 customization items, 64 original sounds; the world visual upgrade; UI (HUD, dispatch, pursuit, radar, minimap, menus, garage, settings, touch) and runtime audio.
 - Lead decisions: `Config/Economy` is the single source of payout size; per-car instance budget 220; world server-part budget 30k with client-only decor; the menu's Patrol button deploys the car (`Debug.SkipMenu` restores auto-deploy).
 - 905 offline tests pass. Nothing has run in Roblox Studio yet. Usage limits interrupted the build twice; agents resumed from their last commits.
+
+## 2026-12-22 — Phases 8–9 in code: game modes, squads, tutorial
+- Merged: guided first shift (server-validated steps, skip remembered, pays once), Highway Enforcement, Time Attack (four road-graph routes), Pursuit Challenge, Elite Pursuit (rank 9+), weekly boards, Squads with a squad bonus.
+- Lead decision: a mode pays at most 1.5× Free Patrol's typical hour for the player's band; Free Patrol stays the main earning loop.
+- Lead fix B-009: `Net` now makes one connection per client remote and runs every listener on one rate-limit token (only two of six `ClientReady` listeners ran before).
+- 946 offline tests pass. Still nothing verified in Roblox Studio; the local session has not reported yet.

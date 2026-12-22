@@ -331,6 +331,37 @@ return function(t)
 			expect(#received).toBe(6)
 		end)
 
+		t.it("runs every listener of a remote on one rate-limit token (B-009)", function()
+			t.expectErrors()
+			local Net = env.require("ReplicatedStorage/Shared/Core/Net")
+			local RemoteDefs = env.require("ReplicatedStorage/Shared/Config/RemoteDefs")
+			Net.setup()
+			local player = env.addPlayer("Tester", 80)
+			local calls = {}
+			for i = 1, 6 do
+				Net.on("ClientReady", function(_player)
+					table.insert(calls, i)
+					if i == 2 then
+						error("listener failure") -- must not stop listeners 3..6
+					end
+				end)
+			end
+			env.fireRemote("ClientReady", player)
+			expect(calls).toEqual({ 1, 2, 3, 4, 5, 6 })
+			expect(Net.violations(player)).toBe(0)
+
+			-- the bucket counts calls, not listeners: burst calls pass, the next is dropped
+			local burst = RemoteDefs.defs.ClientReady.burst
+			table.clear(calls)
+			for _ = 2, burst do
+				env.fireRemote("ClientReady", player)
+			end
+			expect(#calls).toBe(6 * (burst - 1))
+			env.fireRemote("ClientReady", player)
+			expect(#calls).toBe(6 * (burst - 1))
+			expect(Net.violations(player)).toBe(1)
+		end)
+
 		t.it("validates RemoteFunction calls and isolates handler errors", function()
 			local Net = env.require("ReplicatedStorage/Shared/Core/Net")
 			Net.setup()
