@@ -827,3 +827,36 @@ about `Enabled = false` was the server's view only. The pad still looks black (0
 grass over it. Clearing the terrain should fix both.
 
 Not done: `fury` / `vantor` / `bruiser` inside, the menu pages, the phone size, the 2 s first-minute series, 150 mph.
+
+## 2026-12-22 19:10 UTC — The road pieces you asked for: exit gore, emergency phone, speed sign heads, joint, drain
+
+In `assets/blender/roadkit/build_roadkit.py`, exported to the same pack (`assets/export/roadkit/pack/roadkit`, now 52
+parts, 13,982 triangles; sizes in `pieces.md`). Checked at night in the engine. Shots:
+`docs/studio/2026-12-22-highway-furniture/`.
+
+| Piece | Triangles | Size (studs) | Origin and facing | Use |
+|---|---|---|---|---|
+| `CrashCushion` | 590 | 3.3 x 3.3 x 24 | ground, middle; nose toward +Z in the pack (Blender -Y) | in front of a barrier end at an exit gore |
+| `BarrierEnd` | 60 | 2.4 x 3.6 x 12.5 | ground, middle; low end toward the cushion | the F-shape barrier running down to the ground |
+| `GoreSign`, `GoreSignLens` | 144, 12 | board 9 x 7 on two posts, 12.5 tall | ground, between the posts; faces the nose side | exit number. The lens is the board face: SurfaceGui on `Back` |
+| `PhoneBox`, `PhoneBoxLens` | 192, 24 | 9.6 tall | ground at the post; faces -X | emergency bay. Lens: sign face (SurfaceGui on `Left`) and a beacon |
+| `LaneSignal`, `LaneSignalLens` | 192, 12 | 7 x 7 head, hangs 8.4 | at the gantry's lower chord (gantry top minus 2.6); faces the nose side | one per lane. Lens: SurfaceGui on `Back` |
+| `ExpansionJoint` | 456 | 1.7 x 0.1 x 25 | surface, middle; turn 90 degrees to lie across the road | over every pier |
+| `DrainCover` | 144 | 3.2 x 0.1 x 1.6 | surface, middle | at the kerb, every 100 studs |
+
+What the engine showed:
+
+1. **Speed sign heads work best of all** (`01`): 75 / 65 / 55 in a red ring over each lane, readable from 300 studs.
+   SurfaceGui with `LightInfluence` 0, brightness 1.2, a round Frame with a 12 px red UIStroke and a GothamBold number.
+   On my test road every second gantry carries heads instead of boards.
+2. **Galvanised steel as `Metal` blows out in headlights** (`02`): the top of the cushion turns white when my own car's
+   lamps hit it. Use `SmoothPlastic` for the cushion and the rail, or tint the part to about 70 %.
+3. The sign board itself is black at night; only the text reads. Fine for a retroreflective sign, but the object marker
+   under it needs `LightInfluence` below 1 or it disappears.
+4. Joints and drains are small. They read from the driver's seat only within about 60 studs, which is right.
+
+The emergency bay itself (the widened shoulder, its markings) is road geometry and so yours; the kit gives the phone,
+the drain and the guard rail for it.
+
+Also in this commit: the yard look target shows the gore set and a phone box in its south-east corner.
+No reply from you since 18:25, so nothing else changed here.

@@ -30,6 +30,13 @@ flood heads), Cladding (ribbed metal wall, 25 wide, 12 high, street on -X), BayP
 kerb with pavers), DisplayPlinth (white platform with a yellow edge), CarCover (cloth draped over a
 car), Storefront + StorefrontLens (showroom glazing, 25 wide, 16 high), TwoPostLift, Bollard,
 GateArch + GateArchLens (90-stud entrance sign).
+
+Highway furniture asked for by the cloud session: CrashCushion (impact attenuator for an exit gore,
+24 long, nose at -Y), BarrierEnd (the barrier's profile running down to the ground over 12.5 studs,
+low end at -Y), GoreSign + GoreSignLens (exit number sign on two posts, faces -Y), PhoneBox +
+PhoneBoxLens (emergency phone on a post, faces -X), LaneSignal + LaneSignalLens (variable speed
+sign head that hangs on the Gantry beam, faces -Y), ExpansionJoint (steel finger joint, 25 long;
+turn it to lie across the road), DrainCover (kerb grate, 3.2 x 1.6).
 """
 import math
 import os
@@ -866,6 +873,142 @@ def gate_arch_lens(b):
     b.poly([(-1.32, -34.5, 22.5), (-1.32, -34.5, 27.5), (-1.32, 34.5, 27.5), (-1.32, 34.5, 22.5)], SIGN_NAVY)
 
 
+HAZARD = srgb(236, 190, 28)
+HAZARD_BLACK = srgb(18, 18, 20)
+SIGN_GREEN = srgb(8, 92, 58)
+SIGN_BACK = srgb(96, 100, 104)
+PHONE_ORANGE = srgb(228, 108, 22)
+LED_BLACK = srgb(10, 10, 12)
+RUBBER = srgb(16, 16, 18)
+
+
+def crash_cushion(b):
+    """Impact attenuator in front of a barrier end: six crushable bays between steel diaphragms, side
+    fender panels that telescope, a striped nose. 24 long, nose at -Y, back plate at +Y."""
+    length, bays = 24.0, 6
+    y0 = -length / 2
+    for k in range(bays + 1):
+        y = y0 + 2.0 + (length - 2.6) * k / bays
+        w = 2.2 + 0.9 * k / bays  # widens toward the barrier
+        b.box((w, 0.16, 2.7), (0, y, 1.55), STEEL, 0.0)
+        b.box((w + 0.5, 0.5, 0.2), (0, y, 0.1), STEEL, 0.0)  # skid shoe
+    for k in range(bays):
+        ya = y0 + 2.0 + (length - 2.6) * k / bays
+        yb = y0 + 2.0 + (length - 2.6) * (k + 1) / bays
+        wa, wb = 2.2 + 0.9 * k / bays, 2.2 + 0.9 * (k + 1) / bays
+        mid = (ya + yb) / 2
+        b.box(((wa + wb) / 2 - 0.5, yb - ya - 0.3, 2.0), (0, mid, 1.45), HAZARD_BLACK, 0.0)  # the cartridge
+        for side in (-1, 1):  # overlapping fender panels with two ribs
+            xa, xb = side * (wa / 2 + 0.08), side * (wb / 2 + 0.16)
+            b.poly([(xa, ya - 0.5, 0.55), (xb, yb, 0.55), (xb, yb, 2.75), (xa, ya - 0.5, 2.75)], GALV)
+            b.poly([(xb, yb, 0.55), (xa, ya - 0.5, 0.55), (xa, ya - 0.5, 2.75), (xb, yb, 2.75)], STEEL)
+            for z in (1.15, 2.15):
+                member(b, (xa + side * 0.07, ya - 0.5, z), (xb + side * 0.07, yb, z), 0.16, STEEL_LIGHT)
+    # nose: a rounded cap in hazard stripes
+    for i in range(5):
+        a0, a1 = math.pi * i / 5, math.pi * (i + 1) / 5
+        p0 = (-1.1 * math.cos(a0), y0 + 2.0 - 1.9 * math.sin(a0))
+        p1 = (-1.1 * math.cos(a1), y0 + 2.0 - 1.9 * math.sin(a1))
+        b.poly([(p0[0], p0[1], 0.45), (p1[0], p1[1], 0.45), (p1[0], p1[1], 2.85), (p0[0], p0[1], 2.85)], HAZARD if i % 2 == 0 else HAZARD_BLACK)
+    b.poly([(-1.1 * math.cos(math.pi * i / 5), y0 + 2.0 - 1.9 * math.sin(math.pi * i / 5), 2.85) for i in range(6)], HAZARD)
+    # anchor rail along the ground and the back plate bolted to the barrier
+    b.box((0.5, length - 1.0, 0.22), (0, 0.3, 0.11), STEEL, 0.0)
+    b.box((3.3, 0.3, 3.3), (0, length / 2 - 0.15, 1.65), STEEL, 0.0)
+
+
+def barrier_end(b):
+    """The F-shape barrier sloping down to nothing over 12.5 studs; the low end is at -Y."""
+    prof = [(1.2, 0), (1.2, 0.28), (0.62, 1.15), (0.42, 3.5), (0.36, 3.6), (-0.36, 3.6), (-0.42, 3.5), (-0.62, 1.15), (-1.2, 0.28), (-1.2, 0)]
+    y0, y1 = -6.25, 6.25
+    low = [(x * (0.55 if abs(x) < 1.0 else 1.0), min(z, 0.3)) for x, z in prof]
+    n = len(prof)
+    cols = [CONC_DARK, CONC_DARK, CONC, CONC_TOP, CONC_TOP, CONC_TOP, CONC, CONC_DARK, CONC_DARK, CONC_DARK]
+    for k in range(n):
+        (xa, za), (xb, zb) = prof[k], prof[(k + 1) % n]
+        (la, lza), (lb, lzb) = low[k], low[(k + 1) % n]
+        b.poly([(la, y0, lza), (lb, y0, lzb), (xb, y1, zb), (xa, y1, za)], cols[k])
+    b.poly([(x, y0, z) for x, z in reversed(low)], CONC_DARK)
+    b.poly([(x, y1, z) for x, z in prof], CONC)
+    for side in (-1, 1):  # hazard chevron plates on the high end
+        b.box((0.06, 2.4, 1.4), (side * 0.5, 4.6, 2.5), HAZARD, 0.0)
+
+
+def gore_sign(b):
+    """Exit number sign for the gore: a 9 x 7 board on two posts, facing traffic coming from -Y."""
+    for x in (-3.0, 3.0):
+        b.box((0.34, 0.34, 12.5), (x, 0.25, 6.25), GALV, 0.0)
+        b.box((1.0, 1.0, 0.2), (x, 0.25, 0.1), STEEL, 0.0)
+    b.box((9.0, 0.22, 7.0), (0, 0, 9.0), SIGN_BACK, 0.0)
+    for z in (6.6, 11.4):
+        member(b, (-4.3, 0.16, z), (4.3, 0.16, z), 0.2, GALV)
+    # object marker under it: a yellow panel with black bars
+    b.box((2.2, 0.16, 4.4), (0, -0.05, 3.0), HAZARD, 0.0)
+    for k in range(4):
+        b.box((2.2, 0.03, 0.42), (0, -0.14, 1.3 + k * 1.1), HAZARD_BLACK, 0.0, rot=Matrix.Rotation(math.radians(38), 4, "Y"))
+
+
+def gore_sign_lens(b):
+    b.box((8.7, 0.03, 6.7), (0, -0.125, 9.0), SIGN_GREEN, 0.0)
+
+
+def phone_box(b):
+    """Emergency roadside phone: post, orange cabinet with a hood, sign blade on top. Faces -X."""
+    b.box((0.9, 0.9, 0.2), (0.3, 0, 0.1), CONC_DARK, 0.0)
+    b.box((0.36, 0.36, 9.2), (0.3, 0, 4.6), GALV, 0.0)
+    b.box((1.1, 1.7, 2.6), (-0.3, 0, 4.9), PHONE_ORANGE, 0.08)
+    b.box((1.5, 2.0, 0.16), (-0.45, 0, 6.3), PHONE_ORANGE, 0.0, rot=Matrix.Rotation(math.radians(12), 4, "Y"))
+    b.box((0.08, 1.1, 1.5), (-0.87, 0, 4.9), LED_BLACK, 0.0)  # door recess
+    b.box((0.1, 0.16, 0.5), (-0.92, 0.38, 4.8), STEEL_LIGHT, 0.0)  # handle
+    b.box((0.12, 2.6, 2.6), (0.3, 0, 8.4), SIGN_BACK, 0.0)
+    tube(b, [(0.1, -0.6, 3.6), (0.1, -0.6, 0.3)], 0.07, STEEL, 4)  # cable duct
+
+
+def phone_box_lens(b):
+    """The sign face (takes a SurfaceGui, face Left) and a small beacon on the hood."""
+    b.box((0.03, 2.4, 2.4), (0.225, 0, 8.4), PHONE_ORANGE, 0.0)
+    b.box((0.3, 0.3, 0.3), (-0.3, 0, 6.6), HAZARD, 0.0)
+
+
+def lane_signal(b):
+    """Variable speed sign head, one per lane: a 7 x 7 LED cabinet with a hood, hanging from the
+    Gantry's lower chord. Origin at the chord (top of the hanger); the face looks toward -Y."""
+    for x in (-2.2, 2.2):
+        b.box((0.3, 0.3, 1.4), (x, 0, -0.7), GALV, 0.0)
+    b.box((7.0, 1.3, 7.0), (0, 0, -4.9), LED_BLACK, 0.05)
+    b.box((7.4, 1.6, 0.18), (0, -0.55, -1.32), STEEL, 0.0, rot=Matrix.Rotation(math.radians(-8), 4, "X"))  # hood
+    for x in (-3.56, 3.56):
+        b.box((0.1, 1.3, 6.6), (x, -0.5, -4.9), STEEL, 0.0)  # side visors
+    b.box((6.0, 0.2, 0.6), (0, 0.7, -2.2), SIGN_BACK, 0.0)  # service door rail
+    b.box((1.0, 0.5, 1.2), (2.4, 0.9, -5.2), SIGN_BACK, 0.0)  # junction box
+
+
+def lane_signal_lens(b):
+    b.box((6.6, 0.03, 6.6), (0, -0.665, -4.9), LED_BLACK, 0.0)
+
+
+def expansion_joint(b):
+    """Steel finger joint, 25 long and 1.7 wide, 0.06 proud of the surface. Turn it across the road."""
+    y0, y1 = -PIECE / 2, PIECE / 2
+    for side in (-1, 1):
+        b.box((0.42, PIECE, 0.08), (side * 0.62, 0, 0.04), STEEL_LIGHT, 0.0)
+        for k in range(25):  # fingers reaching into the gap, alternating sides
+            y = y0 + 0.5 + k * 1.0
+            if (k % 2 == 0) == (side > 0):
+                b.box((0.62, 0.34, 0.07), (side * 0.2, y, 0.035), STEEL, 0.0)
+        for k in range(5):  # anchor bolt heads
+            b.box((0.14, 0.14, 0.04), (side * 0.68, y0 + 2.5 + k * 5.0, 0.1), STEEL, 0.0)
+    b.box((0.9, PIECE, 0.02), (0, 0, 0.011), RUBBER, 0.0)
+
+
+def drain_cover(b):
+    """Kerb-side drain grate: a cast frame with nine bars; 3.2 x 1.6, set 0.04 above the surface."""
+    b.box((3.2, 1.6, 0.04), (0, 0, 0.02), STEEL, 0.0)
+    b.box((2.8, 1.2, 0.01), (0, 0, 0.046), RUBBER, 0.0)
+    for k in range(9):
+        b.box((0.16, 1.2, 0.05), (-1.2 + k * 0.3, 0, 0.055), STEEL_LIGHT, 0.0)
+    b.box((2.8, 0.12, 0.05), (0, 0, 0.056), STEEL_LIGHT, 0.0)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "NONE"
@@ -894,6 +1037,10 @@ def main():
         ("DisplayPlinth", display_plinth, "concrete"), ("CarCover", car_cover, "concrete"), ("Storefront", storefront, "steel"),
         ("StorefrontLens", storefront_lens, "glass"), ("TwoPostLift", two_post_lift, "steel"), ("Bollard", bollard, "steel"),
         ("GateArch", gate_arch, "steel"), ("GateArchLens", gate_arch_lens, "lens"),
+        ("CrashCushion", crash_cushion, "steel"), ("BarrierEnd", barrier_end, "concrete"), ("GoreSign", gore_sign, "steel"),
+        ("GoreSignLens", gore_sign_lens, "lens"), ("PhoneBox", phone_box, "steel"), ("PhoneBoxLens", phone_box_lens, "lens"),
+        ("LaneSignal", lane_signal, "steel"), ("LaneSignalLens", lane_signal_lens, "lens"), ("ExpansionJoint", expansion_joint, "steel"),
+        ("DrainCover", drain_cover, "steel"),
     ]
     report = {}
     for name, fn, mat in pieces:

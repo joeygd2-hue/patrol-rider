@@ -214,6 +214,46 @@ local function segment(i, f)
 			end
 		end
 	end
+	-- small things that make a deck read as built: a steel joint over every pier, drain grates at the
+	-- kerb, an emergency phone now and then
+	if i % 4 == 0 and not tunnel then
+		local across = math.ceil((HALF * 2) / 25)
+		for k = 1, across do
+			local x = -HALF + (k - 0.5) * (HALF * 2 / across)
+			mesh(folder, "ExpansionJoint", cf * CFrame.new(x, 0.02, len / 2 - 1) * CFrame.Angles(0, math.pi / 2, 0), HALF * 2 / across + 0.02, Enum.Material.Metal)
+		end
+	end
+	if i % 2 == 0 then
+		for _, side in { -1, 1 } do
+			mesh(folder, "DrainCover", cf * CFrame.new(side * (HALF - 1.1), 0.02, 0) * CFrame.Angles(0, math.pi / 2, 0), nil, Enum.Material.Metal)
+		end
+	end
+	if i % 20 == 5 and not tunnel then
+		for _, side in { -1, 1 } do
+			local at = cf * CFrame.new(side * (HALF - 0.5), 0, 0) * CFrame.Angles(0, if side == 1 then 0 else math.pi, 0)
+			mesh(folder, "PhoneBox", at, nil, Enum.Material.Metal)
+			local face = mesh(folder, "PhoneBoxLens", at, nil, Enum.Material.SmoothPlastic)
+			if face then
+				face.CastShadow = false
+				local gui = Instance.new("SurfaceGui")
+				gui.Face = Enum.NormalId.Left
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				gui.PixelsPerStud = 40
+				gui.LightInfluence = 0.3
+				gui.Brightness = 1
+				gui.Parent = face
+				local label = Instance.new("TextLabel")
+				label.Size = UDim2.new(1, 0, 0, 96)
+				label.BackgroundColor3 = Color3.fromRGB(228, 108, 22)
+				label.BorderSizePixel = 0
+				label.Font = Enum.Font.GothamBlack
+				label.TextScaled = true
+				label.TextColor3 = Color3.fromRGB(255, 255, 255)
+				label.Text = "SOS"
+				label.Parent = gui
+			end
+		end
+	end
 	-- piers under every fourth segment
 	if i % 4 == 0 then
 		if not mesh(folder, "Pier", cf * CFrame.new(0, -7.4, 0), nil, Enum.Material.Concrete) then
@@ -311,6 +351,51 @@ local function gantry(i, f)
 		end
 		local beam = part(folder, "Beam", Vector3.new(DECK + 4, 2.2, 2), cf * CFrame.new(0, 26, 0), steel, Enum.Material.Metal)
 		beam.CanCollide = false
+	end
+	if (i // 20) % 2 == 1 and kit and kit:FindFirstChild("LaneSignal") then
+		-- every second gantry carries variable speed heads, one over each lane, instead of boards
+		for _, side in { -1, 1 } do
+			for lane = 1, LANES do
+				local x = side * (MEDIAN / 2 + SHOULDER_IN + LANE * (lane - 0.5))
+				local at = cf * CFrame.new(x, 24.8, side * -1.2) * CFrame.Angles(0, if side == 1 then 0 else math.pi, 0)
+				mesh(folder, "LaneSignal", at, nil, Enum.Material.Metal)
+				local lens = mesh(folder, "LaneSignalLens", at, nil, Enum.Material.SmoothPlastic, Color3.fromRGB(10, 10, 12))
+				if lens then
+					lens.CastShadow = false
+					local gui = Instance.new("SurfaceGui")
+					gui.Face = Enum.NormalId.Back
+					gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+					gui.PixelsPerStud = 30
+					gui.LightInfluence = 0
+					gui.Brightness = 1.2
+					gui.MaxDistance = 1800
+					gui.Parent = lens
+					local ring = Instance.new("Frame")
+					ring.AnchorPoint = Vector2.new(0.5, 0.5)
+					ring.Position = UDim2.fromScale(0.5, 0.5)
+					ring.Size = UDim2.fromScale(0.82, 0.82)
+					ring.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+					ring.Parent = gui
+					local round = Instance.new("UICorner")
+					round.CornerRadius = UDim.new(0.5, 0)
+					round.Parent = ring
+					local stroke = Instance.new("UIStroke")
+					stroke.Color = Color3.fromRGB(235, 40, 34)
+					stroke.Thickness = 12
+					stroke.Parent = ring
+					local number = Instance.new("TextLabel")
+					number.Size = UDim2.fromScale(0.8, 0.6)
+					number.Position = UDim2.fromScale(0.1, 0.2)
+					number.BackgroundTransparency = 1
+					number.Font = Enum.Font.GothamBold
+					number.TextScaled = true
+					number.TextColor3 = Color3.fromRGB(255, 250, 235)
+					number.Text = if lane == 1 then "75" elseif lane == 2 then "65" else "55"
+					number.Parent = ring
+				end
+			end
+		end
+		return folder
 	end
 	local text = SIGNS[(i // 20) % #SIGNS + 1]
 	for _, side in { -1, 1 } do

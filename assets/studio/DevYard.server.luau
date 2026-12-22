@@ -489,6 +489,46 @@ do
 	run(LOT_X / 2 - 1.5, -198, -LOT_X / 2 + 1.5, -198)
 end
 
+-- kit display: an exit gore set out in the south-east corner, to judge the pieces at car height
+do
+	local line = at(210, 0.3, 190) * CFrame.Angles(0, math.pi / 2, 0) -- the row runs west to east
+	for k = 0, 3 do
+		mesh(root, "Barrier", line * CFrame.new(0, 0, -(31.25 + k * 25)), nil, Enum.Material.Concrete, Color3.fromRGB(132, 129, 122))
+	end
+	mesh(root, "BarrierEnd", line * CFrame.new(0, 0, -12.5), nil, Enum.Material.Concrete, Color3.fromRGB(132, 129, 122))
+	mesh(root, "CrashCushion", line * CFrame.new(0, 0, 6), nil, Enum.Material.Metal)
+	part(root, "CushionBox", Vector3.new(3.2, 3, 24), line * CFrame.new(0, 1.5, 6), Color3.new(), Enum.Material.Metal).Transparency = 1
+	local sign = line * CFrame.new(0, 3.6, -26)
+	mesh(root, "GoreSign", sign, nil, Enum.Material.Metal)
+	local face = mesh(root, "GoreSignLens", sign, nil, Enum.Material.SmoothPlastic, Color3.fromRGB(8, 92, 58))
+	if face then
+		face.CastShadow = false
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Back
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 24
+		gui.LightInfluence = 0.25
+		gui.Brightness = 1.3
+		gui.Parent = face
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -24, 1, -24)
+		label.Position = UDim2.fromOffset(12, 12)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(240, 240, 236)
+		label.Text = "EXIT\n3"
+		label.Parent = gui
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(240, 240, 236)
+		stroke.Thickness = 3
+		stroke.Parent = label
+	end
+	mesh(root, "PhoneBox", at(250, 0.3, 215), nil, Enum.Material.Metal)
+	mesh(root, "PhoneBoxLens", at(250, 0.3, 215), nil, Enum.Material.SmoothPlastic)
+	mesh(root, "DrainCover", at(236, 0.33, 200), nil, Enum.Material.Metal)
+end
+
 root.Parent = workspace
 print(string.format("[DevYard] spawn yard: %d parts, built in %.1f s (Studio-only look target)", count, os.clock() - started))
 
