@@ -216,7 +216,7 @@ local modes: { ModeDef } = {
 		board = "enforcement",
 		scoreKind = "points",
 		grades = { S = 3200, A = 2200, B = 1200 },
-		reward = { credits = 300, xp = 60 },
+		reward = { credits = 280, xp = 55 },
 		rewardCooldown = 0,
 		busy = false,
 		variants = {

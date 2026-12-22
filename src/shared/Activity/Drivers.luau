@@ -1,7 +1,8 @@
 --!strict
 --[[
-	Drivers — the contract between ActivityService and a mode, and the list
-	of built-in mode drivers.
+	Drivers — the contract between ActivityService and a mode (types only;
+	ActivityService registers the built-in drivers, TutorialService adds
+	"training").
 
 	A driver is thin glue: it reads server facts through `Deps` (poses, radar
 	locks, incidents — functions ActivityService injects, so a spec can pass
@@ -42,11 +43,4 @@ export type Driver = {
 	countdown: number?,
 }
 
-local Drivers = {}
-
--- Mode id -> driver for every mode ActivityService runs itself.
-function Drivers.builtins(): { [string]: Driver }
-	return {}
-end
-
-return Drivers
+return {}

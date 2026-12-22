@@ -39,6 +39,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Activities = require(Shared.Config.Activities)
 local ActivityCore = require(Shared.Activity.ActivityCore)
 local Drivers = require(Shared.Activity.Drivers)
+local Enforcement = require(Shared.Activity.Enforcement)
 local Leaderboards = require(Shared.Progression.Leaderboards)
 local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
@@ -428,9 +429,7 @@ local function onIncidentClosed(id: number, outcome: Types.IncidentOutcome, part
 end
 
 function ActivityService.Init(_self: any)
-	for modeId, driver in Drivers.builtins() do
-		drivers[modeId] = driver
-	end
+	drivers.enforcement = Enforcement.driver()
 	Net.handle("StartActivity", function(player: Player, modeId: string, variantId: string?)
 		return ActivityService.start(player, modeId, variantId)
 	end)
