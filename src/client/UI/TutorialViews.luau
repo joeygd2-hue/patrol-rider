@@ -13,6 +13,7 @@
 
 local Components = require(script.Parent.Components)
 local Glyphs = require(script.Parent.Glyphs)
+local MenuViews = require(script.Parent.MenuViews)
 local Theme = require(script.Parent.Theme)
 
 local make = Components.make
@@ -284,7 +285,8 @@ function TutorialViews.banner(parent: Instance): Banner
 	local frame = Components.panel({
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 120, 1, -48),
+		-- above the menu's status line and button row, at the menu's left edge
+		Position = UDim2.new(0, MenuViews.EDGE, 1, -(MenuViews.ROW_BOTTOM + MenuViews.GO_HEIGHT + 14 + 26 + 16)),
 		Size = UDim2.fromOffset(460, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,

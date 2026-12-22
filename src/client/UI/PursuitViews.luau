@@ -15,6 +15,7 @@
 
 local Components = require(script.Parent.Components)
 local Glyphs = require(script.Parent.Glyphs)
+local HudLayout = require(script.Parent.HudLayout)
 local Theme = require(script.Parent.Theme)
 
 local make = Components.make
@@ -22,8 +23,8 @@ local Color = Theme.Color
 
 local PursuitViews = {}
 
-PursuitViews.WIDTH = 560
-PursuitViews.TOP = 20
+PursuitViews.WIDTH = 552 -- with the arrest ring it ends where the dispatch column starts
+PursuitViews.TOP = HudLayout.PURSUIT_TOP -- under the HUD rank bar and score panel
 PursuitViews.REWARD_ROWS = 8
 
 local function small(text: string, props: { [string]: any }): TextLabel
@@ -65,6 +66,7 @@ function PursuitViews.panel(parent: Instance): Panel
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, PursuitViews.TOP),
 		Size = UDim2.fromOffset(PursuitViews.WIDTH, 128),
+		hud = true,
 		Visible = false,
 	})
 	local stroke = frame:FindFirstChildOfClass("UIStroke") :: UIStroke
@@ -78,7 +80,7 @@ function PursuitViews.panel(parent: Instance): Panel
 		Text = "PURSUIT",
 		FontFace = Theme.Font.DisplayHeavy,
 		TextSize = 22,
-		TextColor3 = Color.Pursuit,
+		TextColor3 = Theme.readable(Color.Pursuit),
 		Size = UDim2.fromOffset(130, 24),
 		Parent = frame,
 	})
@@ -185,7 +187,7 @@ function PursuitViews.panel(parent: Instance): Panel
 		Text = "",
 		FontFace = Theme.Font.DisplayHeavy,
 		TextSize = 18,
-		TextColor3 = Color.Warning,
+		TextColor3 = Theme.readable(Color.Warning),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(0, 84),
 		Size = UDim2.new(1, 0, 0, 20),
@@ -400,15 +402,17 @@ end
 export type Combo = { frame: Frame, label: TextLabel, amount: TextLabel, counter: TextLabel }
 
 function PursuitViews.combo(parent: Instance): Combo
-	local frame = make("Frame", {
+	-- a dark plate: floating text vanished against a bright sky
+	local frame = Components.panel({
 		Name = "Combo",
-		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.58),
-		Size = UDim2.fromOffset(420, 70),
+		Size = UDim2.fromOffset(420, 76),
+		hud = true,
 		Visible = false,
 		Parent = parent,
 	})
+	Components.padding(frame, 0, 3)
 	local label = Components.label({
 		Name = "Label",
 		Text = "",
@@ -424,7 +428,7 @@ function PursuitViews.combo(parent: Instance): Combo
 		Text = "",
 		FontFace = Theme.Font.BodyBold,
 		TextSize = Theme.TextSize.Body,
-		TextColor3 = Color.Success,
+		TextColor3 = Theme.readable(Color.Success),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(0, 32),
 		Size = UDim2.new(1, 0, 0, 20),
@@ -436,7 +440,7 @@ function PursuitViews.combo(parent: Instance): Combo
 		Text = "",
 		FontFace = Theme.Font.Mono,
 		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.Gold,
+		TextColor3 = Theme.readable(Color.Gold),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(0, 52),
 		Size = UDim2.new(1, 0, 0, 16),
@@ -500,7 +504,7 @@ local function row(parent: Instance, name: string, order: number, bold: boolean?
 		Text = "",
 		FontFace = if bold then Theme.Font.BodyHeavy else Theme.Font.BodyBold,
 		TextSize = size,
-		TextColor3 = Color.Accent,
+		TextColor3 = Theme.readable(Color.Accent),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -513,7 +517,7 @@ end
 function PursuitViews.rewardCard(parent: Instance): RewardCard
 	local frame = Components.panel({
 		Name = "Reward",
-		night = true,
+		hud = true,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, PursuitViews.TOP),
 		Size = UDim2.fromOffset(520, 0),

@@ -24,6 +24,7 @@ local Log = require(Shared.Core.Log)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
+local HudLayout = require(UI.HudLayout)
 local Theme = require(UI.Theme)
 
 local HudController = require(script.Parent.HudController)
@@ -35,9 +36,9 @@ local log = Log.scope("Touch")
 
 local TouchControlsController = { Priority = 88 }
 
-TouchControlsController.PAD_SIZE = Vector2.new(400, 150)
-TouchControlsController.BUTTON = 72
-TouchControlsController.MARGIN = 28
+TouchControlsController.PAD_SIZE = HudLayout.TOUCH_PAD_SIZE
+TouchControlsController.BUTTON = HudLayout.TOUCH_BUTTON
+TouchControlsController.MARGIN = HudLayout.TOUCH_MARGIN
 
 -- Round action buttons: id -> { label, action, hold }.
 TouchControlsController.BUTTONS = {
@@ -282,8 +283,16 @@ function TouchControlsController.Init(_self: any)
 		local y = -(m + 220 + 24 + size / 2 + rowIndex * (size + 12))
 		buttons[def.id] = roundButton(root, def.id, def.text, size, UDim2.new(1, x, 1, y))
 	end
-	-- pause menu, under the minimap and the (touch-layout) location cluster
-	buttons.Menu = roundButton(root, "Menu", "MENU", 56, UDim2.fromOffset(24 + 28, 24 + 272 + 12 + 112 + 12 + 28))
+	-- pause menu, beside the minimap (HudLayout "MenuButton"), far from both thumbs
+	local menuSize = HudLayout.TOUCH_MENU
+	local menuX = HudLayout.MARGIN + HudLayout.MINIMAP_SIZE + 16
+	buttons.Menu = roundButton(
+		root,
+		"Menu",
+		"MENU",
+		menuSize,
+		UDim2.fromOffset(menuX + menuSize / 2, HudLayout.MARGIN + menuSize / 2)
+	)
 end
 
 function TouchControlsController.Start(_self: any)

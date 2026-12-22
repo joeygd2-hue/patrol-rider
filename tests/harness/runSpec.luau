@@ -298,19 +298,34 @@ local function formatError(err: any): (string, boolean)
 	return text, false
 end
 
+local function describeFailure(err: any, trace: string): string
+	local text, isAssertion = formatError(err)
+	if isAssertion then
+		-- An assertion message is self-explanatory; other errors get the trace.
+		local _, line = string.match(trace, '%[string "([^"]+%.spec%.luau)"%]:(%d+)')
+		return text .. (if line then " (spec line " .. line .. ")" else "")
+	end
+	return text .. "\n" .. trace
+end
+
 local function runBody(fn: () -> ()): (boolean, string?)
-	local thread = coroutine.create(fn)
+	-- The body runs under xpcall so an error raised after a yield (real IO,
+	-- the virtual clock) fails the test: once Lune's scheduler resumes the
+	-- thread, a bare error would only be printed and the test would pass.
+	local failure: any = nil
+	local failureTrace = ""
+	local thread = coroutine.create(function()
+		local okBody, errBody = xpcall(fn, function(message: any): any
+			failureTrace = debug.traceback()
+			return message
+		end)
+		if not okBody then
+			failure = errBody
+		end
+	end)
 	local ok, err = coroutine.resume(thread)
 	if not ok then
-		local text, isAssertion = formatError(err)
-		-- An assertion message is self-explanatory; other errors get the trace.
-		local trace = debug.traceback(thread)
-		local where = string.match(trace, '%[string "([^"]+%.spec%.luau)"%]:(%d+)')
-		if isAssertion then
-			local _, line = string.match(trace, '%[string "([^"]+%.spec%.luau)"%]:(%d+)')
-			return false, text .. (if line then " (spec line " .. line .. ")" else "")
-		end
-		return false, text .. "\n" .. trace .. (if where then "" else "")
+		return false, describeFailure(err, debug.traceback(thread))
 	end
 	local steps = 0
 	while coroutine.status(thread) == "suspended" do
@@ -328,6 +343,9 @@ local function runBody(fn: () -> ()): (boolean, string?)
 		if currentEnv then
 			currentEnv.advance(1 / 60)
 		end
+	end
+	if failure ~= nil then
+		return false, describeFailure(failure, failureTrace)
 	end
 	return true, nil
 end

@@ -2,11 +2,12 @@
 --[[
 	GarageUiController — the motor pool and customization screen.
 
-		browse      tier tabs, vehicle cards (ACTIVE / OWNED / price / rank gate),
-		            a turning ViewportFrame preview built by
-		            VehicleBuilder.build(def, loadout, { display = true }),
-		            stat bars with live deltas against the active vehicle, spec
-		            lines, BUY (PurchaseVehicle) / SET AS ACTIVE (SelectVehicle)
+		browse      tier filters and search over a grid of car cards with
+		            ViewportFrame thumbnails (ACTIVE / OWNED / price / rank
+		            gate); the showroom: a turning preview (UI/GaragePreview),
+		            brand, tier, five stat bars with real figures and deltas
+		            against the active vehicle, one primary action: BUY
+		            (PurchaseVehicle) or SET AS ACTIVE (SelectVehicle)
 		customize   slot tabs, items with price / rank / pass / owned state;
 		            picking an item previews it at once and adds unowned items
 		            to the cart; BUY & APPLY buys the cart (PurchaseItem each)
@@ -32,12 +33,13 @@ local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
 local RankMath = require(Shared.Progression.RankMath)
 local Types = require(Shared.Types)
-local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
 local Format = require(UI.Format)
+local GarageCustomViews = require(UI.GarageCustomViews)
+local GaragePreview = require(UI.GaragePreview)
 local GarageViews = require(UI.GarageViews)
 local MenuViews = require(UI.MenuViews)
 local Motion = require(UI.Motion)
@@ -79,9 +81,8 @@ local slotId: string? = nil
 local draft: Types.Loadout = {}
 local cart: { string } = {}
 local busy = false
-local preview: Model? = nil
-local previewKey = ""
 local spin = 0
+local query = ""
 local slotIds: { string } = {}
 local itemIds: { string? } = {}
 
@@ -128,60 +129,17 @@ end
 -- Preview
 --------------------------------------------------------------------------
 
-local function fitCamera(model: Model)
-	local v = view
-	if not v then
-		return
-	end
-	local ok, cframe, size = pcall(function(): (CFrame, Vector3)
-		return model:GetBoundingBox()
-	end)
-	local centre = if ok then cframe.Position else Vector3.new(0, 3, 0)
-	local radius = if ok then size.Magnitude * 0.5 else 12
-	local distance = radius / math.tan(math.rad(v.camera.FieldOfView * 0.5)) * 1.08
-	local direction = Vector3.new(1, 0.42, 1.15).Unit
-	v.camera.CFrame = CFrame.lookAt(centre + direction * distance, centre)
+local function plateOf(id: string): string?
+	local p = profile()
+	return if p and p.vehicles[id] then p.vehicles[id].plate else nil
 end
 
 local function rebuildPreview(id: string, loadout: Types.Loadout)
 	local v = view
 	local def = VehicleCatalog.get(id)
-	if not v or not def then
-		return
+	if v and def then
+		GaragePreview.show(v.viewport, v.camera, def, loadout, plateOf(id), spin)
 	end
-	local key = id
-	for slot, item in loadout do
-		key ..= "|" .. slot .. "=" .. item
-	end
-	if key == previewKey and preview and preview.Parent then
-		return
-	end
-	previewKey = key
-	local old = preview
-	if old and old:GetAttribute("VehicleId") == id then
-		-- same body: apply the loadout in place (cheaper than a rebuild)
-		local ok = pcall(VehicleBuilder.applyLoadout, old, def, loadout)
-		if ok then
-			return
-		end
-	end
-	if old then
-		old:Destroy()
-		preview = nil
-	end
-	local p = profile()
-	local plate = if p and p.vehicles[id] then p.vehicles[id].plate else nil
-	local ok, result = pcall(VehicleBuilder.build, def, loadout, { display = true, plate = plate } :: any)
-	if not ok then
-		log.warn("preview of %s failed: %s", id, tostring(result))
-		return
-	end
-	local model = result :: Model
-	model:SetAttribute("VehicleId", id)
-	model:PivotTo(CFrame.Angles(0, spin, 0))
-	model.Parent = v.viewport
-	preview = model
-	fitCamera(model)
 end
 
 --------------------------------------------------------------------------
@@ -190,13 +148,24 @@ end
 
 local function cardTag(def: VehicleCatalog.VehicleDef, p: Types.PublicProfile?): (string, Color3)
 	if p and p.activeVehicle == def.id then
-		return "ACTIVE", Color.Accent
+		return "ACTIVE", Theme.readable(Color.Progress)
 	elseif p and p.vehicles[def.id] then
-		return "OWNED", Color.Success
+		return "OWNED", Color.Money
 	elseif p and p.rank < def.unlockRank then
-		return "RANK " .. def.unlockRank, Color.TextFaint
+		return "RANK " .. def.unlockRank, Color.TextDim
 	end
-	return if def.price > 0 then Format.credits(def.price) else "FREE", Color.Text
+	return if def.price > 0 then Format.credits(def.price) else "FREE", Color.Money
+end
+
+-- True when a car matches the search box (name, brand, class or tier name).
+function GarageUiController.matches(def: VehicleCatalog.VehicleDef, text: string): boolean
+	local trimmed = string.gsub(text, "^%s*(.-)%s*$", "%1")
+	local needle = string.lower(trimmed)
+	if needle == "" then
+		return true
+	end
+	local hay = string.lower(def.name .. " " .. def.class .. " " .. (GarageViews.TIER_NAMES[def.tier] or ""))
+	return string.find(hay, needle, 1, true) ~= nil
 end
 
 local function renderCards()
@@ -205,21 +174,32 @@ local function renderCards()
 		return
 	end
 	local p = profile()
+	local searching = string.find(query, "%S") ~= nil
 	for index, button in v.tiers do
-		button.BackgroundColor3 = if index == tier then Color.Accent else Color.Panel
-		button.BackgroundTransparency = if index == tier then 0.1 else 0.55
+		GarageCustomViews.setTab(button, not searching and index == tier)
 	end
 	for _, def in VehicleCatalog.all() do
 		local card = v.cards[def.id]
-		card.button.Visible = def.tier == tier
-		card.name.Text = string.upper(def.name)
-		card.detail.Text = string.format("%s  ·  %s", string.upper(def.class), GarageViews.TIER_NAMES[def.tier] or "")
+		local shown = if searching then GarageUiController.matches(def, query) else def.tier == tier
+		card.button.Visible = shown
+		local maker, model = GarageViews.brand(def)
+		card.brand.Text = maker
+		card.name.Text = model
+		card.detail.Text = string.upper(def.class)
 		local text, color = cardTag(def, p)
 		card.tag.Text = text
 		card.tag.TextColor3 = color
 		local selected = def.id == selectedId
-		card.button.BackgroundColor3 = if selected then Color.Accent else Color.PanelRaised
-		card.button.BackgroundTransparency = if selected then 0.55 else 0.35
+		card.button.BackgroundColor3 = if selected then Color.PanelHover else Color.PanelRaised
+		local rim = card.button:FindFirstChildOfClass("UIStroke")
+		if rim then
+			rim.Color = if selected then Color.Go else Color.Stroke
+			rim.Transparency = if selected then 0 else 0.86
+			rim.Thickness = if selected then 2 else 1
+		end
+		if shown then
+			GaragePreview.thumb(card, def, loadoutFor(def.id), plateOf(def.id))
+		end
 	end
 end
 
@@ -230,49 +210,48 @@ local function renderDetails()
 		return
 	end
 	local p = profile()
+	local maker = GarageViews.brand(def)
+	v.brand.Text = maker
+	v.tierPill.Text = string.format("TIER %d  ·  %s", def.tier, GarageViews.TIER_NAMES[def.tier] or "")
 	v.name.Text = string.upper(def.name)
-	v.class.Text =
-		string.format("%s  ·  TIER %d %s", string.upper(def.class), def.tier, GarageViews.TIER_NAMES[def.tier] or "")
+	v.class.Text = string.format("%s  ·  %s", string.upper(def.class), def.drivetrain)
 	v.blurb.Text = def.description
 	local active = if p then VehicleCatalog.get(p.activeVehicle) else nil
+	local unit = Format.unit(ProfileController.getSetting("speedUnit"))
 	for _, stat in GarageViews.STATS do
 		local row = v.stats[stat.key]
-		local value = (def.display :: any)[stat.key] :: number
-		row.bar.set(value / 10)
-		row.value.Text = tostring(value) .. "/10"
-		local delta = if active and active.id ~= def.id then value - (active.display :: any)[stat.key] else 0
-		row.delta.Text = if delta > 0 then "+" .. delta elseif delta < 0 then tostring(delta) else ""
-		row.delta.TextColor3 = if delta > 0 then Color.Success else Color.Pursuit
-		row.bar.set(value / 10, if delta > 0 then Color.Success elseif delta < 0 then Color.Warning else Color.Accent)
+		local line = GarageViews.statLine(def, stat.key, unit)
+		row.value.Text = line.text
+		local delta = if active and active.id ~= def.id
+			then line.raw - GarageViews.statLine(active, stat.key, unit).raw
+			else 0
+		row.delta.Text = GarageViews.deltaText(delta)
+		local better = if stat.higher then delta > 0 else delta < 0
+		row.delta.TextColor3 = if better then Color.Money else Theme.readable(Color.Danger)
+		row.bar.set(math.clamp(line.fraction, 0, 1), if delta ~= 0 and not better then Color.Warning else Color.Money)
 	end
-	local unit = Format.unit(ProfileController.getSetting("speedUnit"))
-	v.specs.Text = string.format(
-		"TOP SPEED   %s %s\nPOWER       %d HP  ·  %s\n0-60 MPH    %.1f s",
-		Format.speed(def.topSpeed, unit),
-		Format.unitLabel(unit),
-		def.power,
-		def.drivetrain,
-		def.zeroToSixty
-	)
 	local owned = p ~= nil and p.vehicles[def.id] ~= nil
+	local isActive = owned and p ~= nil and p.activeVehicle == def.id
 	local locked = p ~= nil and p.rank < def.unlockRank
 	local affordable = p ~= nil and p.credits >= def.price
 	if owned then
-		v.gate.Text = if p and p.activeVehicle == def.id then "ACTIVE VEHICLE" else "OWNED"
-		v.gate.TextColor3 = Color.Success
+		v.gate.Text = if isActive then "ACTIVE VEHICLE" else "OWNED"
+		v.gate.TextColor3 = Color.Money
 	elseif locked then
 		v.gate.Text = "REQUIRES " .. string.upper(RankMath.title(def.unlockRank))
 		v.gate.TextColor3 = Color.TextDim
 	else
 		v.gate.Text = if def.price > 0 then Format.credits(def.price) else "FREE"
-		v.gate.TextColor3 = if affordable then Color.Text else Color.Pursuit
+		v.gate.TextColor3 = if affordable then Color.Money else Theme.readable(Color.Danger)
 	end
+	-- one primary action: BUY, else SET AS ACTIVE; CUSTOMIZE once owned
 	v.buy.Visible = not owned
 	v.buy.Active = not locked and affordable and not busy
-	v.buy.BackgroundTransparency = if v.buy.Active then 0.05 else 0.6
+	v.buy.BackgroundTransparency = if v.buy.Active then 0 else 0.6
 	Components.setButton(v.buy, if locked then "LOCKED" else "BUY  " .. Format.credits(def.price))
-	v.selectButton.Visible = owned and p ~= nil and p.activeVehicle ~= def.id
-	v.customize.Visible = owned
+	v.selectButton.Visible = owned and not isActive
+	v.customize.Visible = owned and mode == "browse"
+	v.customize.Size = if isActive then UDim2.new(0.7, 0, 1, 0) else UDim2.new(0, 164, 1, 0)
 end
 
 local function renderCustom()
@@ -281,75 +260,14 @@ local function renderCustom()
 	if not v or not def then
 		return
 	end
-	local p = profile()
-	table.clear(slotIds)
-	for _, slot in Customization.slots do
-		if table.find(def.slots, slot.id) then
-			table.insert(slotIds, slot.id)
-		end
-	end
-	if slotId == nil or not table.find(slotIds, slotId) then
-		slotId = slotIds[1]
-	end
-	for index, tab in v.slotTabs do
-		local id = slotIds[index]
-		tab.Visible = id ~= nil
-		if id then
-			local name = id
-			for _, slot in Customization.slots do
-				if slot.id == id then
-					name = slot.name
-				end
-			end
-			Components.setButton(tab, string.upper(name))
-			tab.BackgroundColor3 = if id == slotId then Color.Accent else Color.Panel
-			tab.BackgroundTransparency = if id == slotId then 0.1 else 0.55
-		end
-	end
-	local list = if slotId then Customization.itemsForSlot(slotId, def) else {}
-	for index, row in v.items do
-		local item = list[index]
-		itemIds[index] = if item then item.id else nil
-		row.button.Visible = item ~= nil
-		if item then
-			row.name.Text = item.name
-			row.price.Text = if item.price > 0 then Format.credits(item.price) else "FREE"
-			local equipped = slotId ~= nil and draft[slotId] == item.id
-			local state = ""
-			if equipped then
-				state = "EQUIPPED"
-			elseif ownsItem(item.id) then
-				state = "OWNED"
-			elseif item.passKey and not (p and p.passes[item.passKey]) then
-				state = "PASS"
-			elseif p and p.rank < item.unlockRank then
-				state = "RANK " .. item.unlockRank
-			end
-			row.state.Text = state
-			row.state.TextColor3 = if equipped then Color.Accent else Color.TextDim
-			row.button.BackgroundColor3 = if equipped then Color.Accent else Color.PanelRaised
-			row.button.BackgroundTransparency = if equipped then 0.6 else 0.4
-		end
-	end
-	local total = 0
-	for index, row in v.cart do
-		local itemId = cart[index]
-		local item = if itemId then Customization.getItem(itemId) else nil
-		row.frame.Visible = item ~= nil
-		if item then
-			row.name.Text = item.name
-			row.price.Text = Format.credits(item.price)
-		end
-	end
-	for _, itemId in cart do
-		local item = Customization.getItem(itemId)
-		if item then
-			total += item.price
-		end
-	end
-	v.cartTotal.Text = if #cart > 0 then "TOTAL  " .. Format.credits(total) else "CART EMPTY"
-	v.cartTotal.TextColor3 = if p and total > p.credits then Color.Pursuit else Color.Text
-	Components.setButton(v.checkout, if #cart > 0 then "BUY & APPLY" else "APPLY")
+	slotId = GarageCustomViews.render(v :: any, def, profile(), {
+		slotId = slotId,
+		slotIds = slotIds,
+		itemIds = itemIds,
+		draft = draft,
+		cart = cart,
+		owns = ownsItem,
+	})
 end
 
 -- Redraws the whole screen.
@@ -362,7 +280,7 @@ function GarageUiController.refresh()
 	v.credits.Text = if p then Format.credits(p.credits) else ""
 	renderCards()
 	renderDetails()
-	v.detailPanel.Visible = mode == "browse"
+	v.browsePanel.Visible = mode == "browse"
 	v.customPanel.Visible = mode == "custom"
 	if mode == "custom" then
 		renderCustom()
@@ -374,7 +292,21 @@ end
 -- Actions
 --------------------------------------------------------------------------
 
+-- Filters the grid by name / brand / class across every tier ("" = tiers again).
+function GarageUiController.search(text: string)
+	if text == query then
+		return
+	end
+	query = text
+	GarageUiController.refresh()
+end
+
 function GarageUiController.setTier(value: number)
+	query = ""
+	local v = view
+	if v and v.search.Text ~= "" then
+		v.search.Text = ""
+	end
 	tier = math.clamp(value, 1, 5)
 	for _, def in VehicleCatalog.all() do
 		if def.tier == tier then
@@ -567,12 +499,7 @@ function GarageUiController.close()
 	if screen and isOpen then
 		isOpen = false
 		screen.Enabled = false
-		local model = preview
-		if model then
-			model:Destroy()
-			preview = nil
-			previewKey = ""
-		end
+		GaragePreview.clear()
 	end
 end
 
@@ -647,13 +574,15 @@ function GarageUiController.Start(_self: any)
 			GarageUiController.refresh()
 		end
 	end)
+	v.search:GetPropertyChangedSignal("Text"):Connect(function()
+		GarageUiController.search(v.search.Text)
+	end)
 	RunService.PreRender:Connect(function(dt: number)
-		local model = preview
-		if not isOpen or not model or Motion.reduced() then
+		if not isOpen or not GaragePreview.getShowroom() or Motion.reduced() then
 			return
 		end
 		spin = (spin + dt * GarageUiController.SPIN_RATE) % (2 * math.pi)
-		model:PivotTo(CFrame.Angles(0, spin, 0))
+		GaragePreview.turn(spin)
 	end)
 end
 

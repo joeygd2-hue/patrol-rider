@@ -31,6 +31,8 @@ local Types = require(Shared.Types)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
 local Format = require(UI.Format)
+local HudLayout = require(UI.HudLayout)
+local Layout = require(UI.Layout)
 local RadarViews = require(UI.RadarViews)
 local Theme = require(UI.Theme)
 
@@ -263,25 +265,23 @@ function RadarUiController.refresh()
 	end
 end
 
--- "default" (bottom centre-left) or "touch" (top left beside the minimap,
--- clear of the steering pad and the pedals; hidden during a pursuit so the
--- pursuit HUD has the top of the screen).
+-- "default" (bottom left over the credits, clear of the car's band) or
+-- "touch" (top left beside the minimap and MENU, clear of the steering pad
+-- and the pedals; hidden during a pursuit so the pursuit HUD has the top of
+-- the screen). Zones and fit scales come from HudLayout.
 function RadarUiController.setLayout(layout: string)
 	local view, stopView = head, prompt
 	if not view or not stopView then
 		return
 	end
 	layoutMode = layout
-	if layout == "touch" then
-		view.frame.AnchorPoint = Vector2.new(0, 0)
-		view.frame.Position = UDim2.fromOffset(308, 24)
-		stopView.frame.AnchorPoint = Vector2.new(0, 0)
-		stopView.frame.Position = UDim2.fromOffset(308, 24 + RadarViews.SIZE.Y + 8)
-	else
-		view.frame.AnchorPoint = Vector2.new(1, 1)
-		view.frame.Position = UDim2.new(0.5, -60, 1, -24)
-		stopView.frame.AnchorPoint = Vector2.new(1, 1)
-		stopView.frame.Position = UDim2.new(0.5, -60, 1, -(24 + RadarViews.SIZE.Y + 8))
+	local size = HudLayout.rootSize()
+	local mode = if layout == "touch" then "touch" else "default"
+	local radarZone = HudLayout.zone(size.X, size.Y, mode, "Radar")
+	local stopZone = HudLayout.zone(size.X, size.Y, mode, "StopPrompt")
+	if radarZone and stopZone then
+		HudLayout.apply(view.frame, radarZone, size.X, size.Y)
+		HudLayout.apply(stopView.frame, stopZone, size.X, size.Y)
 	end
 end
 
@@ -326,6 +326,10 @@ function RadarUiController.Init(_self: any)
 	gui = screen
 	head = RadarViews.head(root)
 	prompt = RadarViews.stopPrompt(root)
+	RadarUiController.setLayout(layoutMode)
+	Layout.onChanged(function()
+		RadarUiController.setLayout(layoutMode)
+	end)
 end
 
 function RadarUiController.Start(_self: any)

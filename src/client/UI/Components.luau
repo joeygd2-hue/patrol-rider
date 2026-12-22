@@ -1,23 +1,32 @@
 --!strict
 --[[
 	Components — the UI kit's building blocks. Every screen is assembled from
-	these so panels, type, chips, bars and buttons look the same everywhere.
+	these so panels, type, chips, bars and buttons look the same everywhere
+	(Theme describes the look).
 
 		local C = require(UI.Components)
 		local gui, root = C.screen("Hud", { order = 10 })
 		local card = C.panel({ Size = UDim2.fromOffset(320, 120), Parent = root })
-		C.label({ Text = "72", TextSize = Theme.TextSize.Speed, FontFace = Theme.Font.Display, Parent = card })
+		C.label({ Text = "72", TextSize = Theme.TextSize.Speed, FontFace = Theme.Font.Number, Parent = card })
 
 	`props` tables are written straight onto the instance (unknown properties
 	error, exactly like the engine), Parent last. Nothing here yields.
+
+	Structure other code relies on (keep it):
+	  * a panel has exactly one direct UIStroke (its rim; callers recolour it);
+	  * a button has children "Label" (TextLabel), "Key" (Frame with "Text")
+	    and one UIListLayout.
 ]]
 
 local Players = game:GetService("Players")
 
 local Layout = require(script.Parent.Layout)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 
 local Components = {}
+
+local Color = Theme.Color
 
 export type Props = { [string]: any }
 
@@ -65,7 +74,7 @@ end
 function Components.stroke(parent: Instance, color: Color3?, transparency: number?, thickness: number?): UIStroke
 	return make("UIStroke", {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = color or Theme.Color.Stroke,
+		Color = color or Color.Stroke,
 		Transparency = transparency or Theme.Transparency.Stroke,
 		Thickness = thickness or 1,
 		Parent = parent,
@@ -76,7 +85,7 @@ end
 function Components.textStroke(parent: Instance, transparency: number?): UIStroke
 	return make("UIStroke", {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
-		Color = Theme.Color.Black,
+		Color = Color.Black,
 		Transparency = transparency or 0.55,
 		Thickness = 1,
 		Parent = parent,
@@ -108,6 +117,28 @@ function Components.list(parent: Instance, props: Props?): UIListLayout
 			Parent = parent,
 		}, props)
 	)
+end
+
+-- The gamepad selection ring every selectable control shows (one shared
+-- template set on PlayerGui.SelectionImageObject). Does nothing without a
+-- PlayerGui or when the property is unavailable.
+local selectionSet = false
+local function installSelection(playerGui: Instance)
+	if selectionSet then
+		return
+	end
+	selectionSet = true
+	local ring = make("Frame", {
+		Name = "PatrolriderSelection",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 8, 1, 8),
+		Position = UDim2.fromOffset(-4, -4),
+	})
+	Components.corner(ring, Theme.Radius.m + 2)
+	Components.stroke(ring, Color.Focus, 0, 3)
+	pcall(function()
+		(playerGui :: any).SelectionImageObject = ring
+	end)
 end
 
 -- A ScreenGui with ResetOnSpawn off, Sibling z-order and deliberate insets,
@@ -152,13 +183,16 @@ function Components.screen(name: string, opts: Props?): (ScreenGui, Frame, UISca
 	local player = Players.LocalPlayer
 	local playerGui = player and player:FindFirstChildOfClass("PlayerGui")
 	if playerGui then
+		installSelection(playerGui)
 		gui.Parent = playerGui
 	end
 	return gui, root, scale
 end
 
--- Dark translucent rounded panel with a hairline border and a soft top-down
--- gradient. `props.night` = more opaque.
+-- Dark translucent glass panel: top-lit gradient fill, a thin rim brighter
+-- at the top, 8 px corners. props.night = more opaque; props.hud = the
+-- driving-HUD glass (Transparency.Hud, even fill: text over a bright sky);
+-- props.gradient = false for a flat fill; props.radius overrides the corner.
 function Components.panel(props: Props?): Frame
 	local options: Props = props or {}
 	local night = options.night
@@ -167,23 +201,70 @@ function Components.panel(props: Props?): Frame
 	options.gradient = nil
 	local radius = options.radius
 	options.radius = nil
+	local hud = options.hud
+	options.hud = nil
 	local frame = make(
 		"Frame",
 		merge({
-			BackgroundColor3 = Theme.Color.Panel,
-			BackgroundTransparency = if night then Theme.Transparency.PanelNight else Theme.Transparency.Panel,
+			BackgroundColor3 = Color.Panel,
+			BackgroundTransparency = if hud
+				then Theme.Transparency.Hud
+				elseif night then Theme.Transparency.PanelNight
+				else Theme.Transparency.Panel,
 			BorderSizePixel = 0,
 		}, options)
 	)
 	Components.corner(frame, radius)
-	Components.stroke(frame)
+	local rim = Components.stroke(frame)
 	if gradient then
+		make("UIGradient", { Rotation = 90, Transparency = Theme.Gradient.Rim, Parent = rim })
 		make("UIGradient", {
 			Rotation = 90,
-			Transparency = NumberSequence.new(0, 0.18),
+			Color = Theme.Gradient.Panel,
+			-- HUD glass stays even (text sits on it over a bright sky)
+			Transparency = if hud then NumberSequence.new(0) else NumberSequence.new(0, 0.06),
 			Parent = frame,
 		})
 	end
+	return frame
+end
+
+-- A soft drop shadow behind `target` (a sibling, so call it once `target`
+-- is parented). Only for large panels: it costs two instances.
+function Components.shadow(target: GuiObject, spread: number?, radius: number?): Frame?
+	local parent = target.Parent
+	if not parent then
+		return nil
+	end
+	local grow = spread or 18
+	local shadow = make("Frame", {
+		Name = target.Name .. "Shadow",
+		BackgroundColor3 = Color.Black,
+		BackgroundTransparency = 0.6,
+		BorderSizePixel = 0,
+		AnchorPoint = target.AnchorPoint,
+		Position = target.Position + UDim2.fromOffset(0, math.floor(grow * 0.35)),
+		Size = target.Size + UDim2.fromOffset(grow, grow),
+		ZIndex = math.max(target.ZIndex - 1, 0),
+		Visible = target.Visible,
+		Parent = parent,
+	})
+	Components.corner(shadow, (radius or Theme.Radius.m) + math.floor(grow / 2))
+	return shadow
+end
+
+-- The identity stripe: a thin red | white | blue lightbar rule.
+function Components.stripe(props: Props?): Frame
+	local frame = make(
+		"Frame",
+		merge({
+			Name = "Stripe",
+			BackgroundColor3 = Color.White,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 3),
+		}, props)
+	)
+	make("UIGradient", { Color = Theme.Gradient.Lightbar, Parent = frame })
 	return frame
 end
 
@@ -195,7 +276,7 @@ function Components.label(props: Props?): TextLabel
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			FontFace = Theme.Font.Body,
-			TextColor3 = Theme.Color.Text,
+			TextColor3 = Color.Text,
 			TextSize = Theme.TextSize.Body,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Center,
@@ -207,13 +288,31 @@ function Components.label(props: Props?): TextLabel
 	)
 end
 
+-- A heavy italic caps title (screen titles, panel headers).
+function Components.title(props: Props?): TextLabel
+	return Components.label(merge({
+		FontFace = Theme.Font.HeadingHeavy,
+		TextSize = Theme.TextSize.Title,
+		TextColor3 = Color.Text,
+	}, props))
+end
+
+-- A small caps caption over a value ("SPEED", "TIMER").
+function Components.caption(props: Props?): TextLabel
+	return Components.label(merge({
+		FontFace = Theme.Font.BodyBold,
+		TextSize = Theme.TextSize.Caption,
+		TextColor3 = Color.TextDim,
+	}, props))
+end
+
 export type Chip = { frame: Frame, label: TextLabel, set: (text: string, color: Color3?) -> () }
 
--- A pill-shaped status chip: coloured dot-less fill at low alpha, coloured
--- border, upper-case label. `set` only writes when something changed.
+-- A pill-shaped status chip: coloured fill at low alpha, coloured border,
+-- upper-case label. `set` only writes when something changed.
 function Components.chip(props: Props?): Chip
 	local options: Props = props or {}
-	local color: Color3 = options.color or Theme.Color.Accent
+	local color: Color3 = options.color or Color.Accent
 	options.color = nil
 	local text: string = options.text or ""
 	options.text = nil
@@ -221,21 +320,21 @@ function Components.chip(props: Props?): Chip
 		"Frame",
 		merge({
 			BackgroundColor3 = color,
-			BackgroundTransparency = 0.78,
+			BackgroundTransparency = 0.74,
 			BorderSizePixel = 0,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 26),
 		}, options)
 	)
-	Components.corner(frame, 13)
-	local border = Components.stroke(frame, color, 0.25)
-	Components.padding(frame, 10, 0)
+	Components.corner(frame, Theme.Radius.pill)
+	local border = Components.stroke(frame, color, 0.2)
+	Components.padding(frame, 11, 0)
 	local label = Components.label({
 		Name = "Text",
 		Text = text,
-		FontFace = Theme.Font.BodyBold,
+		FontFace = Theme.Font.BodyHeavy,
 		TextSize = Theme.TextSize.Small,
-		TextColor3 = Theme.Color.Text,
+		TextColor3 = Color.Text,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		Parent = frame,
@@ -257,11 +356,11 @@ end
 
 export type Bar = { frame: Frame, fill: Frame, set: (fraction: number, color: Color3?) -> (), value: () -> number }
 
--- Horizontal (default) or vertical progress bar. Writes only when the
--- displayed fraction moves by more than half a percent.
+-- Horizontal (default) or vertical progress bar with a lit fill. Writes only
+-- when the displayed fraction moves by more than half a percent.
 function Components.bar(props: Props?): Bar
 	local options: Props = props or {}
-	local color: Color3 = options.color or Theme.Color.Accent
+	local color: Color3 = options.color or Color.Accent
 	options.color = nil
 	local vertical = options.vertical == true
 	options.vertical = nil
@@ -270,8 +369,8 @@ function Components.bar(props: Props?): Bar
 	local frame = make(
 		"Frame",
 		merge({
-			BackgroundColor3 = Theme.Color.Track,
-			BackgroundTransparency = 0.2,
+			BackgroundColor3 = Color.Track,
+			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 6),
 			ClipsDescendants = true,
@@ -288,6 +387,11 @@ function Components.bar(props: Props?): Bar
 		Parent = frame,
 	})
 	Components.corner(fill, radius)
+	make("UIGradient", {
+		Rotation = if vertical then 0 else 90,
+		Color = Theme.Gradient.Button,
+		Parent = fill,
+	})
 	local shown = 0
 	local shownColor = color
 	local function set(fraction: number, newColor: Color3?)
@@ -314,8 +418,8 @@ function Components.bar(props: Props?): Bar
 	}
 end
 
--- Key / button glyph: a small rounded key cap with the binding text
--- ("Q", "RB", "Shift"). Hidden when `text` is empty (touch).
+-- Key hint: a magenta pill with the binding text ("Q", "RB", "Shift").
+-- Hidden when `text` is empty (touch).
 function Components.keyGlyph(props: Props?): (Frame, TextLabel)
 	local options: Props = props or {}
 	local text: string = options.text or ""
@@ -324,22 +428,22 @@ function Components.keyGlyph(props: Props?): (Frame, TextLabel)
 		"Frame",
 		merge({
 			Name = "Key",
-			BackgroundColor3 = Theme.Color.Text,
-			BackgroundTransparency = 0.88,
+			BackgroundColor3 = Color.Key,
+			BackgroundTransparency = 0,
 			BorderSizePixel = 0,
 			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromOffset(22, 22),
+			Size = UDim2.fromOffset(20, 20),
 			Visible = text ~= "",
 		}, options)
 	)
-	Components.corner(frame, Theme.Radius.s)
-	Components.stroke(frame, Theme.Color.Text, 0.6)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = frame })
+	Components.corner(frame, Theme.Radius.pill)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7), Parent = frame })
 	local label = Components.label({
 		Name = "Text",
 		Text = text,
-		FontFace = Theme.Font.Mono,
-		TextSize = Theme.TextSize.Small,
+		FontFace = Theme.Font.BodyHeavy,
+		TextSize = Theme.TextSize.Caption,
+		TextColor3 = Color.White,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
@@ -348,18 +452,53 @@ function Components.keyGlyph(props: Props?): (Frame, TextLabel)
 	return frame, label
 end
 
-export type ButtonStyle = "primary" | "secondary" | "ghost" | "danger" | "success"
+-- Hover / gamepad-selection feedback: the rim lights up in the focus colour
+-- (the fill is left alone, so callers may recolour it freely).
+function Components.hover(button: GuiButton, rim: UIStroke)
+	local baseColor, baseTransparency, baseThickness = rim.Color, rim.Transparency, rim.Thickness
+	local function on()
+		baseColor, baseTransparency, baseThickness = rim.Color, rim.Transparency, rim.Thickness
+		rim.Color = Color.Focus
+		rim.Thickness = math.max(baseThickness, 2)
+		Motion.tween(rim, { Transparency = 0.05 }, Theme.Motion.Hover)
+	end
+	local function off()
+		rim.Color = baseColor
+		rim.Thickness = baseThickness
+		Motion.tween(rim, { Transparency = baseTransparency }, Theme.Motion.Hover)
+	end
+	local inside = false
+	button.MouseEnter:Connect(function()
+		if not inside then
+			inside = true
+			on()
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		if inside then
+			inside = false
+			off()
+		end
+	end)
+	button.SelectionGained:Connect(function()
+		if not inside then
+			inside = true
+			on()
+		end
+	end)
+	button.SelectionLost:Connect(function()
+		if inside then
+			inside = false
+			off()
+		end
+	end)
+end
 
-local BUTTON_FILL: { [string]: Color3 } = {
-	primary = Theme.Color.Accent,
-	secondary = Theme.Color.PanelRaised,
-	ghost = Theme.Color.Panel,
-	danger = Theme.Color.Pursuit,
-	success = Theme.Color.Success,
-}
+export type ButtonStyle = "primary" | "go" | "secondary" | "ghost" | "outline" | "danger" | "success" | "money"
 
--- A TextButton in the kit's style: selectable for gamepad navigation, with
--- an optional key glyph (`key = "E"`) on its left. Use `.Activated`.
+-- A TextButton in the kit's style: heavy italic caps label, selectable for
+-- gamepad navigation, an optional key pill (`key = "E"`) on its left, a rim
+-- that lights up on hover / selection. Use `.Activated`.
 function Components.button(props: Props?): TextButton
 	local options: Props = props or {}
 	local style: string = options.style or "secondary"
@@ -368,13 +507,14 @@ function Components.button(props: Props?): TextButton
 	options.key = nil
 	local text: string = options.text or ""
 	options.text = nil
-	local fill = BUTTON_FILL[style] or BUTTON_FILL.secondary
+	local fill = Theme.ButtonFill[style] or Theme.ButtonFill.secondary
+	local filled = style ~= "secondary" and style ~= "ghost" and style ~= "outline"
 	local button = make(
 		"TextButton",
 		merge({
-			AutoButtonColor = true,
+			AutoButtonColor = false,
 			BackgroundColor3 = fill,
-			BackgroundTransparency = if style == "ghost" then 0.55 else 0.05,
+			BackgroundTransparency = if style == "ghost" then 0.45 elseif style == "outline" then 0.15 else 0.02,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(200, 44),
 			Text = "",
@@ -382,8 +522,13 @@ function Components.button(props: Props?): TextButton
 			AutoLocalize = false,
 		}, options)
 	)
-	Components.corner(button, Theme.Radius.m)
-	Components.stroke(button, Theme.Color.Stroke, if style == "secondary" or style == "ghost" then 0.8 else 0.7)
+	Components.corner(button, Theme.Radius.s)
+	local rim = if style == "outline"
+		then Components.stroke(button, Color.Outline, 0.15, 1.5)
+		else Components.stroke(button, Color.Stroke, if filled then 0.7 else 0.82)
+	if filled then
+		make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = button })
+	end
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -397,15 +542,42 @@ function Components.button(props: Props?): TextButton
 	Components.label({
 		Name = "Label",
 		Text = text,
-		FontFace = Theme.Font.BodyBold,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Body,
+		TextColor3 = Theme.ButtonText[style] or Color.Text,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		LayoutOrder = 2,
 		Parent = button,
 	})
+	Components.hover(button, rim)
+	Components.press(button)
 	return button
+end
+
+-- Press feedback: the button dips to Theme.Motion.PressScale while held and
+-- springs back on release. The UIScale ("Press") is made on the first press,
+-- so idle buttons cost no instance.
+function Components.press(button: GuiButton)
+	local function scale(): UIScale
+		local existing = button:FindFirstChild("Press")
+		if existing and existing:IsA("UIScale") then
+			return existing
+		end
+		return make("UIScale", { Name = "Press", Scale = 1, Parent = button })
+	end
+	button.MouseButton1Down:Connect(function()
+		Motion.tween(scale(), { Scale = Theme.Motion.PressScale }, Theme.Motion.Press)
+	end)
+	local function release()
+		local existing = button:FindFirstChild("Press")
+		if existing and existing:IsA("UIScale") and existing.Scale ~= 1 then
+			Motion.tween(existing, { Scale = 1 }, Theme.Motion.Hover, Enum.EasingStyle.Back)
+		end
+	end
+	button.MouseButton1Up:Connect(release)
+	button.MouseLeave:Connect(release)
 end
 
 -- Updates a kit button's label and key glyph.
@@ -429,7 +601,7 @@ function Components.divider(props: Props?): Frame
 	return make(
 		"Frame",
 		merge({
-			BackgroundColor3 = Theme.Color.Stroke,
+			BackgroundColor3 = Color.Stroke,
 			BackgroundTransparency = 0.9,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 1),
