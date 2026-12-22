@@ -26,3 +26,14 @@
 - Lead decision: a mode pays at most 1.5× Free Patrol's typical hour for the player's band; Free Patrol stays the main earning loop.
 - Lead fix B-009: `Net` now makes one connection per client remote and runs every listener on one rate-limit token (only two of six `ClientReady` listeners ran before).
 - 946 offline tests pass. Still nothing verified in Roblox Studio; the local session has not reported yet.
+
+## 2026-12-22 — Round 2: the owner's recordings as the target
+- The owner's second recording was broken down (`docs/studio/2026-12-22-owner-recording-2/notes.md`) and split into six streams, all merged and tested offline only (85 spec files, 1,070 tests). **None of the new look or sound has been checked in the engine yet**; the checklist is `docs/reports/round2-look-checklist.md`.
+- Vehicle: headlights and a red tail pool on the road, limited emergency-light spill, speed-based chase camera, seat fitted under the roof. Values in `VehicleLooks`.
+- Night and roads: warm wash instead of one light per lamp, navy haze, asphalt grain, rain where light falls, boot work spread over frames.
+- City: headquarters hub on Meridian Avenue, window-grid towers, street fronts, tunnels under earth, map edge, eight landmarks, billboards, roadside life.
+- UI: loading screen, menu over the live scene, HUD measured from the recording, garage with 3D cards, full map, daily orders.
+- Sound: nine engine profiles with six loops each, a mixer with a limiter, tuned sirens, menu and hub beds.
+- Verified in Studio by the local session on the build before this round: Rojo boot, traffic on the client (B-011), 60 fps at headquarters. Studio had been opening builds with Soft lighting (B-014, fixed).
+- Found while merging: all players deployed on one spot (B-015, fixed).
+- Outside knowledge: 15 redistributable sources in `23 - External Vaults`.

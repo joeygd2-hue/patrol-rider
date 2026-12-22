@@ -20,10 +20,10 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | In-engine feedback round 1: boot fixes (B-010, B-012), debug clock/weather, capability lint | done | on main |
 | Round 2 (owner-recording targets): vehicle lights, camera, seat | ready-for-test | `docs/reports/round2-look-checklist.md` 1–9 |
 | Round 2: world night lighting, roads, trees, boot hitch | ready-for-test | same checklist, 10–20 |
-| Round 2: world structures (HQ hub, facades, roofs, tunnels, map edge) | doing | |
-| UI overhaul (owner: 1000x better) | doing | `docs/briefs/ui-overhaul-and-dressing.md` U |
+| Round 2: world structures (HQ hub, facades, roofs, tunnels, map edge) | ready-for-test | same checklist, 29–38 |
+| UI overhaul (owner: 1000x better) | ready-for-test | same checklist, 39–46 |
 | World dressing and landmarks | ready-for-test | same checklist, 21–28 |
-| Audio overhaul (engine model, mix, menu and hub sound) | doing | |
+| Audio overhaul (engine model, mix, menu and hub sound) | ready-for-upload | 114 files, 42 of them first; `docs/AUDIO_PIPELINE.md` |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
 ## Local session (Studio, Blender, assets)

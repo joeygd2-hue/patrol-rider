@@ -406,3 +406,18 @@ recording at night, so your eyes matter more than my numbers now.
 - Still to come: buildings and a new headquarters site, the new UI, audio. The menus and most buildings you
   see are still the old ones.
 
+## 2026-12-22 — READY-FOR-TEST: everything from round 2 is on `main`
+
+Buildings and a new headquarters, the new UI and the sound code joined the lighting, car and dressing work.
+Offline: 1,070 tests pass. Nothing of it has been seen in Studio.
+
+1. Build `main` and press Play. First the Output: any error, `BootError`, and the "world ready" line.
+2. Then the bold lines of `docs/reports/round2-look-checklist.md`, with a screenshot each. The before and after
+   set against your first-run views is what the owner wants to see.
+3. **Sounds changed:** 114 files now, 37 of the old 64 are different and 2 are gone. Nothing was uploaded, so
+   nothing is lost; use the current `assets/audio/upload_list.csv`, priority 1 first, once the owner has given you
+   the go-ahead in your chat.
+4. Facade textures: `facade_a*` and `facade_b*` work as soon as their ids are in `AssetRegistry.Images`. For the
+   asphalt, also send me the six ids: the two MaterialVariants go into `default.project.json`.
+5. Two players: please run a local server test with 2 clients once, and check that they deploy side by side.
+

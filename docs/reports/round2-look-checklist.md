@@ -1,7 +1,7 @@
 # Round 2: what to look at in Studio, and which value to turn
 
-Covers three merged streams (2026-12-22): vehicle lights and camera (V), night lighting and roads (L), world
-dressing (D). All of it is tested offline only. For each line: look, take the screenshot, change the named
+Covers six merged streams (2026-12-22): vehicle lights and camera (V), night lighting and roads (L), world
+dressing (D), buildings and headquarters (S), UI (U), sound (A). All of it is tested offline only. For each line: look, take the screenshot, change the named
 config value if the symptom is there, and report the value you ended with in `coordination/from-local.md`.
 Use `DebugClock`, `DebugWeather` and `DebugFreeCamera` (Workspace attributes, Studio only).
 
@@ -54,4 +54,39 @@ Landmarks (x, z): arena (1140, 5709), radio tower (7150, -1900), wind farm (7150
 | 27 | Downtown, commercial, residential and industrial lots at night | `kits.*`, `parked.*` |
 | 28 | Pop-in and frame rate on the phone emulator | `radius.*`, `budget.lights` |
 
-The headquarters moves to a new site with the structures stream (not merged yet), so skip the hub yard for now.
+## Buildings and headquarters (`WorldConfig.luau`)
+
+Headquarters is now on both sides of Meridian Avenue, z -4170 to -3690.
+
+| # | Look at | Value |
+|---|---|---|
+| 29 | **Deploy: the car faces the gateway arch and the on-ramp; the next player stands beside you, not inside you (B-015)** | `Hub.spawnZ`, `Hub.gatewayZ` |
+| 30 | **Hub at night: glass lobby, drive-in bay with the cyan ring, turntable, times board** | `Hub.glassTransparency`, `floodBrightness`, `NightLooks.hubBlue` / `hubWhite` |
+| 31 | **Downtown towers at night from the Beltway: grids of lit windows, varied tops** | `Facades.overlayRadius`, `farRadius`, `styles.*.darkBlocks`, `NightLooks.facade*` |
+| 32 | Streets around headquarters and Patrol Drive: shopfronts, doors, name boards, no blank walls | `Frontage.*`; name boards too bright by day? |
+| 33 | Signs plain by day, lit at night | `NightLooks.sign*` |
+| 34 | House roofs | `Houses.roofPitch`, `overhang` |
+| 35 | Tunnels: earth over them, portals, teal walls with a warm strip; earth poking into the road? | `TunnelCover.*`, `Tunnel.*` |
+| 36 | Map edge from the Beltway: hills, no visible end of the world | `Horizon.*` |
+| 37 | "world ready: N parts in X s" in the Output (was 6.2 s) | `TunnelCover` sizes, `BootBudget.*` |
+| 38 | Window grids and frame rate on the phone emulator | `Facades.lowScale`, `maxFrames` |
+
+## UI (`src/client/UI/`)
+
+| # | Look at | Value |
+|---|---|---|
+| 39 | **Loading screen, then the menu over the live scene with your car at headquarters, day and night** | `STAGES`, `TIPS`; `MenuScene.RADIUS` / `HEIGHT` / `PERIOD` |
+| 40 | **HUD at 13:00 and 01:00: everything readable, the car's rear and plate not covered** | `Theme.Transparency.Hud`; `HudLayout.CLEAR_X0` / `CLEAR_X1` / `CLEAR_Y` |
+| 41 | Headings come out heavy italic | `HEADING_FAMILY` |
+| 42 | Garage: car view, stat bars, card thumbnails, frame time while scrolling | `GaragePreview.THUMB_VIEW`, `GarageViews.CARD_HEIGHT` |
+| 43 | Minimap at night; full map (M): hitch on first open? | `Theme.Map`, `MapViews.RIGHT_RESERVE` |
+| 44 | Settings, daily orders (claim one) | `SettingsRows.ROW_HEIGHT` |
+| 45 | **Phone emulator 844 x 390: is the small text readable?** (about 7 pt by calculation, a known weak spot) | report with a screenshot |
+| 46 | Gamepad through menu, settings, garage | report only |
+
+## Sound (after the uploads)
+
+Listening checklist with a value per symptom: `docs/AUDIO_PIPELINE.md`. First three: cars and sirens in 3D are
+audible at all (otherwise set `AudioMix.OWN_LISTENER = false`), no clicks in the loops, the engine follows the
+rev counter. Upload order: the 42 priority-1 files in `assets/audio/upload_list.csv` first; an account without ID
+verification can upload about 100 sounds per 30 days and there are 114.
