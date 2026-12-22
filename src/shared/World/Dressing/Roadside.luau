@@ -43,6 +43,9 @@ export type Spot = {
 
 local Roadside = {}
 
+-- What the last generate() placed (for tests and the report).
+Roadside.placed = { zones = 0, breakdowns = 0, callBoxes = 0, weighStations = 0 }
+
 local lengths: { [Road]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function lengthOf(road: Road): number
@@ -385,21 +388,34 @@ end
 function Roadside.generate(ctx: Ctx)
 	local rng = ctx:rng("roadside")
 	local plan = ctx.plan
-	local function clearOfPoi(spot: Spot, radius: number): boolean
-		return ctx.clearance:free(spot.position.X, spot.position.Z, radius, Clearance.POI)
+	Roadside.placed = { zones = 0, breakdowns = 0, callBoxes = 0, weighStations = 0 }
+	-- true when the stretch [from, to] (along the road from `spot`) is clear of plan POIs
+	local function clearOfPoi(spot: Spot, from: number, to: number): boolean
+		for along = from, to, 40 do
+			local p = Roadside.frame(spot, along, spot.half).Position
+			if not ctx.clearance:free(p.X, p.Z, 40, Clearance.POI) then
+				return false
+			end
+		end
+		return true
 	end
+	local half = CFG.zoneLength / 2
 	for _, at in CFG.zones do
 		local spot = Roadside.snap(plan, at, CFG.zoneLength + 560)
-		if spot and clearOfPoi(spot, CFG.zoneLength) then
+		if spot then
 			-- shift so the signs ahead (520 upstream) stay on this section
-			local shifted = spotOn(spot.road, math.min(spot.s + 280, spot.length - END_MARGIN - CFG.zoneLength / 2))
-			Roadside.zone(ctx, shifted, rng)
+			local shifted = spotOn(spot.road, math.min(spot.s + 280, spot.length - END_MARGIN - half))
+			if clearOfPoi(shifted, -half - 540, half) then
+				Roadside.zone(ctx, shifted, rng)
+				Roadside.placed.zones += 1
+			end
 		end
 	end
 	for _, entry in CFG.breakdowns do
 		local spot = Roadside.snap(plan, entry.at, 120)
-		if spot and clearOfPoi(spot, 80) then
+		if spot and clearOfPoi(spot, -80, 40) then
 			Roadside.breakdown(ctx, spot, entry.police, rng)
+			Roadside.placed.breakdowns += 1
 		end
 	end
 	local P = Pieces.new()
@@ -414,6 +430,7 @@ function Roadside.generate(ctx: Ctx)
 					if ground then
 						number += 1
 						callBox(P, ground, number)
+						Roadside.placed.callBoxes += 1
 					end
 				end
 			end
@@ -427,6 +444,7 @@ function Roadside.generate(ctx: Ctx)
 			if ground then
 				local W = Pieces.new()
 				weighSign(W, ground)
+				Roadside.placed.weighStations += 1
 				ctx:addAll("large", "Roadside", W.items)
 			end
 		end

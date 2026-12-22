@@ -133,13 +133,30 @@ function Clearance.new(plan: Plan): Clearance
 		local hx = if block.rotation == 0 then block.size.X / 2 else radius
 		local hz = if block.rotation == 0 then block.size.Z / 2 else radius
 		local c = block.center
-		markBox(
-			c.X - hx - CFG.blockPad,
-			c.X + hx + CFG.blockPad,
-			c.Z - hz - CFG.blockPad,
-			c.Z + hz + CFG.blockPad,
-			Clearance.BLOCK
-		)
+		if block.rotation == 0 then
+			markBox(
+				c.X - hx - CFG.blockPad,
+				c.X + hx + CFG.blockPad,
+				c.Z - hz - CFG.blockPad,
+				c.Z + hz + CFG.blockPad,
+				Clearance.BLOCK
+			)
+		else
+			-- every cell whose centre is within the rotated rect grown by pad + half a cell diagonal
+			local toLocal = CFrame.Angles(0, block.rotation, 0)
+			local gx = block.size.X / 2 + CFG.blockPad + slack
+			local gz = block.size.Z / 2 + CFG.blockPad + slack
+			for cx = math.floor((c.X - hx - CFG.blockPad) / cell), math.floor((c.X + hx + CFG.blockPad) / cell) do
+				for cz = math.floor((c.Z - hz - CFG.blockPad) / cell), math.floor((c.Z + hz + CFG.blockPad) / cell) do
+					local p =
+						toLocal:PointToObjectSpace(Vector3.new((cx + 0.5) * cell - c.X, 0, (cz + 0.5) * cell - c.Z))
+					if math.abs(p.X) <= gx and math.abs(p.Z) <= gz then
+						local k = key(cx, cz)
+						bits[k] = bit32.bor(bits[k] or 0, Clearance.BLOCK)
+					end
+				end
+			end
+		end
 		for bx = math.floor((c.X - hx) / BUCKET), math.floor((c.X + hx) / BUCKET) do
 			for bz = math.floor((c.Z - hz) / BUCKET), math.floor((c.Z + hz) / BUCKET) do
 				local k = bucketKey(bx, bz)
@@ -281,17 +298,17 @@ function Clearance.blocksNear(self: any, x: number, z: number, radius: number): 
 	return out
 end
 
--- The block whose rectangle grown by `pad` contains (x, z), if any (exact
--- for axis-aligned blocks, bounding square for rotated ones).
+-- The block whose rectangle grown by `pad` contains (x, z), if any (exact;
+-- rotated blocks use the frame Sites builds them in: Angles(0, rotation, 0)).
 function Clearance.blockAt(self: any, x: number, z: number, pad: number): Block?
 	for _, block in self:blocksNear(x, z, pad) do
 		local c = block.center
-		local hx, hz = block.size.X / 2, block.size.Z / 2
+		local dx, dz = x - c.X, z - c.Z
 		if block.rotation ~= 0 then
-			local r = math.max(hx, hz)
-			hx, hz = r, r
+			local local_ = (CFrame.Angles(0, block.rotation, 0)):PointToObjectSpace(Vector3.new(dx, 0, dz))
+			dx, dz = local_.X, local_.Z
 		end
-		if math.abs(x - c.X) <= hx + pad and math.abs(z - c.Z) <= hz + pad then
+		if math.abs(dx) <= block.size.X / 2 + pad and math.abs(dz) <= block.size.Z / 2 + pad then
 			return block
 		end
 	end

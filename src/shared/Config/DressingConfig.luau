@@ -618,8 +618,9 @@ DressingConfig.parked = {
 --   "cones too close to the lane line" -> raise roadside.coneInset
 DressingConfig.roadside = {
 	-- wanted spots (snapped to the nearest 4-lane ground section with room);
-	-- all four are outside the loop, so they land on the outer carriageway
-	zones = { Vector2.new(-5700, -4250), Vector2.new(6900, -1800), Vector2.new(-6900, 1800), Vector2.new(4900, 5200) },
+	-- all four are outside the loop on outer sections without ramps, rest
+	-- areas or speed traps: NW curve, east side north and south, SE curve
+	zones = { Vector2.new(-6100, -4600), Vector2.new(6900, -3500), Vector2.new(6900, 3000), Vector2.new(4900, 5200) },
 	zoneLength = 420,
 	coneSpacing = 18,
 	coneInset = 1.6, -- cone centre beyond the lane edge (on the shoulder)
@@ -634,7 +635,7 @@ DressingConfig.roadside = {
 	},
 	callBoxEvery = 1500,
 	triangleBack = 26, -- warning triangle distance behind a broken-down car
-	weighStations = { Vector2.new(-6300, -2700), Vector2.new(-6500, 2600) }, -- signs before the rest areas
+	weighStations = { Vector2.new(-6300, -2700), Vector2.new(-6500, 1900) }, -- signs before the rest areas (clear of the west speed trap)
 }
 
 -- Hub surroundings (outside S's headquarters footprint): a car transporter,

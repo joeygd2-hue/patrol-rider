@@ -146,6 +146,50 @@ return function(t)
 			end
 		end)
 
+		t.it("places the roadside scenes (work zones, breakdowns, call boxes, weigh stations)", function()
+			local g = generated()
+			local Roadside = g.env.require("ReplicatedStorage/Shared/World/Dressing/Roadside")
+			-- the set was built above; placed counts belong to that build
+			g.Dressing.build(g.plan)
+			local placed = Roadside.placed
+			print(
+				string.format(
+					"roadside: %d work zones, %d breakdowns, %d call boxes, %d weigh-station signs",
+					placed.zones,
+					placed.breakdowns,
+					placed.callBoxes,
+					placed.weighStations
+				)
+			)
+			expect(placed.zones).toBe(#g.Config.roadside.zones)
+			expect(placed.breakdowns).toBe(#g.Config.roadside.breakdowns)
+			expect(placed.weighStations).toBe(#g.Config.roadside.weighStations)
+			expect(placed.callBoxes).toBeGreaterThan(20)
+		end)
+
+		t.it("dresses the lot across Patrol Drive from the hub, outside the hub footprint", function()
+			local g = generated()
+			local HubYard = g.env.require("ReplicatedStorage/Shared/World/Dressing/HubYard")
+			g.Dressing.build(g.plan)
+			local frame = HubYard.placedAt
+			expect(frame ~= nil).toBe(true)
+			local hq = g.set.clearance.hqRect
+			local p = frame.Position
+			local outside = p.X < hq.minX or p.X > hq.maxX or p.Z < hq.minZ or p.Z > hq.maxZ
+			expect(outside).toBe(true)
+			local hubCentre = Vector3.new((hq.minX + hq.maxX) / 2, 0, (hq.minZ + hq.maxZ) / 2)
+			expect((Vector3.new(p.X, 0, p.Z) - hubCentre).Magnitude).toBeLessThan(900)
+			expect(g.set.counts.HubYard).toBeGreaterThan(40)
+			print(
+				string.format(
+					"hub yard at (%.0f, %.0f): %d pieces (car transporter with 4 cars, containers, kiosk, boards)",
+					p.X,
+					p.Z,
+					g.set.counts.HubYard
+				)
+			)
+		end)
+
 		t.it("keeps every piece out of every lane (3D box test against each lane segment)", function()
 			local g = generated()
 			local BUCKET = 64
