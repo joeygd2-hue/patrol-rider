@@ -128,7 +128,7 @@ def arch(zc, y0, a, b):
 
 
 # outlines: 'side' = (z, y) in mm, triangulated from pairs of photos; F, R = pixels of the photos
-DOOR_F = [(668, 990), (618, 980), (565, 955), (537, 915), (530, 836), (522, 693), (507, 549), (495, 430), (500, 350), (525, 290), (590, 244)]
+DOOR_F = [(560, 1012), (507, 978), (496, 964), (499, 948), (511, 927), (517, 898), (521, 870), (526, 840), (522, 693), (507, 549), (495, 430), (500, 350), (525, 290), (590, 244)]
 DOOR_M = [(1722, 1018), (1719, 942), (1710, 870), (1702, 780), (1694, 660), (1685, 521), (1668, 351), (1656, 223)]
 DOOR_R = [(2680, 1032), (2790, 988), (2838, 942), (2834, 896), (2794, 847), (2706, 770), (2609, 652), (2528, 558), (2487, 484), (2448, 404), (2418, 342), (2379, 312), (2305, 300)]
 ZF, ZR = 4, 2934   # centres of the wheel openings
@@ -139,13 +139,16 @@ HOOD = [(380, 378), (320, 382), (287, 382), (240, 367)]   # front edge; the side
 SLIT = [(140, 330), (160, 337.5), (195, 351.6), (240, 367.6), (286, 382.8), (277, 387.5), (240, 374.5), (195, 358.2), (160, 344.5), (140, 337)]
 GRILLE = [(140, 347), (160, 354), (195, 367.5), (240, 384), (278, 398.5), (300, 430), (317.5, 457), (306, 484), (290, 519), (276, 546), (266, 550.5), (240, 539), (200, 519), (165, 496), (140, 478), (100, 440)]
 LAMP = [(312, 383), (340, 381.5), (380, 380), (440, 375.5), (500, 368), (560, 358.3), (572, 357), (579, 360.5), (577, 368), (560, 386.5), (540, 407), (521, 427), (500, 430), (460, 432.8), (400, 433.3), (380, 432.8), (370, 430), (355, 420.5), (340, 409), (325, 396)]
-INTAKE = [(346, 562), (351, 553), (380, 530.5), (400, 512), (420, 496.5), (440, 487), (455, 482.8), (474, 480.5), (486, 505), (494, 530), (499, 556), (496, 567), (484, 590), (471, 611.5), (440, 603.5), (400, 588), (370, 575.5), (351, 568.5)]
+INTAKE = [(344.5, 561), (349, 551), (360, 538), (380, 519.5), (400, 501), (416, 489.5), (432, 484), (450, 481.5), (473, 481), (484, 505), (493, 530), (497, 553), (495.5, 566), (484, 588), (470, 611.5), (462, 609.5), (440, 601.5), (400, 586), (370, 574), (350, 566)]
 SPLITTER = [(92, 474), (120, 468.5), (145, 498), (165, 519), (200, 541), (240, 558.5), (262, 566.5), (285, 571), (310, 585.5), (356, 606.5), (420, 628), (426, 640), (300, 640), (90, 560)]
-WASHER = [(409, 468), (411, 460), (420, 452.5), (435, 447.5), (455, 446.5), (476, 449), (480, 454), (478, 461), (466, 474), (458, 477), (415, 477), (409.5, 473)]
+WASHER = [(408.5, 466), (409.5, 459), (416, 452.5), (427, 448.5), (445, 446.5), (463, 446), (475, 447), (479.5, 450), (480, 455), (475, 460.5), (466, 467.5), (463.5, 473), (458, 476.5), (450, 477), (420, 477), (413, 475.5), (409.5, 472)]
+CREASE = [(230, 459), (320, 459), (409, 460.5), (447, 460.5), (463, 466), (470, 474), (480, 497), (492, 530), (499, 552), (499, 566), (490, 582), (474, 605), (459, 622), (455, 634)]   # sharp edge from the corner of the grille around the intake
 TAIL = [(504.3, 309), (509, 304), (530, 308.5), (560, 314.5), (600, 319), (640, 321.8), (700, 324), (760, 326.2), (774, 330), (787, 336.5), (786, 345), (770, 354), (745, 366), (728, 376.5), (690, 380.5), (646, 384.5), (600, 387.8), (572, 388), (562, 391), (553, 399), (531, 397), (520, 380), (512, 355), (506, 328)]
 GATE = [(700, 40), (503, 40), (503, 131), (540, 170), (570, 214), (604, 262), (620, 279), (630, 295), (637, 310), (641, 321), (649, 345), (650, 365), (648, 385), (651, 410), (657, 435), (665, 450), (680, 466), (698, 477.5), (714, 480), (780, 471.5), (880, 453.5), (940, 441), (1000, 429), (1000, 40)]
 MESH_R = [(716, 551), (780, 542), (880, 521.5), (960, 502), (960, 545), (880, 561), (800, 579), (768, 582), (757, 578), (740, 565)]
-OUTLET = [(597, 566), (640, 562), (693, 556), (706, 558), (730, 577), (757, 600), (757, 625), (720, 640), (560, 645), (566, 632), (586, 588)]
+OUTLET = [(597, 566), (640, 562), (693, 556), (706, 558), (730, 577), (757, 599), (720, 602), (640, 604), (580, 605), (588, 586)]
+BLADE = [(573, 552), (600, 548.5), (650, 544), (690, 541), (704, 546), (740, 572), (772, 595.5), (796, 598), (840, 588.5), (880, 578), (915, 569)]
+FACET = [(488, 634), (500, 620), (520, 598), (540, 573), (556, 556), (573, 549.5), (600, 546), (640, 542)]
 REFLEX = [(586, 567.5), (596.5, 565.5), (592, 578), (566, 630.5), (550, 632.5), (553, 624)]
 
 
@@ -158,13 +161,35 @@ def bonnet(V):
     x, z = V[:, 0], V[:, 2]; a = np.interp(z, [-800, -560, 300, 520], [0, 1, 1, .2]); r = np.interp(z, [-820, -644, -456, -301, 47, 401], [246, 220, 266, 305, 376, 410]); return a * (3 * ramp(r - 130, r - 12, x) - 11 * ramp(r - 12, r + 62, x) + 8 * ramp(r + 90, r + 300, x))
 
 
+def true_width(field):
+    """A distance measured in the side view, corrected by the slope of the surface: gaps keep their width where the body turns upwards."""
+    def f(m):
+        d = field(m); g = np.stack([field(Mesh(m.V + e, m.F, m.N)) - d for e in np.array([(0, 1., 0), (0, 0, 1.)])], 1); g = g / np.maximum(np.linalg.norm(g, axis=1), 1e-6)[:, None]
+        return d * np.clip(np.hypot(1, (m.N[:, 1:] * g).sum(1) / np.maximum(np.abs(m.N[:, 0]), .05)), 1, 6)
+    return f
+
+
+def calm(M, weight, rounds=9):
+    """Takes small waves out of a part of the shell (weight(V) = 0 ... 1) without shrinking it."""
+    e = np.unique(np.sort(np.concatenate([M.F[:, [0, 1]], M.F[:, [1, 2]], M.F[:, [2, 0]]]), 1), axis=0); w = weight(M.V)[:, None]; V = M.V.copy(); n = np.bincount(e.ravel(), minlength=len(V))[:, None]
+    for i in range(2 * rounds):
+        s = np.zeros_like(V); np.add.at(s, e[:, 0], V[e[:, 1]]); np.add.at(s, e[:, 1], V[e[:, 0]]); V += (.5, -.53)[i % 2] * w * (s / n - V)
+    N = Mesh(V, M.F).N; return Mesh(V, M.F, norm(M.N * (1 - w) + N * w))
+
+
 def build(levels=2):
-    cg = cage(); B = Builder(cg.surface(levels, shape=shape)); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'avanti_rs_cams.json')); F, R = B.cam['F'], B.cam['R']
+    cg = cage(); B = Builder(calm(cg.surface(levels, shape=shape), lambda V: ramp(3330, 3480, V[:, 2]) * ramp(1006, 975, V[:, 1]) * ramp(700, 800, V[:, 1]) * ramp(380, 520, V[:, 0])))   # shoulder above the tail lamp
+    B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'avanti_rs_cams.json')); F, R = B.cam['F'], B.cam['R']
     side = B.zone((1, 0, 0), .15); ref = lambda P, r=4: rounded(np.array(P, float), r); fs, rs = F.scale((400, 700, -800)), R.scale((400, 800, 3850)); fz = B.zone((0, 0, -1), .1, (-1, 960, 170, 860, -1050, -380))
     nf, T = cg.nf, cg.top; up = T[6:15, 0][:, [2, 1]]; belt = cg.band[8, nf + 7:nf + 16][:, [2, 1]]   # window outline: the creases of the fitted cage
 
     # relief of the bonnet, edge around the wheel arches
     B.recess(lambda m: np.maximum(np.abs(m.V[:, 2] + 130) - 670, m.V[:, 0] - 735), B.zone((0, 1, -.1), .4, (-1, 740, 690, 1060, -800, 540)), lambda V: -bonnet(V), fine=30)
+    # bumper: the field around the intake leans back under a sharp edge and runs out towards the lower lip
+    def field(V):
+        q = F(V); u, v = q[:, 0], q[:, 1]; k = 1 - ramp(-35, 5, v - np.interp(u, [250, 346, 471], [545, 562, 612])); d = sd_line(q, np.array(CREASE)) / fs; return (9 * np.clip(d / 11, 0, 1) + 15 * np.clip((d - 11) / 80, 0, 1)) * k * ramp(-40, -12, u - (320 - (v - 460) * .52))
+    B.recess(B.region('F', CREASE + [(455, 660), (230, 660)]), B.zone((.3, 0, -.9), .0, (180, 960, 150, 700, -1060, -430)), field, fine=34, lines=(lambda m: sd_line(F(m.V), np.array(CREASE)) - 11 * fs,), sharp=True)
+    B.recess(B.region('R', FACET + [(640, 700), (488, 700)]), B.zone((.4, 0, .7), -.1, (480, 960, 150, 620, 3600, 4150)), lambda V: 9 * np.clip(sd_line(R(V), np.array(FACET)) / rs / 11, 0, 1) * ramp(632, 600, R(V)[:, 0]), fine=34, lines=(lambda m: sd_line(R(m.V), np.array(FACET)) - 11 * rs,), sharp=True)   # facet around the reflector
     for P, zc, w in ((ARCH_F, ZF, 35), (ARCH_R, ZR, 36)): B.arch_lip(np.array(P, float), w, 15, box=(480, 2000, -50, 950, zc - 560, zc + 560), sharp=True)
     base = B.base = B.shell.copy()
 
@@ -192,7 +217,7 @@ def build(levels=2):
         z = B.zone((0, 1, 0), .1, zone); a, _ = B.opening(f, z, 9, size=70, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(5), (lambda m: np.maximum(sc(m) + 6, (foot(m.V[:, 0]) + 62 - m.V[:, 2]) * fs)) if k == 'F' else (lambda m, f=B.region('R', [(577, 126), (562, 149), (563, 162), (594, 216), (632, 252), (680, 252), (760, 249), (830, 245), (960, 233), (1000, 200), (880, 134), (800, 124), (700, 122), (620, 125)]): f(m)), size=70); B.put('Trim', frit, color=GLOSS); B.put('Glass', g); glassy.append((lambda m, f=f: f(m) - 1.5, z))
 
     # shut lines: doors with their handles, bonnet, bumper seams
-    door = np.array([tuple(q) for q in spline([(690, 1030)] + DOOR_F, 2)] + [(760, 236), (1040, 247), (1350, 266), (1668, 286), (2074, 300)] + DOOR_R[::-1] + [(2650, 1062), (1700, 1054), (1000, 1046), (720, 1036)], float); D = B.groove(B.region('side', door), B.zone((1, 0, 0), -.25, (560, 2000, 170, 1100, 440, 2860)), 5.5, 14, 70); D = B.seam('side', DOOR_M, 5.5, side, 14, 70, target=D)
+    door = np.array([tuple(q) for q in spline([(690, 1040)] + DOOR_F, 2)] + [(760, 236), (1040, 247), (1350, 266), (1668, 286), (2074, 300)] + DOOR_R[::-1] + [(2650, 1062), (1700, 1054), (1000, 1046), (720, 1036)], float); D = B.groove(true_width(B.region('side', door)), B.zone((1, 0, 0), -.25, (560, 2000, 170, 1100, 440, 2860)), 5.5, 14, 70); D = B.seam('side', DOOR_M, 5.5, side, 14, 70, target=D)
     for hz, hy, sl in ((1545, 862, .158), (2540, 908, .165)):   # grip across an oval hollow
         yy = lambda z: hy + (z - hz) * sl; e = lambda m: (np.hypot((m.V[:, 2] - hz) / 96, (m.V[:, 1] - yy(m.V[:, 2])) / 44) - 1) * 44; cup, D, _, _ = cut(D, e, size=22, where=side); k = np.clip(-e(cup) / 44, 0, 1); D = join(D, Mesh(cup.V - cup.N * (k ** .6 * 30)[:, None], cup.F))
         o = np.array([B.on(yy(z), [z])[0] for z in (hz - 122, hz - 104, hz - 44, hz + 44, hz + 104, hz + 122)]); o[:, 0] += [-6, 9, 19, 19, 9, -6]; B.put('Body_door', sweep(spline(o, 2), rounded([(-10, -16), (7, -16), (10, 0), (6, 15), (-10, 17)], 5, 1), up=(0, 1, 0), scale=np.interp(np.arange(11), [0, 2, 8, 10], [.6, 1, 1, .6])))
@@ -230,13 +255,13 @@ def build(levels=2):
 
     # corner intakes: honeycomb, upright dark blade on the outer side; washer cap, splitter, sensors
     INZ = B.zone((.3, 0, -.9), .0, (380, 940, 200, 600, -1000, -440)); a, _ = B.opening(B.region('F', ref(INTAKE, 2)), INZ, 80, size=26, wall_color=(18, 18, 20)); net, fin, _, ef = cut(a, B.region('F', [(330, 575), (330, 470), (450.5, 470), (457, 520), (462, 560), (469, 625), (330, 625)]), size=22)
-    B.keep('Trim', comb(net.inset(20), 86, 7, 10, (0, 1), .33, (42, 42, 46))); bk = net.inset(66); B.put('Trim', bk, color=(5, 5, 6)); inner = ramp(0, 34, sd_line(F(fin.V), np.array([(472, 480), (486, 505), (494, 530), (499, 556), (484, 590), (471, 612)], float))); f = Mesh(fin.V - fin.N * (30 - 24 * inner)[:, None], fin.F); B.put('Trim', f, wall(f, ef, 40), color=(38, 38, 41))
-    B.seam('F', WASHER + WASHER[:1], 1.2, B.zone((.3, 0, -.9), .0, (380, 940, 480, 640, -1000, -440)), 5, 16)
+    B.keep('Trim', comb(net.inset(20), 64, 4.6, 10, (0, 1), .45, (74, 75, 80))); bk = net.inset(66); B.put('Trim', bk, color=(5, 5, 6)); inner = ramp(0, 34, sd_line(F(fin.V), np.array([(473, 481), (484, 505), (493, 530), (497, 553), (495.5, 566), (484, 588), (470, 611.5)], float))); f = Mesh(fin.V - fin.N * (30 - 24 * inner)[:, None], fin.F); B.put('Trim', f, wall(f, ef, 40), color=(38, 38, 41))
+    B.seam('F', WASHER[14:] + WASHER[:15], 1.2, B.zone((.3, 0, -.9), .0, (380, 940, 480, 640, -1000, -440)), 5, 16)
     a, ea, _, eb = B.take(B.region('F', ref(SPLITTER, [0, 2] + [3] * 9 + [0] * 3)), B.zone((0, -.1, -1), -.9, (-1, 860, 0, 360, -1100, -480)), size=26); B.put('Trim', a.inset(10), wall(B.shell, eb, 14), color=(20, 20, 22))
     for q, w, d, c in (([(100, 480), (118, 494), (150, 521), (200, 554), (240, 577), (275, 595), (300, 600), (357, 607)], 2.0, -4, (150, 152, 156)), ([(100, 489), (130, 514), (160, 541), (200, 567), (240, 588), (280, 604), (330, 615), (400, 625)], 3.2, -8, (46, 47, 50))):
         b, _, eb, _ = strip(a, F, q, w, 20); B.put('Trim', b.inset(d), wall(b.inset(d), eb, 16), color=c)
     for w, uv in ((F, (423.5, 522)), (R, (833, 498.5)), (R, (623.7, 527.4))):   # parking sensors
-        t = np.array(hit(base, w, [uv]))[0]; k = np.argmin(((base.V - t) ** 2).sum(1)); n = base.N[k]; u1 = norm(np.cross((0, 1., 0), n)); u2 = np.cross(n, u1); q = np.linspace(0, 2 * np.pi, 14, endpoint=False)[:, None]; ring = np.concatenate([t + n * .8 + (np.cos(q) * u1 + np.sin(q) * u2) * r for r in (11, 8.4)]); o = Mesh(ring, [f for i in range(14) for f in ((i, (i + 1) % 14, 14 + i), ((i + 1) % 14, 14 + (i + 1) % 14, 14 + i))]); B.keep('Trim', o if o.N[0] @ n > 0 else o.flipped(), color=(52, 53, 56))
+        t = np.array(hit(base, w, [uv]))[0]; k = np.argmin(((base.V - t) ** 2).sum(1)); n = base.N[k]; u1 = norm(np.cross((0, 1., 0), n)); u2 = np.cross(n, u1); q = np.linspace(0, 2 * np.pi, 14, endpoint=False)[:, None]; ring = np.concatenate([t + n * 2.5 + (np.cos(q) * u1 + np.sin(q) * u2) * r for r in (11, 8.4)]); o = Mesh(ring, [f for i in range(14) for f in ((i, (i + 1) % 14, 14 + i), ((i + 1) % 14, 14 + (i + 1) % 14, 14 + i))]); B.keep('Trim', o if o.N[0] @ n > 0 else o.flipped(), color=(64, 65, 69))
 
     # sill: dark groove above the blade, blade with a bright flank
     zs = np.array([505, 560, 700, 1000, 1400, 1800, 2100, 2230, 2300.]); P = np.array([(np.interp(z, [505, 700, 1500, 2100, 2300], [872, 862, 864, 872, 884]), np.interp(z, [505, 700, 1500, 2100, 2300], [178, 179, 180, 190, 212]), z) for z in zs])
@@ -248,7 +273,7 @@ def build(levels=2):
     gap, core, _, _ = strip(core, R, [(639, 318), (643, 330), (650, 347), (651, 365), (647, 388)], 2.2, 22); B.put('Trim', gap.inset(14), color=DARK)
     bar, core, eb, _ = strip(core, R, [(560, 341), (572, 345.5), (600, 348.5), (650, 350), (720, 344.5), (790, 339.5)], 5.6, 20); B.put('Trim', bar.inset(-1.5), wall(bar.inset(-1.5), eb, 8), color=(12, 12, 13)); b, _, eb, _ = strip(bar, R, [(566, 346), (600, 351), (650, 352.4), (720, 347), (790, 341.6)], 1.5, 18); B.put('Metal', b.inset(-4), wall(b.inset(-4), eb, 4), color=(196, 198, 202))
     for q, w in ([(520, 311.5), (546, 318), (562, 331), (585, 337), (640, 339.4), (700, 336), (768, 332)], 4.6), ([(551, 333), (556, 352), (549, 374), (546, 391)], 8): t, core, _, ec = strip(core, R, spline(q, 2), w, 20); B.put('TailR', t.inset(1)); B.put('Trim', wall(core, ec, 9), color=dark)
-    for u in np.linspace(569, 727, 11): t, _, _, _ = strip(core, R, [(u, 357.5 if u > 590 else 356), (u + 3.5, 366), (u + 1, 376)], 5.0, 16); B.put('BrakeR', t.inset(3))   # they float over the dark red base, which stays whole
+    for u in np.linspace(569, 727, 11): t, _, _, _ = strip(core, R, [(u, 358.5), (u + 3.5, 366), (u + 1, 374.5)], 3.6, 16); B.put('BrakeR', t.inset(7))   # they float over the dark red base, which stays whole
     for name, q, d in (('IndicatorRR', [(512, 318), (531, 322), (539, 345), (541, 377), (528, 377), (518, 350)], 7), ('ReverseR', [(738, 354), (768, 350.5), (753, 359), (740, 365)], 4)):
         t, core, _, ec = cut(core, B.region('R', ref(q, 2)), size=20); B.put(name, t.inset(d)); B.put('Trim', wall(core, ec, 11), color=dark)
     B.put('Trim', core.inset(9), color=(152, 4, 17))
@@ -261,17 +286,19 @@ def build(levels=2):
         k = 1 if at[2] > 0 else -1; d = lathe([(0, 41), (5, 41), (8, 37), (9, 34), (9, .5)], 28).transform(rot('y', -90 * k)); d = d if d.N[:, 2].mean() * k > 0 else d.transform(np.diag([1., 1, -1])); r = np.hypot(d.V[:, 0], d.V[:, 1]); d = d.color(rgb((26, 27, 30))); d.C[r > 34.5] = rgb((70, 72, 77)); B.whole['Metal_e%d' % k] = d.transform(rot('x', tilt)).moved(at)
 
     # rear bumper: diffuser with honeycomb under a bright blade, two oval outlets, slanted reflectors
-    rz = B.zone((.2, 0, 1), -.5, (-1, 2000, 0, 620, 3650, 4200)); a, _ = B.opening(B.region('R', ref(MESH_R, 2)), rz, 70, size=24, wall_color=(14, 14, 16)); B.keep('Trim', comb(a.inset(14), 76, 6.5, 10, (0, 1), .33, (42, 42, 46))); B.put('Trim', a.inset(58), color=(5, 5, 6))
-    a, _ = B.opening(B.region('R', ref(OUTLET, 2)), rz, 110, size=26, wall_color=(12, 12, 13)); net, _, _, _ = cut(a, lambda m: 404 - m.V[:, 1], size=26); B.keep('Trim', comb(net.inset(34), 76, 6.5, 10, (0, 1), .33, (42, 42, 46))); B.put('Trim', a.inset(96), color=(5, 5, 6))
-    a, ea, _, _ = cut_on(base, B.region('R', ref(REFLEX, 1)), B.zone((.5, 0, .7), -.2, (560, 1000, 200, 560, 3700, 4100))); B.put('Trim', a.inset(-2), wall(a.inset(-2), ea, 6), color=(150, 12, 20))
-    b = np.array(hit(base, R, [(573, 552), (600, 548.5), (650, 544), (690, 541), (704, 546), (740, 572), (772, 595.5), (796, 598), (840, 588.5), (880, 578), (915, 569)])); b = b[b[:, 0] > 60]; b = np.concatenate([b, [(x, b[-1, 1] + 2, b[-1, 2] + 4) for x in (30, -2)]]); b[:, 2] += 4; B.put('Metal', sweep(spline(b, 2), rounded([(-22, -11), (6, -11), (13, -2), (6, 11), (-22, 11)], 4, 1), up=(0, 1, 0), scale=np.interp(np.arange(2 * len(b) - 1), [0, 3, 20], [.35, 1, 1])), color=(134, 133, 132))
-    M = rot('y', 90); ov = np.diag([1.95, .92, 1.]); tipm = lathe([(230, 41), (8, 41), (1, 43), (0, 47), (2, 51), (10, 53), (230, 53)], 26).transform(M).transform(ov); hole = lathe([(0, 43), (0, .5)], 24).transform(M).transform(ov); hole = hole if hole.N[:, 2].mean() > 0 else hole.flipped()
-    B.put('Metal', tipm.moved((617, 338, 3950 - tipm.V[:, 2].max())), color=(168, 162, 154)); B.put('Trim', hole.moved((617, 338, 3950 - 120 - hole.V[:, 2].max())), color=(58, 55, 52))
+    rz = B.zone((.2, 0, 1), -.5, (-1, 2000, 0, 620, 3650, 4200)); B.take(B.region('R', [(580, 604.5), (757, 599.5), (772, 595.5), (796, 598), (840, 588.5), (880, 578), (915, 569), (1010, 540), (1010, 720), (410, 720), (410, 590), (440, 600), (460, 607), (480, 616), (500, 621.5), (520, 628), (536, 633.5), (567, 633.5)]), B.zone((.2, 0, .6), -.6, (-1, 2000, 0, 620, 3340, 4200)), size=26)   # nothing hangs below the blade and beside the outlets
+    a, _ = B.opening(B.region('R', ref(MESH_R, 2)), rz, 70, size=24, wall_color=(14, 14, 16)); B.keep('Trim', comb(a.inset(14), 76, 6.5, 10, (0, 1), .33, (42, 42, 46))); B.put('Trim', a.inset(58), color=(5, 5, 6)); a, ea, _, eb = B.take(B.region('R', [(716, 549), (780, 540), (880, 519), (960, 499), (1010, 487), (1010, 560)] + BLADE[:3:-1]), rz, size=26); B.put('Trim', a.inset(5), wall(B.shell, eb, 5), color=(14, 14, 16))   # black field around it
+    a, _ = B.opening(B.region('R', ref(OUTLET, 2)), rz, 110, size=26, wall_color=(12, 12, 13)); f, _, _, eb = B.take(B.region('R', [(586, 553.5), (600, 550), (650, 546), (690, 543), (706, 548), (740, 574), (765, 593), (765, 640), (536, 640)]), rz, size=26); B.put('Trim', f.inset(3), color=(14, 14, 16)); net, _, _, _ = cut(a, lambda m: 404 - m.V[:, 1], size=26); B.keep('Trim', comb(net.inset(34), 76, 6.5, 10, (0, 1), .33, (42, 42, 46))); B.put('Trim', a.inset(96), color=(5, 5, 6))
+    a, ea, _, _ = cut_on(base, B.region('R', ref(REFLEX, 1)), B.zone((.5, 0, .7), -.2, (560, 1000, 200, 560, 3700, 4100))); B.put('Trim', a.inset(-2), wall(a.inset(-2), ea, 6), color=(112, 8, 15))
+    b = np.array(hit(base, R, BLADE)); b = b[b[:, 0] > 60]; b = np.concatenate([b, [(x, b[-1, 1] + 2, b[-1, 2] + 4) for x in (30, -2)]]); b[:, 2] += 4; B.put('Metal', sweep(spline(b, 2), rounded([(-22, -11), (6, -11), (13, -2), (6, 11), (-22, 11)], 4, 1), up=(0, 1, 0), scale=np.interp(np.arange(2 * len(b) - 1), [0, 3, 20], [.35, 1, 1])), color=(134, 133, 132))
+    M = rot('y', 90); ov = np.array([[2.05, 0, 0], [0, .74, 0], [-.8, 0, 1]]);   # wide oval, cut at a slant
+    tipm = lathe([(70, 47), (8, 47), (1, 48.5), (0, 50.5), (2, 52.5), (10, 53.5), (90, 47.5)], 26).transform(M).transform(ov); hole = lathe([(0, 47), (0, .5)], 24).transform(M).transform(ov); hole = hole if hole.N[:, 2].mean() > 0 else hole.flipped()
+    B.put('Metal', tipm.moved((630, 356, 3945)), color=(168, 162, 154)); B.put('Trim', hole.moved((630, 356, 3945 - 66)), color=(112, 106, 98))
 
     # roof spoiler lip with brake light, rails, fin, wipers, mirrors
     e = np.array(hit(base, R, [(690, 113.5), (640, 113.5), (600, 116.2), (560, 121.5), (522, 131)])); q = spline([(0, e[0, 1] + 3, e[0, 2] + 8)] + [np.array(t, float) for t in e], 2); B.put('Body', sweep(q + (0, 2, -8), [(-52, -12), (10, -12), (14, -5), (8, 2), (-52, 9)], up=(0, 1, 0), scale=np.interp(np.arange(len(q)), [0, len(q) - 3, len(q) - 1], [1, 1, .5]))); B.put('BrakeR', box((104, 7, 8), (104, e[0, 1] - 18, e[0, 2] + 3), 2))
     r = [(577, 1408, 1345), (580, 1424, 1395), (586, 1446, 1505), (590, 1462, 1710), (591, 1468, 1945), (590, 1465, 2250), (587, 1454, 2560), (580, 1432, 2835), (572, 1407, 3040), (565, 1382, 3160)]; B.put('Metal', sweep(spline(r, 2), rounded([(-15, -17), (15, -17), (17, 0), (12, 13), (-12, 13), (-17, 0)], 4, 1), up=(0, 1, 0), scale=np.interp(np.arange(19), [0, 2, 16, 18], [.4, 1, 1, .4])), color=(116, 118, 122))
-    y = lambda z: lookup(base, 0, z)[1]; fin = sweep([(0, y(2940) - 8, 2940), (0, y(3010) + 8, 3010), (0, y(3080) + 32, 3080), (0, y(3130) + 48, 3130), (0, y(3150) - 2, 3158)], rounded([(-30, -30), (30, -30), (7, 14), (-7, 14)], 5, 2), up=(0, 1, 0), scale=[.35, .7, .95, 1, .8]); B.whole['Body_fin'] = fin
+    y = lambda z: lookup(base, 0, z)[1]; fin = sweep([(0, y(2940) - 8, 2940), (0, y(3010) + 8, 3010), (0, y(3080) + 32, 3080), (0, y(3130) + 48, 3130), (0, y(3150) - 2, 3158)], rounded([(-30, -30), (30, -30), (7, 14), (-7, 14)], 5, 2), up=(0, 1, 0), scale=[.35, .7, .95, 1, .8]); B.put('Body', cut(fin, lambda m: -m.V[:, 0], size=30)[0])   # right half, in body colour
     for i, (x0, x1) in enumerate(((-30, -600), (590, 40))):   # wipers parked along the lower edge of the screen
         p = np.array([lookup(base, x, foot(abs(x)) + 10 + 14 * t) for t, x in zip((0, .5, 1), (x0, (x0 + x1) / 2, x1))]) + (0, 9, 0); B.whole['Trim_w%d' % i] = sweep(spline(p, 2), [(-7, -4), (7, -4), (0, 7)], up=(0, 1, 0)).color(rgb(DARK))
     w = np.array([lookup(base, x, z) for x, z in ((-30, 3800), (24, 3786), (160, 3784), (450, 3748))]); w[:, 1] += [16, 24, 18, 12]; B.whole['Trim_rw'] = join(sweep(spline(w, 2), [(-11, -8), (11, -8), (7, 7), (-7, 7)], up=(0, 1, 0), scale=np.interp(np.arange(7), [0, 2, 6], [1.9, 1.3, .7])), lathe([(-10, 26), (14, 24), (18, 14), (18, .5)], 14).transform(rot('z', 60)).moved(w[0])).color(rgb((20, 20, 22)))
@@ -282,7 +309,7 @@ def build(levels=2):
     for name, at, M in (('PlateFront', (0, 497, -949), rot('x', 3) @ rot('y', 180)), ('PlateRear', (0, 790, 3914), rot('x', -10.5))): n = M @ np.array([0, 0, 1.]); B.whole[name] = quad(305, 152, np.add(at, n * 8), M); B.whole['Trim_' + name] = plate(rrect(324, 172, 10, 2), 16, np.add(at, n * 6.5), M, (20, 20, 22), 3)
     c = Cabin(**CABIN); parts, B.empties = cabin(c, base, glassy, header=(1350, 1215), doors=(760, 2560), end=2760); B.whole.update(parts); B.cabin = c
     under = Mesh([(-520, 205, -690), (520, 205, -690), (560, 176, 440), (812, 158, 470), (812, 162, 2380), (560, 176, 2480), (560, 280, 3890), (-560, 280, 3890), (-560, 176, 2480), (-812, 162, 2380), (-812, 158, 470), (-560, 176, 440)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); under = under if under.N[0, 1] < 0 else under.flipped(); B.whole['Trim_under'] = under.color(rgb(DARK))
-    B.empties.update({'LightbarMount': ((0, lookup(base, 0, 1750)[1], 1750), (0, 1, 0)), 'ExhaustL': ((-617, 338, 3958), (0, 0, 1)), 'ExhaustR': ((617, 338, 3958), (0, 0, 1)), 'SpoilerMount': ((0, e[0, 1], e[0, 2] - 20), (0, 1, 0)), 'PushbarMount': ((0, 455, -950), (0, 0, -1))})
+    B.empties.update({'LightbarMount': ((0, lookup(base, 0, 1750)[1], 1750), (0, 1, 0)), 'ExhaustL': ((-630, 356, 3955), (0, 0, 1)), 'ExhaustR': ((630, 356, 3955), (0, 0, 1)), 'SpoilerMount': ((0, e[0, 1], e[0, 2] - 20), (0, 1, 0)), 'PushbarMount': ((0, 455, -950), (0, 0, -1))})
     B.clean(); B.wheels = wheels(); return B
 
 
@@ -294,7 +321,7 @@ def wing_mirror():
     Returns (cap, black parts, glass)."""
     o = np.array([(1046, 1064), (1036, 1081), (1005, 1096), (968, 1109), (930, 1117), (892, 1120), (862, 1116), (852, 1100), (852, 1056), (856, 1006), (884, 991), (937, 989), (992, 992), (1024, 1007), (1041, 1036)], float); n = len(o); mid = np.array([935, 1050.]); rows = []
     for z, w, h, dx in ((868, .12, .12, -36), (870, .50, .46, -32), (882, .74, .70, -25), (904, .89, .87, -17), (940, .97, .96, -8), (990, 1, 1, -2), (1034, 1, 1, 0), (1040, .975, .965, 0)): q = mid + (o - mid) * (w, h); rows.append(np.c_[q[:, 0] + dx - np.maximum(mid[0] - q[:, 0], 0) * np.interp(z, [868, 1034], [.75, 0]), q[:, 1], z + .42 * np.maximum(q[:, 0] - mid[0], 0) * np.interp(z, [868, 1034], [1, 0])])
-    for q, z in zip(rows, (868, 870, 882, 904, 940, 990, 1034, 1040)): q[:, 1] -= np.maximum(mid[0] - q[:, 0], 0) * (q[:, 1] > mid[1]) * np.interp(z, [868, 1034], [.34, 0])
+    for q, z in zip(rows, (868, 870, 882, 904, 940, 990, 1034, 1040)): q[:, 1] -= np.maximum(mid[0] - q[:, 0], 0) * np.clip((q[:, 1] - mid[1]) / 45, 0, 1) * np.interp(z, [868, 1034], [.34, 0])
     rows.insert(0, np.repeat(rows[0].mean(0)[None], n, 0)); P = np.array(rows); m = Mesh(P.reshape(-1, 3), [f for i in range(len(rows) - 1) for j in range(n) for f in ((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n), (i * n + j, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))]); m = m.keep(m.area() > .5); m = m if (m.N[:, 1] * (m.V[:, 1] - mid[1])).sum() > 0 else m.flipped()
     cap, low, _, _ = cut(m, lambda m: 1032 + .13 * (m.V[:, 0] - 918) - m.V[:, 1], size=40)
     r = P[-1]; c = r.mean(0); inner = c + (r - c) * .9 + (0, 0, -10); lip = Mesh(np.concatenate([r, inner]), [f for j in range(n) for f in ((j, (j + 1) % n, n + (j + 1) % n), (j, n + (j + 1) % n, n + j))]); lip = lip if lip.N[:, 2].mean() > 0 else lip.flipped()
