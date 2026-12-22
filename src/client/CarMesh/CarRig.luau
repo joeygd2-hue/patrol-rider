@@ -30,6 +30,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Banner = require(Shared.Vehicle.Parts.Banner)
 local Colouring = require(Shared.Vehicle.Styles.Colouring)
 local Geometry = require(Shared.Vehicle.Parts.Geometry)
 local Kit = require(Shared.Vehicle.Parts.Kit)
@@ -62,6 +63,7 @@ local PLATE_THICKNESS = 0.02
 
 type Fields = {
 	model: Model,
+	vehicleId: string,
 	set: MeshFactory.Set,
 	kit: MeshFactory.Set?, -- modelled equipment, nil: simple parts
 	chassis: BasePart,
@@ -215,6 +217,7 @@ function CarRig.new(model: Model, set: MeshFactory.Set, def: VehicleCatalog.Vehi
 	local rig = setmetatable(
 		{
 			model = model,
+			vehicleId = def.id,
 			set = set,
 			kit = nil,
 			chassis = chassis,
@@ -286,7 +289,7 @@ local CLEAR = Color3.fromRGB(176, 182, 190) -- unlit clear optics
 local DOME_TRANSPARENCY = 0.3 -- shows the reflectors inside
 local LENS_TRANSPARENCY = 0.8
 
-type Accessory = { part: BasePart, group: any, shadow: boolean, home: Instance, at: CFrame }
+type Accessory = { part: BasePart, group: any, shadow: boolean, home: Instance, at: CFrame, size: Vector3? }
 
 -- One mesh of the police equipment; a light takes over the attributes of the
 -- simple module it replaces.
@@ -328,12 +331,18 @@ local function addAccessories(rig: CarRig, look: Looks.Look)
 		local group = if type(saved.group) == "string" then saved.group else nil
 		local built = toBuild * (chassisInverse * source.CFrame)
 		local at = MeshFit.place(saved.name, group, built, source.Size, rig.layout, rig.set.hits, rig.set.empties)
+		local size: Vector3? = nil
+		if saved.name == Banner.NAME then
+			local measured, area = Banner.measured(rig.vehicleId)
+			at, size = measured or at, area
+		end
 		found[saved.name] = {
 			part = source,
 			group = saved.group,
 			shadow = saved.shadow == true,
 			home = if lightbar and source.Parent == lightbar then lightbar else rig.container,
 			at = at,
+			size = size,
 		}
 		table.insert(sources, { name = saved.name, group = group, at = at, size = source.Size })
 	end
@@ -352,13 +361,22 @@ local function addAccessories(rig: CarRig, look: Looks.Look)
 		end
 		local part = entry.part:Clone()
 		for _, child in part:GetChildren() do
-			child:Destroy()
+			if child:IsA("SurfaceGui") then
+				child.Name = "Gui" -- hidden and renamed on the part-built source
+				child.Enabled = true
+			else
+				child:Destroy()
+			end
 		end
 		part.Name = name
 		part.LocalTransparencyModifier = 0
 		part.CastShadow = entry.shadow
 		part:SetAttribute("Optional", nil)
 		part:SetAttribute("Group", entry.group)
+		if entry.size then
+			part.Size = entry.size
+			Banner.fit(part)
+		end
 		join(rig, part, rig.chassis, rig.toChassis * entry.at)
 		add(rig, part, entry.home, false, true)
 	end

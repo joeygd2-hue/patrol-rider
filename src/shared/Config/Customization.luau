@@ -507,6 +507,35 @@ add(
 	{ plate = rgb(30, 60, 140), plateInk = rgb(240, 240, 240) }
 )
 
+-- State plates: the state's name over the number, in colours of our own. No
+-- seals, slogans or pictures from the real plates.
+for _, state in
+	{
+		{ "arizona", "Arizona", rgb(226, 238, 236), rgb(20, 72, 78), rgb(196, 92, 42), rgb(255, 244, 226) },
+		{ "california", "California", rgb(244, 244, 240), rgb(22, 40, 104), rgb(244, 244, 240), rgb(186, 24, 34) },
+		{ "colorado", "Colorado", rgb(18, 78, 52), rgb(244, 246, 242), rgb(244, 246, 242), rgb(18, 78, 52) },
+		{ "florida", "Florida", rgb(246, 246, 240), rgb(24, 106, 66), rgb(238, 128, 34), rgb(255, 250, 240) },
+		{ "georgia", "Georgia", rgb(246, 240, 230), rgb(40, 40, 44), rgb(226, 112, 78), rgb(255, 248, 240) },
+		{ "illinois", "Illinois", rgb(232, 240, 250), rgb(166, 24, 32), rgb(30, 62, 132), rgb(244, 246, 250) },
+		{ "michigan", "Michigan", rgb(244, 246, 250), rgb(16, 32, 86), rgb(16, 32, 86), rgb(246, 206, 70) },
+		{ "nevada", "Nevada", rgb(214, 224, 236), rgb(24, 40, 84), rgb(120, 134, 160), rgb(248, 250, 252) },
+		{ "newjersey", "New Jersey", rgb(244, 220, 120), rgb(28, 28, 30), rgb(244, 220, 120), rgb(28, 28, 30) },
+		{ "newyork", "New York", rgb(240, 178, 44), rgb(16, 30, 84), rgb(16, 30, 84), rgb(248, 248, 244) },
+		{ "ohio", "Ohio", rgb(246, 246, 244), rgb(140, 20, 28), rgb(140, 20, 28), rgb(248, 248, 246) },
+		{ "pennsylvania", "Pennsylvania", rgb(246, 246, 242), rgb(18, 38, 104), rgb(18, 38, 104), rgb(250, 212, 70) },
+		{ "texas", "Texas", rgb(246, 246, 244), rgb(18, 18, 20), rgb(18, 18, 20), rgb(246, 246, 244) },
+		{ "washington", "Washington", rgb(226, 236, 246), rgb(24, 58, 112), rgb(226, 236, 246), rgb(150, 30, 40) },
+	} :: { any }
+do
+	add("plate", "plate_state_" .. state[1], state[2], 1000, 1, "common", {
+		plate = state[3],
+		plateInk = state[4],
+		plateHead = string.upper(state[2]),
+		plateBand = state[5],
+		plateHeadInk = state[6],
+	})
+end
+
 -- Performance setups: trade one attribute for another; never pass-gated ----
 local function setup(id: string, name: string, price: number, rank: number, rarity: string, s: Setup)
 	add("setup", id, name, price, rank, rarity, { setup = s.id })

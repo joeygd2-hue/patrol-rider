@@ -105,7 +105,10 @@ return function(t)
 			StyleApply.dress(model, def, loadout, style, { engine = 2 })
 			local changed = fingerprint(model)
 			-- underglow is off on duty; the sound options are only heard
-			local silent = option.id == "underglow" or option.kind == "level" or option.id == "muffler"
+			local silent = option.id == "underglow"
+				or option.kind == "level"
+				or option.id == "muffler"
+				or option.id == "bannerColor" -- letters of a banner this car does not have
 			if not silent and changed == base then
 				error(option.id .. " does not change the car")
 			end
@@ -145,6 +148,36 @@ return function(t)
 				expect(part.CanCollide).toBe(false)
 			end
 		end
+	end)
+
+	t.it("puts the banner on the windscreen of every car, clear of the glass and facing out", function()
+		local Banner = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Banner")
+		local measured = 0
+		for _, def in Catalog.all() do
+			local loadout = Customization.defaultLoadout(def)
+			local model = VehicleBuilder.build(def, loadout, { plate = "P", display = true })
+			StyleApply.dress(model, def, loadout, { banner = "highway", bannerColor = "lime" }, {})
+			local strip = model:FindFirstChild(Banner.NAME, true)
+			local label = strip.Gui.Text
+			expect(label.Text).toBe("HIGHWAY PATROL")
+			expect(label.TextColor3).toEqual(Style.color("bannerColor", "lime"))
+			expect(#label.Text * label.TextSize * 0.68).toBeLessOrEqual(strip.Size.X * 80)
+			local look = strip.CFrame.LookVector
+			expect(look.Z).toBeLessThan(-0.1) -- to the front
+			expect(look.Y).toBeGreaterThan(0.1) -- and up, like the glass
+			expect(strip.CFrame.RightVector.X).toBeNear(1, 1e-4) -- reads the right way round from the front
+			expect(strip.CFrame.UpVector.Y).toBeGreaterThan(0)
+			local at, size = Banner.measured(def.id)
+			if at then
+				measured += 1
+				expect(at.LookVector.Z).toBeLessThan(-0.1)
+				expect(at.Position.Y).toBeBetween(3, def.body.height + 1)
+				expect(size.X).toBeBetween(2.4, 3.6)
+			end
+			StyleApply.dress(model, def, loadout, {}, {})
+			expect(model:FindFirstChild(Banner.NAME, true)).toBeNil()
+		end
+		expect(measured).toBe(20)
 	end)
 
 	t.it("carries the style on the model so a mesh rig can wear the same colors", function()

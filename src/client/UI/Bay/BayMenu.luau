@@ -182,6 +182,8 @@ page("lights", "horn", "HORN", "horn", "front", { slot = "horn" })
 
 page("department", "livery", "LIVERY", "livery", "side", { slot = "livery" })
 page("department", "unit", "UNIT NUMBER", "unit", "roof", { option = "unit", kind = "text" })
+page("department", "banner", "WINDOW BANNER", "livery", "front34", { option = "banner" })
+page("department", "bannerColor", "BANNER LETTERS", "lightcolor", "front34", { option = "bannerColor" })
 page("department", "plate", "PLATE STYLE", "plate", "exhaust", { slot = "plate" })
 page("department", "plateText", "PLATE TEXT", "plate", "exhaust", { kind = "text" })
 page("department", "pushbar", "PUSH BAR", "pushbar", "front", { slot = "pushbar" })

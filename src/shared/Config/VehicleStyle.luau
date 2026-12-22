@@ -61,6 +61,13 @@ VehicleStyle.kits = {
 		unlockRank = 3,
 	},
 	{ id = "kit_exhaust", name = "Exhaust Voicing", blurb = "Muffler and tone.", price = 3_000, unlockRank = 2 },
+	{
+		id = "kit_banner",
+		name = "Window Banner",
+		blurb = "A line across the windscreen.",
+		price = 1_500,
+		unlockRank = 1,
+	},
 	{ id = "kit_siren", name = "Siren Voicing", blurb = "Pitch and tone of the siren.", price = 2_500, unlockRank = 2 },
 } :: { KitDef }
 
@@ -212,6 +219,38 @@ VehicleStyle.options = {
 			{ id = "none", name = "Dash Screen" },
 			{ id = "tablet", name = "Tablet" },
 			{ id = "laptop", name = "Rugged Laptop" },
+		},
+	},
+	{
+		id = "banner",
+		name = "Window Banner",
+		kind = "choice",
+		kit = "kit_banner",
+		default = "none",
+		choices = {
+			{ id = "none", name = "None" },
+			{ id = "highway", name = "Highway Patrol" },
+			{ id = "interceptor", name = "Interceptor" },
+			{ id = "pursuit", name = "Pursuit Unit" },
+			{ id = "meridian", name = "Meridian" },
+			{ id = "night", name = "Night Shift" },
+			{ id = "canine", name = "K-9 Unit" },
+			{ id = "slow", name = "Slow Down" },
+			{ id = "late", name = "Too Late To Brake" },
+		},
+	},
+	{
+		id = "bannerColor",
+		name = "Banner Letters",
+		kind = "choice",
+		kit = "kit_banner",
+		default = "white",
+		choices = {
+			{ id = "white", name = "White", color = rgb(240, 242, 246) },
+			{ id = "lime", name = "Lime", color = rgb(150, 234, 52) },
+			{ id = "red", name = "Red", color = rgb(232, 44, 44) },
+			{ id = "blue", name = "Blue", color = rgb(72, 140, 255) },
+			{ id = "gold", name = "Gold", color = rgb(226, 178, 78) },
 		},
 	},
 	{

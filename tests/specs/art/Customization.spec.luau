@@ -212,6 +212,38 @@ return function(t)
 			expect(model.Lightbar.R1:GetAttribute("Color")).toBe("white")
 			local plate = model.Body.FrontFascia.PlateFront.Text
 			expect(plate.BackgroundColor3).toEqual(Customization.getItem("plate_black").visual.plate)
+			expect(plate:FindFirstChild("Head")).toBeNil()
+		end)
+
+		t.it("state plates carry the state's name above the number, and lose it with another plate", function()
+			local def = H.def("look_car", H.SPECS.sedan)
+			local loadout = Customization.defaultLoadout(def)
+			local model = VehicleBuilder.build(def, loadout, { plate = "MHP 204" })
+			local count, names = 0, {}
+			for _, item in Customization.itemsForSlot("plate", def) do
+				if string.sub(item.id, 1, 12) ~= "plate_state_" then
+					continue
+				end
+				count += 1
+				loadout.plate = item.id
+				VehicleBuilder.applyLoadout(model, def, loadout)
+				for _, fascia in { model.Body.FrontFascia.PlateFront, model.Body.RearFascia.PlateRear } do
+					local text = fascia.Text
+					local head = text.Head
+					expect(head.Text).toBe(string.upper(item.name))
+					expect(text.Text).toBe("MHP 204")
+					-- the name stays above the number and inside the plate
+					local plateHeight = text.Size.Y.Offset
+					expect(head.Size.Y.Offset).toBeLessOrEqual((plateHeight - text.TextSize) / 2 + 1)
+					expect(#head.Text * head.TextSize * 0.68).toBeLessOrEqual(text.Size.X.Offset)
+				end
+				names[model.Body.FrontFascia.PlateFront.Text.Head.Text] = true
+			end
+			expect(count).toBe(14)
+			expect(names.TEXAS).toBe(true)
+			loadout.plate = "plate_standard"
+			VehicleBuilder.applyLoadout(model, def, loadout)
+			expect(model.Body.FrontFascia.PlateFront.Text:FindFirstChild("Head")).toBeNil()
 		end)
 	end)
 
