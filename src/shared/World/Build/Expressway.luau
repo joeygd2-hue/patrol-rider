@@ -14,6 +14,7 @@
 	(RoadMath.jointReach).
 ]]
 
+local Decks = require(script.Parent.Parent.Map.Decks)
 local Kit = require(script.Parent.Kit)
 local Land = require(script.Parent.Parent.Map.Land)
 local Layout = require(script.Parent.Parent.Map.Layout)
@@ -326,60 +327,12 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 	end
 end
 
-local CELL = 32
-
-local function cellOf(x: number, z: number): number
-	return (math.floor(x / CELL) + 32768) * 65536 + math.floor(z / CELL) + 32768
-end
-
--- Everything a pier must not stand on: points along the middle of every deck
--- and ramp with half its width. Answers "is a deck lower than `y` within
--- `clear` studs of (x, z)?".
-local function lowerDecks(): (x: number, z: number, y: number, clear: number) -> boolean
-	type Spot = { x: number, y: number, z: number, half: number }
-	local cells: { [number]: { Spot } } = {}
-	local function add(points: { Vector3 }, half: number, lateral: number)
-		for _, run in runsOf(points) do
-			local delta = run.b - run.a
-			local right = RoadMath.rightOf(run.a, run.b) * lateral
-			local steps = math.max(1, math.ceil(delta.Magnitude / 12))
-			for step = 0, steps do
-				local p = run.a + delta * (step / steps) + right
-				local key = cellOf(p.X, p.Z)
-				local list = cells[key] or {}
-				cells[key] = list
-				table.insert(list, { x = p.X, y = p.Y, z = p.Z, half = half })
-			end
-		end
-	end
-	for _, road in Layout.list do
-		add(Layout.line(road, 0, road.length, 0), Layout.half(road, road.length / 2), 0)
-	end
-	for _, strip in Layout.strips do
-		add(strip.points, (strip.left + strip.right) / 2, (strip.right - strip.left) / 2)
-	end
-	return function(x: number, z: number, y: number, clear: number): boolean
-		for dx = -3, 3 do
-			for dz = -3, 3 do
-				for _, spot in cells[cellOf(x + dx * CELL, z + dz * CELL)] or {} do
-					local gap = math.sqrt((spot.x - x) ^ 2 + (spot.z - z) ^ 2)
-					if spot.y < y - 9 and gap < spot.half + clear then
-						return true
-					end
-				end
-			end
-		end
-		return false
-	end
-end
-
 export type Pier = { foot: Vector3, direction: Vector3, half: number }
 
 -- Where piers stand: { foot = middle of the deck above, half = half its width }.
 -- None under the bridge's hung deck, none on a road below. Pure.
 function Expressway.piers(): { Pier }
 	local list: { Pier } = {}
-	local blocked = lowerDecks()
 	local hung = X.bridge
 	local function try(at: (s: number) -> (Vector3, Vector3, number, boolean), length: number)
 		local count = math.floor(length / X.pierSpacing)
@@ -389,7 +342,7 @@ function Expressway.piers(): { Pier }
 				local p, direction, half, free = at(middle + shift)
 				if not free or p.Y < X.elevatedFrom then
 					break
-				elseif not blocked(p.X, p.Z, p.Y, X.pier / 2 + 3) then
+				elseif not Decks.near(p.X, p.Z, X.pier / 2 + 3, p.Y) then
 					table.insert(list, { foot = p, direction = direction, half = half })
 					break
 				end

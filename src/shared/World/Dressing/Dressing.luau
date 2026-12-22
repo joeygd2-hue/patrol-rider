@@ -1,8 +1,8 @@
 --!strict
 --[[
-	Dressing — the client-only world dressing of Meridian City (landmarks,
-	district kits, billboards, parked cars, roadside life), generated from the
-	plan on every client (pure, deterministic) and grouped so that
+	Dressing — the client-only scenery beside the expressway (buildings,
+	landmarks, the port, the start lot's modelled pieces), generated on every
+	client (pure, deterministic) and grouped so that
 	DressingController builds only what is near the camera:
 
 	  * cells (DressingConfig.cellSize) hold small / medium / large items, each
@@ -18,7 +18,6 @@
 	The server never builds any of it (its part budget is full).
 ]]
 
-local Clearance = require(script.Parent.Clearance)
 local Pieces = require(script.Parent.Pieces)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
@@ -55,7 +54,7 @@ export type Cell = {
 	small: { Item },
 	medium: { Item },
 	large: { Item },
-	skyline: { Item }, -- whole buildings and raised roads beside the Beltway
+	skyline: { Item }, -- whole buildings beside the expressway
 	distance: number,
 }
 
@@ -65,13 +64,11 @@ export type DressingSet = {
 	landmarks: { Landmark },
 	counts: { [string]: number }, -- items per kit
 	total: number,
-	clearance: Clearance.Clearance,
 }
 
 export type Ctx = {
 	plan: Plan,
 	set: DressingSet,
-	clearance: Clearance.Clearance,
 	rng: (self: Ctx, label: string) -> Rng.Rng,
 	add: (self: Ctx, class: Class, kit: string, item: Item) -> (),
 	addAll: (self: Ctx, class: Class, kit: string, items: { Item }) -> (),
@@ -100,7 +97,6 @@ local function newCtx(plan: Plan, set: DressingSet): Ctx
 	local ctx = {
 		plan = plan,
 		set = set,
-		clearance = set.clearance,
 	}
 	function ctx.rng(_self: Ctx, label: string): Rng.Rng
 		return Rng.new(plan.seed * 31 + 977):Fork(label)
@@ -158,7 +154,7 @@ function Dressing.addPhase(generator: Generator)
 	table.insert(phases, generator)
 end
 
--- Number of phases a builder runs (after the clearance phase).
+-- Number of phases a builder runs (after the setup step).
 function Dressing.phaseCount(): number
 	return #phases
 end
@@ -172,7 +168,6 @@ function BuilderMethods.step(self: any): boolean
 		return true
 	end
 	if self.phase == 0 then
-		self.set.clearance = Clearance.new(self.plan, self.trees)
 		self.ctx = newCtx(self.plan, self.set)
 	else
 		phases[self.phase](self.ctx)
@@ -181,24 +176,22 @@ function BuilderMethods.step(self: any): boolean
 	return self.phase > #phases
 end
 
--- An incremental builder for `plan`: one phase per step() call. `trees`
--- (client decor trunk positions) keeps dressing off them.
-function Dressing.builder(plan: Plan, trees: { Vector3 }?): Builder
+-- An incremental builder for `plan`: one phase per step() call.
+function Dressing.builder(plan: Plan): Builder
 	local set: DressingSet = {
 		cellSize = DressingConfig.cellSize,
 		cells = {},
 		landmarks = {},
 		counts = {},
 		total = 0,
-		clearance = (nil :: any) :: Clearance.Clearance, -- filled by the first step
 	}
-	local self = setmetatable({ plan = plan, trees = trees, set = set, phase = 0, ctx = nil }, BuilderMethods)
+	local self = setmetatable({ plan = plan, set = set, phase = 0, ctx = nil }, BuilderMethods)
 	return (self :: any) :: Builder
 end
 
 -- The complete dressing set for `plan`. Pure; does not yield.
-function Dressing.build(plan: Plan, trees: { Vector3 }?): DressingSet
-	local builder = Dressing.builder(plan, trees)
+function Dressing.build(plan: Plan): DressingSet
+	local builder = Dressing.builder(plan)
 	while not builder:step() do
 	end
 	return builder.set

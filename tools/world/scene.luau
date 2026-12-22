@@ -1,6 +1,6 @@
 --[[
-	Scene export for tools/world/look.py: builds the whole city offline (server
-	parts, client trees and dressing near the given spots, window grids), at
+	Scene export for tools/world/look.py: builds the whole map offline (server
+	parts, client decor and dressing near the given spots, window grids), at
 	night or by day, and writes one CSV row per visible part.
 
 		tools/check.sh build && lune run tools/world/scene.luau out.csv night x,z x,z ...
@@ -35,12 +35,12 @@ local Decor = shared("World/Build/Decor")
 local Dressing = shared("World/Dressing/All")
 local Instancer = shared("World/Dressing/Instancer")
 local Environment = shared("World/Environment")
-local plan = shared("World/CityPlan").generate(shared("Config/GameConfig").WorldSeed)
+local plan = shared("World/WorldData").get().plan
 
 local folder = env.roblox.Instance.new("Folder")
 folder.Name = "World"
 folder.Parent = env.workspace
-shared("World/WorldBuilder").new(plan, folder, env.workspace.Terrain):buildAll()
+shared("World/WorldBuilder").new(plan, folder):buildAll()
 
 local rows: { string } = {}
 local function near(p: Vector3, radius: number): boolean
@@ -139,7 +139,7 @@ local function dump(part: any)
 	end
 end
 for _, d in folder:GetDescendants() do
-	if d:IsA("BasePart") then
+	if d:IsA("BasePart") and (d.Size.Magnitude > 600 or near(d.CFrame.Position, 3200)) then
 		dump(d)
 	end
 end
@@ -243,14 +243,10 @@ if bay then
 	print("bay ring", bay.Position, "nose", bay.LookVector)
 end
 
--- trees, posts, cat's eyes
+-- paint, rails, cat's eyes
 local set = Decor.build(plan)
-local trees = {}
 for _, cell in set.cells do
 	for _, item in cell.items do
-		if item.kind == "TreeTrunk" then
-			table.insert(trees, item.cframe.Position)
-		end
 		if near(item.cframe.Position, RADIUS) then
 			local kind = Decor.KINDS[item.kind]
 			local color = kind.colors[math.clamp(item.variant, 1, #kind.colors)]
@@ -266,7 +262,7 @@ end
 -- dressing
 local dressed = env.roblox.Instance.new("Folder")
 local instancer = Instancer.new(dressed)
-local dset = Dressing.build(plan, trees)
+local dset = Dressing.build(plan)
 local function place(items, radius: number)
 	for _, item in items do
 		if near(item.cframe.Position, radius) then
@@ -277,7 +273,7 @@ end
 for _, cell in dset.cells do
 	for key, value in cell do
 		if type(value) == "table" and #value > 0 and type(value[1]) == "table" and value[1].cframe then
-			place(value, if key == "skyline" then 2600 else DRESSING_RADIUS)
+			place(value, if key == "skyline" then 3200 else DRESSING_RADIUS)
 		end
 	end
 end

@@ -1,15 +1,18 @@
 --!strict
 --[[
-	RoadKit — where the modelled road furniture stands along the Beltway
+	RoadKit — where the modelled road furniture stands along the expressway
 	(Decor generator, client only): median barrier with its green anti-glare
-	blades, W-beam guard rail with posts, rail on the bridge parapets, noise
-	walls with a glass top, double-arm lamp poles, sign gantries, and the kerbs
-	and ribbed cladding of the tunnels. (Raised roads: Dressing/CorridorKit.)
+	blades, the steel rail on top of the outer walls, double-arm lamp poles,
+	sign gantries, and the kerbs, ribbed cladding and lamp lines of the
+	tunnels.
 
-	Pure; uses the same runs as the road builder, so every piece covers the
-	block the server built there. Mesh items carry a scale in `size`.
+	Pure; from the same geometry as the server's blocks (Build/Expressway), so
+	every piece covers the block built there. Mesh items carry a scale in
+	`size`.
 ]]
 
+local Expressway = require(script.Parent.Expressway)
+local Layout = require(script.Parent.Parent.Map.Layout)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local RoadMath = require(script.Parent.RoadMath)
@@ -21,9 +24,8 @@ type Plan = PlanTypes.Plan
 type Emit = (string, CFrame, Vector3, number) -> ()
 
 local F = WorldConfig.Furniture
-local HW = WorldConfig.Highway
-
-local JOINT_GAP = 10 -- studs between the ends of two roads that belong together
+local T = WorldConfig.Tunnel
+local X = WorldConfig.Expressway
 
 local RoadKit = {}
 
@@ -49,45 +51,26 @@ local function turnTan(from: Vector3?, to: Vector3): number
 	return math.tan(math.clamp(turn, -1, 1) / 2)
 end
 
--- Directions in which the Beltway arrives at the start of `road` and goes on
--- from its end. Where the lane count changes, the centre lines of the two
--- roads are half a lane apart, so the neighbour is the nearest road that
--- points the same way.
-local function neighbours(road: PlanTypes.Road, highways: { PlanTypes.Road }): (Vector3?, Vector3?)
-	local points = road.points
-	local start, finish = points[1], points[#points]
-	local first, last = points[2] - start, finish - points[#points - 1]
-	local arrive: Vector3?, leave: Vector3? = nil, nil
-	local arriveGap, leaveGap = JOINT_GAP, JOINT_GAP
-	for _, other in highways do
-		if other ~= road then
-			local theirs = other.points
-			local ending, starting = theirs[#theirs] - theirs[#theirs - 1], theirs[2] - theirs[1]
-			local before, after = (theirs[#theirs] - start).Magnitude, (theirs[1] - finish).Magnitude
-			if before < arriveGap and ending:Dot(first) > 0 then
-				arrive, arriveGap = ending, before
-			end
-			if after < leaveGap and starting:Dot(last) > 0 then
-				leave, leaveGap = starting, after
-			end
-		end
-	end
-	return arrive, leave
-end
-
--- The runs of a road with the turns at their joints (`neighbours`).
-local function linesOf(road: PlanTypes.Road, arrive: Vector3?, leave: Vector3?): { Line }
-	local runs = RoadMath.runs(road.points, 0.6)
+-- The runs of a polyline with the turns at their joints.
+local function linesOf(points: { Vector3 }, closed: boolean): { Line }
 	local lines: { Line } = {}
-	for index, run in runs do
-		local delta = run.b - run.a
-		local previous = if index > 1 then runs[index - 1].b - runs[index - 1].a else arrive
-		local following = if index < #runs then runs[index + 1].b - runs[index + 1].a else leave
+	local count = #points - 1
+	for index = 1, count do
+		local a, b = points[index], points[index + 1]
+		local delta = b - a
+		if delta.Magnitude < 0.2 then
+			continue
+		end
+		local previous = if index > 1
+			then a - points[index - 1]
+			elseif closed then points[count + 1] - points[count]
+			else nil
+		local following = if index < count then points[index + 2] - b elseif closed then points[2] - points[1] else nil
 		table.insert(lines, {
-			run = run,
+			run = { a = a, b = b },
 			length = delta.Magnitude,
-			direction = delta / math.max(delta.Magnitude, 1e-6),
-			right = RoadMath.rightOf(run.a, run.b),
+			direction = delta.Unit,
+			right = RoadMath.rightOf(a, b),
 			before = turnTan(previous, delta),
 			after = if following then turnTan(delta, following) else 0,
 		})
@@ -127,79 +110,110 @@ local function row(
 	end
 end
 
--- Kerb, ribbed cladding and cable tray on both walls of a tube, and the
--- green escape signs on the outer one.
-local function tunnel(emit: Emit, line: Line, half: number, travelled: number)
+-- Kerb, ribbed cladding and cable tray on all four walls of a tunnel, the
+-- green escape signs on the outer ones, and the dashes of the lamp lines
+-- between the server's lamps.
+local function tunnel(emit: Emit, road: Layout.Road, span: { number })
 	local K = RoadKitConfig.tunnel
-	local inner = -half + HW.medianHalf - WorldConfig.Tunnel.innerWall
-	row(emit, "TunnelWall", line, half - 0.2 - K.depth, 0)
-	row(emit, "TunnelWall", line, inner + K.depth, 0, nil, nil, true)
-	local one = Vector3.new(1, 1, 1)
-	local s = (math.floor(travelled / K.signEvery) + 0.5) * K.signEvery
-	while s < travelled + line.length do
-		if s >= travelled then
-			local at = line.run.a
-				+ line.direction * (s - travelled)
-				+ line.right * (half - 0.2 - K.depth + K.signOut)
-				+ Vector3.new(0, K.signHeight, 0)
-			local cf = CFrame.lookAt(at, at + line.direction)
+	local half = Layout.half(road, span[1])
+	local outer, inner = half - 0.3 - K.depth, 0.8 + K.depth
+	for _, line in linesOf(Layout.line(road, span[1], span[2], 0), false) do
+		for _, side in { -1, 1 } do
+			row(emit, "TunnelWall", line, side * outer, 0, nil, nil, side < 0)
+			row(emit, "TunnelWall", line, side * inner, 0, nil, nil, side > 0)
+			for _, lateral in { outer + K.depth, inner - K.depth } do
+				local at = (line.run.a + line.run.b) / 2 + line.right * (side * lateral)
+				local y = T.ribEvery
+				while y < T.tileHeight do
+					local p = at + Vector3.new(0, y, 0)
+					emit(
+						"TunnelRib",
+						CFrame.lookAt(p, p + line.direction),
+						Vector3.new(T.ribSize.X, T.ribSize.Y, line.length + 0.4),
+						1
+					)
+					y += T.ribEvery
+				end
+			end
+		end
+	end
+	local one = Vector3.one
+	local length = span[2] - span[1]
+	for _, way in { -1, 1 } do
+		for index = 1, math.floor(length / K.signEvery) do
+			local at, direction = Layout.at(road, span[1] + (index - 0.5) * K.signEvery, way * (outer + K.signOut))
+			at += Vector3.new(0, K.signHeight, 0)
+			local cf = CFrame.lookAt(at, at + direction * way)
 			emit(RoadKit.kind("TunnelSign"), cf, one, 1)
 			emit(RoadKit.kind("TunnelSignLens"), cf, one, 1)
 		end
-		s += K.signEvery
+		for index = 1, math.floor(length / T.lampSpacing) do
+			local s = (index - 0.5) * T.lampSpacing
+			for _, lateral in { half - 1.2, 1.6 } do
+				local at, direction = Layout.at(road, span[1] + s, way * lateral)
+				at += Vector3.new(0, X.tunnelLamp + 0.02, 0)
+				emit("TunnelDash", CFrame.lookAt(at, at + direction), Vector3.new(0.38, 0.26, T.lampLength), 1)
+			end
+		end
 	end
 end
 
+-- Parts of a run of the road (s0 .. s1) outside its tunnels.
+local function open(road: Layout.Road): { { number } }
+	local list: { { number } } = {}
+	local from = 0
+	for _, span in Expressway.tunnels(road) do
+		if span[2] > road.length then
+			-- the tunnel over the point where a ring closes
+			from = math.max(from, 0)
+			table.insert(list, { from, span[1] })
+			list[1][1] = math.max(list[1][1], span[2] - road.length)
+			return list
+		end
+		if span[1] > from + 1 then
+			table.insert(list, { from, span[1] })
+		end
+		from = span[2]
+	end
+	if road.length > from + 1 then
+		table.insert(list, { from, road.length })
+	end
+	return list
+end
+RoadKit.open = open
+
 function RoadKit.decor(plan: Plan, emit: Emit)
-	local rampCells = RoadMath.classCells(plan, "Ramp")
-	local city = RoadMath.cityCells(plan)
-	local highways: { PlanTypes.Road } = {}
-	for _, road in plan.roads do
-		if road.class == "Highway" then
-			table.insert(highways, road)
+	for _, road in Layout.list do
+		for _, span in Expressway.tunnels(road) do
+			tunnel(emit, road, span)
+		end
+		for _, span in open(road) do
+			local whole = road.closed and span[1] == 0 and span[2] == road.length
+			for _, line in linesOf(Layout.line(road, span[1], span[2], 0), whole) do
+				row(emit, "Barrier", line, 0, 0)
+				row(emit, "GlareScreen", line, 0, RoadKitConfig.glareLift)
+				-- without the kit: the foot of the barrier
+				local foot = (line.run.a + line.run.b) / 2 + Vector3.new(0, F.barrierBaseHeight / 2, 0)
+				emit(
+					"BarrierFoot",
+					CFrame.lookAt(foot, foot + line.direction),
+					Vector3.new(F.barrierBaseHalf * 2, F.barrierBaseHeight, line.length + 0.3),
+					1
+				)
+			end
 		end
 	end
-	for _, road in highways do
-		local half = road.width / 2
-		local arrive, leave = neighbours(road, highways)
-		local lines = linesOf(road, arrive, leave)
-		if road.tunnel then
-			local travelled = 0
-			for _, line in lines do
-				tunnel(emit, line, half, travelled)
-				travelled += line.length
-			end
-			continue
-		end
-		local median = RoadMath.ownsMedian(road)
-		local edged = road.lanesPerDirection == HW.lanes
-		for _, line in lines do
-			local a, b = line.run.a, line.run.b
-			if median then
-				row(emit, "Barrier", line, -half, 0)
-				row(emit, "GlareScreen", line, -half, RoadKitConfig.glareLift)
-			end
-			if not edged then
-				continue
-			end
-			local urban = RoadMath.nearCity(city, (a + b) / 2 + line.right * (half + 200))
-			for _, span in RoadMath.guardrailSpans(a, b, half, rampCells) do
-				local s0, s1 = span[1], span[2]
-				if road.elevated then
-					local P = RoadKitConfig.parapet
-					row(emit, "ParapetRail", line, half - P.inset, P.lift, s0, s1)
-				else
-					row(emit, "GuardRail", line, half + RoadKitConfig.railOut, 0, s0, s1)
-				end
-				if urban then
-					row(emit, "NoiseWall", line, half + F.noiseWallOut, 0, s0, s1)
-					row(emit, "NoiseGlass", line, half + F.noiseWallOut, 0, s0, s1)
-				end
-			end
+	for _, wall in Layout.walls do
+		local side = if wall.side < 0 then -1 else 1
+		for _, line in linesOf(wall.points, false) do
+			row(emit, "ParapetRail", line, side * X.wallThick / 2, X.wall, nil, nil, side < 0)
+			local at = (line.run.a + line.run.b) / 2 + line.right * (side * X.wallThick / 2)
+			at += Vector3.new(0, X.wall + 0.75, 0)
+			emit("WallRail", CFrame.lookAt(at, at + line.direction), Vector3.new(0.25, 0.3, line.length + 0.2), 1)
 		end
 	end
 	-- sign gantries: a truss between the two feet the server built
-	for _, gantry in StreetFurniture.gantries(plan) do
+	for _, gantry in StreetFurniture.gantries() do
 		local middle = (gantry.left + gantry.right) / 2
 		local G = RoadKitConfig.gantry
 		local scale = Vector3.new((gantry.right - gantry.left).Magnitude / G.span, F.gantryHeight / G.height, 1)
