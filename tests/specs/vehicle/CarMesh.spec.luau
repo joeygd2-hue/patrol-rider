@@ -753,6 +753,78 @@ return function(t)
 		print(string.format("[measure] detailed pack: %d mesh parts", #meshParts(model)))
 	end)
 
+	t.describe("rim size", function()
+		local INCH = 25.4 / 280 -- studs
+
+		t.it("grows by inches, leaves some sidewall, squeezes only the sidewall", function()
+			start()
+			local RimSize = env.require(CLIENT .. "CarMesh/RimSize")
+			expect(RimSize.factor("stock", 0.8, 1.2)).toBe(1)
+			expect(RimSize.factor("plus2", 0.8, 1.2)).toBeNear((0.8 + INCH) / 0.8, 1e-6)
+			expect(RimSize.factor("small", 0.8, 1.2)).toBeNear((0.8 - INCH / 2) / 0.8, 1e-6)
+			expect(RimSize.factor("plus2", 1.04, 1.2) * 1.04).toBeNear(1.2 * RimSize.MAX_RATIO, 1e-6)
+			expect(RimSize.factor("plus2", 1.1, 1.2)).toBe(1) -- already past the limit: stays
+			local tyre = {
+				vertices = { Vector3.new(0.3, 0.8, 0), Vector3.new(0.4, 0, 1), Vector3.new(0.2, 0, -1.2) },
+				normals = {},
+				colors = nil,
+				triangles = {},
+			}
+			local out = RimSize.reshape(tyre, 1.1).vertices
+			expect(out[1].Y).toBeNear(0.88, 1e-5)
+			expect(out[1].X).toBeNear(0.3, 1e-5)
+			expect(out[2].Z).toBeNear(1.04, 1e-5)
+			expect(out[3].Z).toBeNear(-1.2, 1e-5)
+		end)
+
+		t.it("changes the wheels of a deployed car and back, tread and place unchanged", function()
+			start()
+			local StyleApply = env.require("ReplicatedStorage/Shared/Vehicle/StyleApply")
+			local VehicleStyle = env.require("ReplicatedStorage/Shared/Config/VehicleStyle")
+			local model = spawnCar()
+			track(model)
+			settle()
+			local function wheels()
+				local out = {}
+				for _, part in meshParts(model) do
+					local joint = part:FindFirstChild("Joint")
+					local kind = string.match(part.Name, "^Wheel(.+)") or string.match(part.Name, "^Rear(.+)")
+					if joint and joint.Part0.Name == "Hub" and (kind == "Rim" or kind == "Tire") then
+						out[joint.Part0.Parent.Name .. kind] = part
+					end
+				end
+				return out
+			end
+			local function dress(size)
+				model:SetAttribute(StyleApply.ATTRIBUTE, VehicleStyle.encode({ rimSize = size, rimColor = "c8a03c" }))
+				model:SetAttribute(StyleApply.REVISION, (model:GetAttribute(StyleApply.REVISION) or 0) + 1)
+				model:GetAttributeChangedSignal(StyleApply.REVISION):Fire()
+				settle()
+				return wheels()
+			end
+			local before = wheels()
+			local rim, tyre, colour = before.FLRim.Size, before.FLTire.Size, before.FLRim.Color
+			local places = {}
+			for name, part in before do
+				places[name] = part.CFrame.Position
+			end
+			local after = dress("plus1")
+			local count = 0
+			for name, part in after do
+				count += 1
+				expect((part.CFrame.Position - places[name]).Magnitude).toBeNear(0, 1e-3)
+			end
+			expect(count).toBe(8)
+			expect(after.FLRim.Size.Y).toBeNear(rim.Y + INCH, 0.01)
+			expect(after.FLRim.Size.X).toBeNear(rim.X, 1e-4)
+			expect(after.FLTire.Size.Y).toBeNear(tyre.Y, 1e-3)
+			expect(after.FLRim.Color == colour).toBe(false) -- a new part, coloured too
+			local again = dress("stock")
+			expect(again.FRRim.Size).toEqual(rim)
+			expect(#env.warnings()).toBe(0)
+		end)
+	end)
+
 	t.it("an uploaded template wins over the pack", function()
 		start()
 		local model = spawnCar()

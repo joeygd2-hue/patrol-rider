@@ -11,7 +11,9 @@
 
 	TestDrive deploys any catalogue car for TEST_SECONDS, one per
 	TEST_COOLDOWN; afterwards the car goes away and the player's own car is
-	brought back. Rank and price stay what they were.
+	brought back. Rank and price stay what they were. Dispatch sends no calls
+	meanwhile, and duty done in a borrowed car earns nothing
+	(EconomyService.setUnpaid).
 
 	Error codes: "no_vehicle", "on_call", "no_bay", "in_bay", "cooldown" and
 	those of VehicleService.deploy.
@@ -24,6 +26,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Core.Net)
 local BaySpot = require(Shared.Garage.BaySpot)
 local DataService = require(script.Parent.DataService)
+local DispatchService = require(script.Parent.DispatchService)
+local EconomyService = require(script.Parent.EconomyService)
 local IncidentService = require(script.Parent.IncidentService)
 local VehicleService = require(script.Parent.VehicleService)
 
@@ -82,6 +86,11 @@ function BayService.leave(player: Player)
 	end
 end
 
+local function endTest(player: Player)
+	testing[player] = nil
+	EconomyService.setUnpaid(player, nil)
+end
+
 -- Starts a timed drive. Yields like a deploy. Returns ok and the seconds.
 function BayService.testDrive(player: Player, vehicleId: string): (boolean, any)
 	if IncidentService.getActiveFor(player) then
@@ -100,11 +109,13 @@ function BayService.testDrive(player: Player, vehicleId: string): (boolean, any)
 	end
 	model:SetAttribute("TestDrive", true)
 	testing[player] = model
+	EconomyService.setUnpaid(player, "Test drive: no pay")
+	DispatchService.setStatus(player, "Busy", seconds)
 	task.delay(seconds, function()
 		if testing[player] ~= model then
 			return
 		end
-		testing[player] = nil
+		endTest(player)
 		if VehicleService.getVehicle(player) == model then
 			local profile = DataService.getProfile(player)
 			VehicleService.despawn(player)
@@ -122,11 +133,11 @@ function BayService.Init(_self: any)
 	Net.handle("TestDrive", BayService.testDrive)
 	Net.on("LeaveBay", BayService.leave)
 	VehicleService.Removed:Connect(function(player: Player)
-		testing[player] = nil
+		endTest(player)
 		freeCharacter(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		testing[player] = nil
+		endTest(player)
 		testUntil[player] = nil
 		anchored[player] = nil
 	end)
