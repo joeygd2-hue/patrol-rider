@@ -177,6 +177,43 @@ return function(t)
 			expect(button.Label.Text).toBe("DECLINE")
 			expect(button.Key.Visible).toBe(false)
 		end)
+
+		t.it("gives each meaning its own accent: lime go with dark text, magenta keys, lightbar stripe", function()
+			local ui = UiEnv.new(t)
+			local C = ui.module("UI/Components")
+			local Theme = ui.module("UI/Theme")
+			local go = C.button({ text = "PATROL", style = "go", key = "Enter" })
+			expect(go.BackgroundColor3).toEqual(Theme.Color.Go)
+			expect(go.Label.TextColor3).toEqual(Theme.Color.TextOnLight)
+			expect(go.Key.BackgroundColor3).toEqual(Theme.Color.Key)
+			local outline = C.button({ text = "GARAGE", style = "outline" })
+			expect(outline:FindFirstChildOfClass("UIStroke").Color).toEqual(Theme.Color.Outline)
+			expect(outline.Label.TextColor3).toEqual(Theme.Color.Text)
+			local stripe = C.stripe({})
+			expect(stripe:FindFirstChildOfClass("UIGradient").Color).toEqual(Theme.Gradient.Lightbar)
+			-- the accents are distinct colours
+			local seen = {}
+			for _, key in { "Go", "Money", "Points", "Progress", "Multiply", "Key", "Warning", "Danger", "Rank" } do
+				local color = Theme.Color[key]
+				local id = string.format("%d,%d,%d", color.R * 255, color.G * 255, color.B * 255)
+				expect(seen[id]).toBeNil()
+				seen[id] = true
+			end
+		end)
+
+		t.it("lights the rim in the focus colour on hover and gamepad selection, then restores it", function()
+			local ui = UiEnv.new(t, { reducedMotion = true })
+			local C = ui.module("UI/Components")
+			local Theme = ui.module("UI/Theme")
+			local button = C.button({ text = "GARAGE", style = "secondary" })
+			local rim = button:FindFirstChildOfClass("UIStroke")
+			local before = rim.Transparency
+			button.SelectionGained:Fire()
+			expect(rim.Color).toEqual(Theme.Color.Focus)
+			button.SelectionLost:Fire()
+			expect(rim.Color).toEqual(Theme.Color.Stroke)
+			expect(rim.Transparency).toBeNear(before, 1e-6)
+		end)
 	end)
 
 	t.describe("Glyphs", function()

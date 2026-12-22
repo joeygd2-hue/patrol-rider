@@ -1,19 +1,39 @@
 --!strict
 --[[
-	Theme — the single visual language of every PATROLRIDER screen.
+	Theme — the single visual language of every PATROLRIDER screen
+	("Meridian night glass"). Structure and colour roles follow the owner's
+	reference recordings (docs/studio/2026-12-22-owner-recording-2/notes.md);
+	the art, names and logo are our own.
 
-	Dark translucent panels, one accent colour per state, a condensed display
-	face for numbers (Sarpanch), BuilderSans for body text, RobotoMono for
-	instrument digits (radar, plates) and HighwayGothic for anything that
-	reads like a road sign. Sizes are pixels at the 1920 x 1080 reference;
-	Layout's UIScale maps them to the real viewport and the HUD-scale setting.
+	Surfaces   dark navy glass, slightly translucent, a lighter top tone that
+	           fades towards near-black (UIGradient), a thin rim that is
+	           brighter at the top. Corners 4-8 px (automotive, not bubbly).
+	Identity   the lightbar stripe: a thin red | white | blue rule under the
+	           logo and titles, on the active tab and over the speedometer.
+	           The logo is heavy italic caps with a chrome gradient.
+	Meanings   one accent per meaning, never mixed:
+	             Go        lime      deploy, confirm, buy, available
+	             Money     green     credits and credits gained
+	             Points    cream     the patrol score bar (dark text on it)
+	             Progress  blue      XP, progress bars, info, the MHP brand
+	             Multiply  purple    pay / score multipliers (blue -> purple pill)
+	             Key       magenta   key-hint pills under buttons
+	             Warning   orange    over the limit, losing the suspect
+	             Danger    red       pursuit, close, error, redline
+	             Rank      gold      promotions, commendations
+	           Police red / blue appear only in the lightbar stripe and the
+	           lights tile.
+	Type       heavy italic Montserrat caps for titles and buttons, BuilderSans
+	           ExtraBold for numbers (speed, money, score cells), BuilderSans
+	           for body text, RobotoMono for radar digits / plates,
+	           HighwayGothic for road signs. Sizes are pixels at the
+	           1920 x 1080 reference; Layout's UIScale maps them to the screen.
+	Motion     0.18 s Quad Out in, 0.12 s out, 0.08 s hover; no bounce;
+	           skipped when GuiService.ReducedMotionEnabled is on (UI/Motion).
 
-	Rules every component follows (vault note 24):
-	  * nothing opaque in the centre third of the screen while driving;
-	  * one accent per state (blue patrol, red pursuit, green money/success,
-	    amber warning, gold rank/achievement);
-	  * motion 0.18 s Quad Out in, 0.12 s out, no bounce; skipped entirely
-	    when GuiService.ReducedMotionEnabled is on (UI/Motion).
+	Tuning by eye in Studio: the comment beside each value names the symptom
+	it fixes ("panels too see-through over bright streets -> lower
+	Transparency.Panel").
 ]]
 
 local Theme = {}
@@ -22,43 +42,116 @@ local function family(name: string): string
 	return "rbxasset://fonts/families/" .. name .. ".json"
 end
 
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+
 Theme.Reference = Vector2.new(1920, 1080)
 
 Theme.Color = {
-	Panel = Color3.fromRGB(12, 14, 18),
-	PanelRaised = Color3.fromRGB(22, 26, 33),
-	PanelSunken = Color3.fromRGB(6, 8, 11),
-	Stroke = Color3.fromRGB(255, 255, 255),
-	Text = Color3.fromRGB(240, 244, 250),
-	TextDim = Color3.fromRGB(150, 160, 175),
-	TextFaint = Color3.fromRGB(92, 101, 116),
-	Track = Color3.fromRGB(46, 52, 62), -- empty part of bars and rings
-	Accent = Color3.fromRGB(40, 140, 255), -- Meridian Highway Patrol blue
-	Pursuit = Color3.fromRGB(255, 60, 60),
-	Success = Color3.fromRGB(60, 220, 130),
-	Warning = Color3.fromRGB(255, 190, 40),
-	Gold = Color3.fromRGB(226, 182, 76),
-	Redline = Color3.fromRGB(255, 72, 58),
-	EmergencyRed = Color3.fromRGB(255, 40, 40),
-	EmergencyBlue = Color3.fromRGB(46, 100, 255),
-	SignGreen = Color3.fromRGB(0, 105, 62),
-	SignWhite = Color3.fromRGB(240, 242, 236),
-	Black = Color3.fromRGB(0, 0, 0),
-	White = Color3.fromRGB(255, 255, 255),
+	-- glass surfaces. Panel is the TOP tone; the panel gradient darkens it
+	-- towards the bottom (panels look flat -> darken Gradient.Panel's end).
+	Panel = rgb(22, 27, 38),
+	PanelRaised = rgb(32, 39, 54), -- cards and rows inside a panel
+	PanelHover = rgb(46, 57, 80), -- hovered / selected rows
+	PanelSunken = rgb(6, 8, 13), -- wells (viewports, inputs, minimap base)
+	Scrim = rgb(3, 5, 10),
+	Stroke = rgb(255, 255, 255),
+	Outline = rgb(70, 198, 206), -- thin teal outline of secondary menu buttons
+	Text = rgb(244, 247, 252),
+	TextDim = rgb(156, 168, 188),
+	TextFaint = rgb(92, 104, 124),
+	TextOnLight = rgb(14, 16, 22), -- dark text on lime / cream / white fills
+	Track = rgb(44, 52, 68), -- empty part of bars, gauges and segments
+	Tile = rgb(240, 243, 248), -- white action tiles (HUD right column)
+
+	-- one accent per meaning (see the header)
+	Go = rgb(150, 234, 52), -- lime: PATROL / confirm / buy
+	Money = rgb(92, 228, 118),
+	Points = rgb(255, 234, 168),
+	Progress = rgb(56, 150, 255),
+	Multiply = rgb(146, 96, 255),
+	Key = rgb(226, 58, 182),
+	Warning = rgb(255, 150, 44),
+	Danger = rgb(240, 54, 70),
+	Rank = rgb(240, 196, 96),
+	PoliceRed = rgb(255, 40, 64),
+	PoliceBlue = rgb(40, 116, 255),
+	Focus = rgb(120, 214, 255), -- gamepad selection ring, hovered rims
+
+	-- aliases kept for older screens (same meanings)
+	Accent = rgb(56, 150, 255), -- = Progress (the MHP blue)
+	Pursuit = rgb(240, 54, 70), -- = Danger
+	Success = rgb(92, 228, 118), -- = Money / done (green)
+	Gold = rgb(240, 196, 96), -- = Rank
+	Redline = rgb(255, 72, 58),
+	EmergencyRed = rgb(255, 40, 64),
+	EmergencyBlue = rgb(40, 116, 255),
+
+	-- road signs (functional colours, not accents)
+	SignGreen = rgb(0, 112, 66),
+	SignWhite = rgb(242, 244, 238),
+	Black = rgb(0, 0, 0),
+	White = rgb(255, 255, 255),
 }
 
+local Color = Theme.Color
+
 Theme.Transparency = {
-	Panel = 0.25, -- day
-	PanelNight = 0.18, -- slightly more opaque at night for contrast
-	PanelSoft = 0.45, -- secondary strips that sit over the world
-	Stroke = 0.85,
-	StrokeStrong = 0.6,
+	Panel = 0.18, -- glass over the world: too see-through -> lower; too heavy -> raise
+	PanelNight = 0.12, -- slightly more opaque for night contrast
+	PanelSoft = 0.42, -- secondary strips that sit over the world
+	Row = 0.45, -- rows / cards inside a panel
+	Stroke = 0.86, -- the glass rim (top of the rim gradient is brighter)
+	StrokeStrong = 0.55,
 	Scrim = 0.35, -- full-screen dim behind menus
 }
 
+-- Gradients (ColorSequences multiply the fill colour; NumberSequences add transparency).
+Theme.Gradient = {
+	-- panel fill: top tone -> darker bottom (multiplier on Color.Panel)
+	Panel = ColorSequence.new(rgb(255, 255, 255), rgb(112, 122, 146)),
+	-- glass rim: brighter at the top edge, almost gone at the bottom
+	Rim = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.5, 0.55),
+		NumberSequenceKeypoint.new(1, 0.8),
+	}),
+	-- filled buttons: lit top, deeper bottom (multiplier on the style colour)
+	Button = ColorSequence.new(rgb(255, 255, 255), rgb(186, 190, 198)),
+	-- the identity stripe
+	Lightbar = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, rgb(255, 40, 64)),
+		ColorSequenceKeypoint.new(0.45, rgb(255, 40, 64)),
+		ColorSequenceKeypoint.new(0.5, rgb(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.55, rgb(40, 116, 255)),
+		ColorSequenceKeypoint.new(1, rgb(40, 116, 255)),
+	}),
+	-- multiplier pill: blue -> purple
+	Multiply = ColorSequence.new(rgb(56, 150, 255), rgb(146, 96, 255)),
+	-- chrome logo lettering (light top, dark band, bright lower lip)
+	Chrome = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, rgb(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.42, rgb(214, 222, 236)),
+		ColorSequenceKeypoint.new(0.5, rgb(108, 120, 144)),
+		ColorSequenceKeypoint.new(0.6, rgb(236, 242, 250)),
+		ColorSequenceKeypoint.new(1, rgb(150, 162, 186)),
+	}),
+}
+
+-- Italic faces: if Studio shows upright text, the family has no italic face
+-- and the engine fell back; switch HEADING_FAMILY to one that ships italics.
+local HEADING_FAMILY = "Montserrat"
+
 Theme.Font = {
-	Display = Font.new(family("Sarpanch"), Enum.FontWeight.Bold),
-	DisplayHeavy = Font.new(family("Sarpanch"), Enum.FontWeight.ExtraBold),
+	Brand = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
+	Heading = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold, Enum.FontStyle.Italic),
+	HeadingHeavy = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
+	HeadingUpright = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold),
+	Number = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
+	-- Display / DisplayHeavy: numbers and short titles on older screens
+	Display = Font.new(family("BuilderSans"), Enum.FontWeight.Bold),
+	DisplayHeavy = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
 	Body = Font.new(family("BuilderSans"), Enum.FontWeight.Medium),
 	BodyBold = Font.new(family("BuilderSans"), Enum.FontWeight.Bold),
 	BodyHeavy = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
@@ -67,63 +160,92 @@ Theme.Font = {
 }
 
 Theme.TextSize = {
-	Speed = 96,
+	Speed = 64, -- speedometer digits: hard to read at a glance -> raise
 	Huge = 64,
+	Logo = 92,
 	Title = 34,
 	Heading = 24,
 	Toast = 26,
-	Units = 22,
+	Units = 18,
 	Body = 18,
 	Label = 16,
 	Small = 13,
+	Caption = 12, -- caps captions over values
 }
 
 -- Spacing scale (px at reference resolution).
 Theme.Space = { xs = 4, s = 8, m = 12, l = 16, xl = 24, xxl = 32, xxxl = 48 }
 
-Theme.Radius = { s = 6, m = 10, l = 14, pill = 999 }
+-- Corner radii: rounder looks toy-like, sharper looks automotive.
+Theme.Radius = { xs = 3, s = 5, m = 8, l = 12, xl = 16, pill = 999 }
 
 Theme.Motion = {
 	In = 0.18,
 	Out = 0.12,
+	Hover = 0.08,
 	Slow = 0.35,
 	Style = Enum.EasingStyle.Quad,
 }
 
+-- Button styles: fill colour and label colour.
+local BUTTON_FILL: { [string]: Color3 } = {
+	primary = Color.Progress,
+	go = Color.Go,
+	success = Color.Go,
+	money = Color.Money,
+	danger = Color.Danger,
+	secondary = Color.PanelRaised,
+	ghost = Color.Panel,
+	outline = rgb(8, 11, 17), -- near-black with the teal Outline rim (menu row)
+}
+local BUTTON_TEXT: { [string]: Color3 } = {
+	go = Color.TextOnLight, -- black heavy italic on lime
+	success = Color.TextOnLight,
+	money = Color.TextOnLight,
+}
+Theme.ButtonFill = BUTTON_FILL
+Theme.ButtonText = BUTTON_TEXT
+
 -- Toast / notification kinds -> accent.
 local KIND_COLOR: { [string]: Color3 } = {
-	info = Theme.Color.Accent,
-	success = Theme.Color.Success,
-	warning = Theme.Color.Warning,
-	error = Theme.Color.Pursuit,
-	reward = Theme.Color.Success,
-	rank = Theme.Color.Gold,
-	achievement = Theme.Color.Gold,
-	pursuit = Theme.Color.Pursuit,
+	info = Color.Progress,
+	success = Color.Success,
+	warning = Color.Warning,
+	error = Color.Danger,
+	reward = Color.Money,
+	rank = Color.Rank,
+	achievement = Color.Rank,
+	pursuit = Color.Danger,
 }
 
 -- Accent colour for a state / toast kind; the patrol blue when unknown.
 function Theme.kindColor(kind: string): Color3
-	return KIND_COLOR[kind] or Theme.Color.Accent
+	return KIND_COLOR[kind] or Color.Progress
 end
 
 -- Unit status -> chip colour (DispatchController statuses).
 local STATUS_COLOR: { [string]: Color3 } = {
-	Available = Theme.Color.Success,
-	EnRoute = Theme.Color.Accent,
-	OnScene = Theme.Color.Warning,
-	Busy = Theme.Color.TextDim,
-	Pursuit = Theme.Color.Pursuit,
+	Available = Color.Success,
+	EnRoute = Color.Progress,
+	OnScene = Color.Warning,
+	Busy = Color.TextDim,
+	Pursuit = Color.Danger,
+	Stop = Color.Warning,
 }
 
 -- Chip colour for a unit status.
 function Theme.statusColor(status: string): Color3
-	return STATUS_COLOR[status] or Theme.Color.TextDim
+	return STATUS_COLOR[status] or Color.TextDim
 end
 
 -- Linear blend of two colours, t in 0..1.
 function Theme.mix(a: Color3, b: Color3, t: number): Color3
 	return a:Lerp(b, math.clamp(t, 0, 1))
+end
+
+-- A colour lifted towards white by t (hover states, lit tops).
+function Theme.lift(color: Color3, t: number): Color3
+	return color:Lerp(Color.White, math.clamp(t, 0, 1))
 end
 
 -- "#RRGGBB" for RichText colour tags.
