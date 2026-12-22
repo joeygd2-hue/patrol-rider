@@ -119,16 +119,16 @@ def dash_utility(c):
     end = np.abs(x) / c.dash_half; back = 46 * end ** 5; mid = np.exp(-(x / 200) ** 8); rows = []
     prof = [(0, 0, 0), (0, 2, 2), (z0 + 170, 0, 8), (z1 - 110, -8, 34), (z1 - 46, -20, 44), (z1 - 26, -36, 36), (z1 - 34, -52, 4), (z1 - 40, -70, 0), (z1 - 40, -122, 0), (z1 - 16, -138, 0), (z1 - 10, -176, 0), (z1 - 40, -196, 0), (z1 - 34, -300, 0), (z1 - 96, -380, 0)]
     for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h, (z - back + (hood * 60 if 3 <= i <= 5 else 0) + (mid * 22 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
-    col = np.array([c.upper] * 8 + [c.lower] * 6, float)[:, None].repeat(len(x), 1); out.append(grid(np.array(rows), col, hard=34, toward=(0, 1700, 1500))); grey = (58, 60, 64)
+    col = np.array([c.upper] * 8 + [c.lower] * 6, float)[:, None].repeat(len(x), 1); out.append(grid(np.array(rows), col, hard=34, toward=(0, 1700, 1500))); grey = (92, 94, 99)
     def vent(p, a, w, h, n):
-        o = [plate(rrect(w, h, 14, 3), 24, p, a, grey, 3), plate(rrect(w - 12, h - 12, 10, 3), 3, np.add(p, a @ (0, 0, 1.6)), a, (5, 5, 6))]
-        return o + [box((w - 18, 3, 10), np.add(p, a @ (0, r, 4)), 1, a).color(rgb((40, 40, 43))) for r in np.linspace(-h / 2 + 15, h / 2 - 15, n)] + [box((9, h - 20, 9), np.add(p, a @ (0, 0, 7)), 2, a).color(rgb((70, 72, 76)))]
-    knob = lambda p, r, d, cc, a=f: (lambda k: k if k.N[:, 2].mean() > 0 else k.flipped())(lathe([(0, r), (d - 3, r * .94), (d, r * .82), (d, .5)], 18).transform(rot('y', -90))).transform(a).moved(p).color(rgb(cc))
+        o = [plate(rrect(w, h, 14, 2), 24, p, a, grey, 3), plate(rrect(w - 12, h - 12, 10, 2), 0, np.add(p, a @ (0, 0, 1.6)), a, (5, 5, 6))]
+        return o + [box((w - 18, 3, 10), np.add(p, a @ (0, r, 4)), 0, a).color(rgb((40, 40, 43))) for r in np.linspace(-h / 2 + 15, h / 2 - 15, n)] + [box((9, h - 20, 9), np.add(p, a @ (0, 0, 7)), 2, a).color(rgb((70, 72, 76)))]
+    knob = lambda p, r, d, cc, a=f: (lambda k: k if k.N[:, 2].mean() > 0 else k.flipped())(lathe([(0, r), (d - 3, r * .94), (d, r * .82), (d, .5)], 14).transform(rot('y', -90))).transform(a).moved(p).color(rgb(cc))
     z = z1 - 14                                                              # centre: vents, screen in its frame, climate panel, open shelf
     out += vent((-138, T - 92, z), facing(5, 4), 84, 96, 5) + vent((146, T - 92, z), facing(5, -4), 98, 96, 5); b = facing(7, -4)
     out += [plate(rrect(214, 166, 12, 3), 34, (0, T - 74, z + 26), b, (16, 17, 19), 4), plate(rrect(196, 124, 5, 2), 2, np.add((0, T - 74, z + 26), b @ (0, 12, 1.5)), b, (22, 34, 50), 1), plate(rrect(150, 12, 3, 2), 2, np.add((0, T - 74, z + 26), b @ (0, -66, 1.5)), b, (46, 47, 50), 1)]
     g = facing(14); q = np.array([0, T - 216, z + 26.]); out += [plate(rrect(288, 92, 12, 3), 22, q, g, PIANO, 3), plate(rrect(196, 9, 3, 2), 4, q + g @ (0, 14, 1), g, (150, 152, 156), 1), plate(rrect(196, 9, 3, 2), 4, q + g @ (0, -24, 1), g, (150, 152, 156), 1)] + [knob(q + g @ (s * 116, 16, 0), 19, 18, (120, 122, 127), g) for s in (-1, 1)]
-    for i in range(8): out.append(box((18, 10, 4), q + g @ (-77 + 22 * i, -4, 2), 1.5, g).color(rgb((66, 67, 71))))
+    for i in range(8): out.append(box((18, 10, 4), q + g @ (-77 + 22 * i, -4, 2), 0, g).color(rgb((66, 67, 71))))
     out.append(plate(rrect(250, 70, 10, 3), 6, (0, T - 312, z + 6), f, (8, 8, 9), 2))
     xs = np.linspace(206, c.dash_half - 150, 8); k = (xs - xs[0]) / (xs[-1] - xs[0]); path = np.stack([xs, T - 118 + 12 * k, z1 - 30 - 18 * k ** 2], 1); out += [sweep(path, [(-10, -20), (9, -18), (13, 0), (9, 16), (-10, 18)]).color(rgb(c.trim)), sweep(path + (0, -24, 8), [(-8, -3.5), (8, -3.5), (8, 3.5), (-8, 3.5)]).color(rgb((128, 130, 135)))]
     for s in (-1, 1): out += vent((s * (c.dash_half - 84), T - 94, z1 - 44), facing(5, -s * 16), 142, 90, 5)

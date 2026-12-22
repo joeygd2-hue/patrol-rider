@@ -255,10 +255,10 @@ def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
 def oval_wheel(rim, width, n=5, cap=(200, 202, 207), dish=44, hub=84, at=149, size=(64, 34), nuts=56, turn=0.0):
     """Pressed steel wheel with n large oval openings between raised spokes and a bright domed cap that shows the wheel nuts. Returns (rim, cap)."""
     R = rim - 14; p = np.array([(-dish + 14, R), (-dish - 2, R - 12), (-dish - 18, R - 20), (-dish - 20, R - 27), (-dish - 10, R - 33), (-dish - 4, R - 40), (-dish - 6, at + 8), (-dish - 4, at - 20), (-dish + 1, hub + 20), (-dish + 2, hub + 6), (-dish - 6, hub - 6)], float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s = np.linspace(0, t[-1], 26)
-    bowl = lathe(np.stack([np.interp(s, t, p[:, 0]), np.interp(s, t, p[:, 1])], 1), 70); bowl = bowl if bowl.N[:, 0].mean() > 0 else bowl.flipped(); polar = lambda V: (np.hypot(V[:, 1], V[:, 2]), (lambda a: (a - np.round(a)) * 2 * np.pi / n)((np.arctan2(V[:, 2], V[:, 1]) - np.radians(turn)) * n / (2 * np.pi)))
+    bowl = lathe(np.stack([np.interp(s, t, p[:, 0]), np.interp(s, t, p[:, 1])], 1), 60); bowl = bowl if bowl.N[:, 0].mean() > 0 else bowl.flipped(); polar = lambda V: (np.hypot(V[:, 1], V[:, 2]), (lambda a: (a - np.round(a)) * 2 * np.pi / n)((np.arctan2(V[:, 2], V[:, 1]) - np.radians(turn)) * n / (2 * np.pi)))
     r, a = polar(bowl.V); w = np.clip(1 - ((r - at + 6) / 52) ** 2, 0, 1); q = np.pi / n - np.abs(a); V = bowl.V.copy(); V[:, 0] += w * (13 * np.exp(-((q * r - 17) / 12) ** 2) - 8 * np.exp(-(a * r / 66) ** 4)); bowl = Mesh(V, bowl.F)   # two ridges per spoke
     def f(m): q, b = polar(m.V); return ((np.abs(b * at / size[0]) ** 2.5 + np.abs((q - at) / size[1]) ** 2.5) ** .4 - 1) * size[1]
-    _, disc, _, e = cut(bowl, f, size=14); m = join(rim_barrel(rim, width), disc, wall(disc, e, 14, 2)); m.C = None
+    _, disc, _, e = cut(bowl, f, size=18); m = join(rim_barrel(rim, width), disc, wall(disc, e, 14, 2)); m.C = None
     dome = [(-dish, hub), (-dish + 13, hub - 1), (-dish + 21, hub - 9), (-dish + 26, hub * .62), (-dish + 28, hub * .34), (-dish + 28, .5)]; c = [lathe(dome, 30)]
     for i in range(5): a = 2 * np.pi * i / 5 + np.radians(turn); c.append(lathe([(-dish + 20, 14), (-dish + 29, 13), (-dish + 28, 10), (-dish + 33, 9), (-dish + 36, 5), (-dish + 36, .5)], 12).moved((0, nuts * np.cos(a), nuts * np.sin(a))))
     return m, join(*[q if q.N[:, 0].mean() > 0 else q.flipped() for q in c]).color(rgb(cap))
