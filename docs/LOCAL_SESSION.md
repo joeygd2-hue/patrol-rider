@@ -90,6 +90,12 @@ LOD, materials, licence of any base asset.
   above 5.0 studs, or as high as the design allows on low cars, and say so in the car's notes.
 - Empty objects (they become attachments or tiny parts): `SeatDriver` (hip point of the driver),
   `LightbarMount` (roof centre), `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR` (wheel centres at ride height).
+- **Wheels and moving parts (v1.2, optional).** Instead of one `Wheel`: `WheelRim`, `WheelTire`, `WheelDisc`,
+  `WheelCaliper`, and `RearRim`, `RearTire`, `RearDisc`, `RearCaliper` where the rear axle differs. Cockpit parts the game
+  moves: `SteeringWheel`, `Shifter`, `PedalThrottle`, `PedalBrake`, `NeedleRpm`, `NeedleSpeed`, each with an Attachment
+  `Pivot` whose X axis is the axis it turns about: toward the driver for wheel and needles, to the car's right
+  for the lever and pedals hinged at the top, to the left for pedals hinged at the floor. Needles are
+  modelled pointing straight up.
 - Budgets per drivable car: body + trim ≤ 12k triangles, interior ≤ 6k, wheel ≤ 1.5k, lamps tiny; at
   least one lower LOD at roughly 40%. Few materials; texture sets ≤ 1024² (wheels ≤ 512²). No collision
   meshes: the game adds its own invisible collider.

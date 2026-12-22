@@ -149,13 +149,20 @@ function CockpitCamera.step(
 	return { cframe = cframe, fov = fov:Step(dt), focus = cframe * CFrame.new(0, 0, -CAMERA.focusAhead) }
 end
 
+local function release()
+	if not looking then
+		return
+	end
+	looking = false
+	mouseYaw, mousePitch = 0, 0
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+end
+
 -- CameraController left the mode (or the car).
 function CockpitCamera.leave()
 	active = false
-	looking = false
-	mouseYaw, mousePitch = 0, 0
 	stick = Vector2.zero
-	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	release()
 end
 
 -- True while the cockpit view is the one on screen.
@@ -166,12 +173,6 @@ end
 local function turnBy(x: number, y: number)
 	mouseYaw = math.clamp(mouseYaw - x * CAMERA.mouse, -CAMERA.yawMax, CAMERA.yawMax)
 	mousePitch = math.clamp(mousePitch - y * CAMERA.mouse, -CAMERA.pitchMax, CAMERA.pitchMax)
-end
-
-local function release()
-	looking = false
-	mouseYaw, mousePitch = 0, 0
-	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 end
 
 -- Listens for free-look input (once; ignored unless the view is active).

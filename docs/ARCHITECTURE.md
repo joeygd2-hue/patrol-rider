@@ -137,8 +137,8 @@ Only the owner edits a file. Cross-owner needs go through the interfaces in §6.
 |---|---|---|---|
 | Core, Net, Types, RoadGraph | `Core/*`, `Types`, `Config/GameConfig`, `Config/RemoteDefs`, `World/PlanTypes`, `World/RoadGraph`, `World/FixturePlans` — **lead** | `Main.server` | `Main.client` |
 | World — **world** | `Config/WorldConfig`, `World/CityPlan`, `World/WorldData`, `World/WorldBuilder`, `World/Props/*` | `WorldService` (build, lighting, time, weather) | `EnvironmentController` (signals, street lights, local sky/weather) |
-| Vehicle dynamics — **vehicle** | `Config/VehicleCatalog`, `Vehicle/ChassisSim`, `Vehicle/Drivetrain`, `Vehicle/Tires`, `Vehicle/ChassisTypes` | `VehicleService` (spawn, ownership, seat, emergency state, motion validation) | `InputController`, `VehicleController`, `CameraController`, `RemoteVehicleController` |
-| Vehicle art — **art** | `Vehicle/VehicleBuilder`, `Vehicle/CivilianBuilder`, `Vehicle/Lightbar`, `Config/Customization`, `Config/CivilianVehicles`, `Config/LightPatterns`, `Config/Sirens`, `Config/AudioManifest` | — | `EmergencyLightsController` |
+| Vehicle dynamics — **vehicle** | `Config/VehicleCatalog`, `Vehicle/ChassisSim`, `Vehicle/Drivetrain`, `Vehicle/Tires`, `Vehicle/ChassisTypes` | `VehicleService` (spawn, ownership, seat, emergency state, motion validation) | `InputController`, `VehicleController`, `CameraController`, `RemoteVehicleController`, `CockpitController` |
+| Vehicle art — **art** | `Vehicle/VehicleBuilder`, `Vehicle/CivilianBuilder`, `Vehicle/Lightbar`, `Config/Customization`, `Config/CivilianVehicles`, `Config/LightPatterns`, `Config/Sirens`, `Config/AudioManifest` | — | `EmergencyLightsController`, `CarMeshController` |
 | Traffic — **gameplay** | `Config/TrafficConfig`, `Traffic/TrafficModel`, `Traffic/TrafficCodec` | `TrafficService` | `TrafficController` |
 | Radar — **gameplay** | `Config/RadarConfig`, `Radar/RadarMath` | `RadarService` | `RadarController` |
 | Dispatch & incidents — **gameplay** | `Config/Incidents`, `Config/DispatchLexicon`, `Dispatch/DispatchComposer`, `Pursuit/PursuitLogic` | `IncidentService`, `DispatchService` | `DispatchController`, `PursuitController` |
@@ -249,11 +249,38 @@ InputController.getBindingText(actionId: string): string      -- "Q", "RB", "" f
 -- Client/Controllers/CameraController (vehicle)
 CameraController.setMode(mode: string); CameraController.getMode(): string   -- "chase" "hood" "cockpit" "cinematic"
 CameraController.shake(amount: number)
+
+-- Client/Controllers/CarMeshController (art): dresses built cars in their mesh pack
+CarMeshController.get(model: Model): CarRig?                  -- nil while the car is part-built
+
+-- Client/Controllers/CockpitController (vehicle): gauges, console, moving parts, hands
+CockpitController.getReading(): Instruments.Reading?          -- what the own gauges show
 ```
 
 Vehicle model contract (server writes, everyone reads): attributes from
 `GameConfig.VehicleAttributes`; tag `PlayerVehicle`. Emergency lighting and sirens on **every** vehicle
 are rendered client-side from those attributes.
+
+Every model from `VehicleBuilder` (deployed, garage, menu) also has the tag `VehicleModel` and the
+attributes `CarId` (catalog id) and `Loadout` (`Looks.encode`, written last, so its change means "the
+loadout is complete").
+
+**Car bodies.** Three sources, best first; the lower ones stay as fallback:
+
+1. An uploaded template `Assets.vehicles.<id>` (`Parts/MeshBody`, built by the server).
+2. A mesh pack `Shared/CarMeshes/<id>` (written by `tools/vehicle/meshpack.py`). `CarMeshController` builds
+   EditableMesh parts from it on each client and hides the part-built parts locally: they are renamed
+   `Built_<name>` and lose their lamp attributes, so other client code finds the mesh part by the normal
+   name. **Look car parts up by name when you need them; do not cache them across a loadout change.**
+   Traffic uses packs named `civ_<bodyId>`. Needs the experience setting "Allow Mesh / Image APIs".
+3. The part-built car.
+
+`Mesh/PartRoles` lists the part names, skins and groups for 1 and 2; `Styles/Colouring` colours all three.
+
+**Moving parts.** `SteeringWheel`, `Shifter`, `PedalThrottle`, `PedalBrake`, `NeedleRpm` and `NeedleSpeed` hang
+on the Chassis by a Weld named `Motion` whose X axis is the axis they turn about (`Parts/Motion`). Only
+`CockpitController` writes those welds, locally on each client. Tuning: `Config/CockpitConfig`. The odometer
+starts at the model attribute `OdometerMiles` (number, written by the server) and counts on locally.
 
 ### 6.3 Traffic
 
