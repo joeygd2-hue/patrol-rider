@@ -1,9 +1,12 @@
 # Audio pipeline
 
-All PATROLRIDER sound is original: synthesised offline from oscillators, shaped noise and damped
-resonances in `tools/audio/` (Python 3 + numpy, ffmpeg/libvorbis for OGG). Nothing is recorded or
-downloaded. Roblox has no usable tone generator in live games (research/05 §9.4), so every loop is
-shipped as an audio asset and shaped at runtime (PlaybackSpeed, cross-fades, filters, the mixer).
+Engines, exhaust backfires and tyre squeal are cut from openly licensed recordings (CC0 and CC BY 4.0);
+everything else (sirens, horns, wind, road, impacts, turbo whistle and blow-off, supercharger, radio, UI,
+music) is synthesised offline in `tools/audio/` (Python 3 + numpy, ffmpeg/libvorbis for OGG). Which is which:
+`assets/audio/SOURCES.md` and the `origin` column of `upload_list.csv`. Every sound is shipped as an audio
+asset and shaped at runtime (PlaybackSpeed, cross-fades, overdrive, filters, the mixer).
+
+**Before release** the game must show the CC BY credits in `src/shared/Config/AudioCredits.luau`.
 
 Nothing here has been heard in Roblox yet: everything is **offline-tested only** until the Studio
 checklist at the end has been walked.
@@ -11,12 +14,15 @@ checklist at the end has been walked.
 ## Commands
 
 ```bash
-python3 tools/audio/build.py                 # synthesise everything, regenerate manifests, verify
+python3 tools/audio/cutsources.py <folder>   # recordings -> tools/audio/sources (only for a new recording)
+python3 tools/audio/build.py                 # render everything, regenerate manifests, verify
 python3 tools/audio/build.py --only siren_wail
 python3 tools/audio/build.py --manifest-only # rewrite manifests from the files on disk (merges)
 python3 tools/audio/verify.py --determinism  # re-verify; also rebuild in a temp dir and compare bytes
 python3 tools/audio/test_audio.py            # tool self-tests (siren patterns, UI balance, mix rules ...)
 python3 tools/audio/analyze.py [ids] [--report]  # loudness, centroid, engine lines; --report writes docs/reports/audio.md
+python3 tools/audio/compare_engines.py --report  # engine loops against their recordings -> docs/reports/audio-engines.md
+python3 tools/audio/demo.py <folder> [cars]  # mp3 per engine, stock then stage 4, through the real EngineModel (never commit)
 python3 tools/audio/mixsheet.py              # scene-by-scene mix estimate from the live Luau config
 python3 tools/audio/apply_ids.py uploads.csv # write uploaded asset ids into the manifest + ledger
 ```
@@ -30,8 +36,14 @@ python3 tools/audio/apply_ids.py uploads.csv # write uploaded asset ids into the
 | Path | What |
 |---|---|
 | `tools/audio/dsp.py` | primitives: loop-safe (circular) filtering, shaped noise, periodic phase, levelling |
-| `tools/audio/engines.py` | engine synthesis: nine profiles x six layers, turbo, supercharger, pops |
-| `tools/audio/sounds.py` | sirens, horns, tyres, road, wind, impacts, radio, radar, ambience |
+| `tools/audio/enginesources.py` | the recordings: author, title, licence, engine, and the stretches used of each |
+| `tools/audio/sources/*.ogg` | 92 short clips cut from them, about 3.9 MB |
+| `tools/audio/enginetrack.py` | follows the engine speed through a recording |
+| `tools/audio/engineloops.py` | recordings -> loops: ten banks x seven layers |
+| `tools/audio/recorded.py` | backfires and tyre loops from recordings |
+| `tools/audio/engines.py` | synthetic turbo whistle, blow-off, supercharger whine |
+| `tools/audio/sourcesdoc.py` | writes `SOURCES.md` and `AudioCredits.luau` (run by build.py) |
+| `tools/audio/sounds.py` | sirens, horns, road, wind, impacts, radio, radar, ambience |
 | `tools/audio/music.py` | menu music fallback, loading bed, headquarters ambience |
 | `tools/audio/ui_sounds.py` | the UI cue family |
 | `tools/audio/catalog.py` | every id: bus, loop, base volume, RMS target, refRpm, upload priority |
@@ -40,9 +52,9 @@ python3 tools/audio/apply_ids.py uploads.csv # write uploaded asset ids into the
 | `tools/audio/apply_ids.py` | uploaded ids -> `AudioManifest.luau` and `assets/audio/uploads.json` |
 | `tools/audio/legacy_hashes.json` | sha256 of the 64 files published before the ledger existed |
 | `tools/audio/analyze.py`, `mixsheet.py` | measurements and the mix estimate (`docs/reports/audio.md`) |
-| `assets/audio/<folder>/<id>.ogg` | 114 files, mono 44.1 kHz Vorbis q4, about 3.4 MB |
+| `assets/audio/<folder>/<id>.ogg` | 132 files, mono 44.1 kHz Vorbis (q4, engines q7), about 4.1 MB |
 | `src/shared/Config/AudioManifest.luau` | generated; `{ [id]: { asset, bus, loop, baseVolume, refRpm?, file? } }` |
-| `src/shared/Config/EngineAudio.luau` | engine character per profile, vehicle overrides, model constants |
+| `src/shared/Config/EngineAudio.luau` | engine per car (28), character per profile, garage tuning, model constants |
 | `src/shared/Config/AudioMix.luau` | buses, levels, ducking, compressor / limiter, 3D, reverb, speed sounds, music, scenes |
 | `src/shared/Config/Sirens.luau` | siren sets and horns -> sound ids |
 | `src/shared/Audio/EngineModel.luau`, `AudioMath.luau` | pure runtime maths (unit-tested) |
@@ -51,33 +63,60 @@ python3 tools/audio/apply_ids.py uploads.csv # write uploaded asset ids into the
 
 ## How each sound is made
 
-### Engines (`engines.py`)
+### Engines (`enginesources.py`, `enginetrack.py`, `engineloops.py`)
 
-Each profile is a layout plus a character: firing pattern (inline-4 every 180 deg, V6 120 deg with
-alternating banks, cross-plane V8 90 deg with the uneven 1-8-4-3-6-5-7-2 bank pattern that makes the
-burble, flat-plane V8, V10 72 deg, V12 60 deg), per-bank exhaust pipes (delay comb + resonances,
-crossover blending), muffler low-pass that opens with load, tailpipe radiation, intake roar through an
-airbox, valve train ticks, per-cylinder timing / amplitude jitter, cam lope at idle, saturation,
-afterfire on the overrun. Every exhaust event is a steep-front pulse (rise `edge` ms, exponential
-decay scaled with rpm), so the spectrum falls about 6 dB/octave like a real exhaust, not like a sine.
+A **bank** is seven loops of one kind of engine: `idle`, `low`, `mid`, `high`, `top` (pulling), `off_low`,
+`off_high` (overrun). A **profile** is a bank plus a character (stock exhaust, shifts, limiter, pops, turbo). Each
+**car** has a profile plus small differences (`tone` = pitch, `open` = how open the stock exhaust is).
 
-| profile | sounds like | idle / redline | used by |
-|---|---|---|---|
-| `i4_compact` | small four, buzzy | 850 / 6900 | dart |
-| `v6_sedan` | smooth six, civil | 800 / 6300 | sentinel |
-| `v6_turbo` | six with turbo whistle and blow-off | 800 / 6900 | vantage, stratos |
-| `v8_suv` | big, dark, heavy V8 | 750 / 6200 | outrider, outrider_hp (+ turbo) |
-| `v8_sedan` | police cross-plane V8 burble | 800 / 6600 | sentinel_pi, warden |
-| `v8_muscle` | big-cam lope, loud crackle | 780 / 7000 | fury, fury_interceptor, warden_srx (+ supercharger) |
-| `v10_super` | mid-engine V10 howl, sharp | 1000 / 8600 | vantor |
-| `v12_exotic` | silky V12 scream | 900 / 7600 | kestrel |
-| `v8_hyper` | flat-plane twin-turbo hypercar | 900 / 8000 | apex |
+How a loop is made: the engine speed is followed through the recording by its firing orders; stretches near the
+wanted rpm are resampled along the crank angle to exactly one speed; slow level changes are evened out; takes are
+matched to each other, joined and looped where the waveforms agree. No generated sound is mixed into them.
 
-Six loops per profile: `idle` (3 lope periods of 1.4 s), `low` (2.1 x idle), `high` (0.8 x redline),
-`mid` (geometric mean), and the closed-throttle `off_low` (1.15 x low) and `off_high`. Each loop
-holds a whole number of engine cycles at its exact `refRpm` (written to the manifest), levelled to
--16 dBFS RMS. Extras: `turbo_whistle` (3.7 kHz, loop), `turbo_blowoff`, `supercharger_whine`
-(three-lobe blower at 4000 rpm, loop), `exhaust_pop_1..3`.
+| bank | made of | origin |
+|---|---|---|
+| `v8` | two Ford Mustangs, top half a 1700 hp 454 ci V8 on a dyno | recording |
+| `v8_blown` | supercharged drag car, the dyno V8 | recording; idle, low, off_low stretched |
+| `v8_turbo` | Maserati V8, the dyno V8 | derived: no usable twin-turbo V8 recording |
+| `i6` | BMW M3 on an airstrip | recording |
+| `v6` | Mercedes-AMG C43, V6 formula car | recording; off_high stretched |
+| `f6` | Porsche flat six up to 3800 rpm, above that the M3 six | low half recording, high / top / off_high derived |
+| `f4` | Subaru WRX, Scion FR-S on a dyno | recording |
+| `v10` | Audi R8, Lamborghini V10, an unnamed V10 pulling through the gears | recording |
+| `v12` | Lamborghini V12 (phone quality), top two sixes 60 degrees apart | recording; top and off_high derived |
+| `w16` | two V8 banks 45 degrees apart | derived |
+
+| profile | bank | cars |
+|---|---|---|
+| `v6_sedan` | v6 | dart, sentinel_pi, patrolman |
+| `v6_turbo` | v6 | outrider, bruiser, ronin |
+| `i4_compact` | f4 | vantage (+ turbo) |
+| `f4_turbo` | f4 | rally_rs |
+| `v8_suv` | v8 | bastion |
+| `v8_sedan` | v8 | sentinel |
+| `v8_muscle` | v8 | warden, mustero, outrider_hp, stingray |
+| `v8_super` | v8_blown | fury, warden_srx, fury_interceptor |
+| `v8_turbo` | v8_turbo | regent, avanti_rs, argent, colossus |
+| `v8_hyper` | v8_turbo | papilio |
+| `i6_turbo` | i6 | stratos |
+| `f6_turbo` | f6 | kestrel |
+| `v10_super` | v10 | apex, vantor |
+| `v12_exotic` | v12 | tempest |
+| `w16_hyper` | w16 | monarch |
+
+`EngineAudio.vehicles` wins over the catalog's `audio` field; a car missing there uses the catalog value. While a
+bank is not uploaded, `EngineAudio.FALLBACK` borrows the nearest one that is.
+
+### Garage tuning (`EngineAudio.tune`)
+
+The server writes the car model's attributes `Tune_exhaust`, `Tune_turbo`, `Tune_engine` (0..4); missing = stock.
+Changes apply to a running engine at once.
+
+| | per stage |
+|---|---|
+| exhaust | +1.3 dB, low-pass opens, brighter, more overdrive (rasp), +2 overrun pops per second for longer, louder pops and shift bark; launch bangs from stage 2 (1, 2, 3); shots on the limiter |
+| turbo | louder whistle and blow-off, faster spool; on an engine without forced induction it fits a turbo |
+| engine | +0.4 dB, a little more overdrive, harder limiter chop, more limiter shots |
 
 ### Engine at runtime (`Audio/EngineModel`, `Config/EngineAudio`)
 
@@ -89,22 +128,24 @@ holds a whole number of engine cycles at its exact `refRpm` (written to the mani
   (full load). The rest splits on / off throttle by `load^0.7` and within each group by log-rpm,
   handing over at the geometric mean of neighbouring `refRpm`s over 0.45 octave. Gains are
   `sqrt(weight)` (equal power); idle and overrun get `idleDb` / `offDb`.
-- **Pitch** of every loop = audio rpm / `refRpm` (0.3 .. 3); in practice 0.7 .. 1.4.
-- **Level** over the rev range from `loudIdleDb` to `loudRedlineDb`.
+- **Pitch** of every loop = audio rpm x `tone` / `refRpm` (0.3 .. 3).
+- **Level** over the rev range from `loudIdleDb` to `loudRedlineDb`, plus `Tune.levelDb`.
 - **Limiter**: at 98.5 % of the redline with throttle >= 0.6 the local car's `AudioTremolo` chops
-  the engine at `limiterHz`.
-- **Overrun**: lifting above 45 % of the redline pops at `crackle` per second for 0.9 s.
-- **Turbo**: boost spools with load above 30 % of the rev range (0.55 s), the whistle follows boost;
-  a lift with boost >= 0.45 plays the blow-off. **Supercharger**: whine pitched by rpm / 4000,
-  louder with load.
-- The local car's chain: layers -> `EngineIn` -> `EngineLoad` low-pass (3.2 kHz off throttle ->
-  16 kHz on) -> `EngineLimiter` tremolo -> engine bus. Other cars: one emitter group per car, rpm and
-  gear guessed from replicated speed, throttle from acceleration.
+  the engine at `limiterHz`; tuned cars fire shots on it.
+- **Overrun**: lifting above 45 % of the redline pops at `Tune.crackle` per second for `Tune.crackleTime`.
+- **Launch**: flooring it in first gear from low revs plays `Tune.launch` bangs.
+- **Turbo**: boost spools with load above 30 % of the rev range, the whistle follows boost; a lift with
+  boost >= 0.45 plays the blow-off. **Supercharger**: whine pitched by rpm / 4000, louder with load.
+- The local car's chain: layers -> `EngineIn` -> `EngineDrive` (AudioDistortion) -> `EngineTone`
+  (AudioEqualizer) -> `EngineLoad` low-pass (closed off throttle) -> `EngineLimiter` tremolo -> engine bus.
+  Other cars: one emitter group per car with a low-pass that closes with distance, no overdrive; rpm and gear
+  guessed from replicated speed, throttle from acceleration.
 
 ### Sirens and horns (`sounds.py`)
 
-Electronic siren driver (saturated sine) into a horn-speaker band-pass. Patterns checked against
-typical published electronic-siren figures (no recordings): `siren_wail` 650-1475 Hz, 5.2 s per sweep
+Synthetic: an amplifier clipping harder on one side into a horn-speaker band-pass. The harmonic levels
+follow five CC0 recordings of US sirens (used for measurement only, not in the repo), set brighter than those
+because they are of passing cars. Patterns checked against typical published electronic-siren figures: `siren_wail` 650-1475 Hz, 5.2 s per sweep
 (~11.5 cycles/min); `siren_yelp` same range, 0.32 s (~188/min); `siren_phaser` 800-1650 Hz, 0.08 s
 (~12.5 Hz); `siren_hilo` 725 / 975 Hz, 1.1 s cycle; `siren_mechanical` (rotary growl), `siren_rumbler`
 (low woofer layer), `siren_airhorn`. Horns: `horn_standard`, `horn_dual`, `horn_deep` (held loops),
@@ -115,8 +156,8 @@ radial velocity (speed of sound 1225 studs/s, scale 1.2).
 ### Speed sounds (`sounds.py`, `Audio/CarEffects`)
 
 `road_rumble` is tyre roar (road-texture rumble 40-300 Hz + the tread's air-pumping band near 900 Hz
-+ hiss); `road_wet` spray (hiss, droplet fizz, surging swish); `wind` (pink noise band, gusts, faint
-whistle); `tire_squeal` (three wandering stick-slip partials over scrub); `tire_skid`;
++ hiss); `road_wet` spray (hiss, droplet fizz, surging swish); `wind` (roar, irregular buffeting, tearing
+hiss on the gusts; full level at 300 studs/s, 200 mph is 320); `tire_squeal` and `tire_skid` (recorded);
 `susp_thump_1/2`; `impact_light/medium/heavy`. The local car drives them from DriveState, the
 chassis' vertical speed and workspace `Wetness` (`Config/AudioMix.ROAD`).
 
@@ -168,11 +209,11 @@ from a loading screen, `setUiScene(nil)` when it closes).
 
 ## Upload and ids
 
-1. `assets/audio/upload_list.csv`: `id,file,bus,loop,seconds,bytes,priority,status,sha256`, pending
-   files first, priority 1 first. Priority 1 (42 files) is what a first session needs: three engine
-   profiles (`v6_sedan`, `i4_compact`, `v8_sedan`), pops, the four core sirens and air horn, the
-   standard horn, tyre roar, wind, squeal, a thump, an impact, radio squelch / alert, the essential UI
-   cues, menu music and the HQ ambience. Accounts without ID verification may upload 100 audio files
+1. `assets/audio/upload_list.csv`: `id,file,bus,loop,seconds,bytes,priority,status,sha256,origin`, pending
+   files first, priority 1 first. Priority 1 (60 files) is what a first session needs: five engine banks (`v8`,
+   `v6`, `i6`, `v10`, `v8_turbo`; every other car borrows one of them until batch 2), backfires, turbo, three
+   siren tones and air horn, the standard horn, tyre roar, wind, squeal, an impact, radio squelch / alert, the
+   essential UI cues and menu music. Accounts without ID verification may upload 100 audio files
    per 30 days, verified ones 2000.
 2. Upload under the account or group that owns the experience (research/05 §9.6).
 3. Record the results as `id,asset` lines and run `python3 tools/audio/apply_ids.py uploads.csv`; it
@@ -205,24 +246,24 @@ by ear (checklist item 1).
 
 Walk in order; each item names the value to tune. Record results in the development log.
 
-1. **Loop points.** Hold steady on `siren_wail`, `engine_v8_sedan_mid` (cruise at ~3000 rpm),
+1. **Loop points.** Hold steady on `siren_wail`, `engine_v8_mid` (cruise at ~3000 rpm),
    `wind` (top speed), `amb_hq` (stand in the hub). Any click: report the id (rebuild issue, not a
    config value).
 2. **Graph alive.** Play: `SoundService.PatrolriderAudio` exists, `PatrolriderListener` sits under
    the camera, other cars are audible. If 3D sound is silent: `AudioMix.OWN_LISTENER = false`.
-3. **Idle.** Sit in a `sentinel_pi` / `fury`: the lope is audible and the V8 burble reads. Idle too
+3. **Idle.** Sit in a `sentinel` / `fury`: the lope is audible and the V8 burble reads. Idle too
    loud / quiet at a standstill: `EngineAudio.profiles.<p>.idleDb` (and `loudIdleDb`).
 4. **Revving in neutral and first gear.** Smooth sweep idle -> redline with no "two engines": too
    phasey -> lower `EngineAudio.XFADE_OCTAVES`; steps in tone -> raise it. Engine lags the needle ->
    lower `RPM_TAU`.
 5. **On / off throttle.** Lift at 5000 rpm: tone darkens, crackle on the muscle / V10 / hyper.
-   Coasting too loud -> `offDb`; too bright -> `LOAD_FILTER.offHz`; pops too many -> `crackle`, too
+   Coasting too loud -> `offDb`; too bright -> `EXHAUST.*.offHz`; pops too many -> `crackle`, too
    loud -> `POP_VOLUME`.
 6. **Gear shifts.** Full-throttle run through the gears: each upshift dips, drops and barks.
    Inaudible -> `SHIFT.cutDb` more negative, `bumpDb` up, profile `bark` up; drop too big / small ->
    profile `shiftDrop`.
 7. **Rev limiter.** Hold first gear at the redline: a chop at `limiterHz`; harsh -> `LIMITER.depth`.
-8. **Turbo / supercharger.** `vantage` / `apex` whistle builds and blows off on a lift;
+8. **Turbo / supercharger.** `stratos` / `rally_rs` whistle builds and blows off on a lift;
    `warden_srx` whines with revs. Level -> `EngineAudio.vehicles.<id>.inductionLevel` or the
    profile's `inductionLevel`; spool too slow -> `TURBO.tauUp`.
 9. **Speed sounds.** Accelerate to top speed: wind and roar grow, the engine stays on top. Wind too
@@ -252,3 +293,10 @@ Walk in order; each item names the value to tune. Record results in the developm
     Creator Store track goes in `MUSIC.menu.creatorStoreId`.
 18. **UI.** Click through every menu: cues are one family, none jumps out. Per-cue level ->
     base volume in `tools/audio/ui_sounds.py` `CUES` (rebuild), whole set -> `LEVEL_DB.ui`.
+19. **Garage tuning.** Set `Tune_exhaust` 0 -> 4 on the car model while holding 4000 rpm, then launch, hit the
+    limiter and lift. Each stage must be plainly louder and raspier, stock must be civil. Fizzy or harsh ->
+    `EXHAUST.open.drive`, then `EXHAUST.open.highDb`; no difference in rasp -> `AudioDistortion` behaves
+    differently from the formula in `EngineAudio.driveGainDb`: report it; radio drowned -> `TUNING.*.levelDb`.
+20. **Right engine per car.** Drive one car of every bank after batch 2: `sentinel`, `fury`, `regent`, `stratos`,
+    `dart`, `kestrel`, `rally_rs`, `apex`, `tempest`, `monarch`. Weakest sources, judge these first: `tempest`
+    (phone recording), `regent` / `papilio` and `monarch` (derived). Two cars too alike -> `vehicles.<id>.tone`.

@@ -2,8 +2,9 @@
 --[[
 	EngineAudio — how each car's engine is played at runtime (owner: audio).
 
-	bank      seven loops cut from recordings of real engines
-	          (tools/audio/engineloops.py): engine_<bank>_<layer>, each at one
+	bank      seven loops made from recordings of real engines, not always
+	          the engine they stand for (assets/audio/SOURCES.md):
+	          engine_<bank>_<layer>, each at one
 	          rpm (Config/AudioManifest `refRpm`): idle, low / mid / high / top
 	          (pulling) and off_low / off_high (overrun)
 	profile   a bank plus the character of one kind of car: how open its stock

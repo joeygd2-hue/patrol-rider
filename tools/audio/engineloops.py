@@ -69,14 +69,15 @@ BANKS = {
         off_low=L(2600, ["dyno_off1", "dyno_off2"], at=3500, tol=0.13, voice=0.4, origin="stretched"),
         off_high=L(5400, ["dyno_off1", "dyno_off2"], tol=0.15, voice=0.4),
     )),
-    # M5, RS6, AMG GT, 720S, Urus: twin-turbo V8
+    # M5, RS6, AMG GT, 720S, Urus: twin-turbo V8. No usable recording of one under load: a Maserati V8
+    # (not stated to be turbocharged) and a 1700 hp supercharged V8 stand in
     "v8_turbo": dict(voice=("s63_on",), layers=dict(
-        idle=L(950, ["mas_idle"], at=1300, tol=0.06, seconds=4.5, origin="stretched"),
-        low=L(1900, ["mas_on1", "mas_on2", "mas_on3"], tol=0.18, voice=0.35),
-        mid=L(3100, ["mas_on1", "mas_on2", "mas_on3"], tol=0.13, voice=0.35),
+        idle=L(950, ["mas_idle"], at=1300, tol=0.06, seconds=4.5, origin="derived"),
+        low=L(1900, ["mas_on1", "mas_on2", "mas_on3"], tol=0.18, voice=0.35, origin="derived"),
+        mid=L(3100, ["mas_on1", "mas_on2", "mas_on3"], tol=0.13, voice=0.35, origin="derived"),
         high=L(4700, ["dyno_on2", "dyno_on1"], tol=0.12, voice=0.6, origin="derived"),
         top=L(6500, ["dyno_on2", "dyno_on1"], tol=0.11, voice=0.5, origin="derived"),
-        off_low=L(2200, ["mas_off3", "mas_off2", "mas_off4", "mas_off5", "mas_off1"], tol=0.3, voice=0.3),
+        off_low=L(2200, ["mas_off3", "mas_off2", "mas_off4", "mas_off5", "mas_off1"], tol=0.3, voice=0.3, origin="derived"),
         off_high=L(4500, ["dyno_off2", "dyno_off1"], tol=0.16, voice=0.6, origin="derived"),
     )),
     # M4: straight six

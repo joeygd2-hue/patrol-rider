@@ -84,6 +84,10 @@ def write():
         "",
         "## Loops that are not simply the engine they stand for",
         "",
+        "`stretched`: the right engine, resampled by more than 20 %. `derived`: another engine, or one engine doubled (V12: two",
+        "sixes 60 degrees apart; W16: two V8 banks 45 degrees apart). The whole `v8_turbo` bank is derived: its Maserati is not",
+        "stated to be turbocharged and its upper half is a supercharged and turbocharged 454 ci V8.",
+        "",
         "| Loop | Label | Made from |",
         "|---|---|---|",
     ]

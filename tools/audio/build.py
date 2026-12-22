@@ -5,7 +5,7 @@ assets/audio/upload_list.csv, assets/audio/SOURCES.md and
 src/shared/Config/AudioCredits.luau, then run verify.py.
 
     python3 tools/audio/build.py                  # build + verify
-    python3 tools/audio/build.py --only engine_v8_sedan_low
+    python3 tools/audio/build.py --only engine_v8_low
     python3 tools/audio/build.py --manifest-only  # no synthesis: re-derive the manifest
                                                   # and upload list from the files on disk
 

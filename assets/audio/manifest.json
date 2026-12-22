@@ -388,7 +388,7 @@
    "file": "engine/engine_v8_turbo_idle.ogg",
    "rms_target": -16,
    "priority": 1,
-   "origin": "stretched",
+   "origin": "derived",
    "sources": [
     "113206"
    ],
@@ -404,7 +404,7 @@
    "file": "engine/engine_v8_turbo_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "origin": "recording",
+   "origin": "derived",
    "sources": [
     "113206"
    ],
@@ -420,7 +420,7 @@
    "file": "engine/engine_v8_turbo_mid.ogg",
    "rms_target": -16,
    "priority": 1,
-   "origin": "recording",
+   "origin": "derived",
    "sources": [
     "113206"
    ],
@@ -468,7 +468,7 @@
    "file": "engine/engine_v8_turbo_off_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "origin": "recording",
+   "origin": "derived",
    "sources": [
     "113206"
    ],
