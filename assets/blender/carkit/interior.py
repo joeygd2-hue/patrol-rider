@@ -83,6 +83,7 @@ class Cabin:
     bright, bolster, wheel_style = SILVER, 1.0, 'sport'                    # colour of the thin trim lines; seat shape; steering wheel
     layout, upper, lower = 'sport', TOP, LOW                               # 'police': equipment console, computer mount, partition
     partition = 0                                                          # z of the partition behind the front seats, 0 = none
+    cargo, load_y, lining_y = 0, 740, 960                                  # utilities: z of the inner tailgate (0 = none), loading floor; the headlining starts above lining_y
 
     def __init__(self, **k):
         for a, b in k.items():
@@ -108,6 +109,39 @@ def dash_classic(c):
     for sx in (-1, 1): out += vent((sx * (c.dash_half - 92), T - 84, z1 - 22), facing(4, -sx * 14), 122, 60)
     out.append(plate(rrect(520, 46, 6, 2), 12, (430, T - 84 - 58, z1 - 6), facing(3, -4), c.trim, 3)); out.append(plate(rrect(470, 132, 16, 3), 9, (430, T - 246, z1 - 20), facing(-8), (40, 41, 44), 3)); out.append(plate(rrect(74, 20, 6, 2), 8, (430, T - 200, z1 - 12), facing(-8), (18, 18, 20), 2))
     out.append(knob((c.driver - 236, T - 150, z1 - 14), 17, 20, (24, 24, 26))); out.append(plate(rrect(96, 60, 6, 2), 6, (c.driver - 236, T - 150, z1 - 16), f, (22, 22, 24), 2)); return out
+
+
+def dash_utility(c):
+    """Tall dashboard of a large utility: deep top, hooded dials, upright centre screen between two vents, climate panel, long trim strip, big outer vents."""
+    out = []; x = np.array([-1, -.95, -.86, -.76, -.62, -.48, -.34, -.24, -.18, -.06, .08, .20, .42, .62, .82, .95, 1.]) * c.dash_half; hood = np.exp(-((x - c.driver) / 236) ** 6); T, z0, z1 = c.dash_top, c.dash_z0, c.dash_z1; f = facing(6)
+    end = np.abs(x) / c.dash_half; back = 46 * end ** 5; mid = np.exp(-(x / 200) ** 8); rows = []
+    prof = [(0, 0, 0), (0, 2, 2), (z0 + 170, 0, 8), (z1 - 110, -8, 34), (z1 - 46, -20, 44), (z1 - 26, -36, 36), (z1 - 34, -52, 4), (z1 - 40, -70, 0), (z1 - 40, -122, 0), (z1 - 16, -138, 0), (z1 - 10, -176, 0), (z1 - 40, -196, 0), (z1 - 34, -300, 0), (z1 - 96, -380, 0)]
+    for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h, (z - back + (hood * 60 if 3 <= i <= 5 else 0) + (mid * 22 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
+    col = np.array([c.upper] * 8 + [c.lower] * 6, float)[:, None].repeat(len(x), 1); out.append(grid(np.array(rows), col, hard=34, toward=(0, 1700, 1500))); grey = (58, 60, 64)
+    def vent(p, a, w, h, n):
+        o = [plate(rrect(w, h, 14, 3), 24, p, a, grey, 3), plate(rrect(w - 12, h - 12, 10, 3), 3, np.add(p, a @ (0, 0, 1.6)), a, (5, 5, 6))]
+        return o + [box((w - 18, 3, 10), np.add(p, a @ (0, r, 4)), 1, a).color(rgb((40, 40, 43))) for r in np.linspace(-h / 2 + 15, h / 2 - 15, n)] + [box((9, h - 20, 9), np.add(p, a @ (0, 0, 7)), 2, a).color(rgb((70, 72, 76)))]
+    knob = lambda p, r, d, cc, a=f: (lambda k: k if k.N[:, 2].mean() > 0 else k.flipped())(lathe([(0, r), (d - 3, r * .94), (d, r * .82), (d, .5)], 18).transform(rot('y', -90))).transform(a).moved(p).color(rgb(cc))
+    z = z1 - 14                                                              # centre: vents, screen in its frame, climate panel, open shelf
+    out += vent((-138, T - 92, z), facing(5, 4), 84, 96, 5) + vent((146, T - 92, z), facing(5, -4), 98, 96, 5); b = facing(7, -4)
+    out += [plate(rrect(214, 166, 12, 3), 34, (0, T - 74, z + 26), b, (16, 17, 19), 4), plate(rrect(196, 124, 5, 2), 2, np.add((0, T - 74, z + 26), b @ (0, 12, 1.5)), b, (22, 34, 50), 1), plate(rrect(150, 12, 3, 2), 2, np.add((0, T - 74, z + 26), b @ (0, -66, 1.5)), b, (46, 47, 50), 1)]
+    g = facing(14); q = np.array([0, T - 216, z + 26.]); out += [plate(rrect(288, 92, 12, 3), 22, q, g, PIANO, 3), plate(rrect(196, 9, 3, 2), 4, q + g @ (0, 14, 1), g, (150, 152, 156), 1), plate(rrect(196, 9, 3, 2), 4, q + g @ (0, -24, 1), g, (150, 152, 156), 1)] + [knob(q + g @ (s * 116, 16, 0), 19, 18, (120, 122, 127), g) for s in (-1, 1)]
+    for i in range(8): out.append(box((18, 10, 4), q + g @ (-77 + 22 * i, -4, 2), 1.5, g).color(rgb((66, 67, 71))))
+    out.append(plate(rrect(250, 70, 10, 3), 6, (0, T - 312, z + 6), f, (8, 8, 9), 2))
+    xs = np.linspace(206, c.dash_half - 150, 8); k = (xs - xs[0]) / (xs[-1] - xs[0]); path = np.stack([xs, T - 118 + 12 * k, z1 - 30 - 18 * k ** 2], 1); out += [sweep(path, [(-10, -20), (9, -18), (13, 0), (9, 16), (-10, 18)]).color(rgb(c.trim)), sweep(path + (0, -24, 8), [(-8, -3.5), (8, -3.5), (8, 3.5), (-8, 3.5)]).color(rgb((128, 130, 135)))]
+    for s in (-1, 1): out += vent((s * (c.dash_half - 84), T - 94, z1 - 44), facing(5, -s * 16), 142, 90, 5)
+    out.append(plate(rrect(470, 120, 16, 3), 9, (470, T - 258, z1 - 30), facing(-4), (34, 35, 38), 3)); out.append(plate(rrect(80, 18, 6, 2), 8, (470, T - 214, z1 - 24), facing(-4), (16, 16, 18), 2))   # glovebox
+    p = (c.driver - 236, T - 196, z1 - 6); out += [plate(rrect(150, 52, 8, 2), 8, p, f, (18, 18, 20), 2), knob(np.add(p, (-36, 0, 2)), 19, 16, (70, 72, 76))] + [box((18, 14, 4), np.add(p, (8 + 24 * i, 0, 4)), 1.5, f).color(rgb((56, 57, 61))) for i in range(3)]
+    return out
+
+
+def cargo_bay(c):
+    """Loading area behind the rear seats: floor, side panels over the wheel housings, inner tailgate, back of the rear seats with head restraints."""
+    y, za, zb, X, B = c.load_y, c.rear_z + 300, c.cargo, c.door_x - 40, c.belt; top = c.seat_y + 450; zs = np.linspace(za - 340, zb, 6); taper = np.interp(zs, [zs[0], zb - 500, zb], [0, 30, 150]); out = [grid([[(-600, y, za), (600, y, za)], [(-600, y, zb), (600, y, zb)]], (24, 24, 26), toward=(0, 1800, za))]
+    for s in (-1, 1): out.append(grid([[(s * (X - t - d), h, z) for z, t in zip(zs, taper)] for d, h in ((0, B + 50), (24, B - 10), (34, B - 170), (90, B - 210), (230, y + 90), (240, y - 10))], (38, 39, 42), hard=40, toward=(0, 1500, (za + zb) / 2)))
+    out.append(grid([[(-640, h, zb - d), (640, h, zb - d)] for h, d in ((B + 40, 70), (B - 40, 20), (y, 0))], (32, 33, 36), toward=(0, 1500, za))); out.append(grid([[(-X + 60, h, za + d), (X - 60, h, za + d)] for h, d in ((top, -4), (y - 20, -90))], (30, 31, 34), toward=(0, 1500, zb)))
+    for x in (-c.seat_x + 20, 0, c.seat_x - 20): out.append(box((230, 120, 84), (x, top + 66, za - 60), 22, rot('x', -14)).color(rgb(c.seat_color))); out.append(box((90, 40, 14), (x, top + 2, za - 54), 2, rot('x', -14)).color(rgb((70, 72, 76))))
+    return out
 
 
 def cowl(c):
@@ -250,7 +284,7 @@ def tub(c, z_end=2700):
         g = grid([[(s * X, y, c.dash_z0 + 20), (s * X, y, z_end)] for y in (c.belt + 10, f - 10)], LOW); out.append(g if g.N[:, 0].mean() * s < 0 else g.flipped())
         q = grid([[(s * (X - 6), c.belt + 40, 2000), (s * (X - 60), c.belt + 60, z_end)], [(s * (X - 40), c.belt - 30, 2000), (s * (X - 110), c.belt - 10, z_end)], [(s * (X - 40), f + 100, 2000), (s * (X - 110), f + 100, z_end)]], SOFT); out.append(q if q.N[:, 0].mean() * s < 0 else q.flipped())
         out.append(plate(rrect(150, 210, 16, 2), 8, (s * (c.seat_x + 0), f + 6, c.dash_z1 + 130), rot('x', -90), (28, 28, 31), 2))
-    if c.rear_seat: g = grid([[(-X, c.belt + 40, z_end - 90), (X, c.belt + 40, z_end - 90)], [(-X + 120, c.belt + 92, 3420), (X - 120, c.belt + 92, 3420)]], (22, 22, 24)); out.append(g if g.N[:, 1].mean() > 0 else g.flipped())
+    if c.rear_seat and not c.cargo: g = grid([[(-X, c.belt + 40, z_end - 90), (X, c.belt + 40, z_end - 90)], [(-X + 120, c.belt + 92, 3420), (X - 120, c.belt + 92, 3420)]], (22, 22, 24)); out.append(g if g.N[:, 1].mean() > 0 else g.flipped())
     return out
 
 
@@ -295,6 +329,19 @@ def wheel_classic(c):
     return join(*o)
 
 
+def wheel_utility(c):
+    """Thick three-spoke wheel of a modern truck or utility: large airbag cover, button pods with bright bezels, open double lower spoke."""
+    R = c.wheel_r; o = [torus(R, 17, 36, 8, .02, .98).color(rgb((25, 25, 27)))]; pad = rounded([(-62, -66), (62, -66), (96, 18), (78, 62), (-78, 62), (-96, 18)], 24, 4); silver = (112, 114, 119)
+    o.append(plate(pad, 36, (0, 0, 24), np.eye(3), (33, 34, 37), 10)); em = lathe([(0, 17), (3, 16), (3, .5)], 18).transform(rot('y', -90)); em = em if em.N[:, 2].mean() > 0 else em.transform(np.diag([1., 1, -1])); o.append(em.moved((0, 8, 27)).color(rgb((92, 94, 99))))
+    for s in (-1, 1):
+        o.append(hullp([[(s * 78, 44, 10), (s * 78, -26, 10), (s * 78, 44, -8), (s * 78, -26, -8)], [(s * (R - 6), 40, 4), (s * (R - 6), 2, 4), (s * (R - 6), 40, -10), (s * (R - 6), 2, -10)]], (27, 27, 30)))
+        q = rounded([(-38, -26), (34, -14), (38, 24), (-34, 30)], 9, 3) * (s, 1); q = q if s > 0 else q[::-1]; o.append(plate(q, 8, (s * 122, 16, 12), rot('y', s * 6), silver, 2)); o.append(plate(q * .86, 4, (s * 122, 16, 13.5), rot('y', s * 6), (14, 14, 16), 1))
+        for i in range(2):
+            for j in range(2): o.append(box((22, 14, 5), (s * (109 + 28 * i), 7 + 19 * j, 15 - i), 2, rot('y', s * 6)).color(rgb((60, 61, 65))))
+        o.append(hullp([[(s * 34, -56, 12), (s * 66, -50, 12), (s * 34, -56, -4), (s * 66, -50, -4)], [(s * 26, -R + 10, 4), (s * 62, -R * .92 + 8, 4), (s * 26, -R + 10, -10), (s * 62, -R * .92 + 8, -10)]], silver))
+    o.append(hullp([[(-32, -R + 26, 4), (-32, -R + 4, 4), (-32, -R + 26, -8), (-32, -R + 4, -8)], [(32, -R + 26, 4), (32, -R + 4, 4), (32, -R + 26, -8), (32, -R + 4, -8)]], silver)); return join(*o)
+
+
 def hullp(rows, color):
     from surf import hull
     return facet(hull(np.array([p for r in rows for p in r], float)), 32).color(rgb(color))
@@ -322,18 +369,19 @@ def pedals():
 
 def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=2700):
     """Returns ({part: full mesh}, {empty: (position, axis)}) in car millimetres."""
-    police = c.layout == 'police'; s, cl, ds = screens(c); st = dash_classic(c) if c.style == 'classic' else dashboard(c)
+    police = c.layout == 'police'; s, cl, ds = screens(c); st = dash_classic(c) if c.style == 'classic' else dash_utility(c) if c.style == 'utility' else dashboard(c)
     if police: more, ds = computer(c); s = s[:1] + more
     st += s + (police_console(c) if police else console(c)) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
     st += cowl(c)
+    if c.cargo: st += cargo_bay(c)
     if c.partition: st += partition(c, c.partition)
     for side in (-1, 1): st += seat(c, side)
     if c.rear_seat: st += rear_bench(c)
-    if base is not None: st += lining(base, holes, c.pillars)
+    if base is not None: st += lining(base, holes, c.pillars, y0=c.lining_y)
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
     t, b = pedals(); lev = np.array([-28., c.console_y + 12, c.dash_z1 + 215]) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)
-    parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': (wheel_classic(c) if c.wheel_style == 'classic' else steering_wheel(c)).transform(rot('x', -c.wheel_tilt)), 'Shifter': shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
+    parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': {'classic': wheel_classic, 'utility': wheel_utility}.get(c.wheel_style, steering_wheel)(c).transform(rot('x', -c.wheel_tilt)), 'Shifter': shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
     head = np.array([c.driver, c.head - 45, c.seat_z + 44 + np.tan(np.radians(c.back)) * (c.head - 45 - c.seat_y) - 150])
     emp = {'SteeringWheel': (hub, axis), 'Shifter': (lev, (1, 0, 0)), 'PedalThrottle': (np.array([c.driver + 132, c.floor + 26, z]), (-1, 0, 0)), 'PedalBrake': (np.array([c.driver + 22, c.floor + 330, z - 40]), (1, 0, 0)), 'EyeDriver': (head, (0, 0, -1)), 'SeatDriver': (np.array([c.driver, c.seat_y, c.seat_z]), (0, 0, -1))}
     return parts, emp
