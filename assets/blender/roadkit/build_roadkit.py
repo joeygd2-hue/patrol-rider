@@ -15,6 +15,14 @@ head, 19 wide, top at the girder soffit), DeckPierShaft (8 x 9 column, 10 tall, 
 DeckPierBase (footing), GuardRail (W-beam for the right road edge, road on -X), TunnelWall (kerb, ribbed
 cladding to 16 studs, cable tray; road on -X), TunnelLamp + TunnelLampLens (8 long), TunnelSign +
 TunnelSignLens (lit exit marker).
+
+City pieces for the buildings beside the road. A facade module is 25 wide (along Y) and one 12-stud
+floor high, its wall face is the plane x = 0 with the street on -X, origin at the floor line:
+CarParkLevel + CarParkLens (open parking deck: spandrel, columns, lit ceiling tubes), BalconyBay +
+BalconyBayLens (flats: balcony slab, railing, privacy fins, AC unit; the lens is the window glass, so
+the game lights or darkens each bay), Billboard + BillboardLens (40 x 14 face on a steel frame with a
+catwalk), TowerCrown + TowerCrownLens (parapet, set-back plant room, mast, red beacons; 40 x 40
+footprint), RoofPlant (chillers, tank, stair head for flat roofs).
 """
 import math
 import os
@@ -94,10 +102,24 @@ def fix_normals(obj):
     bm.free()
 
 
+# The flat's glass sits half a stud behind its wall. Both are moved forward so the glass is just in
+# front of x = 0, the face of whatever building body the game puts behind the module.
+SHIFT = {"BalconyBay": (-0.55, 0, 0), "BalconyBayLens": (-0.55, 0, 0)}
+# Flat lit faces must point at the street (-X), or the engine culls them.
+FACE_STREET = {"BalconyBayLens", "BillboardLens"}
+
+
 def make(name, build, sharp=30.0):
     b = Builder()
     build(b)
     bmesh.ops.recalc_face_normals(b.bm, faces=b.bm.faces[:])
+    if name in FACE_STREET:
+        for f in b.bm.faces:
+            f.normal_update()
+            if f.normal.x > 0:
+                f.normal_flip()
+    if name in SHIFT:
+        bmesh.ops.translate(b.bm, verts=b.bm.verts[:], vec=SHIFT[name])
     return b.finish(name, sharp)
 
 
@@ -415,6 +437,218 @@ def tunnel_sign_lens(b):
         b.box((0.03, w, h), (-0.335, dy, dz), WHITE, 0.0)
 
 
+FLOOR = 12.0  # one storey: 3.36 m
+BAY = 25.0
+PARK_CONC = srgb(150, 148, 140)
+PARK_DARK = srgb(52, 52, 54)
+PARK_BACK = srgb(96, 98, 100)
+TUBE_WHITE = srgb(232, 240, 255)
+FLAT_WALL = srgb(150, 143, 128)  # CorridorConfig.FlatsWalls[1]
+FLAT_SLAB = srgb(176, 172, 162)
+FLAT_PANEL = srgb(92, 112, 108)
+FRAME_DARK = srgb(38, 40, 44)
+PANE = srgb(255, 214, 150)
+UNIT_GREY = srgb(168, 170, 170)
+UNIT_DARK = srgb(70, 74, 78)
+ROOF_DARK = srgb(44, 44, 48)
+BEACON = srgb(255, 40, 30)
+BOARD = srgb(240, 240, 235)
+
+
+def car_park_level(b):
+    """One open parking deck. Stack them every 12 studs; the next one up closes the ceiling."""
+    y0, y1 = -BAY / 2, BAY / 2
+    # floor slab with a drip edge, and the solid spandrel cars park behind
+    extrude(b, [(-0.25, -1.0), (6.5, -1.0), (6.5, 0.0), (-0.25, 0.0)], y0, y1, [PARK_DARK, PARK_DARK, PARK_DARK, PARK_CONC], default=PARK_CONC)
+    extrude(b, [(-0.25, 0.0), (0.35, 0.0), (0.35, 3.5), (0.15, 3.7), (-0.25, 3.7)], y0, y1, [PARK_CONC, PARK_DARK, PARK_CONC, PARK_CONC, PARK_CONC], default=PARK_CONC)
+    # rain streaks under the two drain spouts
+    for y in (-6.0, 7.5):
+        b.box((0.05, 0.9, 2.6), (-0.27, y, 1.4), STAIN, 0.0)
+        tube(b, [(-0.2, y, 0.1), (-0.75, y, 0.0)], 0.12, STEEL, 4)
+    # columns: half ones at the ends so neighbours close them, one in the middle
+    for y, w in ((y0 + 0.45, 0.9), (0.0, 1.4), (y1 - 0.45, 0.9)):
+        b.box((1.6, w, FLOOR - 1.0), (1.3, y, (FLOOR - 1.0) / 2), PARK_CONC, 0.0)
+    # steel cable rail above the spandrel
+    for z in (4.3, 4.9):
+        tube(b, [(0.05, y0, z), (0.05, y1, z)], 0.05, GALV, 4)
+    # the inside: back wall, ramp stripe and a ceiling beam, all set back
+    b.poly([(6.5, y0, 0.0), (6.5, y1, 0.0), (6.5, y1, FLOOR - 1.0), (6.5, y0, FLOOR - 1.0)], PARK_BACK)
+    b.box((0.06, BAY, 0.7), (6.46, 0, 3.0), KERB_EDGE, 0.0)
+    b.box((1.0, BAY, 1.1), (3.6, 0, FLOOR - 1.55), PARK_DARK, 0.0)
+
+
+def car_park_lens(b):
+    """Ceiling light tubes of one deck."""
+    for y in (-6.25, 6.25):
+        b.box((0.3, 9.0, 0.14), (5.0, y, FLOOR - 1.15), TUBE_WHITE, 0.0)
+        b.box((0.3, 9.0, 0.14), (2.4, y, FLOOR - 1.15), TUBE_WHITE, 0.0)
+
+
+WINDOWS = ((-7.6, 6.6, 6.4, 3.0), (5.2, 4.2, 8.6, 0.6))  # y centre, width, height, sill
+
+
+def balcony_bay(b):
+    """One flat's front: wall with two recessed openings, balcony, railing, privacy fins, AC unit."""
+    y0, y1 = -BAY / 2, BAY / 2
+    depth = 3.4
+    # wall, built round the openings so the glass can sit back in a reveal
+    cuts = sorted(WINDOWS)
+    edges = [y0]
+    for yc, w, h, sill in cuts:
+        edges += [yc - w / 2, yc + w / 2]
+    edges.append(y1)
+    for k in range(0, len(edges), 2):  # full-height piers between openings
+        a, c = edges[k], edges[k + 1]
+        b.poly([(0, a, 0), (0, c, 0), (0, c, FLOOR), (0, a, FLOOR)], FLAT_WALL)
+    for yc, w, h, sill in cuts:
+        a, c = yc - w / 2, yc + w / 2
+        if sill > 0:
+            b.poly([(0, a, 0), (0, c, 0), (0, c, sill), (0, a, sill)], FLAT_WALL)
+        b.poly([(0, a, sill + h), (0, c, sill + h), (0, c, FLOOR), (0, a, FLOOR)], FLAT_WALL)
+        # reveal: sides, head and sill, 0.5 deep
+        r = 0.5
+        b.poly([(0, a, sill), (r, a, sill), (r, a, sill + h), (0, a, sill + h)], FRAME_DARK)
+        b.poly([(0, c, sill), (0, c, sill + h), (r, c, sill + h), (r, c, sill)], FRAME_DARK)
+        b.poly([(0, a, sill + h), (r, a, sill + h), (r, c, sill + h), (0, c, sill + h)], FRAME_DARK)
+        b.poly([(0, a, sill), (0, c, sill), (r, c, sill), (r, a, sill)], FLAT_SLAB)
+        # frame bars in front of the glass
+        b.box((0.12, 0.16, h), (r - 0.08, yc, sill + h / 2), FRAME_DARK, 0.0)
+        b.box((0.12, w, 0.16), (r - 0.08, yc, sill + h * 0.62), FRAME_DARK, 0.0)
+    # balcony slab with a drip edge, and the fins that divide one flat from the next
+    extrude(b, [(-depth, 0.0), (0.0, 0.0), (0.0, 0.55), (-depth, 0.55)], y0, y1, [PARK_DARK, FLAT_SLAB, FLAT_SLAB, FLAT_SLAB], default=FLAT_SLAB)
+    for y in (y0 + 0.2, y1 - 0.2):
+        b.box((depth, 0.4, FLOOR - 0.55), (-depth / 2, y, 0.55 + (FLOOR - 0.55) / 2), FLAT_WALL, 0.0)
+    # railing: posts, top rail, coloured infill panels with a gap under them
+    x = -depth + 0.15
+    for k in range(6):
+        y = y0 + 0.6 + (BAY - 1.2) * k / 5
+        b.box((0.14, 0.14, 3.3), (x, y, 0.55 + 1.65), FRAME_DARK, 0.0)
+    b.box((0.2, BAY - 0.8, 0.16), (x, 0, 3.9), FRAME_DARK, 0.0)
+    for k in range(5):
+        y = y0 + 0.6 + (BAY - 1.2) * (k + 0.5) / 5
+        b.box((0.06, (BAY - 1.2) / 5 - 0.35, 2.5), (x, y, 2.25), FLAT_PANEL, 0.0)
+    # outdoor AC unit and its pipe up the wall
+    b.box((1.1, 2.6, 1.9), (-0.75, 10.0, 0.55 + 0.95), UNIT_GREY, 0.05)
+    b.cylinder(0.62, 0.06, (-1.32, 10.0, 1.55), "X", UNIT_DARK, 10)
+    tube(b, [(-0.2, 11.2, 2.3), (-0.08, 11.2, 2.6), (-0.08, 11.2, FLOOR)], 0.08, UNIT_GREY, 4)
+
+
+def balcony_bay_lens(b):
+    """The glass of both openings. Neon for a lit flat, dark SmoothPlastic for one that is out."""
+    for yc, w, h, sill in WINDOWS:
+        a, c = yc - w / 2, yc + w / 2
+        b.poly([(0.5, a, sill), (0.5, c, sill), (0.5, c, sill + h), (0.5, a, sill + h)], PANE)
+
+
+def billboard(b):
+    """Steel billboard: 40 x 14 face 14 studs up, faces -X. Origin on the roof or ground under its centre."""
+    w, h, up = 40.0, 14.0, 14.0
+    for y in (-11.0, 11.0):  # two box columns with base plates and a kicker brace each
+        b.box((1.3, 1.3, up + h), (1.2, y, (up + h) / 2), STEEL, 0.0)
+        b.box((3.0, 3.0, 0.3), (1.2, y, 0.15), STEEL, 0.0)
+        member(b, (1.2, y, up * 0.55), (7.0, y, 0.2), 0.5, STEEL)
+    for z in (up + 0.6, up + h / 2, up + h - 0.6):  # horizontal girts behind the face
+        member(b, (0.45, -w / 2 + 0.4, z), (0.45, w / 2 - 0.4, z), 0.4, GALV)
+    for k in range(9):  # vertical stringers
+        y = -w / 2 + 0.6 + (w - 1.2) * k / 8
+        member(b, (0.3, y, up), (0.3, y, up + h), 0.22, GALV)
+    b.box((0.16, w, h), (0.02, 0, up + h / 2), FRAME_DARK, 0.0)  # backing sheet and trim
+    # catwalk under the face with a rail
+    b.box((2.6, w, 0.16), (-1.2, 0, up - 0.5), GALV, 0.0)
+    for k in range(9):
+        y = -w / 2 + 0.3 + (w - 0.6) * k / 8
+        member(b, (-2.4, y, up - 0.5), (-2.4, y, up + 2.6), 0.12, GALV)
+        member(b, (-0.1, y, up - 1.3), (-2.4, y, up - 0.5), 0.14, STEEL)
+    tube(b, [(-2.4, -w / 2 + 0.3, up + 2.6), (-2.4, w / 2 - 0.3, up + 2.6)], 0.07, GALV, 4)
+    tube(b, [(-2.4, -w / 2 + 0.3, up + 1.1), (-2.4, w / 2 - 0.3, up + 1.1)], 0.05, GALV, 4)
+    # four lamp arms reaching out from the catwalk
+    for k in range(4):
+        y = -w / 2 + w * (k + 0.5) / 4
+        tube(b, [(-2.4, y, up - 0.4), (-4.6, y, up - 0.1), (-5.6, y, up + 0.5)], 0.1, STEEL, 4)
+        b.box((1.1, 1.6, 0.5), (-5.7, y, up + 0.75), STEEL, 0.06, rot=Matrix.Rotation(math.radians(35), 4, "Y"))
+
+
+def billboard_lens(b):
+    w, h, up = 40.0, 14.0, 14.0
+    b.poly([(-0.07, -w / 2 + 0.5, up + 0.5), (-0.07, -w / 2 + 0.5, up + h - 0.5), (-0.07, w / 2 - 0.5, up + h - 0.5), (-0.07, w / 2 - 0.5, up + 0.5)], BOARD)
+
+
+def tower_crown(b):
+    """Top of a tower, 40 x 40: parapet, set-back plant room with louvres, coolers, lattice mast."""
+    half = 20.0
+    ring = [(half, -half), (half, half), (-half, half), (-half, -half)]
+    inner = [(half - 0.9, -half + 0.9), (half - 0.9, half - 0.9), (-half + 0.9, half - 0.9), (-half + 0.9, -half + 0.9)]
+    for k in range(4):  # parapet: outer face, coping, inner face
+        a, c = ring[k], ring[(k + 1) % 4]
+        ia, ic = inner[k], inner[(k + 1) % 4]
+        b.poly([(a[0], a[1], 0), (c[0], c[1], 0), (c[0], c[1], 3.2), (a[0], a[1], 3.2)], CONC_DARK)
+        b.poly([(a[0], a[1], 3.2), (c[0], c[1], 3.2), (ic[0], ic[1], 3.2), (ia[0], ia[1], 3.2)], CONC_TOP)
+        b.poly([(ic[0], ic[1], 0.2), (ia[0], ia[1], 0.2), (ia[0], ia[1], 3.2), (ic[0], ic[1], 3.2)], CONC_DARK)
+    b.poly([(x, y, 0.2) for x, y in inner], ROOF_DARK)
+    # plant room, set back, with three louvre bands on each face
+    b.box((24, 24, 9), (-2, 0, 4.7), CONC, 0.0)
+    b.box((25, 25, 0.5), (-2, 0, 9.45), CONC_DARK, 0.0)
+    for z in (3.0, 5.0, 7.0):
+        b.box((24.3, 16, 0.9), (-2, 0, z), UNIT_DARK, 0.0)
+        b.box((16, 24.3, 0.9), (-2, 0, z), UNIT_DARK, 0.0)
+    # coolers with fan rings along one side
+    for y in (-12.0, 0.0, 12.0):
+        b.box((5.0, 7.0, 3.4), (14.0, y, 1.9), UNIT_GREY, 0.08)
+        b.cylinder(1.9, 0.5, (14.0, y, 3.85), "Z", UNIT_DARK, 10)
+    # lattice mast on the plant room
+    base, top, r0, r1 = 9.7, 44.0, 1.6, 0.35
+    legs = []
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        legs.append(((-2 + r0 * math.cos(a), r0 * math.sin(a), base), (-2 + r1 * math.cos(a), r1 * math.sin(a), top)))
+    for p0, p1 in legs:
+        member(b, p0, p1, 0.22, STEEL_LIGHT)
+    levels = 7
+    for i in range(levels):
+        t0, t1 = i / levels, (i + 1) / levels
+        for k in range(3):
+            a0, a1 = Vector(legs[k][0]).lerp(Vector(legs[k][1]), t0), Vector(legs[(k + 1) % 3][0]).lerp(Vector(legs[(k + 1) % 3][1]), t1)
+            member(b, a0, a1, 0.1, STEEL_LIGHT)
+            h0, h1 = Vector(legs[k][0]).lerp(Vector(legs[k][1]), t1), Vector(legs[(k + 1) % 3][0]).lerp(Vector(legs[(k + 1) % 3][1]), t1)
+            member(b, h0, h1, 0.1, STEEL_LIGHT)
+    tube(b, [(-2, 0, top), (-2, 0, top + 9)], 0.1, STEEL_LIGHT, 4)
+    for k in range(2):  # dish antennas
+        b.cylinder(1.3, 0.4, (-2 + 1.6 * (1 if k else -1), 0, 26 + 6 * k), "X", UNIT_GREY, 10, radius2=0.5)
+
+
+def tower_crown_lens(b):
+    """Red aviation beacons: one on the mast, one on each parapet corner."""
+    b.box((0.9, 0.9, 1.1), (-2, 0, 44.6), BEACON, 0.0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((0.6, 0.6, 0.7), (sx * 19.5, sy * 19.5, 3.55), BEACON, 0.0)
+
+
+def roof_plant(b):
+    """Plant on a flat roof, about 26 x 18: two chillers, duct, water tank on legs, stair head."""
+    for y in (-6.0, 1.5):
+        b.box((9.0, 5.2, 4.0), (-6.0, y, 2.3), UNIT_GREY, 0.08)
+        b.box((9.2, 5.4, 0.3), (-6.0, y, 0.15), UNIT_DARK, 0.0)
+        for x in (-8.3, -3.7):
+            b.cylinder(1.7, 0.45, (x, y, 4.5), "Z", UNIT_DARK, 10)
+    b.box((2.2, 12.0, 1.8), (0.4, -2.2, 3.0), GALV, 0.0)  # duct across to the riser
+    b.box((2.2, 2.2, 3.0), (0.4, -8.0, 1.5), GALV, 0.0)
+    # water tank on a steel frame
+    b.cylinder(3.2, 6.4, (8.0, -4.5, 6.4), "Z", UNIT_GREY, 12)
+    b.cylinder(3.3, 0.3, (8.0, -4.5, 9.75), "Z", UNIT_DARK, 12, radius2=0.6)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            member(b, (8.0 + sx * 2.3, -4.5 + sy * 2.3, 0), (8.0 + sx * 2.3, -4.5 + sy * 2.3, 3.2), 0.3, STEEL)
+    member(b, (5.7, -6.8, 1.6), (10.3, -2.2, 1.6), 0.16, STEEL)
+    member(b, (5.7, -2.2, 1.6), (10.3, -6.8, 1.6), 0.16, STEEL)
+    tube(b, [(8.0, -1.3, 4.0), (8.0, 1.2, 4.0), (8.0, 1.2, 0.2)], 0.22, STEEL, 5)
+    # stair head with a door and a lamp bracket
+    b.box((7.0, 5.5, 8.0), (7.5, 6.0, 4.0), CONC, 0.0)
+    b.box((7.4, 5.9, 0.4), (7.5, 6.0, 8.2), CONC_DARK, 0.0)
+    b.box((0.12, 2.6, 6.2), (3.96, 6.0, 3.1), FRAME_DARK, 0.0)
+    b.box((0.5, 0.9, 0.35), (3.8, 6.0, 6.9), STEEL, 0.0)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "NONE"
@@ -433,6 +667,11 @@ def main():
         ("DeckPierBase", deck_pier_base, "concrete"), ("GuardRail", guard_rail, "steel"), ("TunnelWall", tunnel_wall, "concrete"),
         ("TunnelLamp", tunnel_lamp, "steel"), ("TunnelLampLens", tunnel_lamp_lens, "lens"), ("TunnelSign", tunnel_sign, "steel"),
         ("TunnelSignLens", tunnel_sign_lens, "lens"),
+        ("CarParkLevel", car_park_level, "concrete"), ("CarParkLens", car_park_lens, "lens"),
+        ("BalconyBay", balcony_bay, "concrete"), ("BalconyBayLens", balcony_bay_lens, "lens"),
+        ("Billboard", billboard, "steel"), ("BillboardLens", billboard_lens, "lens"),
+        ("TowerCrown", tower_crown, "concrete"), ("TowerCrownLens", tower_crown_lens, "lens"),
+        ("RoofPlant", roof_plant, "steel"),
     ]
     report = {}
     for name, fn, mat in pieces:

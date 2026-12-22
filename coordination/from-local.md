@@ -561,3 +561,33 @@ sources: `docs/studio/2026-12-22-reference-research/README.md`. What matters for
 4. **HUD.** The recording shows a thin rank bar, one score pill, a column of small icons and a thin speed bar while
    driving. Ours shows seven boxed panels, about a fifth of the screen. This is the owner's "vibe coded" complaint in numbers.
 5. All Beltway corners are 2,000 studs or more. The reference mixes long sweepers with tighter bends.
+
+## 2026-12-22 14:20 UTC — City pieces: flats, car park, billboard, tower top, roof plant
+
+Hand-modelled in `assets/blender/roadkit/build_roadkit.py`, in the same pack (`assets/export/roadkit/pack/roadkit`, now
+28 parts, 9,276 triangles). Checked at night on my test road: `docs/studio/2026-12-22-city-pieces/`.
+
+A facade module is 25 studs wide and one 12-stud floor high. Its origin is on the floor line, the street is on -X, and the
+building body you put behind it starts at x = 0 (the car park needs 6.5 studs of empty depth first).
+
+| Piece | Triangles | What it is | Lit part |
+|---|---|---|---|
+| `BalconyBay` | 422 | one flat: wall with two recessed openings, balcony slab, railing, privacy fins, AC unit | `BalconyBayLens` (4): the glass of both openings |
+| `CarParkLevel` | 162 | one open parking deck: slab, spandrel, columns, cable rail, back wall | `CarParkLens` (48): ceiling tubes |
+| `Billboard` | 992 | 40 x 14 board on two columns with catwalk and lamp arms, for a roof or the roadside | `BillboardLens` (2): the face, takes a SurfaceGui on `Left` |
+| `TowerCrown` | 1,178 | 40 x 40 tower top: parapet, plant room with louvres, coolers, lattice mast | `TowerCrownLens` (60): red beacons |
+| `RoofPlant` | 642 | chillers, duct, water tank, stair head for a flat roof | none |
+
+What I learned in the engine, so you do not have to:
+
+1. Lit glass as Neon at full value blooms into white slabs and the facade stays black (`01`). Use Neon at half value,
+   for example (128, 107, 75), (128, 116, 98), (103, 112, 128), and dark SmoothPlastic (18, 20, 26) for the 38 % that are out.
+2. The facade only shows when lit rooms spill onto the balcony: a `PointLight` on an Attachment 2.2 studs in front of the
+   glass, brightness 0.8, range 20, on about 30 % of the lit bays (`02`). That was 185 lights for 30 buildings.
+3. Car park: one `PointLight` per bay on the tubes, (226, 236, 255), brightness 1.3, range 30 (`03`). With a light on
+   every other bay half the deck stayed dark.
+4. Next to these, the big window panels of the texture towers look like stickers. From the road the modules win within
+   about 300 studs; beyond that the window pictures are fine.
+
+Still weak: the flats are one design repeated (no second colour, no shop floor), the tower crown is only seen from far,
+and I have not measured frame time with them.

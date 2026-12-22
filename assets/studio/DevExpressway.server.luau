@@ -374,12 +374,116 @@ local function tower(at, yaw, w, d, h, style)
 		img.TileSize = UDim2.fromOffset(tile.X * 4 * scale, tile.Y * 4 * scale)
 		img.Parent = gui
 	end
-	if h > 300 and rng:NextNumber() < 0.5 then
+	if h > 150 and kit and kit:FindFirstChild("TowerCrown") then
+		-- hand-modelled top instead of a flat roof: parapet, plant room, mast, red beacons
+		local k = math.min(w, d) / 40
+		local top = CFrame.new(at.X, h, at.Z) * CFrame.Angles(0, yaw, 0)
+		for _, name in { "TowerCrown", "TowerCrownLens" } do
+			local p = mesh(root, name, top, nil, if name == "TowerCrown" then Enum.Material.Concrete else Enum.Material.Neon)
+			if p then
+				local c = kit[name]:GetAttribute("Centre") or Vector3.zero
+				p.Size = Vector3.new(p.Size.X * k, p.Size.Y, p.Size.Z * k)
+				p.CFrame = top * CFrame.new(c.X * k, c.Y, c.Z * k)
+				p.CastShadow = false
+			end
+		end
+	elseif h > 300 and rng:NextNumber() < 0.5 then
 		local beacon = part(root, "Beacon", Vector3.new(2, 2, 2), CFrame.new(at.X, h + 9, at.Z), Color3.fromRGB(255, 40, 30), Enum.Material.Neon)
 		beacon.CanCollide = false
 		local mast = part(root, "Mast", Vector3.new(0.8, 16, 0.8), CFrame.new(at.X, h + 8, at.Z), Color3.fromRGB(60, 60, 64), Enum.Material.Metal)
 		mast.CanCollide = false
 	end
+end
+
+-- Buildings from the kit's facade modules (25 wide, one 12-stud floor high, street on the module's -X).
+local GROUND = ORIGIN.Y - 60
+-- Lit window glass. Neon at half value: at full value every window blooms into a white slab.
+local PANES = { Color3.fromRGB(128, 107, 75), Color3.fromRGB(128, 116, 98), Color3.fromRGB(103, 112, 128), Color3.fromRGB(128, 98, 60) }
+local ADS = { "MERIDIAN FM 98.6", "HARBOR CITY BANK", "NORTH SHORE OUTLETS", "BELTWAY TIRE & LUBE" }
+local function facade(f, side, offset, bays, floors, kind)
+	local model = Instance.new("Model")
+	model.Name = kind
+	local wide = bays * 25
+	local turn = if side > 0 then CFrame.identity else CFrame.Angles(0, math.pi, 0)
+	local front = f.cf * CFrame.new(side * offset, GROUND - f.cf.Position.Y, 0) * turn -- wall plane, at ground level
+	local depth = if kind == "CarPark" then 60 else 44
+	local set = if kind == "CarPark" then 6.5 else 0
+	local body = part(model, "Body", Vector3.new(depth - set, floors * 12, wide), front * CFrame.new(set + (depth - set) / 2, floors * 6, 0), if kind == "CarPark" then Color3.fromRGB(40, 41, 44) else Color3.fromRGB(96, 92, 84), Enum.Material.Concrete)
+	body.CastShadow = false
+	for level = 3, floors - 1 do -- the floors below the deck are never seen from the road
+		for bay = 1, bays do
+			local at = front * CFrame.new(0, level * 12, -wide / 2 + (bay - 0.5) * 25)
+			if kind == "CarPark" then
+				mesh(model, "CarParkLevel", at, nil, Enum.Material.Concrete)
+				local lens = mesh(model, "CarParkLens", at, nil, Enum.Material.Neon, Color3.fromRGB(232, 240, 255))
+				if lens then
+					lens.CastShadow = false
+					local l = Instance.new("PointLight")
+					l.Color = Color3.fromRGB(226, 236, 255)
+					l.Brightness = 1.3
+					l.Range = 30
+					l.Shadows = false
+					l.Parent = lens
+				end
+			else
+				mesh(model, "BalconyBay", at, nil, Enum.Material.Concrete)
+				local lit = rng:NextNumber() < 0.62
+				local lens = mesh(model, "BalconyBayLens", at, nil, if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic, if lit then PANES[rng:NextInteger(1, #PANES)] else Color3.fromRGB(18, 20, 26))
+				if lens then
+					lens.CastShadow = false
+					if lit and rng:NextNumber() < 0.3 then
+						-- a lit room spills onto its balcony: this is what makes the railing and fins show
+						local spill = Instance.new("Attachment")
+						spill.CFrame = CFrame.new(-2.2, 1.5, 0)
+						spill.Parent = lens
+						local l = Instance.new("PointLight")
+						l.Color = Color3.new(lens.Color.R * 2, lens.Color.G * 2, lens.Color.B * 2)
+						l.Brightness = 0.8
+						l.Range = 20
+						l.Shadows = false
+						l.Parent = spill
+					end
+				end
+			end
+		end
+	end
+	if kind == "CarPark" then
+		part(model, "Roof", Vector3.new(depth, 1, wide), front * CFrame.new(depth / 2 - 0.25, floors * 12 - 0.5, 0), Color3.fromRGB(120, 118, 112), Enum.Material.Concrete)
+	else
+		mesh(model, "RoofPlant", front * CFrame.new(22, floors * 12, 0), nil, Enum.Material.Metal)
+		if bays >= 4 then
+			local at = front * CFrame.new(5, floors * 12, wide / 2 - 24)
+			mesh(model, "Billboard", at, nil, Enum.Material.Metal)
+			local board = mesh(model, "BillboardLens", at, nil, Enum.Material.SmoothPlastic, Color3.fromRGB(236, 238, 240))
+			if board then
+				board.CastShadow = false
+				local gui = Instance.new("SurfaceGui")
+				gui.Face = Enum.NormalId.Left
+				gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				gui.PixelsPerStud = 12
+				gui.LightInfluence = 0
+				gui.Brightness = 1.1
+				gui.MaxDistance = 3000
+				gui.Parent = board
+				local hue = rng:NextNumber()
+				local back = Instance.new("Frame")
+				back.Size = UDim2.fromScale(1, 1)
+				back.BorderSizePixel = 0
+				back.BackgroundColor3 = Color3.fromHSV(hue, 0.75, 0.5)
+				back.Parent = gui
+				local label = Instance.new("TextLabel")
+				label.Size = UDim2.new(1, -40, 1, -40)
+				label.Position = UDim2.fromOffset(20, 20)
+				label.BackgroundTransparency = 1
+				label.Font = Enum.Font.GothamBlack
+				label.TextScaled = true
+				label.TextColor3 = Color3.fromRGB(250, 250, 245)
+				label.Text = ADS[rng:NextInteger(1, #ADS)]
+				label.Parent = back
+			end
+		end
+	end
+	model.Parent = root
 end
 
 -- build, a few segments per frame so the server keeps breathing
@@ -407,7 +511,14 @@ for i, f in frames do
 			end
 		end
 	end
-	if i % 2 == 1 then
+	if kit and kit:FindFirstChild("BalconyBay") and i % 8 == 3 and not (i >= TUNNEL[1] - 2 and i <= TUNNEL[2] + 2) then
+		-- hand-modelled fronts close to the deck: flats on one side, a car park on the other
+		local side = if (i // 8) % 2 == 0 then 1 else -1
+		facade(f, side, DECK / 2 + 26, rng:NextInteger(4, 5), rng:NextInteger(8, 11), "Flats")
+		if f.turn == 0 then
+			facade(f, -side, DECK / 2 + 30, 4, rng:NextInteger(7, 8), "CarPark")
+		end
+	elseif i % 2 == 1 then
 		for _, side in { -1, 1 } do
 			if rng:NextNumber() < 0.6 then
 				local w, d, h = rng:NextInteger(40, 90), rng:NextInteger(40, 80), rng:NextInteger(70, 128)

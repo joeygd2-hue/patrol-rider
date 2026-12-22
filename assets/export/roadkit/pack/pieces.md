@@ -2,7 +2,13 @@
 
 | Piece | Triangles | Size x, y, z (studs) | y from .. to |
 |---|---|---|---|
+| `BalconyBay` | 422 | 3.9 x 12.0 x 25.0 | 0.0 .. 12.0 |
+| `BalconyBayLens` | 4 | 0.0 x 8.8 x 18.2 | 0.6 .. 9.4 |
 | `Barrier` | 156 | 2.5 x 3.6 x 25.0 | 0.0 .. 3.6 |
+| `Billboard` | 992 | 13.5 x 28.0 x 40.0 | 0.0 .. 28.0 |
+| `BillboardLens` | 2 | 0.0 x 13.0 x 39.0 | 14.5 .. 27.5 |
+| `CarParkLens` | 48 | 2.9 x 0.1 x 21.5 | 10.8 .. 10.9 |
+| `CarParkLevel` | 162 | 7.3 x 12.0 x 25.0 | -1.0 .. 11.0 |
 | `DeckPierBase` | 70 | 11.0 x 4.0 x 12.0 | 0.0 .. 4.0 |
 | `DeckPierCap` | 96 | 19.0 x 7.0 x 9.0 | -7.0 .. 0.0 |
 | `DeckPierShaft` | 48 | 8.0 x 10.0 x 9.0 | -10.0 .. 0.0 |
@@ -16,6 +22,9 @@
 | `NoiseWall` | 336 | 0.7 x 10.6 x 25.0 | 0.0 .. 10.6 |
 | `ParapetRail` | 84 | 0.3 x 1.2 x 25.0 | 0.0 .. 1.2 |
 | `Pier` | 296 | 72.0 x 63.5 x 15.0 | -63.0 .. 0.5 |
+| `RoofPlant` | 642 | 21.9 x 9.9 x 18.1 | 0.0 .. 9.9 |
+| `TowerCrown` | 1178 | 40.0 x 53.0 x 40.0 | 0.0 .. 53.0 |
+| `TowerCrownLens` | 60 | 39.6 x 41.9 x 39.6 | 3.2 .. 45.1 |
 | `TunnelLamp` | 132 | 1.1 x 0.8 x 8.0 | -0.4 .. 0.4 |
 | `TunnelLampLens` | 12 | 0.6 x 0.4 x 7.6 | -0.4 .. 0.0 |
 | `TunnelSign` | 108 | 0.3 x 1.5 x 3.0 | -0.8 .. 0.8 |
