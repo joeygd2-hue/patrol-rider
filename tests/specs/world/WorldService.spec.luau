@@ -109,17 +109,18 @@ return function(t)
 			local Enum = env.roblox.Enum
 			WorldService:Init()
 			local lighting = env.game:GetService("Lighting")
-			-- night key: the sodium wash (WorldConfig.NightLook)
+			-- night key: the lamps light the road (WorldConfig.NightLook)
 			local look = env.require("ReplicatedStorage/Shared/Config/WorldConfig").NightLook
 			expect(lighting.Brightness).toBeNear(look.moonBrightness, 1e-6)
 			expect(lighting.EnvironmentSpecularScale).toBe(1)
 			expect(lighting.EnvironmentDiffuseScale).toBeNear(look.skyDiffuse, 1e-6)
 			expect(lighting.ExposureCompensation).toBeNear(look.exposure, 1e-6)
 			expect(lighting.OutdoorAmbient.B).toBeNear(look.outdoorAmbient.B, 1e-4)
-			-- warm wash: red > green > blue, bright enough to read the road unlit
-			expect(lighting.OutdoorAmbient.R).toBeGreaterThan(lighting.OutdoorAmbient.G)
-			expect(lighting.OutdoorAmbient.G).toBeGreaterThan(lighting.OutdoorAmbient.B)
-			expect(lighting.OutdoorAmbient.R * 255).toBeGreaterThan(120)
+			-- a dark, near-neutral wash (measured in Studio, 2026-12-22): the
+			-- colour comes from the lamps, a brighter wash turned the night grey
+			local wash = lighting.OutdoorAmbient
+			expect(math.max(wash.R, wash.G, wash.B) * 255).toBeBetween(40, 90)
+			expect((math.max(wash.R, wash.G, wash.B) - math.min(wash.R, wash.G, wash.B)) * 255).toBeLessThan(12)
 			local atmosphere = lighting.Atmosphere
 			expect(atmosphere.Density).toBeNear(look.hazeDensity, 1e-6)
 			expect(atmosphere.Offset).toBeNear(look.hazeOffset, 1e-6)

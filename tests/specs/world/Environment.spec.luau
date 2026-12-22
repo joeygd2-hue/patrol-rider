@@ -111,9 +111,10 @@ return function(t)
 			expect(golden.brightness).toBeNear(2.8, 1e-9)
 			expect(golden.sunRays).toBeNear(0.1, 1e-9)
 			expect(math.floor(golden.shiftTop.G * 255 + 0.5)).toBe(186)
-			-- concrete never blooms by day; only emitters bloom at night
+			-- concrete never blooms by day; only emitters bloom at night: a white
+			-- car under a lamp must stay below the threshold (Studio, 2026-12-22)
 			expect(Environment.lightingFor(13, "clear").bloomThreshold).toBeGreaterOrEqual(1.8)
-			expect(Environment.lightingFor(23, "clear").bloomThreshold).toBeLessThan(1.0)
+			expect(Environment.lightingFor(23, "clear").bloomThreshold).toBeBetween(1.2, 1.7)
 			-- blue hour sits between golden and night
 			local blue = Environment.lightingFor(19.2, "clear")
 			expect(blue.brightness).toBeBetween(night.brightness, golden.brightness)

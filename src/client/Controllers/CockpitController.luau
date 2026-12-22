@@ -36,6 +36,7 @@ local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleLooks = require(Shared.Config.VehicleLooks)
 
 local Cockpit = script.Parent.Parent.Cockpit
+local Arms = require(Cockpit.Arms)
 local Cluster = require(Cockpit.Cluster)
 local CockpitCamera = require(Cockpit.CockpitCamera)
 local Console = require(Cockpit.Console)
@@ -77,6 +78,7 @@ type Own = {
 	drawn: boolean, -- drawing failed once: leave the screens alone
 	inside: boolean, -- cockpit view dressing applied
 	fades: { BasePart },
+	arms: Arms.Arms?, -- cockpit view only
 	input: Instruments.Input,
 	extra: Cluster.Extra,
 	info: Console.Info,
@@ -196,7 +198,7 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 end
 
 --------------------------------------------------------------------------
--- Cockpit view dressing: own head away, own windows clear
+-- Cockpit view dressing: own avatar away, driver's arms in, own windows clear
 --------------------------------------------------------------------------
 
 local function applyInside(o: Own)
@@ -208,12 +210,18 @@ local function applyInside(o: Own)
 	end
 	table.clear(o.fades)
 	if not o.inside then
+		if o.arms then
+			Arms.destroy(o.arms)
+			o.arms = nil
+		end
 		return
 	end
+	if not o.arms or o.arms.folder.Parent == nil then
+		o.arms = Arms.new(o.model, o.root, CockpitCamera.eyeOf(o.def.id))
+	end
 	if character then
-		for _, child in character:GetChildren() do
-			local part = if child:IsA("Accessory") then child:FindFirstChildWhichIsA("BasePart") else child
-			if part and part:IsA("BasePart") and (child:IsA("Accessory") or child.Name == "Head") then
+		for _, part in character:GetDescendants() do
+			if part:IsA("BasePart") then
 				part.LocalTransparencyModifier = 1
 				table.insert(o.fades, part)
 			end
@@ -297,6 +305,7 @@ local function enter(model: Model, vehicleId: string)
 		drawn = true,
 		inside = false,
 		fades = {},
+		arms = nil,
 		input = { speed = 0, rpm = 0, gear = 0, throttle = 0, brake = 0, handbrake = false, manual = false },
 		extra = {
 			clock = 0,
@@ -330,6 +339,7 @@ local function enter(model: Model, vehicleId: string)
 	if humanoid then
 		o.hands = Hands.new(humanoid, root)
 	end
+	Arms.prepare()
 end
 
 local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
@@ -377,6 +387,9 @@ local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
 	if o.hands then
 		-- paddles: the hand stays on the wheel for a sequential change
 		Hands.step(o.hands, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
+	end
+	if o.arms then
+		Arms.step(o.arms, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
 	end
 	local close = eye ~= nil and (o.root.CFrame.Position - eye).Magnitude < CockpitController.DRAW_DISTANCE
 	if o.drawn and (inside or close) then

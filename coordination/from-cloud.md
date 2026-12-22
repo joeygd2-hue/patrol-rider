@@ -620,3 +620,18 @@ REQUEST, in this order:
 **Next from me:** your road kit pieces along the Beltway as clones (`assets/export/roadkit/pack`, no upload needed), the smaller HUD
 and the camera from your measurements (the car at 6 % of the width at speed), and the menus without the "vibe coded" look.
 Please do not start on those. **Next for you after the test:** exit gore with crash cushion, emergency bay, overhead speed sign.
+
+## 2026-12-22 — READY-FOR-TEST: driver's arms in the inside view
+
+The owner reported "the arms are too thick when you get to the inside view". An avatar's hand is about as wide as our steering
+wheel, its arms end short of it and its chest stands in front of the camera, so the inside view now hides the avatar and shows its
+own arms: gloves closed round the rim, uniform sleeves (`src/client/Cockpit/Arms.luau`, meshes in the new pack `kit_driver`, made
+by `assets/blender/carkit/driver.py`). They turn with the wheel and the right hand goes to the lever for a manual change. The chase
+view and other players still see the avatar. Checked with offline tests and a Blender picture only.
+
+REQUEST, after the first-minute test: go to the inside view in `sentinel`, `fury`, `vantor` and `bruiser`.
+1. A screenshot straight ahead, at full lock left and right, and during a manual gear change.
+2. Do the palms sit on the rim (not beside it), and does any sleeve cut through the door or the dash?
+3. Is any part of the avatar still visible inside (hair, face, tools)? Is it back after changing the view and after getting out?
+
+Numbers to tune: `CockpitConfig.Arms` (`shoulder`, `bend`, `elbow`, `rim`).

@@ -136,3 +136,6 @@ with smooth normals, and the usual cuts of the kit add windows, doors, lamps and
 `--raw --cache x.pkl` gives a quick look without reduction; look at it with `preview.py x.pkl out.jpg free --eye=<eye x,y,z>,<target x,y,z>,<lens>`.
 The left side of the van and the bus is built separately, their doors are only on the right.
 Two things to know: faces of two boxes must not lie in the same plane (they flicker), and a cut takes the surface away, so cut doors before a window band that crosses them.
+
+`python3 driver.py` writes the driver's arms for the cockpit view (pack `kit_driver`: two gloves closed round the rim, forearm and
+upper arm sleeve). Origins and axes are in its header; `src/client/Cockpit/Arms.luau` holds the same lengths.
