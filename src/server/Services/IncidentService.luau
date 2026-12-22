@@ -69,6 +69,11 @@ export type ScriptedParams = {
 	carId: number?, -- use an existing car instead of spawning
 	flee: boolean?, -- start the pursuit at once
 	startLevel: number?,
+	-- (added by modes) a stop initiated on this suspect always flees
+	forceFlee: boolean?,
+	-- (added by modes) false: closing pays nothing and records no duty
+	-- events; the activity that created it pays instead (default true)
+	rewards: boolean?,
 }
 
 local log = Log.scope("Incident")
@@ -88,6 +93,8 @@ local ambientOf: { [number]: Incident } = {} -- user id -> the ambient violation
 local rolled: { [number]: boolean } = {} -- car ids already rolled for ambient violations
 local initiated: { [Player]: boolean } = {} -- started a stop this session
 local lastContact: { [Player]: number } = {}
+local forceFleeIds: { [number]: boolean } = {} -- (modes) scripted: stops always flee
+local unpaidIds: { [number]: boolean } = {} -- (modes) scripted: the activity pays
 local nextId = 1
 local rng = Rng.new(Rng.hashString("incidents"))
 local scheduler = IncidentScheduler.new(Schedule, rng:Fork("schedule"))
@@ -386,7 +393,7 @@ local function close(incident: Incident, override: string?)
 		if player.Parent == nil then
 			continue
 		end
-		if result ~= "cancelled" then
+		if result ~= "cancelled" and not unpaidIds[incident.id] then
 			local summary = PursuitRewards.summary(state, player.UserId, context)
 			EconomyService.grant(player, {
 				credits = summary.totalCredits,
@@ -418,6 +425,8 @@ local function close(incident: Incident, override: string?)
 		scheduler:ambientEnded(incident.ambientFor, now())
 	end
 	incidents[incident.id] = nil
+	forceFleeIds[incident.id] = nil
+	unpaidIds[incident.id] = nil
 	Net.broadcast("IncidentClosed", incident.id, outcome)
 	log.debug("incident %d (%s) closed: %s after %.1fs", incident.id, incident.def.id, result, outcome.duration)
 	IncidentService.Closed:Fire(incident.id, outcome, participants)
@@ -551,7 +560,7 @@ local function initiate(incident: Incident, player: Player)
 	initiated[player] = true
 	local result, events = PursuitLogic.initiate(incident.state, player.UserId, {
 		odds = Incidents.complianceOdds(incident.def, rankBandOf(player)),
-		forceFlee = first or incident.def.startsFleeing,
+		forceFlee = first or incident.def.startsFleeing or forceFleeIds[incident.id] == true,
 	})
 	if not result then
 		return
@@ -975,6 +984,12 @@ function IncidentService.createScripted(params: ScriptedParams): number?
 	local incident = if carId then createAt(def, "activity", carId, player, params.difficulty) else nil
 	if not incident then
 		return nil
+	end
+	if params.forceFlee then
+		forceFleeIds[incident.id] = true
+	end
+	if params.rewards == false then
+		unpaidIds[incident.id] = true
 	end
 	if player then
 		local current = activeOf[player]

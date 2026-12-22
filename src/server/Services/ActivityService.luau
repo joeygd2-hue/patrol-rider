@@ -54,6 +54,7 @@ local LeaderboardService = require(script.Parent.LeaderboardService)
 local ProgressService = require(script.Parent.ProgressService)
 local RadarService = require(script.Parent.RadarService)
 local VehicleService = require(script.Parent.VehicleService)
+local WorldService = require(script.Parent.WorldService)
 
 type Run = ActivityCore.Run
 export type Driver = Drivers.Driver
@@ -68,6 +69,7 @@ local ActivityService = {
 }
 
 ActivityService.SEND_INTERVAL = 0.25 -- seconds between state sends of one run
+ActivityService.KEEP_RADIUS = 80 -- a car already this close to the start spawn is kept
 
 local runs: { [Player]: Run } = {}
 local starting: { [Player]: boolean } = {}
@@ -206,6 +208,11 @@ function ActivityService.start(player: Player, modeId: string, variantId: string
 	end
 	starting[player] = true
 	local keep = options ~= nil and options.keepVehicle == true and VehicleService.getVehicle(player) ~= nil
+	local pose = VehicleService.getPose(player)
+	if pose and variant.spawn then
+		local spawn = WorldService.getSpawn(variant.spawn).cframe.Position
+		keep = keep or (pose.Position - spawn).Magnitude <= ActivityService.KEEP_RADIUS
+	end
 	if mode.needsVehicle and not keep then
 		redeploying[player] = true
 		local deployed, deployCode = VehicleService.deploy(player, profile.activeVehicle, variant.spawn)
