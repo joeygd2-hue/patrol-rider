@@ -319,10 +319,22 @@ WorldConfig.Vegetation = {
 	minGap = 8,
 	coniferChance = 0.35,
 	height = { 20, 32 },
+	-- Trees near the camera read as trees, not black blobs: a clear verge
+	-- (`clearZone` studs beyond the road edge, 90 beside tunnels), canopies of a core
+	-- ball plus `lobes` smaller balls (near layer only) in two tones - lighter
+	-- crowns that catch the sodium wash, darker undersides.
+	-- a tree fills a third of the screen beside the road -> raise clearZone;
+	-- trees read as one dark mass at night -> lighten leavesTop;
+	-- canopies look like stacked balls -> raise lobes (cost: near decor parts).
+	clearZone = 34,
+	lobes = 4,
 	trunk = Color3.fromRGB(70, 56, 44),
-	leavesNear = { Color3.fromRGB(50, 74, 44), Color3.fromRGB(58, 82, 48), Color3.fromRGB(46, 68, 42) },
+	leavesNear = { Color3.fromRGB(56, 82, 46), Color3.fromRGB(64, 90, 50), Color3.fromRGB(50, 76, 44) },
+	leavesTop = { Color3.fromRGB(92, 114, 58), Color3.fromRGB(84, 108, 54), Color3.fromRGB(100, 118, 62) },
+	leavesUnder = { Color3.fromRGB(34, 50, 34), Color3.fromRGB(38, 56, 36), Color3.fromRGB(30, 46, 32) },
 	leavesFar = { Color3.fromRGB(40, 58, 46), Color3.fromRGB(36, 52, 48), Color3.fromRGB(32, 46, 48) },
-	conifer = { Color3.fromRGB(34, 58, 40), Color3.fromRGB(30, 50, 42) },
+	conifer = { Color3.fromRGB(38, 64, 42), Color3.fromRGB(32, 56, 44) },
+	coniferTop = { Color3.fromRGB(62, 90, 54), Color3.fromRGB(56, 84, 56) },
 	-- roadside dressing
 	delineatorEvery = 100,
 	kmEvery = 3600,
@@ -351,10 +363,19 @@ WorldConfig.Skyline = {
 -- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
 -- to a pool beyond radius + hysteresis, at most `partsPerFrame` parts built
 -- per frame. None of it collides or exists on the server.
+-- Client decor (DecorController): two layers per 256-stud cell. Far kinds
+-- (tree trunks and main canopies) are built within `radius`; near kinds
+-- (Decor kind `near = true`: cat's eyes, posts, glare screens, canopy
+-- lobes) only within `nearRadius`, where they can be seen. Budget: about
+-- 800 live parts around any Beltway camera (ARCHITECTURE §9).
+-- frame-rate drops on phones -> lower lowRadius / lowNearRadius;
+-- posts / glare screens pop in ahead of the car -> raise nearRadius.
 WorldConfig.Decor = {
 	cellSize = 256,
 	radius = 720,
 	lowRadius = 420,
+	nearRadius = 400,
+	lowNearRadius = 240,
 	hysteresis = 160,
 	partsPerFrame = 160,
 	interval = 0.25,
@@ -591,6 +612,22 @@ WorldConfig.RoadGrain = {
 	maxSurfaces = 40,
 	lowMaxSurfaces = 12, -- graphicsLow, first layer only
 	interval = 0.5, -- seconds between re-evaluations
+}
+
+-- Roadside rhythm (owner target 5: a tree, post, barrier panel or structure
+-- passes the camera at least once a second at highway speed, 75 mph = 120
+-- studs/s). Reference recipe: dark green anti-glare panels on top of the
+-- concrete median wall, and posts on the noise walls. Client decor (near
+-- layer). rhythm too busy / strobing -> raise `glareEvery`; median looks bare
+-- -> lower it; panels float above the wall -> check Furniture.barrierHeight.
+WorldConfig.Roadside = {
+	glareEvery = 9, -- studs between median glare-screen panels
+	glareSize = Vector3.new(1.7, 2.2, 0.22), -- width, height, thickness
+	glareYaw = 35, -- degrees the panel is turned from the road axis
+	glareColor = Color3.fromRGB(38, 70, 48),
+	noiseWallPostEvery = 20, -- studs between noise-wall posts (urban stretches)
+	noiseWallPostSize = Vector3.new(0.7, 0, 0.7), -- height = wall height + 0.6
+	noiseWallPostColor = Color3.fromRGB(62, 68, 66),
 }
 
 return WorldConfig

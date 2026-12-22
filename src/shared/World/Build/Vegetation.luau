@@ -6,7 +6,8 @@
 	  * clumps every WorldConfig.Vegetation.clumpSpacing studs on the right
 	    (outer) side of each carriageway: mostly dense clumps 30–150 studs
 	    beyond the road edge, the rest sparse silhouettes 150–600 out;
-	  * broadleaf trees = trunk + 3 canopy balls, conifers = trunk + 2;
+	  * broadleaf trees = trunk + 3 canopy balls (+ two-tone lobes near the
+	    road), conifers = trunk + 2 (+ a lighter tip near the road);
 	  * leaves darker and bluer with distance; canopies near the road cast
 	    shadows, far ones do not;
 	  * nothing on roads (+ a clear zone), city blocks, the river or tunnel
@@ -33,8 +34,9 @@ local function key(cx: number, cz: number): number
 	return (cx + 32768) * 65536 + (cz + 32768)
 end
 
--- 16-stud cells where no tree may stand: every road plus a 14-stud clear
--- zone (90 beyond tunnel roads for the hill), every block plus 6, the river.
+-- 16-stud cells where no tree may stand: every road plus a clear zone
+-- (V.clearZone; 90 beyond tunnel roads for the hill), every block plus 6,
+-- the river.
 function Vegetation.blocked(plan: Plan): { [number]: boolean }
 	local cells: { [number]: boolean } = {}
 	local function mark(p: Vector3, radius: number)
@@ -45,7 +47,7 @@ function Vegetation.blocked(plan: Plan): { [number]: boolean }
 		end
 	end
 	for _, road in plan.roads do
-		local radius = road.width / 2 + (if road.tunnel then 90 else 14)
+		local radius = road.width / 2 + (if road.tunnel then 90 else V.clearZone)
 		for index = 2, #road.points do
 			local a, b = road.points[index - 1], road.points[index]
 			local steps = math.max(1, math.ceil((b - a).Magnitude / CELL))
@@ -70,16 +72,42 @@ function Vegetation.blocked(plan: Plan): { [number]: boolean }
 	return cells
 end
 
+-- Broadleaf: trunk + 3 canopy balls (far layer); near the road also
+-- V.lobes smaller lobes (near layer) around the crown: the upper ones in a
+-- lit crown colour, the lower ones in a shaded underside colour, so the
+-- silhouette is lumpy and two-toned instead of one hard dark ball.
 local function broadleaf(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
 	local h = rng:Range(V.height[1], V.height[2])
 	local trunkH = h * 0.35
 	emit("TreeTrunk", CFrame.new(at + Vector3.new(0, trunkH / 2, 0)), Vector3.new(1.4, trunkH, 1.4), 1)
 	local kind = if far then "CanopyFar" else "Canopy"
 	local variant = rng:NextInteger(1, 3)
+	local crown = 0
+	local widest = 0
 	for index = 1, 3 do
 		local r = h * rng:Range(0.22, 0.3)
 		local offset = Vector3.new(rng:Range(-2.5, 2.5), trunkH + r * (0.55 + 0.3 * index), rng:Range(-2.5, 2.5))
 		emit(kind, CFrame.new(at + offset), Vector3.new(r * 2, r * 2, r * 2), variant)
+		crown = math.max(crown, offset.Y)
+		widest = math.max(widest, r)
+	end
+	if far then
+		return
+	end
+	local start = rng:Range(0, math.pi * 2)
+	for index = 1, V.lobes do
+		local angle = start + (index - 1) * (math.pi * 2 / V.lobes) + rng:Range(-0.4, 0.4)
+		local upper = index % 2 == 1
+		local r = widest * rng:Range(0.45, 0.62)
+		local reach = widest * rng:Range(0.75, 0.95)
+		local y = if upper then crown + widest * rng:Range(0.1, 0.35) else crown - widest * rng:Range(0.55, 0.8)
+		local offset = Vector3.new(math.cos(angle) * reach, y, math.sin(angle) * reach)
+		emit(
+			"CanopyLobe",
+			CFrame.new(at + offset),
+			Vector3.new(r * 2, r * 2, r * 2),
+			variant + (if upper then 0 else 3)
+		)
 	end
 end
 
@@ -103,6 +131,16 @@ local function conifer(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
 		Vector3.new(upper * 2, upper * 2, upper * 2),
 		variant
 	)
+	if not far then
+		-- a lighter tip (near layer): reads as a spire, not two stacked balls
+		local tip = upper * 0.55
+		emit(
+			"ConiferTip",
+			CFrame.new(at + Vector3.new(0, trunkH + lower * 1.7 + upper * 1.35 + tip * 0.5, 0)),
+			Vector3.new(tip * 2, tip * 2, tip * 2),
+			variant
+		)
+	end
 end
 
 -- Decor generator: emits every tree part of the Beltway's clumps. Pure.

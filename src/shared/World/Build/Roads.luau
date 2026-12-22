@@ -611,8 +611,15 @@ end
 -- (variant 1 white) and along the median edge line (variant 2 amber), and
 -- guardrail posts every Furniture.postSpacing along the server-built rails.
 -- `emit(kind, cframe, size, variant)`. Pure; same runs as the builder.
+-- The carriageway of a median-separated pair that emits the shared median's
+-- glare screens: exactly one of two opposite directions points along this
+-- fixed axis (a skewed axis, so no straight of the loop is perpendicular).
+local GLARE_AXIS = Vector3.new(1, 0, 0.37).Unit
+
 function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 	local rampCells = classCells(plan, "Ramp")
+	local city = cityCells(plan)
+	local SIDE = WorldConfig.Roadside
 	local post = F.postSize
 	local size = MARK.catsEyeSize
 	local function markers(
@@ -667,6 +674,34 @@ function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 						local centre = a + direction * s + shift + Vector3.new(0, post.Y / 2, 0)
 						emit("GuardrailPost", CFrame.lookAt(centre, centre + direction), post, 1)
 						s += F.postSpacing
+					end
+				end
+				-- anti-glare panels on the median wall (one carriageway of the pair)
+				if direction:Dot(GLARE_AXIS) > 0 then
+					local g = SIDE.glareSize
+					local centreLine = rightOf(a, b) * -half
+					local yaw = CFrame.Angles(0, math.rad(SIDE.glareYaw), 0)
+					for _, s in Roads.markerStations(travelled, length, SIDE.glareEvery, SIDE.glareEvery / 2) do
+						local at = a
+							+ direction * (s - travelled)
+							+ centreLine
+							+ Vector3.new(0, F.barrierHeight + g.Y / 2, 0)
+						emit("GlareScreen", CFrame.lookAt(at, at + direction) * yaw, g, 1)
+					end
+				end
+				-- posts on the road face of urban noise walls (wall at half + 6)
+				local urban = nearCity(city, (a + b) / 2 + rightOf(a, b) * (half + 200))
+				if urban then
+					local wallFace = rightOf(a, b) * (half + 6 - 0.4 - SIDE.noiseWallPostSize.X / 2)
+					local postSize =
+						Vector3.new(SIDE.noiseWallPostSize.X, VEG.noiseWallHeight + 0.6, SIDE.noiseWallPostSize.Z)
+					for _, span in guardrailSpans(a, b, half, rampCells) do
+						local s = span[1] + SIDE.noiseWallPostEvery / 2
+						while s <= span[2] - 1 do
+							local at = a + direction * s + wallFace + Vector3.new(0, postSize.Y / 2, 0)
+							emit("NoiseWallPost", CFrame.lookAt(at, at + direction), postSize, 1)
+							s += SIDE.noiseWallPostEvery
+						end
 					end
 				end
 				-- delineator posts behind the rail, reflector cap above it
