@@ -299,3 +299,33 @@ signature (the reference's cars are what make it look good), (3) an asphalt grai
 facade texture (uploads approved), (4) if you like, a Roblox-licensed menu music track from the Creator
 Store (note its id in `from-local.md`).
 
+## 2026-12-22 — REQUEST: the car line-up the owner wants (original designs in real-car classes)
+
+The owner asked for cars like a Lamborghini, a Porsche, a Dodge Charger, a BMW M4, an Audi R8, an Audi A4
+and real police cars, remade for Roblox. **We do not copy real designs, names, badges or grilles**
+(trademarks; Roblox removes unlicensed brand content; the project rule is original assets). Build
+**original** cars that sit in the same classes and give the same feel: real-car proportions (wheelbase,
+height, overhangs and stance from public dimensions are fine as reference), but our own body lines, light
+graphics, grille, badges and names. The catalog already has a slot for each:
+
+| Owner's example | Our catalog id (tier) | What to build |
+|---|---|---|
+| Lamborghini | `apex` (5) | Wedge hypercar: very low, sharp angular panels, hexagon-free original light graphic, huge intakes |
+| Audi R8 | `vantor` (5) | Mid-engine supercar: cab-forward, side blade, thin LED strips front and rear |
+| Porsche 911 | `kestrel` (4) | Rear-engine grand tourer: round-shouldered fastback, wide rear haunches, full-width rear light bar |
+| BMW M4 | `stratos` (4) | German-style sport saloon: long hood, flared arches, quad exhausts, sharp LED signature |
+| Dodge Charger (Hellcat) | `warden_srx` (4) | American supercharged sedan: broad flat face, full-width "racetrack" style rear light (our own shape) |
+| Dodge Charger pursuit | `warden` (3) | American V8 police sedan with push bar and lightbar mount |
+| Muscle coupe | `fury` (3), `fury_interceptor` (5) | Long-hood two-door muscle car; interceptor version with slick-top lights |
+| Audi A4 | `vantage` (2) | Executive compact sedan: clean, tight panel gaps, slim headlights |
+| Police full-size sedan | `sentinel` (1), `sentinel_pi` (2) | The classic body-on-frame patrol sedan feel |
+| Police SUV (Explorer / Tahoe class) | `outrider` (2), `outrider_hp` (3) | Utility interceptor SUV |
+| Compact patrol | `dart` (1) | Small economical patrol sedan |
+
+Every car: mesh contract v1 (`docs/LOCAL_SESSION.md`), glossy paint (SurfaceAppearance), **thin LED tail
+and front light strips as separate named meshes** (they drive the light signature the owner likes in the
+reference), proper wheels and tyres, an interior good enough for the cockpit camera. Order: `sentinel`
+(the starter everyone sees), `warden`, `outrider`, then `vantor` and `apex` (the dream cars for the
+menu and garage), then the rest. Uploads are approved. Report each finished car in `from-local.md` with
+screenshots and its triangle count.
+
