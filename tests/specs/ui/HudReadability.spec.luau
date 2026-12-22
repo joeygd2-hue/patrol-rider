@@ -22,6 +22,9 @@ return function(t)
 		"HudController",
 		"RadarUiController",
 		"TouchControlsController",
+		"DispatchUiController",
+		"PursuitUiController",
+		"NotificationController",
 	}
 
 	local function driving(device: string?, viewport: any?)
@@ -150,6 +153,28 @@ return function(t)
 		end
 	end)
 
+	t.it("keeps dispatch, pursuit and notification text at 4.5:1 too", function()
+		for _, device in { "keyboard", "touch" } do
+			local ui = driving(device)
+			local Theme = ui.module("UI/Theme")
+			local report = {}
+			local count = audit(ui, Theme, "Dispatch", report)
+				+ audit(ui, Theme, "Pursuit", report)
+				+ audit(ui, Theme, "Notifications", report)
+			expect(count).toBeGreaterThan(40)
+			-- every kind of toast, with its own tag colour
+			local Notifications = ui.controller("NotificationController")
+			for _, kind in { "info", "success", "warning", "error", "reward", "rank", "achievement" } do
+				Notifications.toast({ kind = kind, title = "Test " .. kind, body = "Body text" })
+				ui.env.advance(1 / 60, 2)
+				audit(ui, Theme, "Notifications", report)
+			end
+			if #report > 0 then
+				error(device .. " (" .. #report .. "):\n" .. table.concat(report, "\n"))
+			end
+		end
+	end)
+
 	t.it("lifts every unit-status colour used as HUD text to 4.5:1 on the glass, day and night", function()
 		local ui = driving()
 		local Theme = ui.module("UI/Theme")
@@ -241,6 +266,13 @@ return function(t)
 				-- shrunk widgets stay readable
 				expect(zone.scale).toBeGreaterOrEqual(0.5)
 			end
+			if size.mode == "touch" then
+				-- transcript (~130) + offer card (~210) + gap, at the zone's scale
+				local dispatch = HudLayout.zone(size.w, size.h, "touch", "Dispatch")
+				if dispatch.h < 340 * dispatch.scale then
+					error(string.format("%s dispatch zone is %.0f tall", size.label, dispatch.h))
+				end
+			end
 		end
 	end)
 
@@ -283,6 +315,10 @@ return function(t)
 				Radar = ui.find(ui.gui("Radar"), "Radar"),
 				StopPrompt = ui.find(ui.gui("Radar"), "StopPrompt"),
 			}
+			if case.mode == "touch" then
+				-- the dispatch column moves left of the touch buttons, scaled
+				placed.Dispatch = ui.find(ui.gui("Dispatch"), "DispatchColumn")
+			end
 			for name, item in placed do
 				local zone = HudLayout.zone(size.X, size.Y, case.mode, name)
 				local rect = visualRect(item, size.X, size.Y)

@@ -68,7 +68,7 @@ function DispatchViews.transcript(parent: Instance): Transcript
 		Name = "Transcript",
 		Size = UDim2.fromOffset(DispatchViews.WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = Theme.Transparency.PanelSoft,
+		hud = true, -- dark glass: the transcript washed out over a bright sky
 		LayoutOrder = 1,
 		Parent = parent,
 	})
@@ -84,9 +84,9 @@ function DispatchViews.transcript(parent: Instance): Transcript
 	local header = Components.label({
 		Name = "Header",
 		Text = "MHP DISPATCH",
-		FontFace = Theme.Font.BodyHeavy,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.Accent,
+		TextColor3 = Theme.readable(Color.Accent),
 		Size = UDim2.fromScale(0.5, 1),
 		Parent = headerRow,
 	})
@@ -95,7 +95,7 @@ function DispatchViews.transcript(parent: Instance): Transcript
 		Text = "CH 1 · MERIDIAN",
 		FontFace = Theme.Font.Mono,
 		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.TextFaint,
+		TextColor3 = Color.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -158,6 +158,7 @@ function DispatchViews.offerCard(parent: Instance): OfferCard
 		Name = "Offer",
 		Size = UDim2.fromOffset(DispatchViews.WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		hud = true,
 		Visible = false,
 		LayoutOrder = 2,
 		Parent = parent,
@@ -234,7 +235,7 @@ function DispatchViews.offerCard(parent: Instance): OfferCard
 		Text = "12",
 		FontFace = Theme.Font.Mono,
 		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.Warning,
+		TextColor3 = Theme.readable(Color.Warning),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
@@ -300,6 +301,7 @@ function DispatchViews.activeCard(parent: Instance): ActiveCard
 		Name = "Active",
 		Size = UDim2.fromOffset(DispatchViews.WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		hud = true,
 		Visible = false,
 		LayoutOrder = 3,
 		Parent = parent,
@@ -373,7 +375,7 @@ export type CallsBoard = { frame: Frame, empty: TextLabel, rows: { CallRow }, re
 function DispatchViews.callsBoard(parent: Instance): CallsBoard
 	local frame = Components.panel({
 		Name = "Calls",
-		night = true,
+		hud = true,
 		Size = UDim2.fromOffset(DispatchViews.WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
@@ -389,9 +391,9 @@ function DispatchViews.callsBoard(parent: Instance): CallsBoard
 	Components.label({
 		Name = "Heading",
 		Text = "MDT · ACTIVE CALLS",
-		FontFace = Theme.Font.BodyHeavy,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Label,
-		TextColor3 = Color.Accent,
+		TextColor3 = Theme.readable(Color.Accent),
 		Size = UDim2.fromScale(0.7, 1),
 		Parent = top,
 	})

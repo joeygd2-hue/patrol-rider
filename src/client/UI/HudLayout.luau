@@ -82,6 +82,8 @@ HudLayout.TOUCH_BUTTON = 72 -- round action buttons, two columns over the pedals
 HudLayout.TOUCH_MENU = 56 -- MENU button beside the minimap
 HudLayout.TOUCH_RADAR_SCALE = 0.8 -- radar head on phones: crowds the top -> lower
 HudLayout.TOUCH_CLUSTER_SCALE = 0.8 -- speedometer on phones: hard to read -> raise (column room permitting)
+HudLayout.TOUCH_DISPATCH_SCALE = 0.8 -- dispatch column on phones: too small to read -> raise (it must fit its zone)
+HudLayout.DISPATCH_WIDTH_FULL = 440 -- = DispatchViews.WIDTH (the column's design width)
 HudLayout.TOUCH_STRIP_TOP = 192 -- tutorial card / activity strip: top centre, under the radar row
 
 -- A widget's visual rectangle in root units; `scale` is its FitScale and
@@ -142,7 +144,27 @@ local function touchZones(width: number, height: number): { Rect }
 	local b = HudLayout.TOUCH_BUTTON
 	local rowsTop = height - (tm + 220 + 24 + b / 2 + 3 * (b + 12)) - b / 2
 	local columnsLeft = width - (tm + 62 + (b + 14)) - b / 2
-	table.insert(out, rect("Buttons", columnsLeft, rowsTop, (b + 14) + b, 3 * (b + 12) + b, 1, 1))
+	local buttons = rect("Buttons", columnsLeft, rowsTop, (b + 14) + b, 3 * (b + 12) + b, 1, 1)
+	table.insert(out, buttons)
+	-- dispatch column: left of the button grid; under the radar row when the
+	-- two would meet; down to whatever it meets first (band, pedals, buttons)
+	local ds = HudLayout.TOUCH_DISPATCH_SCALE
+	local dw = HudLayout.DISPATCH_WIDTH_FULL * ds
+	local gap = HudLayout.CLEAR_GAP
+	local right = columnsLeft - gap
+	local dx = right - dw
+	local radarRight = radarX + radar.X
+	local dy = if dx < radarRight + gap then m + radar.Y + 8 + stop.Y + 12 else m
+	local bottom = height - m
+	local function limit(x0: number, x1: number, top: number)
+		if dx < x1 and dx + dw > x0 then
+			bottom = math.min(bottom, top - 12)
+		end
+	end
+	limit(width * HudLayout.CLEAR_X0 - gap, width * HudLayout.CLEAR_X1 + gap, height * HudLayout.CLEAR_Y)
+	limit(width - tm - 124 - 16 - 124, width - tm, height - tm - 220)
+	limit(buttons.x, buttons.x + buttons.w, buttons.y)
+	table.insert(out, rect("Dispatch", dx, dy, dw, bottom - dy, 0, 0, ds))
 	return out
 end
 

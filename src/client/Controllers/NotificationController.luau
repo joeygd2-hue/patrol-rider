@@ -85,6 +85,7 @@ local function buildToast(parent: Instance, index: number): ToastView
 		Name = "Toast" .. index,
 		Size = UDim2.fromOffset(NotificationController.WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		hud = true,
 		Visible = false,
 		Parent = parent,
 	})
@@ -110,9 +111,9 @@ local function buildToast(parent: Instance, index: number): ToastView
 		Name = "Tag",
 		Text = "",
 		FontFace = Theme.Font.BodyHeavy,
-		TextSize = 12,
-		TextColor3 = Color.Accent,
-		Size = UDim2.new(1, 0, 0, 14),
+		TextSize = 13,
+		TextColor3 = Theme.readable(Color.Accent),
+		Size = UDim2.new(1, 0, 0, 15),
 		LayoutOrder = 1,
 		Parent = content,
 	})
@@ -144,7 +145,7 @@ end
 local function buildBanner(parent: Instance): BannerView
 	local frame = Components.panel({
 		Name = "Banner",
-		night = true,
+		hud = true,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 20),
 		Size = UDim2.fromOffset(560, 0),
@@ -265,14 +266,14 @@ function NotificationController.toast(toast: Types.Toast)
 	target.frame.LayoutOrder = orderCounter
 	target.strip.BackgroundColor3 = color
 	target.tag.Text = KIND_TAG[toast.kind] or string.upper(toast.kind)
-	target.tag.TextColor3 = color
+	target.tag.TextColor3 = Theme.readable(color)
 	target.title.Text = toast.title
 	target.body.Text = toast.body or ""
 	target.body.Visible = (toast.body or "") ~= ""
 	target.expires = now + (toast.duration or NotificationController.DEFAULT_DURATION)
 	target.frame.Visible = true
 	target.frame.BackgroundTransparency = 1
-	Motion.tween(target.frame, { BackgroundTransparency = Theme.Transparency.Panel })
+	Motion.tween(target.frame, { BackgroundTransparency = Theme.Transparency.Hud })
 	stats.toasts += 1
 	AudioController.playUi(KIND_SOUND[toast.kind] or "toast")
 end

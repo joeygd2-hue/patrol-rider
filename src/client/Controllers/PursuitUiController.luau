@@ -133,11 +133,11 @@ function PursuitUiController.showReward(summary: Types.RewardSummary)
 	local token = rewardToken
 	local resolved = summary.result == "resolved" or summary.result == "completed"
 	card.result.Text = if resolved then "CODE 4  ·  " .. string.upper(summary.result) else string.upper(summary.result)
-	card.result.TextColor3 = if resolved then Color.Gold else Color.TextDim
+	card.result.TextColor3 = if resolved then Theme.readable(Color.Gold) else Color.TextDim
 	card.title.Text = string.upper(summary.title)
 	local grade = summary.grade or ""
 	card.grade.Text = grade
-	card.grade.TextColor3 = GRADE_COLOR[grade] or Color.Text
+	card.grade.TextColor3 = Theme.readable(GRADE_COLOR[grade] or Color.Text)
 	local lines = PursuitUiController.rewardLines(summary)
 	for index, row in card.rows do
 		local line = lines[index]
@@ -236,7 +236,7 @@ local function updateText(hud: Types.PursuitHud)
 	end
 	local stop = hud.mode == "stop"
 	setText(view.mode, if stop then "TRAFFIC STOP" else "PURSUIT")
-	view.mode.TextColor3 = if stop then Color.Warning else Color.Pursuit
+	view.mode.TextColor3 = Theme.readable(if stop then Color.Warning else Color.Pursuit)
 	local level = hud.level or 1
 	view.level.set(if stop then 0 else level, if level >= 3 then Color.Pursuit else Color.Warning)
 	setVisible(view.level.frame, not stop)
@@ -276,7 +276,7 @@ local function updateText(hud: Types.PursuitHud)
 	end
 	setText(view.warning, warning)
 	setVisible(view.warning, warning ~= "")
-	view.warning.TextColor3 = if visual == "search" then Color.Pursuit else Color.Warning
+	view.warning.TextColor3 = Theme.readable(if visual == "search" then Color.Pursuit else Color.Warning)
 	if visual ~= lastVisual then
 		if visual == "grace" then
 			AudioController.playUi("warning")
@@ -329,7 +329,7 @@ local function updateText(hud: Types.PursuitHud)
 			end
 		end
 		setText(slot.state, state)
-		slot.state.TextColor3 = if gadget and gadget.ready then Color.Success else Color.TextDim
+		slot.state.TextColor3 = if gadget and gadget.ready then Theme.readable(Color.Success) else Color.TextDim
 		local key = InputController.getBindingText("Gadget" .. index)
 		setText(slot.key, key)
 		setVisible(slot.key.Parent :: Frame, key ~= "")

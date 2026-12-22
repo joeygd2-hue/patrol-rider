@@ -34,6 +34,8 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
 local DispatchViews = require(UI.DispatchViews)
 local Format = require(UI.Format)
+local HudLayout = require(UI.HudLayout)
+local Layout = require(UI.Layout)
 local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 
@@ -207,6 +209,31 @@ end
 --------------------------------------------------------------------------
 -- Offer card
 --------------------------------------------------------------------------
+
+local columnFrame: Frame? = nil
+
+-- Puts the column in its touch zone (left of the button grid, scaled) or
+-- back top right under the edge inset.
+local function placeColumn()
+	local column = columnFrame
+	if not column then
+		return
+	end
+	local size = HudLayout.rootSize()
+	local zone = if InputController.getDevice() == "touch"
+		then HudLayout.zone(size.X, size.Y, "touch", "Dispatch")
+		else nil
+	if zone then
+		HudLayout.apply(column, zone, column.Size.X.Offset, 0)
+	else
+		column.AnchorPoint = Vector2.new(1, 0)
+		column.Position = UDim2.new(1, -DispatchViews.RIGHT, 0, DispatchViews.MARGIN)
+		local fit = column:FindFirstChild("FitScale") :: UIScale?
+		if fit then
+			fit.Scale = 1
+		end
+	end
+end
 
 local function updateKeys()
 	local card = offerCard
@@ -434,6 +461,7 @@ function DispatchUiController.Init(_self: any)
 	local screen, root = Components.screen("Dispatch", { order = 13, enabled = false }) -- above the full map (12)
 	gui = screen
 	local column = DispatchViews.column(root)
+	columnFrame = column
 	transcript = DispatchViews.transcript(column)
 	offerCard = DispatchViews.offerCard(column)
 	activeCard = DispatchViews.activeCard(column)
@@ -481,7 +509,12 @@ function DispatchUiController.Start(_self: any)
 		renderActive()
 		renderCalls()
 	end)
-	InputController.DeviceChanged:Connect(updateKeys)
+	InputController.DeviceChanged:Connect(function()
+		updateKeys()
+		placeColumn()
+	end)
+	Layout.onChanged(placeColumn)
+	placeColumn()
 	InputController.Action:Connect(function(actionId: string, pressed: boolean)
 		-- with MapUiController loaded the Map action opens the full map, which
 		-- opens this board beside it
