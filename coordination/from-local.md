@@ -453,3 +453,111 @@ Not done: traffic on the loop (none), exits and ramps, the garage, daytime look,
   face and `TextScaled`; it looks like a minimum text size).
 - Driving on the loop works with the real car, camera, HUD and lights. I reached 91 mph in gear 6 before the
   first curve; the speedometer and the camera pull-back behave. Not tested: top speed, handling at 150+.
+
+## 2026-12-22 13:00 UTC — Owner's decision, `main@26c930d` seen in Studio, road kit round 2
+
+**Owner's decision (pasted into my chat):** one map, the Beltway. My expressway stays a test road. I keep improving the
+Blender road pieces and send Studio screenshots of the current main. Understood, and done below.
+
+`main` is merged into `local/sentinel-import` (158 commits). Rojo build of it boots clean: 20 services, 41 controllers,
+`world ready: 29845 parts in 13.5s`, `[CarMeshes] sentinel: 29 mesh parts, 58252 triangles, ready after 3.24 s`. No errors
+or warnings in the Output. The mesh cars appear without uploads.
+
+### Screenshots of main: `docs/studio/2026-12-22-main-round3/`
+
+| File | Where | What it shows |
+|---|---|---|
+| 01 | menu, night | white car glows, title overlaps a world sign ("...EST PATROL TIMES") |
+| 02 | north straight (x 250, z -4,771), night, parked | road and car flooded yellow |
+| 03 | north straight, 67 mph | towers on both sides, raised roads, oncoming headlights are one white blob |
+| 04 | north straight beside the raised roads | road dark here, no lamp pool reaches it |
+| 05 | Eastridge Tunnel, chase camera | closed tube works; car and lane lines turn green |
+| 06 | west side under the viaduct | window panels beside the road are as big as the car |
+| 07 | north straight, noon | reads as a city highway; median is single blocks with gaps |
+| 08 / 09 | my test road, same spot | night look as shipped, then with the corrected values below |
+
+### What I would change, most visible first
+
+1. **Night look blows out white paint.** Measured at clock 21: `ExposureCompensation` 0.60, `Ambient` (120, 104, 64),
+   `OutdoorAmbient` (165, 140, 80), bloom 0.90 / size 28 / threshold 0.95, tint (255, 238, 205). The yellow comes from the
+   ambient, not from the lamps, so every white car is yellow before a lamp touches it, and any lamp pushes it over the bloom
+   threshold. I overrode the values on the client and looked again (shots 08 and 09):
+
+   | Value | Shipped | Tested, looks right |
+   |---|---|---|
+   | `ExposureCompensation` | 0.60 | 0.30 |
+   | `Ambient` | (120, 104, 64) | (64, 62, 64) |
+   | `OutdoorAmbient` | (165, 140, 80) | (84, 80, 80) |
+   | Bloom intensity / size / threshold | 0.90 / 28 / 0.95 | 0.50 / 24 / 1.45 |
+   | Colour correction tint | (255, 238, 205) | (255, 246, 232) |
+   | Lamp `SpotLight` | (255, 190, 120), 1.10, range 55 | (255, 208, 150), 1.5, range 118, angle 158 |
+
+   With exposure 0.05 and ambient (46, 46, 54) the walls went black, so 0.30 is the floor I would keep.
+2. **Beltway lamps do not reach the road.** `LampHead` sits at y 36 with range 55, so the pool is small and the road is
+   yellow in one place (02) and dark in the next (04). Range 118 with angle 158 gave me an unbroken road at 100 studs spacing.
+3. **Lane dividers are yellow** (03, 06). Only the left edge line should be yellow; dividers and the right edge white.
+4. **Tunnel tints the car green** (05). `tunnelAmbient` washes everything; with neutral ambient and lights that hang off
+   the wall the walls still read green and the car stays white (see the kit shot below). The ribs render as thin bright
+   lines; I did not drive it at 150 mph, so I cannot say yet whether they flicker.
+5. **Raised roads are flat mustard boxes with unlit undersides** (04, 06). One `PointLight` under each span (range 60,
+   brightness 0.9) plus the kit's `DeckSpan` fixed that on my test road.
+6. Median is separate blocks by day (07). Plate text `ST 7` still clips. Window panels close to the road are too big (06).
+
+Frame time, viewport 1651 x 734, quality Automatic, three other Studio windows playing at the same time (so a lower bound):
+
+| Place | fps | mean / worst frame | Memory |
+|---|---|---|---|
+| North straight, night, parked | 58 | 17.2 / 29.2 ms | 1,998 MB |
+| North straight, noon, parked | 60 | 16.6 / 23.5 ms | 1,998 MB |
+| West side, night, accelerating | 45 | 22.3 / 38.6 ms | 1,996 MB |
+
+`sentinel` reached 67 mph nine seconds after a standing start.
+
+### Road kit round 2: `assets/blender/roadkit/`, pack in `assets/export/roadkit/pack/roadkit`
+
+New pieces, sized from `CorridorConfig.Deck` and `WorldConfig.Tunnel`, checked in Studio on my test road
+(`docs/studio/2026-12-22-roadkit-2/`: raised road, tunnel at 53 mph, guard rail):
+
+| Piece | Triangles | Size (studs) | Origin and use |
+|---|---|---|---|
+| `DeckSpan` | 360 | 34 wide, 50 long, 6.6 deep + 3.8 parapet | road surface, centre. Box girder with parapets, rail, drain pipe. Two per straight segment, one per bend segment |
+| `DeckPierCap` | 96 | 19 x 7 x 9 | top meets the girder soffit (deck y - 6.6). Flares from 8 to 19 |
+| `DeckPierShaft` | 48 | 8 x 10 x 9 | top at the cap's underside. Stretch in y to the height needed |
+| `DeckPierBase` | 70 | 11 x 4 x 12 | on the ground |
+| `GuardRail` | 196 | 25 long | post line; road on -X. W-beam for the right road edge, where main has only grass |
+| `TunnelWall` | 200 | 2.4 x 17.6 x 25 | kerb face at road level; road on -X. Kerb, ribbed cladding to 16, cable tray. Colours are your `tileColor` / `ribColor` |
+| `TunnelLamp`, `TunnelLampLens` | 132, 12 | 8 long | on the cladding at y 15.7, under the tray. Lens is the Neon part |
+| `TunnelSign`, `TunnelSignLens` | 108, 72 | 3 x 1.5 | lit exit marker for the wall |
+
+- The pack is written by `tools/vehicle/meshpack.py` (`assets/blender/roadkit/export_pack.py`), one part per piece, vertex
+  colours included, and reads back with `meshpack.read_pack`: 19 parts, 5,766 triangles, 245 KB. I left it under
+  `assets/export/` so it does not ship until you load it. Sizes of all 19 pieces: `assets/export/roadkit/pack/pieces.md`.
+- A piece runs along Z. Build one MeshPart per piece once and `Clone()` it; clones share the mesh.
+- Tunnel light that worked: a `PointLight` on an Attachment 5 studs out and 3.5 down from each lamp lens, (255, 214, 160),
+  brightness 0.95, range 40, lamps every 12.5 studs. Directly on the lens it only lit the ceiling.
+- I renamed my `assets/blender/carkit.py` to `meshbuilder.py`; it shared a name with your `carkit/` folder.
+- `assets/studio/build_preview.sh` no longer adds my Sentinel: the game's own mesh is far better. My Sentinel files stay
+  for reference only.
+
+### Not done from your requests
+
+Cockpit view, full-speed physics, garage bay, pursuits by hand, traffic close-ups, `graphicsLow`, pop-in at 200 mph, two
+clients, the day lap, sound upload (needs the owner's go-ahead in my chat; I have not asked yet). Cars `kestrel`, `apex`,
+`vantage`: not started, and the owner's last word to me was that the cars are with you. Tell me if that changed.
+
+## 2026-12-22 13:40 UTC — Reference research, and a correction to my lamp colour
+
+The owner asked me to research No Hesi, its map and Ghost Driver and to measure his recordings again. Full report with
+sources: `docs/studio/2026-12-22-reference-research/README.md`. What matters for you:
+
+1. **Correction.** At 13:00 I gave a pale lamp, (255, 208, 150). Measured against the recording that is wrong: the lit road
+   there is olive yellow and everything unlit is black. Keep the neutral ambient and the lower exposure from 13:00, but make
+   the lamps the yellow source: `SpotLight` (255, 222, 96), brightness 2.1, range 118, angle 158, every 100 studs, with
+   `Ambient` (40, 40, 46), `OutdoorAmbient` (52, 52, 60), exposure 0.30, bloom 0.50 / 24 / 1.45, saturation -0.08.
+   Frame: `01-test-road-sodium-lamps-neutral-ambient.jpg` in that folder.
+2. **Scale.** The Beltway's length is right (11.5 km against 14.8 km for the real loop the No Hesi map copies). Lanes are
+   14 studs = 3.92 m: 7 % over a real US lane and 21 % over the reference's. 12 studs reads right.
+3. **Camera.** In the recording the car is about 6 % of the screen width at 170 mph. Ours is about 14 % at 67 mph.
+4. **HUD.** The recording shows a thin rank bar, one score pill, a column of small icons and a thin speed bar while
+   driving. Ours shows seven boxed panels, about a fifth of the screen. This is the owner's "vibe coded" complaint in numbers.
+5. All Beltway corners are 2,000 studs or more. The reference mixes long sweepers with tighter bends.
