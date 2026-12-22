@@ -760,13 +760,20 @@ return function(t)
 			end
 			expect(kinds.sodium).toBeGreaterThan(100)
 			expect(kinds.led).toBeGreaterThan(10)
-			local housings = 0
+			expect(kinds.highway).toBeGreaterThan(600) -- two per median pole
+			-- housings and arms are client parts (Environment/Lamps), asked for by the lens
+			-- (the headquarters' parking lamps bring their own)
+			local arms, own = 0, 0
 			for _, part in partsIn(w.folder.StreetLights) do
-				if part.Name == "LampHousing" then
-					housings += 1
+				expect(part.Name ~= "LightArm").toBe(true)
+				if part:GetAttribute("Arm") then
+					arms += 1
+				elseif part.Name == "LampHousing" then
+					own += 1
 				end
 			end
-			expect(housings).toBe(kinds.sodium + kinds.led)
+			expect(own).toBeLessThan(20)
+			expect(arms + own).toBe(kinds.sodium + kinds.led + kinds.highway)
 		end)
 
 		t.it(

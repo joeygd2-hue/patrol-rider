@@ -192,7 +192,9 @@ local function addQuads(rig: CarRig)
 		join(rig, part, rig.chassis, rig.toChassis * quad.cframe * CFrame.new(0, 0, PLATE_THICKNESS / 2))
 		if role.skin == "plate" then
 			part.Material = Enum.Material.SmoothPlastic
-			Labels.gui("Gui", Enum.NormalId.Front, "", Color3.fromRGB(24, 34, 80), 90).Parent = part
+			local gui = Labels.gui("Gui", Enum.NormalId.Front, "", Color3.fromRGB(24, 34, 80), 90)
+			Labels.fit(gui:FindFirstChild("Text") :: TextLabel, Labels.PLATE_CHARS, part.Size.X, part.Size.Y)
+			gui.Parent = part
 		else
 			part.Color = Color3.fromRGB(8, 10, 14)
 			part.Material = Enum.Material.SmoothPlastic
@@ -478,6 +480,7 @@ function CarRig.refresh(self: CarRig)
 			if text then
 				text.Size = UDim2.fromScale(0.9, 0.8)
 				text.Position = UDim2.fromScale(0.5, 0.5)
+				Labels.fit(text, #text.Text, math.max(label.size.X, label.size.Z), label.size.Y)
 			end
 		end
 	end

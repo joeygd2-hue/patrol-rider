@@ -66,6 +66,11 @@ local function cameraPosition(): Vector3
 	return if camera then camera.CFrame.Position else Vector3.zero
 end
 
+local function cameraLook(): Vector3?
+	local camera = workspace.CurrentCamera
+	return if camera then camera.CFrame.LookVector else nil
+end
+
 local function watchTag(tag: string, added: (Instance) -> (), removed: (Instance) -> ())
 	trove:Add(CollectionService:GetInstanceAddedSignal(tag):Connect(added))
 	trove:Add(CollectionService:GetInstanceRemovedSignal(tag):Connect(removed))
@@ -103,7 +108,7 @@ function EnvironmentController.update(now: number, dt: number)
 			Lamps.setNight(isNight)
 			NightDressing.setNight(isNight, low)
 		end
-		Lamps.cull(cameraPosition(), lowGraphics)
+		Lamps.cull(cameraPosition(), lowGraphics, cameraLook())
 	end
 
 	local wetValue = workspace:GetAttribute("Wetness")

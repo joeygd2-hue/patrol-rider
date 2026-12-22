@@ -306,8 +306,21 @@ local BLACK_PANELS = {
 	trunk = "black",
 	mirror = "black",
 	spoiler = "black",
+	body = "black", -- the rest of a mesh car's shell
 }
-add("livery", "livery_solid", "Solid", 0, 1, "common", { livery = {}, markings = "" })
+-- The first item is what every new patrol car wears: black with white doors
+-- and roof. It reads as police at once, and unlike an all-white car it keeps
+-- its shape under street lamps (Studio, 2026-12-22).
+add(
+	"livery",
+	"livery_blackwhite",
+	"Classic Black & White",
+	0,
+	1,
+	"common",
+	{ livery = BLACK_PANELS, markings = "MHP", markingColor = rgb(18, 18, 20) }
+)
+add("livery", "livery_solid", "Solid", 500, 1, "common", { livery = {}, markings = "" })
 add(
 	"livery",
 	"livery_patrol",
@@ -316,15 +329,6 @@ add(
 	1,
 	"common",
 	{ livery = {}, markings = "HIGHWAY PATROL", markingColor = rgb(20, 34, 80) }
-)
-add(
-	"livery",
-	"livery_blackwhite",
-	"Classic Black & White",
-	3000,
-	3,
-	"uncommon",
-	{ livery = BLACK_PANELS, markings = "MHP", markingColor = rgb(18, 18, 20) }
 )
 add(
 	"livery",

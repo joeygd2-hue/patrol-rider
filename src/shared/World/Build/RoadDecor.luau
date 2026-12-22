@@ -17,7 +17,7 @@ local HW = WorldConfig.Highway
 local MARK = WorldConfig.Markings
 local F = WorldConfig.Furniture
 local VEG = WorldConfig.Vegetation
-local LANE = WorldConfig.LaneWidth
+local LANE = WorldConfig.Highway.laneWidth
 
 local RoadDecor = {}
 

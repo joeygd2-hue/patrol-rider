@@ -71,7 +71,7 @@ end
 
 -- Right lane edge of a Beltway carriageway, as an offset from its centre line.
 function Roadside.laneEdge(road: Road): number
-	return WorldConfig.Highway.medianHalf + road.lanesPerDirection * WorldConfig.LaneWidth - road.width / 2
+	return WorldConfig.Highway.medianHalf + road.lanesPerDirection * WorldConfig.Highway.laneWidth - road.width / 2
 end
 
 -- Point, direction and right vector at distance `s` along a polyline.

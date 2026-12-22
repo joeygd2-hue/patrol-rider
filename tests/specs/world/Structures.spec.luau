@@ -178,6 +178,7 @@ return function(t)
 				env.addPlayer("Driver", 902)
 				local Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/FacadeController")
 				local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+				table.clear(env.require("ReplicatedStorage/Shared/Config/AssetRegistry").Images) -- the drawn grid
 				local F = WorldConfig.Facades
 				local roblox = env.roblox
 				local folder = roblox.Instance.new("Folder")
@@ -474,6 +475,7 @@ return function(t)
 				env.addPlayer("Driver", 903)
 				local Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/FacadeController")
 				local AssetRegistry = env.require("ReplicatedStorage/Shared/Config/AssetRegistry")
+				table.clear(AssetRegistry.Images)
 				local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
 				local F = WorldConfig.Facades
 				local roblox = env.roblox

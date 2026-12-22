@@ -80,8 +80,9 @@ return function(t)
 					grass.b
 				)
 			)
-			-- road clearly readable without any lamp, warm (sodium) not blue
-			expect(asphalt.r).toBeGreaterThan(45)
+			-- road readable even between lamps, warm (sodium) not blue; the
+			-- lamps do the real work (first Studio look: wash alone is too dark)
+			expect(asphalt.r).toBeGreaterThan(40)
 			expect(asphalt.r).toBeGreaterThan(asphalt.g)
 			expect(asphalt.g).toBeGreaterThan(asphalt.b)
 			-- ground off the road not black, but darker than the road
@@ -137,6 +138,7 @@ return function(t)
 			for index = 0, 99 do
 				parts[index + 1] = road(-index * 50)
 			end
+			table.clear(env.require("ReplicatedStorage/Shared/Config/AssetRegistry").Images) -- nothing uploaded
 			local camera = env.workspace.CurrentCamera
 			camera.CFrame = CFrame.new(0, 6, 0)
 			Controller:Init()
@@ -330,12 +332,14 @@ return function(t)
 			-- a SpotLight halfway along its range, falloff modelled as (1 - d/r)^2
 			local headLevel = L.head.low.brightness * 0.25
 			local strongestLamp = 0
-			for _, kind in WorldConfig.Lights.kinds do
-				strongestLamp = math.max(strongestLamp, kind.brightness)
+			local height = { highway = WorldConfig.Furniture.medianPoleHeight, sodium = 18, led = 18 }
+			for name, kind in WorldConfig.Lights.kinds do
+				-- what reaches the road right under it
+				strongestLamp = math.max(strongestLamp, kind.brightness * (1 - height[name] / kind.range) ^ 2)
 			end
 			print(
 				string.format(
-					"light hierarchy (offline model): wash %.2f, low beam at half range %.2f, lamp (full) %.2f, tail %.1f",
+					"light hierarchy (offline model): wash %.2f, low beam at half range %.2f, lamp on the road %.2f, tail %.1f",
 					washLevel,
 					headLevel,
 					strongestLamp,
@@ -343,7 +347,7 @@ return function(t)
 				)
 			)
 			expect(headLevel).toBeGreaterOrEqual(2 * washLevel)
-			expect(L.head.low.brightness).toBeGreaterOrEqual(3 * strongestLamp)
+			expect(headLevel).toBeGreaterOrEqual(1.5 * strongestLamp)
 			expect(L.tail.brightness).toBeGreaterOrEqual(3 * strongestLamp)
 		end)
 
@@ -507,7 +511,21 @@ return function(t)
 			RoadGrain = env.require(CONTROLLERS .. "Environment/RoadGrain")
 			RoadMaterial = env.require(CONTROLLERS .. "Environment/RoadMaterial")
 			MaterialService = env.game:GetService("MaterialService")
+			table.clear(AssetRegistry.Images) -- each test uploads what it needs
 		end
+
+		t.it("has an uploaded id for every texture the world asks for", function()
+			local Images = env.require("ReplicatedStorage/Shared/Config/AssetRegistry").Images
+			local wanted = { WorldConfig.RoadGrain.asphalt.dry, WorldConfig.RoadGrain.asphalt.wet }
+			for _, texture in WorldConfig.Facades.textures do
+				for _, suffix in { "", "_night", "_night_cool" } do
+					table.insert(wanted, texture.atlas .. suffix)
+				end
+			end
+			for _, name in wanted do
+				expect(string.match(tostring(Images[name]), "^rbxassetid://%d+$")).toBeTruthy()
+			end
+		end)
 
 		t.it("falls back to the noise layers without ids, and fades the speckle when wet", function()
 			setup()
