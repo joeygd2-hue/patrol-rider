@@ -27,6 +27,8 @@ Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` an
      Leave wheels out of photos where they are steered. A lowered car gets `"drop": <mm>` in its photo entry.
    - A point seen in one photo only does not measure anything. Points on **both** sides of the same photo (`O` and `O2`) do; every photo needs a few.
    - Fix the nose and the tail on the centre line at the published length (`"fix": [0, null, z]`), and give a focal length only if you know it from EXIF.
+   - The points agree, but a line that crosses the car lies differently on its left and right half: trace whole lines as `lines` in the fit file and run
+     `python linefit.py cars/<id>_fit.json` (15 seconds, after `photofit.py`). It bends the cameras until every line is one symmetric curve in all photos (`fury`: under 1 px).
 5. **Cage** (`cage.py`, tables `STA`, `ROWS`, `FRONT`, `REAR`, `TOP`). Rows run from the underside to the belt line; put the first and last station
    on the real front and rear corners, and rows on real creases (`crease_rows`, `crease_vert`). The surface passes exactly through the numbers.
    `photofit.meet` gives the 3D point of two pixels, `Photo.at(u, v, axis, value)` the point of one pixel at a known x, y or z.
@@ -43,10 +45,14 @@ Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` an
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
    `lattice` (diamond mesh for grilles and intakes), `Builder.rim` (outer edge of a patch, for `wall`), `police_wheel` / `oval_wheel` (steel wheels), `clean` (drops slivers, call it last),
    `cut` + `wall` (raised or inset pieces), `bars` (grille), `hexes` (honeycomb from 8 to 16 triangles a cell; the older `honeycomb` needs ten times that), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
-   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut.
+   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut. `recess(..., raised=True)` with a negative depth raises a region: the sharp
+   step around such a lip, a badge plate. `bricks` in `cars/fury.py` is a running-bond mesh for `B.keep`.
+   Pressings (domes, scoops, vents): triangulate their corners first (`photofit.meet` over two or three photos). When the surface itself is wrong there, press it down to a
+   table of measured heights (`HOOD_Y` in `cars/fury.py`), and cut the mesh along every sharp edge before pressing, otherwise the edge comes out serrated.
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
-   `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever). Low tail: `line_to` ends the inside lining and
+   `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever), `brawler.py` the one of the big muscle coupe (two round dials
+   behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console). Low tail: `line_to` ends the inside lining and
    `shelf` sets the corner of the parcel shelf, or both show through the boot lid.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
