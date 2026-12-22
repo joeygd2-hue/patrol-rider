@@ -38,14 +38,20 @@ Two cars on one body: `cars/warden.py` (muscle saloon) and `cars/patrolman.py` s
    A crease of `3.0` or more is also a hard line in the shading: use it for real body edges, or the car looks like soap.
 6. **Details** (`kit.Builder`). Outlines are lists of photo pixels, cut into the surface through that camera:
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
-   `cut` + `wall` (raised or inset pieces), `bars` (grille), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
+   `cut` + `wall` (raised or inset pieces), `bars` (grille), `hexes` (honeycomb from 8 to 16 triangles a cell; the older `honeycomb` needs ten times that), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
+   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut.
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
+   `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever). Low tail: `line_to` ends the inside lining and
+   `shelf` sets the corner of the parcel shelf, or both show through the boot lid.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
 9. **Export.** `python export.py <id> --cache car.pkl` (about 45 s), then `python preview.py car.pkl out.jpg front` (`rear`, `side`, `nose`, `tail`, `high`,
    `eye`, `cabin`). `--equip <equipment cache>:led,guard` adds police equipment, `--doors r,g,b` paints the doors. Aim for 40,000 to 55,000 triangles in total; raise the allowed error before removing details. Write the
-   value into the car file (`ERROR = 2.4` in the warden, default 1.2; `SLIM = {part: factor}` for single parts), so that a plain `python export.py <id>` always gives the same pack.
+   value into the car file (`ERROR = 2.4` in the warden, default 1.2; `SLIM` for single parts, below), so that a plain `python export.py <id>` always gives the same pack.
+   `SLIM = {part: value}`: a number is a factor on the allowed error (`'Trim': 1.1`), a dict sets the reduction directly
+   (`'Body': dict(error=1.35, bend=4)`, `'Trim': dict(error=3, angle=26)`). `bend` keeps highlights on tight folds straight for a few triangles
+   more. Always look at a render of the reduced car (the `--cache` of `export.py`): zigzag highlights only show there.
 
 ## Before a car is called done
 
@@ -66,6 +72,15 @@ Cabin options for police cars: `layout='police'` (equipment console, computer on
 
 Points that are visible in only one photo: `photofit.hit(mesh, camera, pixels)` puts them on the finished surface, `photofit.match(a, pixel, b, line)` finds
 the place on a line of the second photo that belongs to a pixel of the first.
+
+An edge seen in two photos gives real 3D points (`match`, then `meet`). Put them into `TRACE` as `(None, ('near',), [[x, y, z], ...], weight)`: the surface is pulled
+through them, also where no row or station of the cage runs (bonnet vents, fender crests).
+
+**A sister car** (same body, other nose or wing) starts from the finished one: `cars/fury_interceptor.py` takes the fitted cage, cameras and functions of `cars/mustero.py`
+(`sides(B, lamp=...)`, `tail(B, own=...)`, `diffuser`) and only models what is different. Lamp parts on a patch that folds over an edge come out ragged when they are cut
+from the body mesh; its `sheet()` lays an even, smooth grid through the patch first.
+
+A photo cropped to a wide strip (side views often are) has its optical centre off the middle: give it `"centre": 1` in the fit file, else the camera height comes out wrong.
 
 ## Rules
 
