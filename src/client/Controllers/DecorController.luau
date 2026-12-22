@@ -7,6 +7,9 @@
 	  * every WorldConfig.Decor.interval seconds: cells whose centre is within
 	    `radius` (graphicsLow: `lowRadius`) of the camera are queued nearest
 	    first; built cells beyond radius + hysteresis go back to the pool;
+	  * two layers: a cell within `nearRadius` (graphicsLow: `lowNearRadius`)
+	    gets all its items, a farther one only its far-layer items (trees);
+	    the near items of a cell beyond nearRadius + hysteresis are released;
 	  * every frame: at most `partsPerFrame` parts are placed (no hitches);
 	  * parts carry their kind's tag/attribute, so EnvironmentController
 	    restyles them (cat's eyes glow at night) like server-built parts.
@@ -79,21 +82,39 @@ local function place(item: Decor.Item, parent: Instance): BasePart
 	return part
 end
 
+local function recycle(part: BasePart)
+	for _, tag in part:GetTags() do
+		part:RemoveTag(tag)
+	end
+	part.Parent = nil
+	table.insert(pool, part)
+end
+
 local function release(key: number)
 	local parts = built[key]
 	if not parts then
 		return
 	end
 	for _, part in parts do
-		for _, tag in part:GetTags() do
-			part:RemoveTag(tag)
-		end
-		part.Parent = nil
-		table.insert(pool, part)
+		recycle(part)
 	end
 	placed -= #parts
 	built[key] = nil
 	progress[key] = nil
+end
+
+-- Releases a cell's parts beyond its first `keep` items (its near layer).
+local function trim(key: number, keep: number)
+	local parts = built[key]
+	if not parts or #parts <= keep then
+		return
+	end
+	for index = #parts, keep + 1, -1 do
+		recycle(parts[index])
+		parts[index] = nil
+		placed -= 1
+	end
+	progress[key] = keep + 1
 end
 
 local function cameraPosition(): Vector3
@@ -109,12 +130,17 @@ local function refresh(origin: Vector3)
 	end
 	local low = ProfileController.getSetting("graphicsLow") == true
 	local radius = if low then CONFIG.lowRadius else CONFIG.radius
+	local nearRadius = math.min(if low then CONFIG.lowNearRadius else CONFIG.nearRadius, radius)
 	local keep = radius + CONFIG.hysteresis
+	local nearKeep = nearRadius + CONFIG.hysteresis
 	local flat = Vector3.new(origin.X, 0, origin.Z)
 	for key in built do
 		local cell = current.cells[key]
-		if not cell or (cell.centre - flat).Magnitude > keep then
+		local distance = if cell then (cell.centre - flat).Magnitude else math.huge
+		if not cell or distance > keep then
 			release(key)
+		elseif distance > nearKeep then
+			trim(key, cell.farCount)
 		end
 	end
 	table.clear(queue)
@@ -124,9 +150,10 @@ local function refresh(origin: Vector3)
 			local cell = current.cells[Decor.key(cx, cz)]
 			if cell then
 				local distance = (cell.centre - flat).Magnitude
-				local unfinished = built[cell.key] == nil or (progress[cell.key] or 1) <= #cell.items
-				if distance <= radius and unfinished then
+				local want = if distance <= nearRadius then #cell.items else cell.farCount
+				if distance <= radius and (progress[cell.key] or 1) <= want then
 					cell.distance = distance
+					cell.want = want
 					table.insert(queue, cell)
 				end
 			end
@@ -151,13 +178,14 @@ local function buildSome(budget: number)
 		end
 		local index = progress[cell.key] or 1
 		local items = cell.items
-		while remaining > 0 and index <= #items do
+		local want = math.min(cell.want, #items)
+		while remaining > 0 and index <= want do
 			table.insert(parts, place(items[index], parent))
 			index += 1
 			remaining -= 1
 		end
 		progress[cell.key] = index
-		if index > #items then
+		if index > want then
 			queue[#queue] = nil
 		end
 	end
