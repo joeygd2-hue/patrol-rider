@@ -5,9 +5,11 @@ import numpy as np
 from cage import Cage
 from kit import BLACK, DARK, GLOSS, Builder, bars, blade, brake, lattice, mirror, oval_wheel, rgb, strip, tyre
 from photofit import cameras
+from slim import slim
 from surf import Mesh, box, cut, facet, join, lathe, norm, rot, rounded, sd_poly, spline, sweep, wall
 
 WB, LENGTH, WIDTH, HEIGHT = 2868, 5154, 1936, 1544
+ERROR = 1.35         # triangle reduction, mm
 RED_SIGNALS = True   # rear turn signals sit behind the red lens
 TYRE, TW = 363, 245
 FAIR = 4
@@ -68,6 +70,7 @@ TOP = [
 
 # lines in the photos: (photo, which line of the cage, pixels). F front right, R rear right; a 2 after the letter = the far side
 TRACE = [
+    ('F', ('pts',), [(874, 1022, 549), (883, 1011, 535), (878, 1017, 542)], 3),   # top front corner of the front door, seen in both photos
     ('at', (4, 'F'), (None, None, -1046)), ('at', (3, 'F'), (None, None, -1040)), ('at', (4, 'f2'), (None, None, -992)), ('at', (5, 'f2'), (None, None, -898)), ('at', (5, 'f3'), (None, None, -826)), ('at', (3, 'R'), (None, None, 4090)), ('at', (4, 'R'), (None, None, 4085)), ('at', (6, 'R'), (None, None, 3952)), ('at', (7, 'R'), (None, None, 3930)),
     *[('at', (r, i), (x, None, None)) for i in (8, 9, 10, 11, 12, 13) for r, x in ((3, 966), (4, 968), (5, 969), (6, 966))], *[('at', (r, i), (x, None, None)) for i in (5, 6) for r, x in ((3, 957), (4, 956), (5, 957), (6, 953))],
     ('F', ('row', 8, 7, 14), [(151, 267), (172, 269), (200, 271), (250, 276), (300, 282), (364, 290), (420, 296), (465, 302.5), (550, 317), (597, 326)]),
@@ -119,7 +122,7 @@ def cage(fitted=True):
 def shape(V, N):
     """Flat flanges around the wheel arches, turned in towards the tyre; raised middle of the bonnet with crisp shoulders."""
     W = V.copy(); side = np.abs(N[:, 0]) > .5
-    for P, w, a in ((ARCH_F, 34, 7), (ARCH_R, 52, 12)): d = sd_poly(V[:, [2, 1]], np.array(P, float)); W[:, 0] -= np.sign(V[:, 0]) * side * a * np.clip(1 - d / w, 0, 1) * (V[:, 1] > 200)
+    for P, w, a in ((ARCH_F, 48, 13), (ARCH_R, 52, 13)): d = sd_poly(V[:, [2, 1]], np.array(P, float)); W[:, 0] -= np.sign(V[:, 0]) * side * a * np.clip(1 - d / w, 0, 1) * (V[:, 1] > 200)
     x, z = np.abs(V[:, 0]), V[:, 2]; d = x - np.interp(z, RIDGE[0], RIDGE[1]); t = np.clip((z + 960) / 160, 0, 1) * np.clip((330 - z) / 150, 0, 1); W[:, 1] += (N[:, 1] > .55) * (z < 400) * (V[:, 1] > 780) * t * 11 * np.where(d > 0, np.clip(1 - d / 42, 0, 1) ** 1.5, np.clip(1 + d / 330, 0, 1) ** 1.3)
     return W
 
@@ -130,6 +133,7 @@ RIDGE = [-900, -830, -650, -400, -200, 100, 250, 400], [380, 390, 430, 470, 520,
 CHROME, SILVER, CLAD = (206, 208, 212), (168, 172, 178), (40, 41, 43)
 # side outlines (z, y) in mm: mean of both photos
 ARCH_F = [(480, 100), (473, 310), (458, 487), (435, 583), (391, 679), (343, 731), (291, 765), (227, 790), (163, 805), (80, 820), (18, 823), (-63, 815), (-143, 796), (-203, 770), (-261, 734), (-299, 707), (-355, 637), (-400, 537), (-425, 450), (-435, 346), (-440, 100)]
+ARCH_F = [(z - 48 * (z - 20) / max(np.hypot(z - 20, max(y - 340, 0)), 1), y - 48 * max(y - 340, 0) / max(np.hypot(z - 20, max(y - 340, 0)), 1)) for z, y in ARCH_F]   # read at the outer edge of the flange; the opening is 48 mm further in
 ARCH_R = [(2460, 100), (2468, 322), (2478, 370), (2488, 430), (2505, 507), (2531, 584), (2570, 642), (2617, 692), (2672, 728), (2740, 756), (2800, 774), (2865, 782), (2925, 778), (2985, 760), (3040, 736), (3096, 698), (3146, 648), (3187, 596), (3225, 544), (3250, 493), (3274, 440), (3290, 380), (3300, 300), (3330, 100)]
 GAP = [(1690, 1150), (1660, 1094), (1660, 1076), (1645, 1042), (1636, 1000), (1624, 912), (1617, 860), (1613, 640), (1612, 565), (1610, 498), (1598, 448), (1592, 418), (1604, 390), (1606, 345), (1600, 230)]
 DOOR_F = [(2365, 200), (2386, 318), (2397, 387), (2408, 425), (2420, 498), (2438, 560), (2470, 630), (2513, 700), (2563, 756), (2615, 820), (2660, 885), (2692, 950), (2716, 1003), (2740, 1050), (2760, 1091), (2790, 1130)]
@@ -144,7 +148,7 @@ SCREEN = [(531, 194), (556, 187.6), (615, 183.5), (674, 182), (718, 182), (748, 
 REARW = [(622, 149), (596, 146.5), (567, 144), (538, 142.4), (490, 142.3), (449, 145), (420, 147.5), (391, 153), (300, 190), (217, 226), (270, 226.8), (320, 228), (380, 229.5), (440, 232.5), (486, 236), (520, 212), (560, 184), (593, 164)]
 HOOD = [(645, 309), (648, 320), (660, 333), (700, 343), (740, 355), (780, 370), (810, 382), (829, 391.2), (840, 392), (900, 400), (968, 409), (1024, 416.2), (1052, 416), (1060, 410.5), (1100, 404), (1165, 395.5), (1206, 391), (1300, 360), (1300, 250), (925, 289), (860, 291.5), (800, 297), (780, 299.5), (750, 306), (720, 310), (690, 311)]
 LAMP = [(811.5, 392.5), (816, 391.5), (840, 394), (900, 402.5), (968, 411.5), (1021, 418), (1025, 420.5), (1010, 455.5), (1004, 457.5), (960, 455), (900, 446), (860, 440), (840, 434), (828, 427), (819, 415)]
-SIGNAL = [(984, 418), (1018, 421.8), (1015, 428), (1002.5, 453.5), (984, 451)]
+SIGNAL = [(988, 418.5), (1019, 422.3), (1016, 430.5), (1001, 431), (996, 427.5), (985, 426)]
 VENT = [(588, 381.5), (610, 385.5), (640, 390.5), (643, 394), (638, 400.5), (628, 407.5), (619, 410), (600, 409), (588, 407)]
 TAIL = [(286, 270.5), (292, 269.5), (353, 271), (420, 275), (428, 279), (430.5, 285), (397, 344.5), (350, 346), (290, 344), (240, 340.5), (232, 338), (234, 332), (275, 278)]
 SPLIT = [(376, 244), (372, 249), (363, 257), (354, 270), (340, 284), (320, 306), (300, 330), (287, 344), (275, 361)]
@@ -171,6 +175,9 @@ def build(levels=2):
     for P, zc in ((ARCH_F, 20), (ARCH_R, 2870)):
         B.opening(B.region('side', ref(P, 12)), B.zone(None, box=(480, 2000, -50, 950, zc - 620, zc + 620)), 400, size=50, paint_lip=14, direction=(-1, 0, 0))
         c = Mesh([(545, 232, zc - 455), (545, 810, zc - 455), (545, 810, zc + 455), (545, 232, zc + 455)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK)
+
+    for P, zc, w, k in ((ARCH_F, 20, 47, lambda z, y: y > 300), (ARCH_R, 2870, 50, lambda z, y: y > 330 and z > 2660)):   # pressed edge of the flange
+        Q = [(z + w * (z - zc) / max(np.hypot(z - zc, max(y - 340, 0)), 1), y + w * max(y - 340, 0) / max(np.hypot(z - zc, max(y - 340, 0)), 1)) for z, y in P]; B.seam('side', [q for q in Q if k(*q)], 5, side, 3.5, 90, paint=True)
 
     # doors with their chrome-framed windows as one panel; the gap between them
     up = B.region('F', CHROME_OUT); low = B.region('side', np.array(DOOR_F + [(2790, 1160), (1700, 1160), (500, 1060)] + DOOR[::-1], float)); xz = lambda m: m.V[:, 1] - np.interp(m.V[:, 2], [500, 545, 850, 1250, 1680, 2450, 2700, 2790], [1018, 1045, 1075, 1099, 1121, 1152, 1156, 1136])
@@ -216,6 +223,7 @@ def build(levels=2):
     sig, rest, es, _ = cut(core.inset(9), B.region('F', ref(SIGNAL, 2)), size=22); B.put('IndicatorFR', sig, wall(sig, es, 14)); am, rest, ea, _ = cut(rest, B.region('F', ref([(824, 407), (850, 412), (878, 420), (872, 426), (850, 424), (832, 418)], 2)), size=22); B.put('Trim', am.inset(-2), wall(am.inset(-2), ea, 12), color=(214, 120, 40))
     disc = lambda r: (lambda m: np.linalg.norm((F(m.V) - (941, 426.5)) * [1, .88], axis=1) - r); hood, rest, eh, _ = cut(rest, disc(15.5), size=18); lens, hood, el, _ = cut(hood, disc(11.5), size=18); B.put('HeadR', lens.inset(-8), wall(lens.inset(-8), el, 30)); B.put('Metal', hood.inset(-5), wall(hood.inset(-5), eh, 26), color=(200, 204, 210))
     bar, rest, eb, _ = strip(rest, F, spline([(836, 401), (880, 407), (920, 412), (960, 414)], 4), 3.0, 22); B.put('Metal', bar.inset(-7), wall(bar.inset(-7), eb, 16), color=(214, 217, 222))
+    for q in ([(952, 420), (980, 428), (990, 433), (1008, 435)], [(978, 451), (984, 442.5), (1009, 441)]): bar, rest, eb, _ = strip(rest, F, q, 1.5, 18); B.put('Metal', bar.inset(-4), wall(bar.inset(-4), eb, 12), color=(222, 224, 228))
     dark, rest, ed, _ = cut(rest, B.region('F', ref([(866, 416), (905, 421), (922, 424), (925, 436), (900, 434), (872, 427)], 2)), size=24); B.put('Metal', dark.inset(12), color=(92, 96, 104)); B.put('Metal', rest.inset(5), color=(172, 177, 185))
 
     # lower intake between two sloped cheeks, black lip, brake ducts
@@ -261,7 +269,7 @@ def build(levels=2):
     # plates, cabin, underside
     from interior import Cabin, build as cabin, plate, quad, rrect
     for name, at, M in (('PlateFront', (0, 450, -1062), rot('y', 180)), ('PlateRear', (0, 500, 4046), rot('x', -2))): n = M @ np.array([0, 0, 1.]); B.whole[name] = quad(305, 152, np.add(at, n * 8), M); B.whole['Trim_' + name] = plate(rrect(318, 166, 8, 2), 20, np.add(at, n * 6.5), M, (24, 24, 26), 3)
-    c = Cabin(driver=-390, wheel_at=(930, 1130), wheel_tilt=24., wheel_r=190, dash_top=1052, dash_z0=560, dash_z1=970, dash_half=800, door_x=842, belt=1046, sill=360, seat_y=600, seat_z=1640, seat_w=570, seat_x=390, back=22., head=1330, floor=300, tunnel_w=310, console_y=640, rear_z=2520, dash=dash, bulkhead=True, lining_error=2.0, cowl=(430, 560), accent=(40, 40, 43), seat_color=(44, 45, 49), seat_mid=(56, 58, 63), trim=(34, 34, 37), lever='column', style='classic', wheel_style='utility', pillars=26, cluster=(330, 125), screen=(250, 156), layout='police', bright=(58, 59, 63), bolster=.6, upper=(38, 39, 43), lower=(31, 32, 35), partition=2010, line_from=1080, line_z=470)
+    c = Cabin(driver=-390, wheel_at=(930, 1130), wheel_tilt=24., wheel_r=190, dash_top=1052, dash_z0=560, dash_z1=970, dash_half=800, door_x=842, belt=1046, sill=360, seat_y=600, seat_z=1640, seat_w=570, seat_x=390, back=22., head=1330, floor=300, tunnel_w=310, console_y=640, rear_z=2520, dash=dash, bulkhead=True, lining_error=3.0, cowl=(430, 560), accent=(40, 40, 43), seat_color=(44, 45, 49), seat_mid=(56, 58, 63), trim=(34, 34, 37), lever='column', style='classic', wheel_style='utility', pillars=26, cluster=(330, 125), screen=(250, 156), layout='police', bright=(58, 59, 63), bolster=.6, upper=(38, 39, 43), lower=(31, 32, 35), partition=2010, line_from=1080, line_z=470)
     parts, B.empties = cabin(c, base, glassy, header=(1455, 1130), doors=(640, 2640), end=2900); B.whole.update(parts); B.cabin = c
     under = Mesh([(-560, 262, -900), (560, 262, -900), (560, 222, 470), (800, 232, 500), (800, 242, 2430), (560, 235, 2430), (560, 350, 3900), (-560, 350, 3900), (-560, 235, 2430), (-800, 242, 2430), (-800, 232, 500), (-560, 222, 470)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); under = under if under.N[0, 1] < 0 else under.flipped(); B.whole['Trim_under'] = under.color(rgb(DARK))
     B.empties.update({'LightbarMount': ((0, lookup(base, 0, 1900)[1], 1900), (0, 1, 0)), 'ExhaustL': ((-566, 345, 3955), (0, 0, 1)), 'ExhaustR': ((566, 345, 3955), (0, 0, 1)), 'SpoilerMount': ((0, 1190, 3800), (0, 1, 0)), 'PushbarMount': ((0, 450, -1050), (0, 0, -1))})
@@ -316,7 +324,7 @@ def facets(m, col):
 
 def wheels():
     """18 inch pressed steel wheels with five openings and the large bright cap."""
-    ty = tyre(TYRE, TW, 249); ri, cap = oval_wheel(249, TW * .85, hub=86, at=141, size=(52, 34), nuts=57); d, c = brake(249, color=(62, 62, 66), inset=92); s = TW / 2; m = lambda x: x.moved((s, 0, 0)); return {'WheelTire': m(ty), 'WheelRim': m(ri), 'WheelDisc': m(join(d, cap)), 'WheelCaliper': m(c)}
+    ty = tyre(TYRE, TW, 249); ri, cap = oval_wheel(249, TW * .85, hub=86, at=141, size=(52, 34), nuts=57); ri = slim(ri, 2.2); d, c = brake(249, color=(62, 62, 66), inset=92); s = TW / 2; m = lambda x: x.moved((s, 0, 0)); return {'WheelTire': m(ty), 'WheelRim': m(ri), 'WheelDisc': m(join(d, cap)), 'WheelCaliper': m(c)}
 
 
 AXLES = {'F': (1656 / 2 - 4, 363, 0), 'R': (1664 / 2 - 4, 363, WB)}

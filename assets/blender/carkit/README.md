@@ -34,16 +34,20 @@ digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin wit
    **Do not tune the numbers by hand.** Get the tables right to about 60 mm, trace outline, window line, roof rail, sill, bumper edges in all photos as `TRACE`
    and run `python cagefit.py <id>`: it pulls the cage onto the lines in all photos at once (8 seconds, typical error 4 mm) and prints which line does not
    fit; that line was traced wrongly or belongs to another row. Put cage columns on real kinks of the bumpers. `cage()` then ends with `return c.load('<id>')`.
+   Rows may also end on the inner columns of the nose and tail (`('row', 4, 'f2', 1)`, `'r2'`), `('post', p, a, b)` follows a vertical edge, and
+   `('at', (row, station or 'F' / 'R' / 'f2'), (x, None, z))` holds a place whose size is published (half width at the doors, nose and tail). `FAIR = 4` in the car
+   file keeps long panels free of dents between the lines; use it when the reflections are restless (`sentinel_pi`).
    A crease of `3.0` or more is also a hard line in the shading: use it for real body edges, or the car looks like soap.
 6. **Details** (`kit.Builder`). Outlines are lists of photo pixels, cut into the surface through that camera:
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
+   `lattice` (diamond mesh for grilles and intakes), `Builder.rim` (outer edge of a patch, for `wall`), `police_wheel` / `oval_wheel` (steel wheels), `clean` (drops slivers, call it last),
    `cut` + `wall` (raised or inset pieces), `bars` (grille), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
 9. **Export.** `python export.py <id> --cache car.pkl` (about 45 s), then `python preview.py car.pkl out.jpg front` (`rear`, `side`, `nose`, `tail`, `high`,
-   `eye`, `cabin`). `--equip <equipment cache>:led,guard` adds police equipment, `--doors r,g,b` paints the doors. Aim for 40,000 to 55,000 triangles in total; raise `--error` before removing details.
+   `eye`, `cabin`, or `photo:<id>:<letter>` = through the camera of a reference photo; `--crop u0,v0,u1,v1` renders a part of the picture for close looks). `--equip <equipment cache>:led,guard` adds police equipment, `--doors r,g,b` paints the doors. Aim for 40,000 to 55,000 triangles in total; raise `--error` (or set `ERROR = 1.35` in the car file) before removing details.
 
 ## Before a car is called done
 
@@ -61,6 +65,8 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 
 Cabin options for police cars: `layout='police'` (equipment console, computer on a mount), `partition=<z>` (cage behind the front seats), `lever='column'`,
 `style='classic'` (saloon dash with round dials), `wheel_style='classic'`, `bright=`, `bolster=`, `upper=`, `lower=`.
+`dash=<function(cabin) -> parts>` in the car file gives a car its own dashboard and keeps everything else (`sentinel_pi`); `bulkhead=True` closes the gap below the parcel shelf
+(needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
 
 Points that are visible in only one photo: `photofit.hit(mesh, camera, pixels)` puts them on the finished surface, `photofit.match(a, pixel, b, line)` finds
 the place on a line of the second photo that belongs to a pixel of the first.
