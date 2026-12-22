@@ -91,17 +91,52 @@ local function sortedKeys(map)
 end
 
 print(string.format("seed %d, RoadGraph.validate problems: %d", plan.seed, #problems))
-print(string.format("generation: %.3f s (first), %.3f s median of 5; RoadGraph.new %.3f s", generateSeconds, runs[3], graphSeconds))
-print(string.format("lanes %d (connectors %d, points %d), roads %d, intersections %d, signals %d", #plan.lanes, connectors, points, #plan.roads, #plan.intersections, #plan.signals))
+print(
+	string.format(
+		"generation: %.3f s (first), %.3f s median of 5; RoadGraph.new %.3f s",
+		generateSeconds,
+		runs[3],
+		graphSeconds
+	)
+)
+print(
+	string.format(
+		"lanes %d (connectors %d, points %d), roads %d, intersections %d, signals %d",
+		#plan.lanes,
+		connectors,
+		points,
+		#plan.roads,
+		#plan.intersections,
+		#plan.signals
+	)
+)
 for _, key in sortedKeys(classes) do
 	print(string.format("  lanes %-8s %d", key, classes[key]))
 end
 print(string.format("turn connectors: straight %d, left %d, right %d", turns.straight, turns.left, turns.right))
-print(string.format("controlled approaches: signal %d, stop %d, yield %d", controls.signal, controls.stop, controls.yield))
+print(
+	string.format("controlled approaches: signal %d, stop %d, yield %d", controls.signal, controls.stop, controls.yield)
+)
 for index, total in loops do
-	print(string.format("Beltway carriageway %d (lane 1 chain): %.0f studs = %.2f km = %.2f mi", index, total, total * 0.28 / 1000, total * 0.28 / 1609.34))
+	print(
+		string.format(
+			"Beltway carriageway %d (lane 1 chain): %.0f studs = %.2f km = %.2f mi",
+			index,
+			total,
+			total * 0.28 / 1000,
+			total * 0.28 / 1609.34
+		)
+	)
 end
-print(string.format("districts %d, blocks %d, POIs %d, spawns %d", #plan.districts, #plan.blocks, #plan.pois, #plan.spawns))
+print(
+	string.format(
+		"districts %d, blocks %d, POIs %d, spawns %d",
+		#plan.districts,
+		#plan.blocks,
+		#plan.pois,
+		#plan.spawns
+	)
+)
 for _, key in sortedKeys(blockKinds) do
 	print(string.format("  blocks %-12s %d", key, blockKinds[key]))
 end
@@ -127,7 +162,15 @@ end
 local function escape(text)
 	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
 end
-emit(string.format('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="sans-serif">', width, height + 40, width, height + 40))
+emit(
+	string.format(
+		'<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="sans-serif">',
+		width,
+		height + 40,
+		width,
+		height + 40
+	)
+)
 emit(string.format('<rect width="%d" height="%d" fill="#3f5a36"/>', width, height + 40))
 local districtFill = {
 	Downtown = "#59606b",
@@ -139,12 +182,36 @@ local districtFill = {
 }
 for _, district in plan.districts do
 	local fill = districtFill[district.kind] or "none"
-	emit(string.format('<rect x="%s" y="%s" width="%.1f" height="%.1f" fill="%s" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.15"/>', px(district.min.X), pz(district.min.Z), (district.max.X - district.min.X) * scale, (district.max.Z - district.min.Z) * scale, fill))
+	emit(
+		string.format(
+			'<rect x="%s" y="%s" width="%.1f" height="%.1f" fill="%s" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.15"/>',
+			px(district.min.X),
+			pz(district.min.Z),
+			(district.max.X - district.min.X) * scale,
+			(district.max.Z - district.min.Z) * scale,
+			fill
+		)
+	)
 end
 local river = env.require("ReplicatedStorage/Shared/Config/WorldConfig").River
-emit(string.format('<rect x="%s" y="0" width="%.1f" height="%.1f" fill="#2b5d7c"/>', px(river.x - river.halfWidth), river.halfWidth * 2 * scale, height))
+emit(
+	string.format(
+		'<rect x="%s" y="0" width="%.1f" height="%.1f" fill="#2b5d7c"/>',
+		px(river.x - river.halfWidth),
+		river.halfWidth * 2 * scale,
+		height
+	)
+)
 for _, block in plan.blocks do
-	emit(string.format('<rect x="%s" y="%s" width="%.1f" height="%.1f" fill="#c9c4b8" fill-opacity="0.5"/>', px(block.center.X - block.size.X / 2), pz(block.center.Z - block.size.Z / 2), block.size.X * scale, block.size.Z * scale))
+	emit(
+		string.format(
+			'<rect x="%s" y="%s" width="%.1f" height="%.1f" fill="#c9c4b8" fill-opacity="0.5"/>',
+			px(block.center.X - block.size.X / 2),
+			pz(block.center.Z - block.size.Z / 2),
+			block.size.X * scale,
+			block.size.Z * scale
+		)
+	)
 end
 local roadColor = { Highway = "#f2c14e", Ramp = "#e8e2d0", Arterial = "#ffffff", Street = "#d8d8d8" }
 local order = { Street = 1, Ramp = 2, Arterial = 3, Highway = 4 }
@@ -159,9 +226,23 @@ for _, road in roads do
 	end
 	local dash = if road.tunnel then ' stroke-dasharray="6,4"' else ""
 	local strokeWidth = math.max(road.width * scale, 1.2)
-	emit(string.format('<polyline points="%s" fill="none" stroke="%s" stroke-width="%.1f"%s/>', table.concat(coords, " "), roadColor[road.class] or "#ffffff", strokeWidth, dash))
+	emit(
+		string.format(
+			'<polyline points="%s" fill="none" stroke="%s" stroke-width="%.1f"%s/>',
+			table.concat(coords, " "),
+			roadColor[road.class] or "#ffffff",
+			strokeWidth,
+			dash
+		)
+	)
 	if road.elevated then
-		emit(string.format('<polyline points="%s" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="%.1f"/>', table.concat(coords, " "), strokeWidth + 2.5))
+		emit(
+			string.format(
+				'<polyline points="%s" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="%.1f"/>',
+				table.concat(coords, " "),
+				strokeWidth + 2.5
+			)
+		)
 	end
 end
 for _, signal in plan.signals do
@@ -170,18 +251,44 @@ end
 for _, poi in plan.pois do
 	local p = poi.cframe.Position
 	emit(string.format('<circle cx="%s" cy="%s" r="4" fill="#4fc3f7" stroke="#002"/>', px(p.X), pz(p.Z)))
-	emit(string.format('<text x="%.1f" y="%s" font-size="9" fill="#ffffff">%s</text>', (p.X - minX) * scale + 5, pz(p.Z), escape(poi.name)))
+	emit(
+		string.format(
+			'<text x="%.1f" y="%s" font-size="9" fill="#ffffff">%s</text>',
+			(p.X - minX) * scale + 5,
+			pz(p.Z),
+			escape(poi.name)
+		)
+	)
 end
 for _, spawn in plan.spawns do
 	local p = spawn.cframe.Position
-	emit(string.format('<rect x="%.1f" y="%.1f" width="5" height="5" fill="#7cfc00"/>', (p.X - minX) * scale - 2.5, (p.Z - minZ) * scale - 2.5))
+	emit(
+		string.format(
+			'<rect x="%.1f" y="%.1f" width="5" height="5" fill="#7cfc00"/>',
+			(p.X - minX) * scale - 2.5,
+			(p.Z - minZ) * scale - 2.5
+		)
+	)
 end
 for _, district in plan.districts do
 	if district.kind ~= "Highway" then
-		emit(string.format('<text x="%.1f" y="%.1f" font-size="13" font-weight="bold" fill="#ffffff" fill-opacity="0.8">%s</text>', (district.min.X - minX) * scale + 4, (district.min.Z - minZ) * scale + 15, escape(district.name)))
+		emit(
+			string.format(
+				'<text x="%.1f" y="%.1f" font-size="13" font-weight="bold" fill="#ffffff" fill-opacity="0.8">%s</text>',
+				(district.min.X - minX) * scale + 4,
+				(district.min.Z - minZ) * scale + 15,
+				escape(district.name)
+			)
+		)
 	end
 end
-emit(string.format('<text x="8" y="%.1f" font-size="13" fill="#ffffff">Meridian City (seed %d): Beltway yellow, ramps cream, arterials white, streets grey; tunnels dashed; red = signals; blue = POIs; green = spawns. 1 px = 10 studs, north up.</text>', height + 26, plan.seed))
+emit(
+	string.format(
+		'<text x="8" y="%.1f" font-size="13" fill="#ffffff">Meridian City (seed %d): Beltway yellow, ramps cream, arterials white, streets grey; tunnels dashed; red = signals; blue = POIs; green = spawns. 1 px = 10 studs, north up.</text>',
+		height + 26,
+		plan.seed
+	)
+)
 emit("</svg>")
 fs.writeFile("docs/reports/world-map.svg", table.concat(out, "\n"))
 print("wrote docs/reports/world-map.svg")

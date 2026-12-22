@@ -23,6 +23,19 @@ local TrafficConfig = require(script.Parent.Parent.Config.TrafficConfig)
 
 local TrafficLanes = {}
 
+-- How far lane `to` at `sTo` lies to the right of lane `from` at `sFrom`
+-- (negative: to the left). Not always a lane width: an exit lane starts on
+-- top of the lane it leaves, an acceleration lane ends on the one it joins.
+function TrafficLanes.sideGap(graph: any, from: number, sFrom: number, to: number, sTo: number): number
+	local a = graph:sample(from, sFrom)
+	local b, direction = graph:sample(to, sTo)
+	local flat = math.sqrt(direction.X * direction.X + direction.Z * direction.Z)
+	if flat < 1e-6 then
+		return 0
+	end
+	return ((b.X - a.X) * -direction.Z + (b.Z - a.Z) * direction.X) / flat
+end
+
 export type LaneInfo = {
 	preds: { { number } },
 	siblings: { { number } },

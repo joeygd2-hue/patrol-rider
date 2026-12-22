@@ -134,9 +134,11 @@ car after 18.3 s, 0.3 s after 2.3 s; now none up to 0.5 s and 263 mph.
 
 ### Still open
 
-- The north-east curve has a radius of about 1,140 studs. Cars hold it at 200 mph; at 263 mph they
-  run wide off the road and touch the ground beside it, which is where the 35 hull strikes and the 1.85
-  above come from (the old apex spun instead). About 209 mph is the limit at 2.8 real g. Bank or widen it for the top tiers.
+- Beltway corners, widened on 2026-12-22 (radii 2,200 / 2,000 / 2,100 / 2,000 studs; the tables above are from
+  before). Driven again at 60 FPS with `tools/vehicle/beltway.luau`: every car holds all lanes at 200 mph (at most
+  10.7 studs off its line). At 263 mph `apex` holds the north-east curve (0 hull strikes, 18 studs off its line; before:
+  35 strikes and off the road) but still runs wide in the south-east one, and `sentinel` and `warden` run wide in both.
+  Nobody holds 280 mph. This is meant: the fastest cars must lift in the corners.
 - A steep crest (8 % up, 8 % down) taken at 263 mph still lands hard: peak load change 4.04 at 60 FPS
   (old code 1.85), 6–9 hull strikes (old 27–71). The three Beltway stretches driven have no
   such crest; the rest of the map was not searched.

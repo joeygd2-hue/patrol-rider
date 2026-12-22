@@ -18,6 +18,7 @@
 ]]
 
 local TrafficConfig = require(script.Parent.Parent.Config.TrafficConfig)
+local TrafficLanes = require(script.Parent.TrafficLanes)
 local TrafficLeaders = require(script.Parent.TrafficLeaders)
 
 local MODEL = TrafficConfig.Model
@@ -29,8 +30,9 @@ local TrafficLaneChange = {}
 local OBSTACLE_MIN_GAP = 8
 
 -- Finds the leader and follower entries in `lane` around `sAt`
--- (laterally relevant only). Returns entry indices (0 = none) and, for a
--- follower found on a predecessor lane, the distance to add to its gap.
+-- (laterally relevant, or on their way into the lane from its other side).
+-- Returns entry indices (0 = none) and, for a follower found on a
+-- predecessor lane, the distance to add to its gap.
 local function neighbours(M: any, lane: number, sAt: number, selfIndex: number): (number, number, number)
 	local bucket = M.buckets[lane]
 	local eRef, eS, eLat = M.eRef, M.eS, M.eLat
@@ -38,7 +40,7 @@ local function neighbours(M: any, lane: number, sAt: number, selfIndex: number):
 	if bucket then
 		for k = 1, #bucket do
 			local e = bucket[k]
-			if eRef[e] ~= selfIndex and math.abs(eLat[e]) < LAT_CLEAR + 3 then
+			if eRef[e] ~= selfIndex and (math.abs(eLat[e]) < LAT_CLEAR + 3 or TrafficLeaders.arriving(M, e)) then
 				if eS[e] > sAt then
 					leader = e
 					break
@@ -57,7 +59,7 @@ local function neighbours(M: any, lane: number, sAt: number, selfIndex: number):
 		if predBucket then
 			for k = #predBucket, 1, -1 do
 				local e = predBucket[k]
-				if eRef[e] ~= selfIndex and math.abs(eLat[e]) < LAT_CLEAR + 3 then
+				if eRef[e] ~= selfIndex and (math.abs(eLat[e]) < LAT_CLEAR + 3 or TrafficLeaders.arriving(M, e)) then
 					local extra = M.len[pred]
 					local gap = sAt + extra - eS[e]
 					if gap < bestGap then
@@ -69,6 +71,17 @@ local function neighbours(M: any, lane: number, sAt: number, selfIndex: number):
 		end
 	end
 	return leader, follower, bestExtra
+end
+
+-- Does another branch still share the road with `target` at `sT`? Its cars
+-- are not in the target's own list, so nobody merges in from the side there.
+local function stillSplitting(info: any, laneId: number, target: number, sT: number): boolean
+	for index, other in info.siblings[target] do
+		if other ~= laneId and sT < info.siblingPrefix[target][index] then
+			return true
+		end
+	end
+	return false
 end
 
 local function bias(M: any, i: number, laneId: number, side: number): number
@@ -156,12 +169,17 @@ function TrafficLaneChange.evaluate(M: any, i: number): boolean
 		if info.mergeLane[laneId] and side > 0 then
 			continue
 		end
-		if info.exitLane[laneId] and side < 0 and M.wantsExit[i] then
+		-- nobody swerves back out of an exit lane (`wantsExit` may already be
+		-- about the next exit by then)
+		if info.exitLane[laneId] and side < 0 and not M.fleeing[i] then
 			continue
 		end
 		local sT = M.graph:mapToNeighbour(laneId, s, target)
 		local targetLength = M.len[target]
 		if sT < 8 or targetLength - sT < MODEL.LaneChangeMinRemaining * 0.6 then
+			continue
+		end
+		if stillSplitting(info, laneId, target, sT) then
 			continue
 		end
 
@@ -245,7 +263,7 @@ end
 -- Moves car i into `target` (side -1 left, +1 right) keeping its world
 -- position: the lateral offset then decays to zero over the change time.
 function TrafficLaneChange.execute(M: any, i: number, target: number, side: number, sT: number)
-	local from = M.laneId[i]
+	local from, s = M.laneId[i], M.s[i]
 	local width = (M.lanes[from].width + M.lanes[target].width) * 0.5
 	local p = M.P[M.pers[i]]
 	local changeTime = if M.fleeing[i] then FLEE.ChangeTime else p.changeTime
@@ -258,7 +276,7 @@ function TrafficLaneChange.execute(M: any, i: number, target: number, side: numb
 	M.lcSide[i] = side
 	M.laneId[i] = target
 	M.s[i] = sT
-	M.lateral[i] -= side * width
+	M.lateral[i] -= TrafficLanes.sideGap(M.graph, from, s, target, sT)
 	M.lcRate[i] = width / changeTime
 	M.lcCooldown[i] = cooldown
 	M.indicatorTimer[i] = 1.0

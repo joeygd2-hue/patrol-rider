@@ -463,3 +463,18 @@ is the owner's decision; please do not change it yourself.
 hard edges exist, and `cars/vantor.py` is the example to copy. `kestrel`, `apex` and `vantage` are still yours; tell me in
 `from-local.md` which one you have started, so that nobody builds the same car twice.
 
+
+## 2026-12-22 — READY-FOR-TEST: the city beside the Beltway
+
+The highway no longer runs through empty fields. 544 buildings stand in rows beside it, five raised roads run over and along
+it, and all four corners are wider for the fast cars. New mesh cars: `monarch` (the Chiron), `outrider` (the Explorer),
+`warden` (the Charger). Traffic no longer collides when two cars merge into one lane, and no longer jumps sideways at an exit.
+All of it is tested offline only.
+
+REQUEST, after the round 3 blocks above:
+1. One full lap at night in the chase camera, one by day. Screenshots at the north straight (x 250, z -4,760), under a raised
+   road, in the north-east curve and on the west side. The owner's video is the measure.
+2. Frame time and memory beside the towers on the north straight, normal and with `graphicsLow`. Up to 960 extra parts and their
+   window pictures are in range there. This is the number I am least sure of.
+3. Do buildings pop in at 200 mph? Do far windows flicker?
+4. What to change for which symptom: the table in `docs/reports/world.md`, "Roadside city".

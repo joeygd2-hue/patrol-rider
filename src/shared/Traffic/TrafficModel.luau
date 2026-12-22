@@ -329,15 +329,15 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		usedCount = 0
 		entryCount = 0
 		local laneId, sArr, lateral, speed, length = M.laneId, M.s, M.lateral, M.speed, M.length
-		local fromLane, lcSide = M.fromLane, M.lcSide
+		local fromLane = M.fromLane
 		for k = 1, #slots do
 			local i = slots[k]
 			M.myEntry[i] = M.addEntry(i, laneId[i], sArr[i], lateral[i], speed[i], length[i])
 			local from = fromLane[i]
 			if from ~= 0 then
 				local ghostS = graph:mapToNeighbour(laneId[i], sArr[i], from)
-				local width = (lanes[from].width + lanes[laneId[i]].width) * 0.5
-				M.ghostEntry[i] = M.addEntry(i, from, ghostS, lateral[i] + lcSide[i] * width, speed[i], length[i])
+				local gap = TrafficLanes.sideGap(graph, from, ghostS, laneId[i], sArr[i])
+				M.ghostEntry[i] = M.addEntry(i, from, ghostS, lateral[i] + gap, speed[i], length[i])
 			else
 				M.ghostEntry[i] = 0
 			end

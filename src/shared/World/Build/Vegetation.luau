@@ -17,6 +17,7 @@
 		Vegetation.blocked(plan)       -- the exclusion grid (tests)
 ]]
 
+local Corridor = require(script.Parent.Corridor)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -153,7 +154,7 @@ function Vegetation.decor(plan: Plan, emit: Emit)
 			return false
 		end
 		local cx, cz = math.floor(p.X / CELL), math.floor(p.Z / CELL)
-		if blocked[key(cx, cz)] then
+		if blocked[key(cx, cz)] or Corridor.covers(plan, p.X, p.Z, V.corridorGap) then
 			return false
 		end
 		for dx = -1, 1 do

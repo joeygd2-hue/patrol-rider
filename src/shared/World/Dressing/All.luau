@@ -9,6 +9,7 @@
 
 local Dressing = require(script.Parent.Dressing)
 local Billboards = require(script.Parent.Billboards)
+local CorridorKit = require(script.Parent.CorridorKit)
 local DistrictKits = require(script.Parent.DistrictKits)
 local HubYard = require(script.Parent.HubYard)
 local Landmarks = require(script.Parent.Landmarks)
@@ -17,6 +18,7 @@ local Roadside = require(script.Parent.Roadside)
 if Dressing.phaseCount() == 0 then
 	Dressing.addPhase(Landmarks.generate)
 	Dressing.addPhase(HubYard.generate)
+	Dressing.addPhase(CorridorKit.generate)
 	Dressing.addPhase(Billboards.generate)
 	Dressing.addPhase(Roadside.generate)
 	Dressing.addPhase(DistrictKits.waterfront)
