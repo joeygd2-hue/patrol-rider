@@ -55,6 +55,7 @@ export type Cell = {
 	small: { Item },
 	medium: { Item },
 	large: { Item },
+	skyline: { Item }, -- whole buildings and raised roads beside the Beltway
 	distance: number,
 }
 
@@ -74,6 +75,8 @@ export type Ctx = {
 	rng: (self: Ctx, label: string) -> Rng.Rng,
 	add: (self: Ctx, class: Class, kit: string, item: Item) -> (),
 	addAll: (self: Ctx, class: Class, kit: string, items: { Item }) -> (),
+	-- every item into the cell that contains `at` (a building streams as one)
+	addTogether: (self: Ctx, class: Class, kit: string, at: Vector3, items: { Item }) -> (),
 	addLandmark: (self: Ctx, landmark: Landmark) -> (),
 }
 
@@ -102,8 +105,7 @@ local function newCtx(plan: Plan, set: DressingSet): Ctx
 	function ctx.rng(_self: Ctx, label: string): Rng.Rng
 		return Rng.new(plan.seed * 31 + 977):Fork(label)
 	end
-	function ctx.add(_self: Ctx, class: Class, kit: string, item: Item)
-		local p = item.cframe.Position
+	local function put(class: Class, kit: string, p: Vector3, item: Item)
 		local cx, cz = math.floor(p.X / size), math.floor(p.Z / size)
 		local key = Dressing.key(cx, cz)
 		local cell = set.cells[key]
@@ -116,13 +118,22 @@ local function newCtx(plan: Plan, set: DressingSet): Ctx
 				small = {},
 				medium = {},
 				large = {},
+				skyline = {},
 				distance = 0,
 			}
 			set.cells[key] = cell
 		end
-		table.insert(cell[class], item)
+		table.insert((cell :: any)[class], item)
 		set.counts[kit] = (set.counts[kit] or 0) + 1
 		set.total += 1
+	end
+	function ctx.add(_self: Ctx, class: Class, kit: string, item: Item)
+		put(class, kit, item.cframe.Position, item)
+	end
+	function ctx.addTogether(_self: Ctx, class: Class, kit: string, at: Vector3, items: { Item })
+		for _, item in items do
+			put(class, kit, at, item)
+		end
 	end
 	function ctx.addAll(self: Ctx, class: Class, kit: string, items: { Item })
 		for _, item in items do

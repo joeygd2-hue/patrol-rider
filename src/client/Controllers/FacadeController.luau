@@ -303,8 +303,10 @@ local function buildSome(budget: number)
 			local frame = newFrame()
 			frame.Position = UDim2.fromScale(rect.x, rect.y)
 			frame.Size = UDim2.fromScale(rect.w, rect.h)
-			frame.BackgroundColor3 = if rect.dark then overlay.dark else overlay.frame
-			frame.ZIndex = if rect.dark then 1 else 2
+			local room = rect.dark or rect.dim == true
+			frame.BackgroundColor3 = if room then overlay.dark else overlay.frame
+			frame.BackgroundTransparency = if rect.dim then F.dimTransparency else 0
+			frame.ZIndex = if room then 1 else 2
 			frame.Parent = overlay.gui
 			table.insert(overlay.frames, frame)
 			remaining -= 1

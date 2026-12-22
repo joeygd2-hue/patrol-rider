@@ -14,7 +14,7 @@
 		P.items                                    -- { Item }
 ]]
 
-export type Class = "small" | "medium" | "large"
+export type Class = "small" | "medium" | "large" | "skyline"
 
 export type GuiSpec = {
 	face: Enum.NormalId,
@@ -34,6 +34,16 @@ export type CarSpec = {
 	police: boolean?,
 }
 
+-- A window grid panel: FacadeController draws it, the night look lights it.
+export type FacadeSpec = {
+	cols: number,
+	rows: number,
+	seed: number,
+	style: string, -- WorldConfig.Facades.styles key
+	look: string, -- WorldConfig.NightLooks key
+	frame: Color3, -- mullions and floors
+}
+
 export type Item = {
 	look: string,
 	cframe: CFrame,
@@ -50,6 +60,8 @@ export type Item = {
 	near: boolean?, -- landmark detail piece (built within landmarkNear only)
 	beam: { length: number, width: number }?, -- searchlight beam along the part's LookVector
 	fire: boolean?, -- a built-in Fire effect on this part (near only)
+	tint: Color3?, -- colour in place of the look's (looks without a glow only)
+	facade: FacadeSpec?,
 }
 
 export type Collector = {
