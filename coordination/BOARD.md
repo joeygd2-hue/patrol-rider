@@ -42,3 +42,4 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Blender: civilian traffic set | todo | |
 | Blender: road kit, building kit | todo | |
 | Import, upload (owner approval), `.rbxm` export, asset registry | todo | 64 sound files waiting in `assets/audio/` |
+| Real-car quality: models, working interiors, physics at speed, real engine sound, garage | doing | `coordination/LOCAL_DIRECTIVE.md` |

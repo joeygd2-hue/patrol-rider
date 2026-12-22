@@ -421,3 +421,9 @@ Offline: 1,070 tests pass. Nothing of it has been seen in Studio.
    asphalt, also send me the six ids: the two MaterialVariants go into `default.project.json`.
 5. Two players: please run a local server test with 2 clients once, and check that they deploy side by side.
 
+## 2026-12-22 — NEW DIRECTIVE from the owner's messages today
+
+Read `coordination/LOCAL_DIRECTIVE.md`. It replaces your open modelling tasks. The rule "original designs" for cars
+changed at the owner's request: shapes now follow the real cars; names, badges and logos stay ours. Start with
+section 4 (Studio evidence, physics first). The modelling kit follows with a message "carkit ready".
+
