@@ -169,7 +169,7 @@ def dish(base, cam, at, r, squash, depth, rings=5, n=28, core=3, lift=3, tone=(2
     P = np.array(hit(base, cam, q)); k = np.r_[0, np.repeat(np.arange(1, rings + 1) / rings, n)]; F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
     for j in range(rings - 1): F += [t for i in range(n) for t in ((1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n), (1 + j * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n))]
     m = Mesh(P, F); d = norm(m.N[-n:].mean(0)); m = m if d @ (cam.eye() - P[0]) > 0 else m.flipped(); d = norm(m.N[-n:].mean(0)); m = Mesh(m.V - d * (lift + depth * (1 - k ** 2))[:, None], m.F); c = n * (2 * core - 1); w = np.r_[0, np.tile(a, rings)]
-    m.C = np.array(rgb(tone))[None] * (1 - swing * (.5 - .5 * np.sin(4 * w + 5 * k)) - 1.1 * swing * (1 - k))[:, None]; bowl = Mesh(m.V, m.F[c:], m.N, m.C); return bowl, Mesh(m.V, m.F[:c], m.N)
+    m.C = np.array(rgb(tone))[None] * np.maximum(1 - swing * (.5 - .5 * np.sin(4 * w + 5 * k)) - 1.1 * swing * (1 - k), .06)[:, None]; bowl = Mesh(m.V, m.F[c:], m.N, m.C); return bowl, Mesh(m.V, m.F[:c], m.N)
 
 
 def strip(mesh, project, pts, width, size=40, where=None):
