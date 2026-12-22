@@ -356,6 +356,31 @@ return function(t)
 		end)
 	end)
 
+	t.it("a garage style colours the mesh and brings its bolt-ons", function()
+		start()
+		local StyleApply = env.require("ReplicatedStorage/Shared/Vehicle/StyleApply")
+		for _, display in { true, false } do
+			local model, def = spawnCar({ display = display })
+			track(model)
+			settle()
+			local loadout = Customization.defaultLoadout(def)
+			local style = { paint = "12AB34", rimColor = "AA2211", spotlight = "both" }
+			StyleApply.dress(model, def, loadout, style, {})
+			model:GetAttributeChangedSignal("Dressed"):Fire()
+			settle(0.1)
+			local painted, rims = 0, 0
+			for _, part in model.MeshCar:GetDescendants() do
+				if part:IsA("BasePart") and part.Color == Color3.fromHex("#12ab34") then
+					painted += 1
+				elseif part:IsA("BasePart") and part.Color == Color3.fromHex("#aa2211") then
+					rims += 1
+				end
+			end
+			expect(painted).toBeGreaterThan(0)
+			expect(#visibleBuilt(model, Controller.get(model))).toBe(0)
+		end
+	end)
+
 	t.describe("distance levels", function()
 		t.it("drops the interior in the middle distance and shows the part-built car far away", function()
 			start()

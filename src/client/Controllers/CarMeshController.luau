@@ -170,21 +170,23 @@ local function track(instance: Instance)
 	entries[instance] = entry
 	-- applyLoadout writes `Loadout` last; replicated parts may still arrive
 	-- after it, so both mark the car and the next frame refreshes once
-	table.insert(
-		entry.connections,
-		instance:GetAttributeChangedSignal("Loadout"):Connect(function()
-			if entry.display and entry.rig then
-				guarded(entry, "loadout", function()
-					local rig = entry.rig
-					if rig then
-						rig:refresh()
-					end
-				end)
-			else
-				entry.dirty = true
-			end
-		end)
-	)
+	for _, attribute in { "Loadout", "Dressed" } do
+		table.insert(
+			entry.connections,
+			instance:GetAttributeChangedSignal(attribute):Connect(function()
+				if entry.display and entry.rig then
+					guarded(entry, "loadout", function()
+						local rig = entry.rig
+						if rig then
+							rig:refresh()
+						end
+					end)
+				else
+					entry.dirty = true
+				end
+			end)
+		)
+	end
 	table.insert(
 		entry.connections,
 		instance.DescendantAdded:Connect(function(added: Instance)

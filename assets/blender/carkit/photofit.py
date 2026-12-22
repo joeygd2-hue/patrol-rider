@@ -7,6 +7,8 @@ A `cars/<id>_fit.json` holds, in pixels of the reference photos (the photos them
           focal: from the EXIF data = f_mm / sensor_width_mm * full_width_px * (photo width / original width); null when unknown.
   points  {"name": {"guess": [x, y, z], "fix": [x|null, y|null, z|null] optional, "S": [u, v], "F": [u, v], "F2": [u, v]}}
           x is given for the right half (x >= 0). "F" sees the point on the photo's own side, "F2" its twin on the far side.
+          "weight": 4 on wheel points keeps them from being thrown out as outliers when there are many free points.
+          A steered front wheel does not match "hubF" etc.: give it its own points with a turned "fix".
           Wheel points are added for you when you give them: hubF, hubR, gndF, gndR, topF, topR.
 Usage: python photofit.py cars/<id>_fit.json   -> prints residuals and measured points, writes cars/<id>_cams.json
 """
@@ -40,19 +42,20 @@ def solve(path):
     obs = {p: (np.array(a, int), np.array(b, float).reshape(-1, 2), np.array(s, float)) for p, (a, b, s) in obs.items()}; nc = len(phs)
     x0 = np.r_[np.concatenate([start(PH[p]['eye'], PH[p]['at'], PH[p].get('focal') or 2.6 * PH[p]['size'][0]) for p in phs]), P0.ravel() / 1000]
     split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:].reshape(-1, 3) * 1000)
+    wt = np.array([PT[n].get('weight', 1) for n in names], float)
     err = lambda C, P, p: project(C[p], P[obs[p][0]] * np.stack([obs[p][2], np.ones(len(obs[p][2])), np.ones(len(obs[p][2]))], 1), pp[p]) - obs[p][1]
 
     def res(x):
         C, P = split(x); r = []
         for p in phs:
-            r.append(err(C, P, p).ravel()); r.append([C[p][7] * 2.5])
+            r.append((err(C, P, p) * wt[obs[p][0], None]).ravel()); r.append([C[p][7] * 2.5])
             if PH[p].get('focal'): r.append([(C[p][0] * 1000 / PH[p]['focal'] - 1) * 140])
             eye = -Ro.from_rotvec(C[p][1:4]).as_matrix().T @ C[p][4:7] * 1000; r.append([(eye[1] - PH[p]['eye'][1]) / 500])
         for i, n in enumerate(names):
             for a, v in enumerate(PT[n].get('fix') or ()):
                 if v is not None: r.append([(P[i, a] - v) / (8 if a else 14)])
         r.append((P - P0).ravel() / 500); return np.concatenate([np.asarray(q, float).ravel() for q in r])
-    lo = np.full(len(x0), -np.inf); lo[[8 * k for k in range(nc)]] = .4; s = least_squares(res, x0, loss='soft_l1', f_scale=3, max_nfev=200, x_scale='jac', bounds=(lo, np.inf)); C, P = split(s.x); print('cost', round(s.cost, 1), 'steps', s.nfev)
+    lo = np.full(len(x0), -np.inf); lo[[8 * k for k in range(nc)]] = .4; s = least_squares(res, x0, loss='soft_l1', f_scale=3, max_nfev=70, ftol=1e-6, x_scale='jac', bounds=(lo, np.inf)); C, P = split(s.x); print('cost', round(s.cost, 1), 'steps', s.nfev)
     for p in phs:
         eye = -Ro.from_rotvec(C[p][1:4]).as_matrix().T @ C[p][4:7] * 1000 * FLIP; e = np.linalg.norm(err(C, P, p), axis=1); print(p, 'focal px', round(C[p][0] * 1000), 'eye', eye.round().tolist(), 'median error px', np.median(e).round(1), 'worst', [(names[obs[p][0][j]], round(float(e[j]), 1)) for j in np.argsort(-e)[:4]])
     for i, n in enumerate(names): print(f'  {n:14s}', P[i].round().astype(int).tolist())

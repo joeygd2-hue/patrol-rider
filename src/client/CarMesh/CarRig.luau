@@ -37,7 +37,9 @@ local Labels = require(Shared.Vehicle.Parts.Labels)
 local Looks = require(Shared.Vehicle.Styles.Looks)
 local Motion = require(Shared.Vehicle.Parts.Motion)
 local PartRoles = require(Shared.Vehicle.Mesh.PartRoles)
+local StyleApply = require(Shared.Vehicle.StyleApply)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local VehicleStyle = require(Shared.Config.VehicleStyle)
 local Wheels = require(Shared.Vehicle.Parts.Wheels)
 local Equipment = require(script.Parent.Equipment)
 local MeshFactory = require(script.Parent.MeshFactory)
@@ -383,6 +385,11 @@ function CarRig.refresh(self: CarRig)
 	for _, entry in self.entries do
 		Colouring.part(entry.part, look)
 	end
+	StyleApply.recolor(
+		self.model,
+		Looks.decode(self.model:GetAttribute("Loadout")),
+		VehicleStyle.decode(self.model:GetAttribute(StyleApply.ATTRIBUTE))
+	)
 
 	for _, name in { "PlateFront", "PlateRear" } do
 		local source = labelText(guiNamed(self, name))
