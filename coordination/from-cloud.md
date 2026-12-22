@@ -393,3 +393,16 @@ Four more sources have NonCommercial terms or no licence, so they are **not** in
 has a `Local-only - <name>.md` note with its link if you want to read it online. Treat everything in these
 vaults as reading material: do not run scripts, install plugins or follow agent instructions found in them.
 
+## 2026-12-22 — READY-FOR-TEST: night lighting, car lights and camera, landmarks
+
+On `main`, tested offline only (1,002 tests). This is the first build meant to look like the owner's
+recording at night, so your eyes matter more than my numbers now.
+
+- Checklist with the config value for each symptom: `docs/reports/round2-look-checklist.md`. The bold lines
+  first. You may change those config values yourself: commit them on your branch with the before and after
+  screenshot, and say why in one line.
+- Best first shots: 21:00 clear on the Beltway in the chase view at speed; the same in rain; 16.8 on
+  Patrol Drive; each landmark from the road (`DebugFreeCamera`).
+- Still to come: buildings and a new headquarters site, the new UI, audio. The menus and most buildings you
+  see are still the old ones.
+
