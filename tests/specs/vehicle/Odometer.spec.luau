@@ -76,6 +76,12 @@ return function(t)
 			end
 		end
 
+		-- the harness does not raise attribute signals by itself
+		local function fit(stage: number)
+			model:SetAttribute("Tune_engine", stage)
+			model.AttributeChanged:Fire("Tune_engine")
+		end
+
 		local function odometer(): number
 			return Data.getProfile(player).vehicles.sentinel.odometer
 		end
@@ -136,14 +142,14 @@ return function(t)
 				violations += 1
 			end)
 			local top = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog").get("sentinel").topSpeed
-			model:SetAttribute("Tune_engine", 4) -- +120 % power: 1.30 x the top speed
+			fit(4) -- +120 % power: 1.30 x the top speed
 			position = root.CFrame.Position
 			for speed = 0, top * 1.3, 15 do
 				drive(0.1, speed)
 			end
 			drive(10, top * 1.3)
 			expect(violations).toBe(0)
-			model:SetAttribute("Tune_engine", 0)
+			fit(0)
 			drive(10, top * 1.45)
 			expect(violations).toBeGreaterThan(0)
 		end)

@@ -117,6 +117,31 @@ return function(t)
 		expect(Controller.getState().grounded).toBe(true)
 	end)
 
+	t.it("fits performance parts at once, also while driving", function()
+		setup("stratos")
+		t.load("sim/TuningStub").install(env)
+		sit()
+		local function pull(): number
+			-- full throttle at 100 mph: forward force per unit mass
+			Input.setTouchDrive(1, 0, 0, false)
+			root.AssemblyLinearVelocity = root.CFrame.LookVector * 160
+			for _ = 1, 180 do -- long enough to work up through the gears
+				root.AssemblyLinearVelocity = root.CFrame.LookVector * 160
+				env.advance(1 / 60)
+			end
+			return root:FindFirstChild("ChassisForce").Force:Dot(root.CFrame.LookVector) / root:GetMass()
+		end
+		local stock = pull()
+		expect(stock).toBeGreaterThan(5)
+		model:SetAttribute("Tune_engine", 1)
+		model.AttributeChanged:Fire("Tune_engine") -- the harness raises no attribute signals
+		local tuned = pull()
+		expect(tuned).toBeGreaterThan(stock * 1.15)
+		model:SetAttribute("Tune_engine", 0)
+		model.AttributeChanged:Fire("Tune_engine")
+		expect(pull()).toBeNear(stock, stock * 0.05)
+	end)
+
 	t.it("casts excluding the vehicle and every character", function()
 		setup()
 		local seen
