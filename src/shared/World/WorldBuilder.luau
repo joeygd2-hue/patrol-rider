@@ -5,10 +5,15 @@
 
 		local builder = WorldBuilder.new(plan, worldFolder, workspace.Terrain)
 		builder:buildAll()                    -- tests: everything at once
-		while not builder:step(300) do        -- server boot: ~300 parts per frame
-			RunService.Heartbeat:Wait()
+		while not builder:step(300, os.clock() + 0.03) do   -- server boot: ~300 work
+			RunService.Heartbeat:Wait()                     -- units or 30 ms per frame
 		end
 		builder.kit.counts                    -- parts per category
+
+	A job may return a number: extra work units it did besides creating parts
+	(Terrain fills return voxels / WorldConfig.BootBudget.voxelsPerUnit), so
+	a step spreads engine work that creates no parts (B-013: 941,000 voxels of
+	terrain ran in the boot frame).
 
 	Geometry is grouped into spatial chunk Models per category
 	(World/<Category>/<cx>_<cz>), plus the persistent World/Skyline model.
@@ -26,7 +31,7 @@ local PlanTypes = require(script.Parent.PlanTypes)
 local StreetFurniture = require(script.Parent.Props.StreetFurniture)
 
 type Plan = PlanTypes.Plan
-type Job = () -> ()
+type Job = () -> ...any -- may return a number: extra work units (see step)
 
 export type Builder = {
 	plan: Plan,
@@ -34,7 +39,7 @@ export type Builder = {
 	jobCount: number,
 	done: (self: Builder) -> boolean,
 	progress: (self: Builder) -> number,
-	step: (self: Builder, partBudget: number) -> boolean,
+	step: (self: Builder, partBudget: number, deadline: number?) -> boolean,
 	buildAll: (self: Builder) -> (),
 	-- jobs that threw, in order: the build skips them and carries on
 	failures: { { index: number, message: string } },
@@ -47,9 +52,10 @@ WorldBuilder.__index = WorldBuilder
 function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builder
 	local kit = Kit.new(root)
 	local jobs: { Job } = {}
-	local function append(list: { Job })
+	-- job lists of the build modules: `() -> ()` or `() -> number?` (cost) closures
+	local function append(list: { any })
 		for _, job in list do
-			table.insert(jobs, job)
+			table.insert(jobs, job :: Job)
 		end
 	end
 	-- headquarters first (character spawn), then ground, roads, the rest
@@ -86,20 +92,30 @@ function WorldBuilder.progress(self: any): number
 	return math.min((self._next - 1) / math.max(#self._jobs, 1), 1)
 end
 
--- Runs jobs until about `partBudget` parts were created; true when finished.
+-- Runs jobs until about `partBudget` work units were spent (one per part
+-- created plus the units a job returns) or, after at least one job,
+-- os.clock() reaches `deadline` (seconds; optional); true when finished.
 -- Does not yield (the caller yields between steps). A job that throws is
 -- recorded in `failures` and skipped, so one broken piece of decoration cannot
 -- stop the world from becoming ready (the engine refused a Terrain write on
 -- 2026-12-22 and the whole build stopped).
-function WorldBuilder.step(self: any, partBudget: number): boolean
+function WorldBuilder.step(self: any, partBudget: number, deadline: number?): boolean
 	local jobs: { Job } = self._jobs
 	local startTotal = self.kit.total
-	while self._next <= #jobs and self.kit.total - startTotal < partBudget do
+	local extra = 0
+	local ran = 0
+	while self._next <= #jobs and (self.kit.total - startTotal) + extra < partBudget do
+		if ran > 0 and deadline and os.clock() >= deadline then
+			break
+		end
 		local index = self._next
 		self._next += 1
-		local ok, err = pcall(jobs[index])
+		ran += 1
+		local ok, result = pcall(jobs[index])
 		if not ok then
-			table.insert(self.failures, { index = index, message = tostring(err) })
+			table.insert(self.failures, { index = index, message = tostring(result) })
+		elseif type(result) == "number" then
+			extra += result
 		end
 	end
 	return self._next > #jobs

@@ -18,7 +18,7 @@ local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 type Kit = Kit.Kit
 type Plan = PlanTypes.Plan
 type Road = PlanTypes.Road
-export type Job = () -> ()
+export type Job = () -> ...any -- may return a number: extra work units (WorldBuilder.step)
 
 type Run = { a: Vector3, b: Vector3 }
 
@@ -27,6 +27,7 @@ local HW = WorldConfig.Highway
 local MARK = WorldConfig.Markings
 local F = WorldConfig.Furniture
 local VEG = WorldConfig.Vegetation
+local BOOT = WorldConfig.BootBudget
 local SURFACE_TAG = WorldConfig.Tags.RoadSurface
 local MARKING_TAG = WorldConfig.Tags.RoadMarking
 
@@ -97,12 +98,17 @@ local function classCells(plan: Plan, class: string): { [number]: boolean }
 	local cells: { [number]: boolean } = {}
 	for _, lane in plan.lanes do
 		if lane.class == class then
-			for index = 2, #lane.points do
-				local a, b = lane.points[index - 1], lane.points[index]
-				local steps = math.max(1, math.ceil((b - a).Magnitude / 16))
+			-- scalar maths: ~5,000 highway lane points sampled every 16 studs
+			-- (Vector3 arithmetic here made this one boot job ~55 ms offline)
+			local points = lane.points
+			for index = 2, #points do
+				local a, b = points[index - 1], points[index]
+				local ax, az = a.X, a.Z
+				local dx, dz = b.X - ax, b.Z - az
+				local steps = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / 16))
 				for step = 0, steps do
-					local p = a + (b - a) * (step / steps)
-					cells[math.floor(p.X / 32) * 100000 + math.floor(p.Z / 32)] = true
+					local f = step / steps
+					cells[math.floor((ax + dx * f) / 32) * 100000 + math.floor((az + dz * f) / 32)] = true
 				end
 			end
 		end
@@ -311,27 +317,62 @@ local function nearCity(city: { [number]: boolean }, p: Vector3): boolean
 	return false
 end
 
-local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, city: { [number]: boolean }?)
+-- A road's straight runs, the distance travelled at the start of each run,
+-- and (tunnels) its lamp stations; computed once per road, on first use by
+-- one of its build jobs (keeps WorldBuilder.new, i.e. the boot frame, light).
+type RoadRuns = { runs: { Run }, starts: { number }, length: number, stations: { Structures.Station } }
+
+local function roadRuns(road: Road, cache: { [Road]: RoadRuns }): RoadRuns
+	local cached = cache[road]
+	if cached then
+		return cached
+	end
+	local runs = Roads.runs(road.points, 0.6)
+	local starts: { number } = {}
+	local length = 0
+	for index, run in runs do
+		starts[index] = length
+		length += (run.b - run.a).Magnitude
+	end
+	local result: RoadRuns = {
+		runs = runs,
+		starts = starts,
+		length = length,
+		stations = if road.tunnel then Structures.tunnelStations(length) else {},
+	}
+	cache[road] = result
+	return result
+end
+
+-- Runs `index` of `data` whose start lies in [from, to) studs along the road.
+local function runsBetween(data: RoadRuns, from: number, to: number): { number }
+	local result: { number } = {}
+	for index, start in data.starts do
+		if start >= from and start < to then
+			table.insert(result, index)
+		end
+	end
+	return result
+end
+
+local function highwayRoad(
+	kit: Kit,
+	road: Road,
+	data: RoadRuns,
+	indices: { number },
+	cells: { [number]: boolean },
+	city: { [number]: boolean }?
+)
 	local width = road.width
 	local half = width / 2
 	local tunnel = road.tunnel == true
 	local elevated = road.elevated == true
 	local thickness = if elevated then DECK_THICKNESS else ROAD_THICKNESS
 	local lanes = road.lanesPerDirection
-	local travelled = 0
-	local runs = Roads.runs(road.points, 0.6)
-	if not tunnel and lanes == HW.lanes then
-		chevrons(kit, runs, half, cells)
-	end
-	local stations: { Structures.Station } = {}
-	if tunnel then
-		local roadLength = 0
-		for _, run in runs do
-			roadLength += (run.b - run.a).Magnitude
-		end
-		stations = Structures.tunnelStations(roadLength)
-	end
-	for _, run in runs do
+	local stations = data.stations
+	for _, runIndex in indices do
+		local run = data.runs[runIndex]
+		local travelled = data.starts[runIndex]
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
 		tagAll(
@@ -380,7 +421,6 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, c
 				SURFACE_TAG
 			)
 		end
-		travelled += (b - a).Magnitude
 		-- concrete median barrier on the loop centre line, F-shape approximated
 		-- by a sloped (grime-darkened) base and a stem; each side builds half
 		kit:slab("Barriers", a, b, F.barrierBaseHalf, F.barrierBaseHeight + 1, {
@@ -403,7 +443,7 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, c
 			name = "BarrierStem",
 		})
 		if tunnel then
-			Structures.tunnelRun(kit, a, b, half, extend, travelled - (b - a).Magnitude, stations)
+			Structures.tunnelRun(kit, a, b, half, extend, travelled, stations)
 		elseif lanes == HW.lanes then
 			-- W-beam guardrail on the right edge (posts are client decor)
 			local length = (b - a).Magnitude
@@ -495,13 +535,14 @@ local function piers(
 	end
 end
 
-local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean })
+local function cityRoad(kit: Kit, road: Road, data: RoadRuns, indices: { number })
 	local width = road.width
 	local half = width / 2
 	local elevated = road.elevated == true
 	local thickness = if elevated then DECK_THICKNESS else ROAD_THICKNESS
 	local twoWay = not road.oneWay
-	for _, run in Roads.runs(road.points, 0.6) do
+	for _, runIndex in indices do
+		local run = data.runs[runIndex]
 		local a, b = run.a, run.b
 		local extend = if road.oneWay then half * 0.12 + 0.5 else 0
 		tagAll(
@@ -562,9 +603,6 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 				})
 			end
 		end
-	end
-	if elevated then
-		piers(kit, road.points, WorldConfig.Build.pierSpacing, 5, "Pier", highwayCells)
 	end
 end
 
@@ -646,23 +684,79 @@ function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 	end
 end
 
--- Jobs that build every road, intersection pad and stop bar.
+local function polylineLength(points: { Vector3 }): number
+	local length = 0
+	for index = 2, #points do
+		length += (points[index] - points[index - 1]).Magnitude
+	end
+	return length
+end
+
+-- Jobs that build every road, intersection pad and stop bar. Each road is
+-- cut into jobs of at most WorldConfig.BootBudget.roadJobLength studs (B-013:
+-- one Beltway carriageway job made 667 parts, ~80 ms in the engine); the
+-- road's runs are computed by its first job, not here.
 function Roads.jobs(kit: Kit, plan: Plan): { Job }
 	local jobs: { Job } = {}
-	local cells = classCells(plan, "Ramp")
-	local highwayCells = classCells(plan, "Highway")
-	local city = cityCells(plan)
+	-- spatial lookups: built by three jobs of their own (each ~10-40 ms of Lua,
+	-- so each claims a whole frame's budget), not in the boot frame
+	type Lookups = { ramp: { [number]: boolean }?, highway: { [number]: boolean }?, city: { [number]: boolean }? }
+	local lookups: Lookups = {}
+	local frame = WorldConfig.Build.partsPerStep
+	table.insert(jobs, function(): number
+		lookups.ramp = classCells(plan, "Ramp")
+		return frame
+	end)
+	table.insert(jobs, function(): number
+		lookups.highway = classCells(plan, "Highway")
+		return frame
+	end)
+	table.insert(jobs, function(): number
+		lookups.city = cityCells(plan)
+		return frame
+	end)
+	local function cellsFor(): { ramp: { [number]: boolean }, highway: { [number]: boolean }, city: { [number]: boolean } }
+		-- (a direct caller of a single job may run before the lookup jobs: fill in)
+		lookups.ramp = lookups.ramp or classCells(plan, "Ramp")
+		lookups.highway = lookups.highway or classCells(plan, "Highway")
+		lookups.city = lookups.city or cityCells(plan)
+		return lookups :: any
+	end
+	local cache: { [Road]: RoadRuns } = {}
+	local chunk = WorldConfig.BootBudget.roadJobLength
 	for _, road in plan.roads do
-		table.insert(jobs, function()
-			if road.class == "Highway" then
-				highwayRoad(kit, road, cells, city)
-				if road.elevated then
-					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier", nil, true)
+		local highway = road.class == "Highway"
+		-- extra 1-stud margin: rounding never leaves a run outside every chunk
+		local pieces = math.max(1, math.ceil((polylineLength(road.points) + 1) / chunk))
+		for piece = 0, pieces - 1 do
+			local from = if piece == 0 then -math.huge else piece * chunk
+			local to = if piece == pieces - 1 then math.huge else (piece + 1) * chunk
+			table.insert(jobs, function()
+				local data = roadRuns(road, cache)
+				local indices = runsBetween(data, from, to)
+				if highway then
+					local found = cellsFor()
+					highwayRoad(kit, road, data, indices, found.ramp, found.city)
+				else
+					cityRoad(kit, road, data, indices)
 				end
-			else
-				cityRoad(kit, road, highwayCells)
-			end
-		end)
+			end)
+		end
+		-- per-road extras: chevrons (continuous spacing along the road), piers
+		if highway and not road.tunnel and road.lanesPerDirection == HW.lanes then
+			table.insert(jobs, function()
+				chevrons(kit, roadRuns(road, cache).runs, road.width / 2, cellsFor().ramp)
+			end)
+		end
+		if road.elevated then
+			table.insert(jobs, function()
+				if highway then
+					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier", nil, true)
+				else
+					piers(kit, road.points, WorldConfig.Build.pierSpacing, 5, "Pier", cellsFor().highway)
+				end
+			end)
+		end
 	end
 	for _, job in Structures.landmarkJobs(kit, plan) do
 		table.insert(jobs, job)
@@ -732,8 +826,90 @@ function Roads.vergeBlocks(plan: Plan): { { cframe: CFrame, size: Vector3 } }
 	return blocks
 end
 
+export type TerrainBlock = { cframe: CFrame, size: Vector3 }
+
+-- Approximate 4-stud voxel count of a box (its volume / 64).
+function Roads.voxels(size: Vector3): number
+	return size.X * size.Y * size.Z / 64
+end
+
+-- Cuts a box along its local Z axis into pieces of at most `maxVoxels`
+-- voxels each. Inner cuts overlap by one voxel (4 studs) so no half-filled
+-- voxel row is left at a seam (FillBlock overwrites occupancy). Pure.
+function Roads.sliceBlock(cframe: CFrame, size: Vector3, maxVoxels: number): { TerrainBlock }
+	local overlap = 4
+	local perStud = math.max(size.X * size.Y / 64, 1e-6)
+	local maxLength = math.max(maxVoxels / perStud - overlap, overlap)
+	local count = math.max(1, math.ceil(size.Z / maxLength))
+	local piece = size.Z / count
+	local result: { TerrainBlock } = {}
+	for index = 0, count - 1 do
+		local z0 = -size.Z / 2 + piece * index - (if index > 0 then overlap / 2 else 0)
+		local z1 = -size.Z / 2 + piece * (index + 1) + (if index < count - 1 then overlap / 2 else 0)
+		table.insert(result, {
+			cframe = cframe * CFrame.new(0, 0, (z0 + z1) / 2),
+			size = Vector3.new(size.X, size.Y, z1 - z0),
+		})
+	end
+	return result
+end
+
+-- Groups terrain blocks into lists of at most `maxVoxels` voxels in total
+-- (a single larger block must have been sliced first). Pure.
+function Roads.batchBlocks(blocks: { TerrainBlock }, maxVoxels: number): { { TerrainBlock } }
+	local batches: { { TerrainBlock } } = {}
+	local current: { TerrainBlock } = {}
+	local used = 0
+	for _, block in blocks do
+		local cost = Roads.voxels(block.size)
+		if #current > 0 and used + cost > maxVoxels then
+			table.insert(batches, current)
+			current, used = {}, 0
+		end
+		table.insert(current, block)
+		used += cost
+	end
+	if #current > 0 then
+		table.insert(batches, current)
+	end
+	return batches
+end
+
+-- Terrain water blocks of the river, sliced for the boot budget. Pure.
+function Roads.riverBlocks(plan: Plan): { TerrainBlock }
+	local riverMin, riverMax = RIVER.x - RIVER.halfWidth, RIVER.x + RIVER.halfWidth
+	local depth = RIVER.waterY - RIVER_BED_Y
+	local length = plan.max.Z - plan.min.Z
+	local centre = CFrame.new(RIVER.x, (RIVER_BED_Y + RIVER.waterY) / 2, (plan.min.Z + plan.max.Z) / 2)
+	return Roads.sliceBlock(centre, Vector3.new(riverMax - riverMin, depth, length), BOOT.terrainJobVoxels)
+end
+
+-- Jobs that fill `blocks` with `material`, at most BootBudget.terrainJobVoxels
+-- voxels per job; each returns its cost in build work units so the builder
+-- spreads them over frames (B-013).
+local function terrainJobs(terrain: Terrain, blocks: { TerrainBlock }, material: Enum.Material): { Job }
+	local jobs: { Job } = {}
+	local sliced: { TerrainBlock } = {}
+	for _, block in blocks do
+		for _, piece in Roads.sliceBlock(block.cframe, block.size, BOOT.terrainJobVoxels) do
+			table.insert(sliced, piece)
+		end
+	end
+	for _, batch in Roads.batchBlocks(sliced, BOOT.terrainJobVoxels) do
+		table.insert(jobs, function(): number
+			local voxels = 0
+			for _, block in batch do
+				terrain:FillBlock(block.cframe, block.size, material)
+				voxels += Roads.voxels(block.size)
+			end
+			return voxels / BOOT.voxelsPerUnit
+		end)
+	end
+	return jobs
+end
+
 -- Jobs for ground tiles (top at Y = 0), the river bed and its water, and
--- the Terrain grass verge along the Beltway.
+-- the Terrain grass verge along the Beltway (terrain in budgeted pieces).
 function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 	local jobs: { Job } = {}
 	if terrain then
@@ -744,10 +920,10 @@ function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 			-- default.project.json (Workspace > Terrain); WorldConfig.Vegetation.grassLength
 			-- documents the value. tools/lint/restricted_writes.py guards against new writes.
 			grass:SetMaterialColor(Enum.Material.Grass, VEG.grassColor)
-			for _, block in Roads.vergeBlocks(plan) do
-				grass:FillBlock(block.cframe, block.size, Enum.Material.Grass)
-			end
 		end)
+		for _, job in terrainJobs(grass, Roads.vergeBlocks(plan), Enum.Material.Grass) do
+			table.insert(jobs, job)
+		end
 	end
 	local tile = 2000
 	local riverMin, riverMax = RIVER.x - RIVER.halfWidth, RIVER.x + RIVER.halfWidth
@@ -790,17 +966,14 @@ function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 				collide = true,
 				name = "RiverBed",
 			})
-			local water = terrain
-			if water then
-				water:FillBlock(
-					CFrame.new(RIVER.x, (RIVER_BED_Y + RIVER.waterY) / 2, (z + z1) / 2),
-					Vector3.new(riverMax - riverMin, RIVER.waterY - RIVER_BED_Y, z1 - z),
-					Enum.Material.Water
-				)
-			end
 			z = z1
 		end
 	end)
+	if terrain then
+		for _, job in terrainJobs(terrain, Roads.riverBlocks(plan), Enum.Material.Water) do
+			table.insert(jobs, job)
+		end
+	end
 	return jobs
 end
 
