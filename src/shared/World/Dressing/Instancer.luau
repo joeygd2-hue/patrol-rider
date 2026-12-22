@@ -50,6 +50,7 @@ export type Built = {
 	carKey: string?,
 	facade: boolean?, -- a tagged window grid (untagged on release)
 	meshed: boolean?, -- a parked car showing its mesh version
+	piece: string?, -- a road kit piece (goes back to its own pool)
 }
 
 export type Instancer = {
@@ -65,6 +66,11 @@ local Instancer = {}
 Instancer.__index = Instancer
 -- Mesh version of a parked car's template, nil while there is none (yet).
 Instancer.meshCar = nil :: ((plain: Model, spec: Pieces.CarSpec) -> Model?)?
+-- Clones of the road kit (client CarMesh/RoadPieces), nil without it.
+Instancer.roadPieces = nil :: {
+	take: (piece: string, scale: Vector3, cframe: CFrame) -> BasePart,
+	give: (piece: string, part: BasePart) -> (),
+}?
 
 local LOOKS = DressingConfig.Looks
 local PARKED = DressingConfig.parked
@@ -270,6 +276,16 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 		self._parked[built] = true
 		return built
 	end
+	local piece, source = item.mesh, Instancer.roadPieces
+	if piece and source then
+		local part = source.take(piece, item.size, item.cframe)
+		part.Name = piece
+		part.CanCollide = item.collide == true
+		part.CanQuery = item.collide == true
+		part.Parent = self.parent
+		self.alive += 1
+		return { item = item, instance = part, part = part, count = 1, piece = piece }
+	end
 	local look = LOOKS[item.look] or LOOKS.Concrete
 	local part: Part = table.remove(self._parts) or newPart()
 	part.Name = item.look
@@ -329,6 +345,10 @@ end
 function Instancer.release(self: any, built: Built)
 	self.alive -= built.count
 	local part = built.part
+	if part and built.piece and Instancer.roadPieces then
+		Instancer.roadPieces.give(built.piece, part)
+		return
+	end
 	if part then
 		if built.count > 1 then
 			part:ClearAllChildren()

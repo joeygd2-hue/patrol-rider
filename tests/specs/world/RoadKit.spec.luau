@@ -130,33 +130,51 @@ return function(t)
 		expect(high).toBeGreaterThan(corner)
 	end)
 
-	t.it("covers the whole median outside the tunnels exactly once", function()
+	t.it("runs the median barrier round the whole loop, closed in every bend", function()
 		local w = world()
-		w.Decor.choose(w.set, true)
-		local median = 0
+		local RoadKit = w.env.require(SHARED .. "World/Build/RoadKit")
+		local CF = w.env.roblox.CFrame
+		local rows = {}
+		RoadKit.decor(w.plan, function(kind, cframe, size)
+			rows[kind] = rows[kind] or {}
+			local half = size.Z * w.KIT.length / 2
+			table.insert(rows[kind], {
+				from = (cframe * CF.new(0, 0, half)).Position,
+				to = (cframe * CF.new(0, 0, -half)).Position,
+				size = size,
+			})
+		end)
+		local tubes, length = 0, 0
 		for _, road in w.plan.roads do
-			if w.RoadMath.ownsMedian(road) and not road.tunnel then
-				for _, run in w.RoadMath.runs(road.points, 0.6) do
-					median += (run.b - run.a).Magnitude
-				end
+			if road.tunnel and w.RoadMath.ownsMedian(road) then
+				tubes += 1
 			end
 		end
-		local covered, count = 0, 0
-		local ends = {}
-		for _, cell in w.set.cells do
-			for _, item in cell.items do
-				if item.kind == "KitBarrier" then
-					local length = item.size.Z * w.KIT.length - w.KIT.overlap
-					covered += length
-					count += 1
-					expect(item.size.Z).toBeBetween(0.4, 1.6)
-					table.insert(ends, item.cframe * w.env.roblox.CFrame.new(0, 0, length / 2))
+		for _, kind in { "KitBarrier", "KitGlareScreen" } do
+			local list = rows[kind]
+			local breaks, worst = 0, 0
+			for index, item in list do
+				local following = list[index % #list + 1]
+				local gap = (following.from - item.to).Magnitude
+				if gap > 5 then
+					breaks += 1
+				else
+					worst = math.max(worst, gap)
 				end
+				length += (item.to - item.from).Magnitude
+				expect(item.size.Z).toBeBetween(0.4, 1.6)
 			end
+			print(
+				string.format("[measure] %s: %d pieces, worst joint %.2f studs, %d breaks", kind, #list, worst, breaks)
+			)
+			expect(breaks).toBe(tubes)
+			expect(worst).toBeLessThan(0.5) -- the server's barrier inside reaches across
 		end
-		print(string.format("[measure] median barrier: %d pieces over %.0f studs", count, covered))
-		expect(covered).toBeNear(median, 1)
-		expect(count).toBeGreaterThan(1200)
+		expect(length / 2).toBeGreaterThan(35000)
+		-- both walls of every tube, closed too
+		expect(#rows.KitTunnelWall).toBeGreaterThan(100)
+		expect(#rows.KitTunnelSign).toBe(#rows.KitTunnelSignLens)
+		expect(#rows.KitTunnelSign).toBeGreaterThan(15)
 	end)
 
 	t.it("has exactly one owner of the median all the way round", function()
@@ -176,7 +194,113 @@ return function(t)
 			end
 		end
 		-- the outer ring is longer by about two pi times the distance between them
-		expect(outer - inner).toBeBetween(200, 600)
+		expect(outer - inner).toBeBetween(200, 600) -- the lengths of the two rings
+	end)
+
+	t.it("hides the tunnel's plain walls behind the ribbed cladding", function()
+		local w = world()
+		local K, T = w.KIT.tunnel, w.W.Tunnel
+		for _, z in STATIONS do
+			for step = 0, 24 do
+				local y = 0.3 + (T.tileHeight - 0.4) * step / 24
+				local _, deepest = pierce("TunnelWall", y, z)
+				expect(deepest).toBeLessThan(K.depth - 0.01) -- in front of the server's wall
+				expect(deepest).toBeGreaterThan(-1)
+			end
+		end
+		-- the kerb stays clear of the edge line of lane 1
+		expect(T.innerWall - K.depth).toBeGreaterThan(0.6)
+		-- cars stop at the kerb face on both sides
+		local env = t.newEnv({ side = "server" })
+		local folder = env.roblox.Instance.new("Folder")
+		folder.Parent = env.workspace
+		local plan = env.require(SHARED .. "World/WorldData").get().plan
+		env.require(SHARED .. "World/WorldBuilder").new(plan, folder, nil):buildAll()
+		local kerbs, roofs = 0, 0
+		for _, part in folder.Tunnels:GetDescendants() do
+			if part.Name == "TunnelKerb" then
+				kerbs += 1
+				expect(part.Transparency).toBe(1)
+				expect(part.CanCollide).toBe(true)
+			elseif part.Name == "TunnelRoof" then
+				roofs += 1
+			end
+		end
+		expect(kerbs).toBe(roofs * 2)
+	end)
+
+	t.it("puts a truss over each sign gantry, on its two feet", function()
+		local w = world()
+		local F = w.W.Furniture
+		local gantries = w.env.require(SHARED .. "World/Props/StreetFurniture").gantries(w.plan)
+		w.Decor.choose(w.set, true)
+		expect(#gantries).toBeGreaterThan(5)
+		expect(w.set.counts.KitGantry).toBe(#gantries)
+		local mesh = w.MeshPack.read(w.pack, "Gantry")
+		for _, gantry in gantries do
+			local span = (gantry.right - gantry.left).Magnitude / w.KIT.gantry.span
+			local low, high = math.huge, -math.huge
+			for _, v in mesh.vertices do
+				if v.Y * F.gantryHeight / w.KIT.gantry.height < 24 and v.X > 0 then
+					low, high = math.min(low, v.X * span), math.max(high, v.X * span)
+				end
+			end
+			local foot = (gantry.right - gantry.left).Magnitude / 2
+			expect(low).toBeLessThan(foot - F.gantryThick / 2)
+			expect(high).toBeGreaterThan(foot + F.gantryThick / 2)
+		end
+	end)
+
+	t.it("carries the raised roads on modelled pillars that touch ground and girder", function()
+		local w = world()
+		local CorridorKit = w.env.require(SHARED .. "World/Dressing/CorridorKit")
+		local Pieces = w.env.require(SHARED .. "World/Dressing/Pieces")
+		local layout = w.env.require(SHARED .. "World/Build/Corridor").layout(w.plan)
+		local K = w.KIT.deck
+		local soffit = pierce("DeckSpan", 1, 0) and -math.huge or 0
+		for _, v in w.MeshPack.read(w.pack, "DeckSpan").vertices do
+			if math.abs(v.X) < 7.3 and math.abs(v.Z) > 20 then
+				soffit = if soffit == -math.huge then v.Y else math.min(soffit, v.Y)
+			end
+		end
+		expect(-soffit).toBeNear(K.soffit, 0.1)
+		local before, after = 0, 0
+		for _, deck in layout.decks do
+			local P = Pieces.new()
+			CorridorKit.deck(P, deck)
+			local blocks, kit = Pieces.version(P.items, false), Pieces.version(P.items, true)
+			before += #blocks
+			after += #kit
+			local names, spans = {}, {}
+			for _, item in kit do
+				expect(item.blocks == true).toBe(false)
+				if item.mesh then
+					names[item.mesh] = (names[item.mesh] or 0) + 1
+				end
+				if item.mesh == "DeckSpan" then
+					table.insert(spans, item)
+				elseif item.mesh == "DeckPierShaft" then
+					expect(item.collide).toBe(true)
+					expect(item.cframe.Position.Y - item.size.Y * K.shaft.Y).toBeNear(0, 1e-3)
+				end
+			end
+			for _, item in blocks do
+				expect(item.mesh).toBeNil()
+			end
+			expect(names.DeckPierShaft).toBeGreaterThan(8)
+			expect(names.DeckPierCap).toBeGreaterThan(8)
+			for index = 2, #spans do
+				local a, b = spans[index - 1], spans[index]
+				local CF = w.env.roblox.CFrame
+				local from = (a.cframe * CF.new(0, 0, -a.size.Z * K.span / 2)).Position
+				local to = (b.cframe * CF.new(0, 0, b.size.Z * K.span / 2)).Position
+				expect((from - to).Magnitude).toBeLessThan(5) -- overlap in a bend, never a gap
+				expect((b.cframe.Position - a.cframe.Position):Dot(a.cframe.LookVector)).toBeLessThan(
+					(a.size.Z + b.size.Z) * K.span / 2 + 0.01
+				)
+			end
+		end
+		print(string.format("[measure] raised roads: %d plain parts, %d with the kit", before, after))
 	end)
 
 	t.it("shows either the blocks or the pieces, never both", function()
@@ -353,6 +477,68 @@ return function(t)
 		expect(seen.KitGuardRail).toBeGreaterThan(10)
 		expect(seen.KitGlareScreen).toBeGreaterThan(30)
 		expect(seen.GlareScreen).toBeNil()
+		expect(env.errors()).toEqual({})
+	end)
+
+	t.it("rebuilds the raised roads near the camera when the meshes arrive", function()
+		local env = t.newEnv({ side = "client" })
+		env.addPlayer("Driver", 901)
+		local MeshFactory = env.require(CLIENT .. "CarMesh/MeshFactory")
+		local request = MeshFactory.request
+		local held = {}
+		MeshFactory.request = function(...)
+			table.insert(held, { ... })
+		end
+		local Decor = env.require(CLIENT .. "Controllers/DecorController")
+		local Dressing = env.require(CLIENT .. "Controllers/DressingController")
+		local plan = env.require(SHARED .. "World/WorldData").get().plan
+		local deck = env.require(SHARED .. "World/Build/Corridor").layout(plan).decks[1]
+		local middle = deck.stations[math.floor(#deck.stations / 2)].position
+		env.workspace.CurrentCamera.CFrame = env.roblox.CFrame.new(middle)
+		Decor:Init()
+		Decor:Start()
+		Dressing:Init()
+		Dressing:Start()
+		local function settle()
+			for _ = 1, 260 do
+				Dressing.update(1 / 10)
+			end
+		end
+		local function names()
+			local found = {}
+			for _, part in env.workspace.LocalDressing:GetChildren() do
+				found[part.Name] = (found[part.Name] or 0) + 1
+			end
+			return found
+		end
+		settle()
+		local plain = names()
+		expect(plain.DeckConcrete).toBeGreaterThan(20)
+		expect(plain.DeckSpan).toBeNil()
+		MeshFactory.request = request
+		for _, call in held do
+			request(table.unpack(call))
+		end
+		for _ = 1, 1200 do
+			if MeshFactory.get("kit_road") then
+				break
+			end
+			env.advance(1 / 60)
+		end
+		settle()
+		local after = names()
+		expect(after.DeckSpan).toBeGreaterThan(10)
+		expect(after.DeckPierShaft).toBeGreaterThan(3)
+		expect(after.DeckConcrete or 0).toBeLessThan(plain.DeckConcrete / 2)
+		for _, part in env.workspace.LocalDressing:GetChildren() do
+			if part.Name == "DeckPierShaft" then
+				expect(part.CanCollide).toBe(true)
+				expect(part.CFrame.Position.Y - part.Size.Y / 2).toBeNear(0, 0.05)
+			elseif part.Name == "DeckSpan" then
+				expect(part.CanCollide).toBe(false)
+				expect(part.Anchored).toBe(true)
+			end
+		end
 		expect(env.errors()).toEqual({})
 	end)
 end

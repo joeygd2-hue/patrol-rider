@@ -270,6 +270,8 @@ WorldConfig.Furniture = {
 	medianLens = Vector3.new(0.96, 0.3, 2.9),
 	gantryPanel = Vector3.new(25, 13, 0.5),
 	gantryBorder = 0.4,
+	gantryHeight = 34, -- panel bottom 19 studs over the road (>= 18.6 clearance, note 12)
+	gantryThick = 0.7, -- posts and beam, inside the modelled truss
 	signGreen = Color3.fromRGB(0, 105, 62),
 	chevronSpacing = 150,
 	chevronPanel = Vector3.new(2.5, 3, 0.25),
@@ -308,7 +310,7 @@ WorldConfig.Tunnel = {
 	tileHeight = 16,
 	wallColor = Color3.fromRGB(26, 44, 42),
 	ceilingColor = Color3.fromRGB(26, 25, 24),
-	innerWall = 2.5, -- face of the inner wall, studs from the lane 1 edge line
+	innerWall = 3.5, -- face of the inner wall, studs from the lane 1 edge line
 	ribColor = Color3.fromRGB(34, 124, 106),
 	ribEvery = 2.2, -- client decor: long ribs up both walls
 	ribSize = Vector2.new(0.3, 0.55), -- depth, height

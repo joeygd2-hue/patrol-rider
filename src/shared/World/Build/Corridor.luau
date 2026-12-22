@@ -34,7 +34,12 @@ export type Lot = {
 	row: number, -- 1 = beside the road, 2 = behind
 }
 export type Station = { position: Vector3, s: number, o: number } -- deck top centre
-export type Bent = { position: Vector3, direction: Vector3, columns: { Vector3 } } -- columns: ground positions
+export type Bent = {
+	position: Vector3,
+	direction: Vector3,
+	columns: { Vector3 }, -- ground positions
+	median: boolean, -- the last column stands on the median barrier
+}
 export type Deck = { name: string, stations: { Station }, bents: { Bent } }
 -- The far side of a junction where an exit road ends: ground point on the
 -- edge of the asphalt, LookVector back toward the road.
@@ -214,7 +219,12 @@ local function build(plan: Plan): Layout
 				table.insert(columns, p)
 			end
 			if free then
-				table.insert(bents, { position = top(s), direction = direction, columns = columns })
+				table.insert(bents, {
+					position = top(s),
+					direction = direction,
+					columns = columns,
+					median = wanted[#wanted] == 0,
+				})
 			end
 			s += D.bentEvery
 		end

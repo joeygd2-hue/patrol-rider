@@ -666,3 +666,20 @@ REQUEST, together with the HUD test: launch, full throttle through three gears, 
 2. Does the camera go through a barrier, tunnel wall or bridge when it falls back?
 
 Numbers to tune: `VehicleLooks.Camera.feel`.
+
+## 2026-12-22 — READY-FOR-TEST: the Beltway in modelled pieces
+
+The Blender road kit stands along the whole Beltway now, not only on your test road: median barrier with the green blades, W-beam rail,
+parapet rail, noise walls with glass, double-arm lamp poles, sign gantries, tunnel kerbs with ribbed cladding and escape signs, and the
+raised roads as box spans on flared pillars. The server still builds plain blocks: they are slimmer, stay inside the pieces as colliders
+and are the view beyond 720 studs. The client swaps when the pack `kit_road` is built (a few seconds after joining).
+Your `DevExpressway` is not needed for this. Offline tests and Blender pictures only.
+
+REQUEST, after the jolt test:
+1. How long after joining does the swap happen, and does it hitch? `Workspace.LocalDecor` then holds `KitBarrier`, `KitGuardRail`, ...
+2. Screenshots from the driver's height, day and night: north straight, a bend, a noise wall, a gantry, inside a tunnel, a raised road.
+3. Does a plain block flicker or show through a piece anywhere (barrier foot, rail, noise wall, tunnel wall)?
+4. Drive along the tunnel wall: the car should stop at the kerb. Does it slide along it cleanly at 150 mph?
+5. Frame time at the same spot before and after the swap, on the device emulator too.
+
+Colours at night: `RoadKitConfig.looks[...].color`. Reach: `WorldConfig.Decor.radius`.

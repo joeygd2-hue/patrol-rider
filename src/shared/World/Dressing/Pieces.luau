@@ -62,6 +62,8 @@ export type Item = {
 	fire: boolean?, -- a built-in Fire effect on this part (near only)
 	tint: Color3?, -- colour in place of the look's (looks without a glow only)
 	facade: FacadeSpec?,
+	mesh: string?, -- a road kit piece (RoadKitConfig); `size` is its scale, only with the kit
+	blocks: boolean?, -- stands in for road kit pieces: only without the kit
 }
 
 export type Collector = {
@@ -99,6 +101,17 @@ function Pieces.add(self: any, item: Item): Item
 	end
 	table.insert(self.items, item)
 	return item
+end
+
+-- The items to show: with the modelled road kit, or the plain blocks.
+function Pieces.version(items: { Item }, kit: boolean): { Item }
+	local result: { Item } = {}
+	for _, item in items do
+		if (kit and not item.blocks) or (not kit and not item.mesh) then
+			table.insert(result, item)
+		end
+	end
+	return result
 end
 
 -- A block part.

@@ -32,9 +32,9 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Round 3: engines from licensed recordings, change with tuning | ready-for-upload | 132 files, 60 first; `docs/AUDIO_PIPELINE.md` |
 | Map closer to the owner's video: roadside city, raised roads, wider corners | ready-for-test | `docs/reports/world.md` "Roadside city"; offline only |
 | Mesh cars in traffic, as suspects and parked | ready-for-test | twelve body types; see from-cloud.md, "real cars in traffic" |
-| ONE MAP: the Beltway with the look of the hand-laid expressway (lanes, lamps, road colour, road kit pieces) | doing | lanes, lamps and measured night look are in (ready-for-test); road kit pieces next |
+| ONE MAP: the Beltway with the look of the hand-laid expressway (lanes, lamps, road colour, road kit pieces) | ready-for-test | lanes, lamps, night look and the road kit pieces are in; offline only, see from-cloud.md, "the Beltway in modelled pieces" |
 | First minute: loading screen, staging area beside the Beltway, menu scene, spawn | ready-for-test | offline only; see the last entry in from-cloud.md |
-| UI without the "vibe coded" look, smaller HUD, camera at speed | doing | cloud session |
+| UI without the "vibe coded" look, smaller HUD, camera at speed | ready-for-test | offline only; see from-cloud.md, "plain HUD and menus" and "the jolt of speed" |
 | Pursuit AI harder and more fun | doing | |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
@@ -52,6 +52,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Blender: `outrider`, `warden`, `vantor` | todo | |
 | Blender: wheels, lightbars, push bar | todo | |
 | Blender: civilian traffic set | dropped | done by the cloud session (`civ.py`, `big.py`); do not start on it |
-| Blender: road kit, building kit | todo | |
+| Blender: road kit | done | 19 pieces, in the game since 2026-12-22 (`kit_road`) |
+| Blender: building kit | todo | |
 | Import, upload (owner approval), `.rbxm` export, asset registry | todo | 64 sound files waiting in `assets/audio/` |
 | Real-car quality: models, working interiors, physics at speed, real engine sound, garage | doing | `coordination/LOCAL_DIRECTIVE.md` |

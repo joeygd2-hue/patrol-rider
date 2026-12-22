@@ -19,6 +19,7 @@ local Corridor = require(script.Parent.Parent.Build.Corridor)
 local CorridorConfig = require(script.Parent.Parent.Parent.Config.CorridorConfig)
 local Dressing = require(script.Parent.Dressing)
 local Pieces = require(script.Parent.Pieces)
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -227,29 +228,104 @@ function CorridorKit.lot(P: Collector, lot: Lot)
 	end
 end
 
+-- A plain part of a raised road, shown only without the modelled one.
+local function plain(item: Pieces.Item): Pieces.Item
+	item.blocks = true
+	return item
+end
+
+-- A road kit piece, stretched by `scale`.
+local function modelled(P: Collector, piece: string, cframe: CFrame, scale: Vector3): Pieces.Item
+	return P:add({ look = "DeckConcrete", cframe = cframe, size = scale, mesh = piece })
+end
+
+-- Tangent of half the turn between two pieces of a deck, seen from above.
+local function halfTurn(a: Vector3, b: Vector3, c: Vector3?): number
+	if not c then
+		return 0
+	end
+	local d0, d1 = b - a, c - b
+	local turn = math.atan2(d0.X * d1.Z - d0.Z * d1.X, d0.X * d1.X + d0.Z * d1.Z)
+	return math.tan(math.abs(turn) / 2)
+end
+
+-- The deck between two stations: box spans with parapets and a handrail.
+local function spans(P: Collector, a: Vector3, b: Vector3, before: number, after: number)
+	local K = RoadKitConfig.deck
+	local direction = (b - a).Unit
+	-- reach past the joints so the outer edge of a bend stays closed
+	local first, last = -before * K.width / 2, (b - a).Magnitude + after * K.width / 2
+	local count = math.max(1, math.round((last - first) / K.span))
+	local each = (last - first) / count
+	for index = 1, count do
+		local p = a + direction * (first + (index - 0.5) * each)
+		local item = modelled(
+			P,
+			"DeckSpan",
+			CFrame.lookAt(p, p + direction),
+			Vector3.new(1, 1, (each + RoadKitConfig.overlap) / K.span)
+		)
+		if index % 2 == 1 then
+			item.light = "DeckUnder"
+		end
+	end
+end
+
+-- Pillar from the ground at `foot` up to `top`, `width` x `depth` studs.
+local function pillar(
+	P: Collector,
+	foot: Vector3,
+	direction: Vector3,
+	top: number,
+	width: number,
+	depth: number,
+	base: boolean
+)
+	local K = RoadKitConfig.deck
+	local frame = CFrame.lookAt(foot, foot + direction)
+	local scale = Vector3.new(width / K.shaft.X, top / K.shaft.Y, depth / K.shaft.Z)
+	solid(modelled(P, "DeckPierShaft", frame * CFrame.new(0, top, 0), scale))
+	if base then
+		modelled(P, "DeckPierBase", frame, Vector3.new(scale.X, 1, scale.Z))
+	end
+end
+
 -- Every piece of one raised road.
 function CorridorKit.deck(P: Collector, deck: Corridor.Deck)
 	local D = CFG.Deck
+	local K = RoadKitConfig.deck
 	local stations = deck.stations
 	for index = 2, #stations do
 		local a, b = stations[index - 1].position, stations[index].position
 		local length = (b - a).Magnitude
 		local frame = CFrame.lookAt((a + b) / 2, b)
 		-- slab with parapets, then the narrower box girder under it
-		solid(
-			P:box("DeckConcrete", frame * CFrame.new(0, 3 - D.thick / 2, 0), Vector3.new(D.width, D.thick, length + 3))
+		plain(
+			solid(
+				P:box(
+					"DeckConcrete",
+					frame * CFrame.new(0, 3 - D.thick / 2, 0),
+					Vector3.new(D.width, D.thick, length + 3)
+				)
+			)
 		)
-		local girder = solid(
-			P:box(
-				"DeckConcrete",
-				frame * CFrame.new(0, 3 - D.thick - D.girder / 2, 0),
-				Vector3.new(D.girderWidth, D.girder, length + 2)
+		local girder = plain(
+			solid(
+				P:box(
+					"DeckConcrete",
+					frame * CFrame.new(0, 3 - D.thick - D.girder / 2, 0),
+					Vector3.new(D.girderWidth, D.girder, length + 2)
+				)
 			)
 		)
 		girder.light = "DeckUnder"
+		local before = if index > 2 then halfTurn(stations[index - 2].position, a, b) else 0
+		local after = if stations[index + 1] then halfTurn(a, b, stations[index + 1].position) else 0
+		spans(P, a, b, before, after)
 	end
 	for _, bent in deck.bents do
 		local under = bent.position.Y + 3 - D.thick - D.girder
+		local soffit = bent.position.Y - K.soffit
 		local columns = bent.columns
 		if #columns == 1 then
 			-- column flaring out to the girder, capped toward the deck centre
@@ -257,8 +333,15 @@ function CorridorKit.deck(P: Collector, deck: Corridor.Deck)
 			local frame = CFrame.lookAt(foot, foot + bent.direction)
 			local lean = frame:PointToObjectSpace(Vector3.new(bent.position.X, 0, bent.position.Z)).X
 			local neck = under - 11
-			solid(P:box("DeckConcrete", frame * CFrame.new(0, neck / 2, 0), Vector3.new(D.column.X, neck, D.column.Z)))
-			solid(
+			local simple = math.abs(lean) <= K.lean -- else the blocks stay
+			local function add(item: Pieces.Item)
+				solid(item)
+				if simple then
+					plain(item)
+				end
+			end
+			add(P:box("DeckConcrete", frame * CFrame.new(0, neck / 2, 0), Vector3.new(D.column.X, neck, D.column.Z)))
+			add(
 				P:box(
 					"DeckConcrete",
 					frame * CFrame.new(lean / 2, neck + 5.5, 0),
@@ -270,17 +353,37 @@ function CorridorKit.deck(P: Collector, deck: Corridor.Deck)
 				local x = lean / 2 + side * (D.column.X / 2 + 4)
 				local turned = CFrame.lookAt(Vector3.zero, Vector3.new(side, 0, 0))
 				local cf = frame * CFrame.new(x, neck + 5.5, 0) * turned * CFrame.Angles(0, 0, math.pi)
-				P:wedge("DeckConcrete", cf, Vector3.new(D.column.Z, 11, 8))
+				local wedge = P:wedge("DeckConcrete", cf, Vector3.new(D.column.Z, 11, 8))
+				if simple then
+					plain(wedge)
+				end
+			end
+			if simple then
+				-- the shaft runs up to the girder; the head reaches from its far
+				-- side to the far edge of the girder
+				pillar(P, foot, bent.direction, soffit, D.column.X, D.column.Z, true)
+				local reach = K.cap.X / 2
+				local near = math.max(reach - math.abs(lean), D.column.X / 2)
+				local width = math.abs(lean) + reach + near
+				local middle = (math.abs(lean) + reach - near) / 2 * (if lean < 0 then -1 else 1)
+				modelled(P, "DeckPierCap", frame * CFrame.new(middle, soffit, 0), Vector3.new(width / K.cap.X, 1, 1.02))
 			end
 		else
-			for _, foot in columns do
+			for index, foot in columns do
 				local frame = CFrame.lookAt(foot, foot + bent.direction)
-				solid(P:box("DeckConcrete", frame * CFrame.new(0, (under - 6) / 2, 0), Vector3.new(6, under - 6, 8)))
+				plain(
+					solid(
+						P:box("DeckConcrete", frame * CFrame.new(0, (under - 6) / 2, 0), Vector3.new(6, under - 6, 8))
+					)
+				)
+				pillar(P, foot, bent.direction, under - 5.5, 6, 8, not (bent.median and index == #columns))
 			end
-			local a = Vector3.new(columns[1].X, under - 3, columns[1].Z)
-			local b = Vector3.new(columns[2].X, under - 3, columns[2].Z)
+			-- crossbeam up to the modelled girder's soffit (a little higher than the plain one)
+			local high = soffit - (under - 6)
+			local a = Vector3.new(columns[1].X, under - 6 + high / 2, columns[1].Z)
+			local b = Vector3.new(columns[2].X, under - 6 + high / 2, columns[2].Z)
 			local beam = CFrame.lookAt((a + b) / 2, b, UP)
-			solid(P:box("DeckConcrete", beam, Vector3.new(9, 6, (b - a).Magnitude + 9)))
+			solid(P:box("DeckConcrete", beam, Vector3.new(9, high, (b - a).Magnitude + 9)))
 		end
 	end
 	-- lamps on the deck
