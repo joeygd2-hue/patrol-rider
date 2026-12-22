@@ -10,8 +10,10 @@
    "file": "siren/siren_wail.ogg",
    "rms_target": -14,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 229320,
-   "sha256": "f54295f12e34d026fae7dfebbc6052b303882f482e64530198bdc5df1a4ef7fe"
+   "sha256": "de28ece00f3251c502b4fe7576450c0029941042bf09de69b75b782f056eae75"
   },
   {
    "id": "siren_yelp",
@@ -22,8 +24,10 @@
    "file": "siren/siren_yelp.ogg",
    "rms_target": -14,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 169344,
-   "sha256": "229156d37c3dad79628f9178b028314bd7bfaf0df5d86425ef98bcb69aa14366"
+   "sha256": "7193019eedc33dbf7e1c37cf6604797338190cf55ae1dd29b3442f766b745b62"
   },
   {
    "id": "siren_phaser",
@@ -34,8 +38,10 @@
    "file": "siren/siren_phaser.ogg",
    "rms_target": -14,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 141120,
-   "sha256": "beb274791a1f8d0b804f0fff07ae257a1d27c6d42d7d9755d6c09fe34c9662fe"
+   "sha256": "3490ead065d30dd30e3d29545a420e064a5e4552d6b5fa78aba74acb67a159ac"
   },
   {
    "id": "siren_hilo",
@@ -45,9 +51,11 @@
    "ref_rpm": null,
    "file": "siren/siren_hilo.ogg",
    "rms_target": -14,
-   "priority": 1,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 145530,
-   "sha256": "bc056ae4b546df8984e352d40541c988a95d02a799347275d3de85df8074b1f8"
+   "sha256": "fdcdacdf6007bf34620d7c7e50d1467ba5551e0b6af58afec6a3c617dab40fef"
   },
   {
    "id": "siren_mechanical",
@@ -58,8 +66,10 @@
    "file": "siren/siren_mechanical.ogg",
    "rms_target": -14,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 264600,
-   "sha256": "938c7f3173222960edb1c2eb9d63cc3180f8ad29c07b83ab1eeba71c76c0f417"
+   "sha256": "476842583baef371ad66759c58435883f214db3b40e55600bf68679a41053e60"
   },
   {
    "id": "siren_rumbler",
@@ -70,8 +80,10 @@
    "file": "siren/siren_rumbler.ogg",
    "rms_target": -14,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 194040,
-   "sha256": "d0eb65531d54bd10e0de02e8b1106b17897473baae848c08f0cd54e47e4f4d84"
+   "sha256": "9d591de15825c765132087d451d8eca827e5eaf3d6c67b1113786d071114aefb"
   },
   {
    "id": "siren_airhorn",
@@ -82,6 +94,8 @@
    "file": "siren/siren_airhorn.ogg",
    "rms_target": -13,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 52920,
    "sha256": "49b98f8970f5ccc439bdf3c4649ff84d2b2eaf9b431c021388ece1fd458cf040"
   },
@@ -94,6 +108,8 @@
    "file": "horn/horn_standard.ogg",
    "rms_target": -15,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 44100,
    "sha256": "656c9919008b74351c82891e193c110515940b3887098fdb0bc5ea1e3e658897"
   },
@@ -106,6 +122,8 @@
    "file": "horn/horn_dual.ogg",
    "rms_target": -15,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 44100,
    "sha256": "c17ddb782d7a2a441896826727a72084b9b3aed531b7710d4fb7cc35f9848366"
   },
@@ -118,6 +136,8 @@
    "file": "horn/horn_deep.ogg",
    "rms_target": -15,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 44100,
    "sha256": "faf68e31fc123b928e6b5cb83982a4f8c6ef6366eb979705823fcba14f3f11dc"
   },
@@ -130,692 +150,1214 @@
    "file": "horn/horn_short.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 9261,
    "sha256": "af814645be67f1a9f02cfbc3f408d9f032430feb702db76db57eabb95338bd67"
   },
   {
-   "id": "engine_i4_compact_idle",
+   "id": "engine_v8_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 850.0,
-   "file": "engine/engine_i4_compact_idle.ogg",
+   "ref_rpm": 714,
+   "file": "engine/engine_v8_idle.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 186776,
-   "sha256": "c434c243e92c6afe87df36d663dc00e8f7ca17e05a4e5ad20c3c9a0b98b88d58"
+   "origin": "recording",
+   "sources": [
+    "119449"
+   ],
+   "samples": 259403,
+   "sha256": "41a07b317760099904fb704ca66228f14a17f512f71d0289e4062783a7dbbc83"
   },
   {
-   "id": "engine_i4_compact_low",
+   "id": "engine_v8_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1785.0,
-   "file": "engine/engine_i4_compact_low.ogg",
+   "ref_rpm": 1750,
+   "file": "engine/engine_v8_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 133412,
-   "sha256": "b7366794e442f5622da0b328360905d6a6f6c745b75ea05b91e2d19c3a108c2f"
+   "origin": "recording",
+   "sources": [
+    "113213"
+   ],
+   "samples": 122192,
+   "sha256": "bd9343bc6b9d731693c5c2a4a87033128d5e70dafce3e4f50f806a82e3933a8d"
   },
   {
-   "id": "engine_i4_compact_mid",
+   "id": "engine_v8_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3139.0,
-   "file": "engine/engine_i4_compact_mid.ogg",
+   "ref_rpm": 2950,
+   "file": "engine/engine_v8_mid.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 131500,
-   "sha256": "aeb1a2bba5c3f5d09c3ba3198156db587d1188283fc78eb46b6c75b1f339e7f1"
+   "origin": "recording",
+   "sources": [
+    "113213"
+   ],
+   "samples": 118383,
+   "sha256": "7dc9b45338a31c901193ec0f89d6ac1685e80cf2be54e0c8da665ded839c89bc"
   },
   {
-   "id": "engine_i4_compact_high",
+   "id": "engine_v8_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5520.0,
-   "file": "engine/engine_i4_compact_high.ogg",
+   "ref_rpm": 4500,
+   "file": "engine/engine_v8_high.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132300,
-   "sha256": "aa1334e8b54a5e0524b70f629d33ab869d77be4af9835be2c9fa17e06d61cf81"
+   "origin": "recording",
+   "sources": [
+    "213665"
+   ],
+   "samples": 117031,
+   "sha256": "557f0e8679101b0a0215803060f1b8ee2fd835755b534768508c16c1266a087d"
   },
   {
-   "id": "engine_i4_compact_off_low",
+   "id": "engine_v8_top",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2052.8,
-   "file": "engine/engine_i4_compact_off_low.ogg",
+   "ref_rpm": 6350,
+   "file": "engine/engine_v8_top.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 131478,
-   "sha256": "1b4b78d4cc418b69a9288362c5e28cfa809828761acdef0ad437bc7df131b542"
+   "origin": "recording",
+   "sources": [
+    "213665"
+   ],
+   "samples": 117480,
+   "sha256": "ac4f578be7d41fcc066197d0907ab0628837f9401192258b1911c753df6dcfa5"
   },
   {
-   "id": "engine_i4_compact_off_high",
+   "id": "engine_v8_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4370.7,
-   "file": "engine/engine_i4_compact_off_high.ogg",
+   "ref_rpm": 2250,
+   "file": "engine/engine_v8_off_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 131975,
-   "sha256": "df014a382354d838faccc498f188b9e826da2c987beade4777f4958eee7f40ef"
+   "origin": "recording",
+   "sources": [
+    "113213"
+   ],
+   "samples": 118359,
+   "sha256": "b3dcd6a84136396bf1bdd336b7a8bd5d65122b04e560ab1589b2ab9ad05678c3"
   },
   {
-   "id": "engine_v6_sedan_idle",
+   "id": "engine_v8_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 800.0,
-   "file": "engine/engine_v6_sedan_idle.ogg",
+   "ref_rpm": 4600,
+   "file": "engine/engine_v8_off_high.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 185220,
-   "sha256": "51336c63caf89c192e7eecb5ff91833d705ed7c8a78896f9cd321b9018ad5bc5"
+   "origin": "recording",
+   "sources": [
+    "213665"
+   ],
+   "samples": 116642,
+   "sha256": "0317eb927b30a73b79cf5f5eb6c767b99b2c3a24f08d2535eb2ef64a1771018f"
   },
   {
-   "id": "engine_v6_sedan_low",
+   "id": "engine_v8_blown_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1680.0,
-   "file": "engine/engine_v6_sedan_low.ogg",
+   "ref_rpm": 820,
+   "file": "engine/engine_v8_blown_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "stretched",
+   "sources": [
+    "213976"
+   ],
+   "samples": 258226,
+   "sha256": "b9d2f56019a4670a524589fcfb7a3a789e092474a69c33d82e7e371d003a9afb"
+  },
+  {
+   "id": "engine_v8_blown_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1650,
+   "file": "engine/engine_v8_blown_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "stretched",
+   "sources": [
+    "213976"
+   ],
+   "samples": 121881,
+   "sha256": "cc57d4cdf519fd2744085a1b783c97e60e8770046cd212b7ae7737f8fc64475f"
+  },
+  {
+   "id": "engine_v8_blown_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3350,
+   "file": "engine/engine_v8_blown_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "213665"
+   ],
+   "samples": 118685,
+   "sha256": "9ec8e5cc845167350e72b87b2bb12ee31c52ec61d07f3027948d79be35d8683d"
+  },
+  {
+   "id": "engine_v8_blown_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5000,
+   "file": "engine/engine_v8_blown_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "213665"
+   ],
+   "samples": 116967,
+   "sha256": "857e0a714d5f5e275b5c283126a16eefd2a076feeb5ecdaa2e1a484ccf09ea8b"
+  },
+  {
+   "id": "engine_v8_blown_top",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6500,
+   "file": "engine/engine_v8_blown_top.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "213976"
+   ],
+   "samples": 153088,
+   "sha256": "4038591ea0a3c65257269551ea5983d6a5e3c6370b838f5f977248310db6abb2"
+  },
+  {
+   "id": "engine_v8_blown_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2600,
+   "file": "engine/engine_v8_blown_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "stretched",
+   "sources": [
+    "213665"
+   ],
+   "samples": 118670,
+   "sha256": "810a723c68215ad780a23cc24de90997d253ed07d51a4d6f6ebfde571a4e866b"
+  },
+  {
+   "id": "engine_v8_blown_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5400,
+   "file": "engine/engine_v8_blown_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "213665"
+   ],
+   "samples": 115590,
+   "sha256": "8cac13c442088ab6f28d11b598c19f024582941111fae6c3c1f56029072c9db6"
+  },
+  {
+   "id": "engine_v8_turbo_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 950,
+   "file": "engine/engine_v8_turbo_idle.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132300,
-   "sha256": "c508f92c3efd52313a4ee043a68f1bd764e6cc93e581233996f6329354647eb8"
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 211686,
+   "sha256": "9b4d311ec762e091bae6665c11254d567c805362403d3db63b7363a594d7d9c4"
   },
   {
-   "id": "engine_v6_sedan_mid",
+   "id": "engine_v8_turbo_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2909.8,
-   "file": "engine/engine_v6_sedan_mid.ogg",
+   "ref_rpm": 1900,
+   "file": "engine/engine_v8_turbo_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132762,
-   "sha256": "7a13c8c7cd8a0bef6d1c7b72c5fca9f83668d47309f7c70197711fabd72c6ec1"
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 122177,
+   "sha256": "04b7ee3c5c1b50a5cbffcd9665a3e88b496aff96f4169a73a7037282a130f708"
   },
   {
-   "id": "engine_v6_sedan_high",
+   "id": "engine_v8_turbo_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5040.0,
-   "file": "engine/engine_v6_sedan_high.ogg",
+   "ref_rpm": 3100,
+   "file": "engine/engine_v8_turbo_mid.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132300,
-   "sha256": "c914968337d5ca43d4694ba9682c6683e64790b737d4ab0ebc9eb0c00cdede87"
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 117873,
+   "sha256": "8b7ce0fb03ccc1ea8c2de8a7dd657f0acf523141baa0e30e7c6ee48165eb9653"
   },
   {
-   "id": "engine_v6_sedan_off_low",
+   "id": "engine_v8_turbo_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1932.0,
-   "file": "engine/engine_v6_sedan_off_low.ogg",
+   "ref_rpm": 4700,
+   "file": "engine/engine_v8_turbo_high.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 131478,
-   "sha256": "0dfbd00fc4ed27672f0c268a5e282fb46ab29f7a8550861e589f2181c05e2b8b"
+   "origin": "derived",
+   "sources": [
+    "213665"
+   ],
+   "samples": 116905,
+   "sha256": "de0931b3799c205c80f30373864b0684997b8f79317ef91f2f53ad7e1fe2f802"
   },
   {
-   "id": "engine_v6_sedan_off_high",
+   "id": "engine_v8_turbo_top",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4021.1,
-   "file": "engine/engine_v6_sedan_off_high.ogg",
+   "ref_rpm": 6500,
+   "file": "engine/engine_v8_turbo_top.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132923,
-   "sha256": "0ae10b93a5f70dcdd8712bfcc786867e1b7c1e188bbf17c18c7949a24ece7438"
+   "origin": "derived",
+   "sources": [
+    "213665"
+   ],
+   "samples": 117292,
+   "sha256": "59da92533915d69f8963c8797ec2308b41919f93db80b2b09db2fc7a0929d4a7"
   },
   {
-   "id": "engine_v6_turbo_idle",
+   "id": "engine_v8_turbo_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 800.0,
-   "file": "engine/engine_v6_turbo_idle.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 185220,
-   "sha256": "2aab32aa992c9d8287599b1b06c3870ec0e4d86135a361926a9ef0fda097aa78"
-  },
-  {
-   "id": "engine_v6_turbo_low",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 1680.0,
-   "file": "engine/engine_v6_turbo_low.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132300,
-   "sha256": "0a3543ff0a0c50b6aa5d9898d80693207c3a43d95958ef59a87fa567300272a8"
-  },
-  {
-   "id": "engine_v6_turbo_mid",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 3045.2,
-   "file": "engine/engine_v6_turbo_mid.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132072,
-   "sha256": "ac18fa9e36795c22aa9b307ee5006629ac278afe8aedffb9313a694908c7d4a1"
-  },
-  {
-   "id": "engine_v6_turbo_high",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 5520.0,
-   "file": "engine/engine_v6_turbo_high.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132300,
-   "sha256": "717e83a27ce562984cf5b3efd7efbd14303d8556d4c302eff79833638d128d6f"
-  },
-  {
-   "id": "engine_v6_turbo_off_low",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 1932.0,
-   "file": "engine/engine_v6_turbo_off_low.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 131478,
-   "sha256": "666613f57e044b7e65667cceb26fdca37e0302c6dbadfc019f6c1ab4cdd58a35"
-  },
-  {
-   "id": "engine_v6_turbo_off_high",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 4305.0,
-   "file": "engine/engine_v6_turbo_off_high.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132762,
-   "sha256": "ee1fffbbd5bcd5e3f2fa0c6653e53b88e3931ecd27180a220b374128134a6d77"
-  },
-  {
-   "id": "engine_v8_suv_idle",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 750.0,
-   "file": "engine/engine_v8_suv_idle.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 183456,
-   "sha256": "9a9bb003900dcf6b913d7bd0c11ef99d55842616cec81f687021a2b6734cf737"
-  },
-  {
-   "id": "engine_v8_suv_low",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 1575.0,
-   "file": "engine/engine_v8_suv_low.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 131040,
-   "sha256": "68ef79510b31ec43288f7e7d9ddcac7fd05242e1ef908022ec3145b330b725a9"
-  },
-  {
-   "id": "engine_v8_suv_mid",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 2795.0,
-   "file": "engine/engine_v8_suv_mid.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132537,
-   "sha256": "a6e2bc4997178b2f6f44a120459ad78575ccd76fa54c0f92b7cddacb5a4d1bc6"
-  },
-  {
-   "id": "engine_v8_suv_high",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 4960.0,
-   "file": "engine/engine_v8_suv_high.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132300,
-   "sha256": "62948ff91d84e646e57b8957bae8c921d45bcc5b7cf9962f8dae036456fc68a8"
-  },
-  {
-   "id": "engine_v8_suv_off_low",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 1811.3,
-   "file": "engine/engine_v8_suv_off_low.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 131478,
-   "sha256": "beefd15da1f4f2a109f64195053796b483509396f4329407f2a87ce15f085365"
-  },
-  {
-   "id": "engine_v8_suv_off_high",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 3909.5,
-   "file": "engine/engine_v8_suv_off_high.ogg",
-   "rms_target": -16,
-   "priority": 2,
-   "samples": 132655,
-   "sha256": "9d763274c381510829da3d43eae0978dda9958882433bdd303e2a15d9035c16b"
-  },
-  {
-   "id": "engine_v8_sedan_idle",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 800.0,
-   "file": "engine/engine_v8_sedan_idle.ogg",
+   "ref_rpm": 2200,
+   "file": "engine/engine_v8_turbo_off_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 185220,
-   "sha256": "dbaf66c94674e8248ab014160de911b2cd961a4669257c537dfdcb590b61f0e2"
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 119951,
+   "sha256": "28c6cd4ce479e65d95e1eee0a37bc3eee0b2c020d47840e8cab274cd949a44e6"
   },
   {
-   "id": "engine_v8_sedan_low",
+   "id": "engine_v8_turbo_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1680.0,
-   "file": "engine/engine_v8_sedan_low.ogg",
+   "ref_rpm": 4500,
+   "file": "engine/engine_v8_turbo_off_high.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132300,
-   "sha256": "fd6001e38c11d5df7e16828e8b1c1ba4b7676177e2f5dc92b0a72400b4f8d054"
+   "origin": "derived",
+   "sources": [
+    "213665"
+   ],
+   "samples": 117348,
+   "sha256": "473bfd040079f9ccd8a03c66292bd599f571cc23e1fa136b6a942008ff04004d"
   },
   {
-   "id": "engine_v8_sedan_mid",
+   "id": "engine_i6_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2978.3,
-   "file": "engine/engine_v8_sedan_mid.ogg",
+   "ref_rpm": 706,
+   "file": "engine/engine_i6_idle.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 131486,
-   "sha256": "34df871220d752486863057dc5fc98ab829790427f1dade128f2546033b9c222"
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 237367,
+   "sha256": "c4e92182ae105cb2889d44537f9d85c521a6db3b24c3845290e7055d40f67f1e"
   },
   {
-   "id": "engine_v8_sedan_high",
+   "id": "engine_i6_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5280.0,
-   "file": "engine/engine_v8_sedan_high.ogg",
+   "ref_rpm": 1500,
+   "file": "engine/engine_i6_low.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132300,
-   "sha256": "7a49e0ec6c816cf11fcc8d4ed79e723cb88e2a070507228e25c1050ab2c91924"
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 119525,
+   "sha256": "2a7c6aa2eb74af29880a68c16aa041ff5205954600556f70aae46c5b0c9b29fb"
   },
   {
-   "id": "engine_v8_sedan_off_low",
+   "id": "engine_i6_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1932.0,
-   "file": "engine/engine_v8_sedan_off_low.ogg",
+   "ref_rpm": 3100,
+   "file": "engine/engine_i6_mid.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 131478,
-   "sha256": "5c2cf71aa039701f2944a541087d628065a6595eed7559d1b7b46f9295a118c0"
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 114947,
+   "sha256": "8ee706ca7e507f63260ad13412985434d16588259a7aa6657d392e1d78dcf3f4"
   },
   {
-   "id": "engine_v8_sedan_off_high",
+   "id": "engine_i6_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4163.8,
-   "file": "engine/engine_v8_sedan_off_high.ogg",
+   "ref_rpm": 4800,
+   "file": "engine/engine_i6_high.ogg",
    "rms_target": -16,
    "priority": 1,
-   "samples": 132179,
-   "sha256": "2244292e0bcd5f3fbcbe74bdcbcd8b66c8107cfd0132b5547556c17837d8b498"
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 116670,
+   "sha256": "5191e1b6b0431a91ab556c62ac52ab2591eb562f59b4235d51fc46281f85f112"
   },
   {
-   "id": "engine_v8_muscle_idle",
+   "id": "engine_i6_top",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 780.0,
-   "file": "engine/engine_v8_muscle_idle.ogg",
+   "ref_rpm": 6700,
+   "file": "engine/engine_i6_top.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 183185,
-   "sha256": "0f49b350cda8cc9697a35a2fd00ccbb607c61a986656e22a898fb0719fa519e7"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 117913,
+   "sha256": "f22048d3100085d0cbb0c52af2c407caf3477dfc93c8ad535e7c415121c70153"
   },
   {
-   "id": "engine_v8_muscle_low",
+   "id": "engine_i6_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1638.0,
-   "file": "engine/engine_v8_muscle_low.ogg",
+   "ref_rpm": 3200,
+   "file": "engine/engine_i6_off_low.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132462,
-   "sha256": "90509d6e1197c6a8f41f2b1621add64a61bf8bf9e3e6b8683a2e923e5a1507af"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 120445,
+   "sha256": "a039431912fea8b49e46c0e5ee5cf07b11bb481325e4bf9e9f2a7d00a19d2b3c"
   },
   {
-   "id": "engine_v8_muscle_mid",
+   "id": "engine_i6_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3028.7,
-   "file": "engine/engine_v8_muscle_mid.ogg",
+   "ref_rpm": 5200,
+   "file": "engine/engine_i6_off_high.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132795,
-   "sha256": "20cd867363ecd35e757fbc61bbfcdcff822800f6556d4107554bafa10d34d061"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "415275"
+   ],
+   "samples": 117869,
+   "sha256": "ee05751b980e225dc7cc27a4774a7c0b1e6e50840aca01e6153389836a4feddf"
   },
   {
-   "id": "engine_v8_muscle_high",
+   "id": "engine_v6_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5600.0,
-   "file": "engine/engine_v8_muscle_high.ogg",
+   "ref_rpm": 760,
+   "file": "engine/engine_v6_idle.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132300,
-   "sha256": "e0c449607932449442a9d462e863ddc16d20419a0ed47ac1c4958f3d80f31a64"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "772801"
+   ],
+   "samples": 173784,
+   "sha256": "0c7bdf04153ec670ccb9a6dd28aaf2e4fccc51f9557f5cb2cd6a83f114410ec9"
   },
   {
-   "id": "engine_v8_muscle_off_low",
+   "id": "engine_v6_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1883.7,
-   "file": "engine/engine_v8_muscle_off_low.ogg",
+   "ref_rpm": 1650,
+   "file": "engine/engine_v6_low.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132040,
-   "sha256": "2217b09cc789d49da9a08f47ed44afdc6615a1d995796cef770d1acf2bf506a0"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "772801"
+   ],
+   "samples": 104574,
+   "sha256": "f0d8436d02dde6c8afcc817a2a95b0f6421f4ca96332e4768a8e71a401b80b96"
   },
   {
-   "id": "engine_v8_muscle_off_high",
+   "id": "engine_v6_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4324.2,
-   "file": "engine/engine_v8_muscle_off_high.ogg",
+   "ref_rpm": 3000,
+   "file": "engine/engine_v6_mid.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132171,
-   "sha256": "d46d5bdd2571758a73294048bbe8fffd587bae0c626381fc281c32362324a56a"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "772801"
+   ],
+   "samples": 115755,
+   "sha256": "fc6d18c994cfd7992a265f03ca919c998ed23587ec6661e6bb66837b0b7cff83"
   },
   {
-   "id": "engine_v10_super_idle",
+   "id": "engine_v6_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1000.0,
-   "file": "engine/engine_v10_super_idle.ogg",
+   "ref_rpm": 4500,
+   "file": "engine/engine_v6_high.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 185220,
-   "sha256": "0fddb33dbd01af2c86dea0af2d00faa788af464659ca3cb452487eb3be870e47"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "185152"
+   ],
+   "samples": 117632,
+   "sha256": "fc98d942e62fdef4b6ecff1b5dc26921c64339688104f96bac288b17f32641c6"
   },
   {
-   "id": "engine_v10_super_low",
+   "id": "engine_v6_top",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2100.0,
-   "file": "engine/engine_v10_super_low.ogg",
+   "ref_rpm": 6300,
+   "file": "engine/engine_v6_top.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 131040,
-   "sha256": "cf1825186a92dcdc879483862b9c78c20b29cea6e816be17ba4936962c13b146"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "185152"
+   ],
+   "samples": 117404,
+   "sha256": "a98f498d88a6f05551c4d1210dbafb8a26cad8147e19476ac2eeb1887c492e81"
   },
   {
-   "id": "engine_v10_super_mid",
+   "id": "engine_v6_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3801.1,
-   "file": "engine/engine_v10_super_mid.ogg",
+   "ref_rpm": 2000,
+   "file": "engine/engine_v6_off_low.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132263,
-   "sha256": "33e0b51dd8733a4ac84f0f9eadb70ec0c24babe3509f7ef87eac0e18d2e2a795"
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "772801"
+   ],
+   "samples": 118650,
+   "sha256": "1416906d4ab8863c0ee25e927ddd59878c11ccaf8e7ac1a9b04aacd466a9b6e2"
   },
   {
-   "id": "engine_v10_super_high",
+   "id": "engine_v6_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 6880.0,
-   "file": "engine/engine_v10_super_high.ogg",
+   "ref_rpm": 4000,
+   "file": "engine/engine_v6_off_high.ogg",
    "rms_target": -16,
-   "priority": 2,
-   "samples": 132300,
-   "sha256": "48fb4ade8ebfac73a3431ca34a399f1de54a9865ad20f796fd5a0ee62d435eea"
+   "priority": 1,
+   "origin": "stretched",
+   "sources": [
+    "772801"
+   ],
+   "samples": 117375,
+   "sha256": "bc4bb025d287e3a6c34a8b782b6e49adc9a5cb9e7cf89353a11456fb23c641f6"
   },
   {
-   "id": "engine_v10_super_off_low",
+   "id": "engine_f6_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2415.0,
-   "file": "engine/engine_v10_super_off_low.ogg",
+   "ref_rpm": 980,
+   "file": "engine/engine_f6_idle.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 131478,
-   "sha256": "90da4e25eac576b6841e2a1dd2f39daaf9816b7c057abde38c40e1da941a342e"
+   "origin": "stretched",
+   "sources": [
+    "113216"
+   ],
+   "samples": 215988,
+   "sha256": "222903c184c0c6b1864cf8a912551257fefad0f197e2d0ab59a199f3076fd1cc"
   },
   {
-   "id": "engine_v10_super_off_high",
+   "id": "engine_f6_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5369.5,
-   "file": "engine/engine_v10_super_off_high.ogg",
+   "ref_rpm": 1850,
+   "file": "engine/engine_f6_low.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132065,
-   "sha256": "a462d5a32f297a13423770cb26f530106ed3626e5b89148288bdfcd29f9b2281"
+   "origin": "recording",
+   "sources": [
+    "113214"
+   ],
+   "samples": 104667,
+   "sha256": "45bcdfeede82cfc79568e7883e42056a45e0d84b98ad9c4d4550cbb5554d333d"
   },
   {
-   "id": "engine_v12_exotic_idle",
+   "id": "engine_f6_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 900.0,
-   "file": "engine/engine_v12_exotic_idle.ogg",
+   "ref_rpm": 3200,
+   "file": "engine/engine_f6_mid.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 182280,
-   "sha256": "6777bdf3f9de5a8d85905e3ca139dcb4bb36c9700471202f49f3692c84844c85"
+   "origin": "recording",
+   "sources": [
+    "113214"
+   ],
+   "samples": 119993,
+   "sha256": "5b52b3f057cda385ffe5c15359520aa0af37904e9de734e4496cb85fc509dd37"
   },
   {
-   "id": "engine_v12_exotic_low",
+   "id": "engine_f6_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1890.0,
-   "file": "engine/engine_v12_exotic_low.ogg",
+   "ref_rpm": 4900,
+   "file": "engine/engine_f6_high.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 131600,
-   "sha256": "13ff188626c029d0a784db0eca735377b1a2e354e9669794eaeff68093bb6b34"
+   "origin": "derived",
+   "sources": [
+    "415275"
+   ],
+   "samples": 114840,
+   "sha256": "9a3658abd78648090f100eb3ced4da18b240532247a4d14b6bd2d188725cb9b9"
   },
   {
-   "id": "engine_v12_exotic_mid",
+   "id": "engine_f6_top",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3389.9,
-   "file": "engine/engine_v12_exotic_mid.ogg",
+   "ref_rpm": 6700,
+   "file": "engine/engine_f6_top.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132695,
-   "sha256": "c5661b0d4749d4c0be0ce7b97fc7cdcfee630212bdf4a70b32331b83009d0c68"
+   "origin": "derived",
+   "sources": [
+    "415275"
+   ],
+   "samples": 117576,
+   "sha256": "ae4ce31ea5c4b651242b5525431ce6cec9f9e395e0885101c0ef038c1bf49862"
   },
   {
-   "id": "engine_v12_exotic_high",
+   "id": "engine_f6_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 6080.0,
-   "file": "engine/engine_v12_exotic_high.ogg",
+   "ref_rpm": 2400,
+   "file": "engine/engine_f6_off_low.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132300,
-   "sha256": "d431976321729988a58e401f56afc47998fe042d88fca0b346d533d8498624e5"
+   "origin": "recording",
+   "sources": [
+    "113214"
+   ],
+   "samples": 113496,
+   "sha256": "8351152a4f13b1eb83b5ce485fc55a651a47628b49a7c4257371c6431413b3a4"
   },
   {
-   "id": "engine_v12_exotic_off_low",
+   "id": "engine_f6_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2173.5,
-   "file": "engine/engine_v12_exotic_off_low.ogg",
+   "ref_rpm": 4900,
+   "file": "engine/engine_f6_off_high.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 131478,
-   "sha256": "64168423d8ad025a928e62f3e080060052aacb8bc7b5102d0ac711458cfd0419"
+   "origin": "derived",
+   "sources": [
+    "415275"
+   ],
+   "samples": 117235,
+   "sha256": "bd18faf0f5d484d4bb69778b5c0ceb1ccdd79e4c661460728fa391511e7c0b9b"
   },
   {
-   "id": "engine_v12_exotic_off_high",
+   "id": "engine_f4_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4766.8,
-   "file": "engine/engine_v12_exotic_off_high.ogg",
+   "ref_rpm": 722,
+   "file": "engine/engine_f4_idle.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132110,
-   "sha256": "80af8b92b9e6ece91aa18e3c003af5ded4df7d1c4862a9fbac04981586f62631"
+   "origin": "recording",
+   "sources": [
+    "273334"
+   ],
+   "samples": 234583,
+   "sha256": "f7f85322e286d4371245575617c60afc9231f3a6783bec2e26b2b20194e2ac24"
   },
   {
-   "id": "engine_v8_hyper_idle",
+   "id": "engine_f4_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 900.0,
-   "file": "engine/engine_v8_hyper_idle.ogg",
+   "ref_rpm": 1850,
+   "file": "engine/engine_f4_low.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 182280,
-   "sha256": "f995104277f101a1718b928c75e84017bdfe4d2261c32b023b6f2206ba4d237b"
+   "origin": "recording",
+   "sources": [
+    "273334"
+   ],
+   "samples": 119487,
+   "sha256": "fe70ec4bcc6ec34dfdcadd5511a14baa3fea2b1db45fb9268e53027e09f136d8"
   },
   {
-   "id": "engine_v8_hyper_low",
+   "id": "engine_f4_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1890.0,
-   "file": "engine/engine_v8_hyper_low.ogg",
+   "ref_rpm": 3300,
+   "file": "engine/engine_f4_mid.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 131600,
-   "sha256": "01c08c803cacf87a23116b7b2398a38d79d3dbb333eb92ec4b6265ab0bbab7d2"
+   "origin": "recording",
+   "sources": [
+    "183654"
+   ],
+   "samples": 119376,
+   "sha256": "6d8e8c3ecedf77e11df2c66aa416cc1a6007af3383e3acf1c424460c0389a5e3"
   },
   {
-   "id": "engine_v8_hyper_mid",
+   "id": "engine_f4_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3477.9,
-   "file": "engine/engine_v8_hyper_mid.ogg",
+   "ref_rpm": 5000,
+   "file": "engine/engine_f4_high.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132379,
-   "sha256": "00836a0c5bf3d00f5dfd89835abf74cc18c6d8bc5deb34f1e026e1519bb16a3e"
+   "origin": "recording",
+   "sources": [
+    "183654"
+   ],
+   "samples": 118518,
+   "sha256": "7449fd4c800b1c366feb223ceccb45ac3edef766e750ef3212f13f173adaa372"
   },
   {
-   "id": "engine_v8_hyper_high",
+   "id": "engine_f4_top",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 6400.0,
-   "file": "engine/engine_v8_hyper_high.ogg",
+   "ref_rpm": 6800,
+   "file": "engine/engine_f4_top.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132300,
-   "sha256": "db6ad903b3d99da1a38519b40e6aae884584ae7955f9812c12bd0f9b11ee6bb2"
+   "origin": "recording",
+   "sources": [
+    "183654"
+   ],
+   "samples": 117730,
+   "sha256": "d95b65bd09bfce4f8ece9cfb0c0c0843dbeef908798084e41bb8ddd6294c6797"
   },
   {
-   "id": "engine_v8_hyper_off_low",
+   "id": "engine_f4_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2173.5,
-   "file": "engine/engine_v8_hyper_off_low.ogg",
+   "ref_rpm": 1750,
+   "file": "engine/engine_f4_off_low.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 131478,
-   "sha256": "5b1ae6a4b411021a88b69214a1b4a996b05c0c12d036a4648208537d033f2da2"
+   "origin": "recording",
+   "sources": [
+    "273334"
+   ],
+   "samples": 122679,
+   "sha256": "cd63e5af3f26d70f96e5caa0885d424e79a44063d2ea9f373a8a9bc13288f3d2"
   },
   {
-   "id": "engine_v8_hyper_off_high",
+   "id": "engine_f4_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4953.8,
-   "file": "engine/engine_v8_hyper_off_high.ogg",
+   "ref_rpm": 4900,
+   "file": "engine/engine_f4_off_high.ogg",
    "rms_target": -16,
    "priority": 2,
-   "samples": 132465,
-   "sha256": "8a25589e99e46c284fec428571c860305323b8b7fa53a80baf4f8d86f9f17609"
+   "origin": "recording",
+   "sources": [
+    "183654"
+   ],
+   "samples": 117824,
+   "sha256": "42bc954072453702d573116f1c47b3ba4e1b4d05dcf068d6c075fec2052fc1b0"
+  },
+  {
+   "id": "engine_v10_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 802,
+   "file": "engine/engine_v10_idle.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 118775,
+   "sha256": "20eae70d4bc9959b2628ce7f19d8403e8c1626e31721c77227dcfb2a50e1ec29"
+  },
+  {
+   "id": "engine_v10_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1950,
+   "file": "engine/engine_v10_low.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 184531,
+   "sha256": "1cdb8e6e11705b9c4a3abf0d4b4640fe61533eea067857d3e7f1e9885afb3989"
+  },
+  {
+   "id": "engine_v10_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3600,
+   "file": "engine/engine_v10_mid.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457559",
+    "457560",
+    "457733"
+   ],
+   "samples": 119792,
+   "sha256": "3565a602d50bee11c9cda26cd338582b18a8ed6978a0b98a8a8ac2f3d4afc14b"
+  },
+  {
+   "id": "engine_v10_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5700,
+   "file": "engine/engine_v10_high.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457560"
+   ],
+   "samples": 115152,
+   "sha256": "2340951578dae515177d37f97f3720db6e53b05c0180c75a0a0569e5e3fb9771"
+  },
+  {
+   "id": "engine_v10_top",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 7300,
+   "file": "engine/engine_v10_top.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457560"
+   ],
+   "samples": 117436,
+   "sha256": "509fd248045f5bfe5b2f702913e1b0e44ac1d667a817b5f047ae37238107e090"
+  },
+  {
+   "id": "engine_v10_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2700,
+   "file": "engine/engine_v10_off_low.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457559",
+    "457733"
+   ],
+   "samples": 117582,
+   "sha256": "452250e3ebd71db52d14a171ace58531d817daf79be2f1095ef9e6faffcc7535"
+  },
+  {
+   "id": "engine_v10_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5600,
+   "file": "engine/engine_v10_off_high.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457559",
+    "457733"
+   ],
+   "samples": 110649,
+   "sha256": "525f4e1317dc2fbb6403b767cdfbf7d096e4141a6039f6dfc5ca6bc876de7d36"
+  },
+  {
+   "id": "engine_v12_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1050,
+   "file": "engine/engine_v12_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "112075"
+   ],
+   "samples": 193904,
+   "sha256": "bf78f40c601c473b9b4e2206bdcbee362c9163ded9731001c2873a5ea4463fd2"
+  },
+  {
+   "id": "engine_v12_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1560,
+   "file": "engine/engine_v12_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "112075"
+   ],
+   "samples": 164712,
+   "sha256": "caa6a724e1322831c05b2af9726df3f78c7a5f22c0c354e2af5b28cae10ab888"
+  },
+  {
+   "id": "engine_v12_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2750,
+   "file": "engine/engine_v12_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "112075"
+   ],
+   "samples": 164179,
+   "sha256": "99214a6337a6be3cdf1f1f43519d2102fc15f4a7d567eb552009f4d4bb4dd193"
+  },
+  {
+   "id": "engine_v12_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4100,
+   "file": "engine/engine_v12_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "recording",
+   "sources": [
+    "112075"
+   ],
+   "samples": 117063,
+   "sha256": "a5fce0a91e6ab6d83f4b70d37a9cd2780cce8f120b1f4248ee56a9613d6acfe4"
+  },
+  {
+   "id": "engine_v12_top",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6900,
+   "file": "engine/engine_v12_top.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "415275"
+   ],
+   "samples": 117887,
+   "sha256": "acfa3cb804c48770439311f115db14fc311abb6af172ca459ec951f236030af9"
+  },
+  {
+   "id": "engine_v12_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2900,
+   "file": "engine/engine_v12_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "stretched",
+   "sources": [
+    "112075"
+   ],
+   "samples": 118823,
+   "sha256": "3017b7cbff98535e0cb271ea6fc55f861f71f2969b04bbe1a4135918e4f3df2a"
+  },
+  {
+   "id": "engine_v12_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5400,
+   "file": "engine/engine_v12_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "415275"
+   ],
+   "samples": 117714,
+   "sha256": "4a1e58ff37e0c6820de790c587c65dded0cdb739b447251f9341cf6570079097"
+  },
+  {
+   "id": "engine_w16_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 900,
+   "file": "engine/engine_w16_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 211691,
+   "sha256": "e84f033a8e65fff2d671cb39aea4fd6b7f8c0a0a4653f32d0cb2f19d362b0570"
+  },
+  {
+   "id": "engine_w16_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1850,
+   "file": "engine/engine_w16_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 101689,
+   "sha256": "69210de1eb46b13e4440aafdd534577d9458cafb0692f4695647ce5218451b5f"
+  },
+  {
+   "id": "engine_w16_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3000,
+   "file": "engine/engine_w16_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 118320,
+   "sha256": "1f55d634f01062546c72e2018913d6c0c67be9c04164dedcad54cc90e4ffd634"
+  },
+  {
+   "id": "engine_w16_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4500,
+   "file": "engine/engine_w16_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "213665"
+   ],
+   "samples": 117760,
+   "sha256": "9afaac2f8bfd2f047d1c0362e085ade77b5bb9d61a620f3c228297609b77fa54"
+  },
+  {
+   "id": "engine_w16_top",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6200,
+   "file": "engine/engine_w16_top.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "213665"
+   ],
+   "samples": 117603,
+   "sha256": "6eca574ecaa50efd04ecd91ab51412daf52dfc57ad826627b4453e8aa74e2c27"
+  },
+  {
+   "id": "engine_w16_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2200,
+   "file": "engine/engine_w16_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "113206"
+   ],
+   "samples": 113215,
+   "sha256": "985e6e8cfe7f0e48b7ba0d594c0ea7ebe0fe598e476c9e4f73c999039fbebe09"
+  },
+  {
+   "id": "engine_w16_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4300,
+   "file": "engine/engine_w16_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "origin": "derived",
+   "sources": [
+    "213665"
+   ],
+   "samples": 118859,
+   "sha256": "189f8b4f0e219110459b8775acbb1ffc8fe0165ee7ae95f2cfea7e7a32a31669"
   },
   {
    "id": "exhaust_pop_1",
    "bus": "engine",
    "loop": false,
-   "volume": 0.7,
+   "volume": 0.8,
    "ref_rpm": null,
    "file": "engine/exhaust_pop_1.ogg",
    "rms_target": null,
    "priority": 1,
-   "samples": 18963,
-   "sha256": "0daa3cbbb2b148548d8f85508b3fa8e1872633d6ba271a2fe01fd6f946796d8b"
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 15339,
+   "sha256": "7043b64be188c82685682eb2372d4c9ea32f1c32aa5fc5ade59b56c7d48c0521"
   },
   {
    "id": "exhaust_pop_2",
    "bus": "engine",
    "loop": false,
-   "volume": 0.7,
+   "volume": 0.8,
    "ref_rpm": null,
    "file": "engine/exhaust_pop_2.ogg",
    "rms_target": null,
    "priority": 1,
-   "samples": 18963,
-   "sha256": "cf46bd8946d9fe6738c194e9cb445386f611d37e2e6e91b33bd9634d3a0fba06"
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 14180,
+   "sha256": "bc99099f32d0c94389397e7eeac92dfce5d02425b8274fd647e458ffa5cd22a1"
   },
   {
    "id": "exhaust_pop_3",
    "bus": "engine",
    "loop": false,
-   "volume": 0.7,
+   "volume": 0.8,
    "ref_rpm": null,
    "file": "engine/exhaust_pop_3.ogg",
    "rms_target": null,
    "priority": 1,
-   "samples": 18963,
-   "sha256": "80214bf47a565e79cbe8e7808cc182631a3ada8640d741d2f8ab0a6e48c8f590"
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 15851,
+   "sha256": "569145ece8cfc9aca1d5a59e24b0859186c4382e8384762560969d074fc19fa3"
+  },
+  {
+   "id": "exhaust_bang_1",
+   "bus": "engine",
+   "loop": false,
+   "volume": 1.0,
+   "ref_rpm": null,
+   "file": "engine/exhaust_bang_1.ogg",
+   "rms_target": null,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 22206,
+   "sha256": "5e1db657fdfd6d053ad94cae7e7450ddd74d603efc90c4e1019c172432d52990"
+  },
+  {
+   "id": "exhaust_bang_2",
+   "bus": "engine",
+   "loop": false,
+   "volume": 1.0,
+   "ref_rpm": null,
+   "file": "engine/exhaust_bang_2.ogg",
+   "rms_target": null,
+   "priority": 1,
+   "origin": "recording",
+   "sources": [
+    "457733"
+   ],
+   "samples": 20531,
+   "sha256": "39625a7b4aa75bc3116476c03e82b32fcf6c5e168419d8f00bd3826c381960cc"
   },
   {
    "id": "turbo_whistle",
@@ -825,7 +1367,9 @@
    "ref_rpm": null,
    "file": "engine/turbo_whistle.ogg",
    "rms_target": -20,
-   "priority": 2,
+   "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 88200,
    "sha256": "e0b6990afe1469819f03c4e606953f2e1a49eb1f82c9793a9bb9a37f60cffabc"
   },
@@ -837,7 +1381,9 @@
    "ref_rpm": null,
    "file": "engine/turbo_blowoff.ogg",
    "rms_target": null,
-   "priority": 2,
+   "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 29988,
    "sha256": "1abc68640e0268f6bc9bd3341c3a159d19fbfa2b0930843911a98cbc37edff50"
   },
@@ -850,6 +1396,8 @@
    "file": "engine/supercharger_whine.ogg",
    "rms_target": -20,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 88200,
    "sha256": "830c1e30d1fe34d62378b03cde96de0d82da1734278292ccf3ea808d8b5c49f3"
   },
@@ -862,8 +1410,13 @@
    "file": "vehicle/tire_squeal.ogg",
    "rms_target": -18,
    "priority": 1,
-   "samples": 132300,
-   "sha256": "f8ea5e168d3387f227ef9eec1525495b78b39baf59c4e713ae27fc27d7f0a509"
+   "origin": "recording",
+   "sources": [
+    "271337",
+    "438638"
+   ],
+   "samples": 179714,
+   "sha256": "98ae92036447a4ad2642703b97becc0bae42515fec53e422ab4f38d8a08871aa"
   },
   {
    "id": "tire_skid",
@@ -874,8 +1427,12 @@
    "file": "vehicle/tire_skid.ogg",
    "rms_target": -19,
    "priority": 2,
-   "samples": 132300,
-   "sha256": "ebd0d461d818f710e00360dcfaaf29586f61891225bc0756b9f411e64773f788"
+   "origin": "recording",
+   "sources": [
+    "438638"
+   ],
+   "samples": 179929,
+   "sha256": "f157f8d861f6c377167d5416ac6dbbb0a9a32091beb76c12303df434bbe82050"
   },
   {
    "id": "road_rumble",
@@ -886,6 +1443,8 @@
    "file": "vehicle/road_rumble.ogg",
    "rms_target": -19,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 264600,
    "sha256": "4b6b40e38203a4fdde57b7bfba041260d03ecd63a071e03a495c4771a4050405"
   },
@@ -898,6 +1457,8 @@
    "file": "vehicle/road_wet.ogg",
    "rms_target": -20,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 220500,
    "sha256": "ac95d916d2ec24eaa519a126469dec6746372af4239237b2cb1b859e16b5bdc0"
   },
@@ -910,8 +1471,10 @@
    "file": "vehicle/wind.ogg",
    "rms_target": -21,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 352800,
-   "sha256": "c1fe4325a7e325b3c441f2c8cfe38b8f1d32e5b1ae74b6abdfe6ed6774e561fd"
+   "sha256": "988c9ca0d1bb4f12fe3ec7bae9c2b88bacb8fe97b7878a56f10b5c5f22906d02"
   },
   {
    "id": "susp_thump_1",
@@ -921,7 +1484,9 @@
    "ref_rpm": null,
    "file": "vehicle/susp_thump_1.ogg",
    "rms_target": null,
-   "priority": 1,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 18963,
    "sha256": "618d6777cf45542979738f9af8ca5002b6f6590d7d3943c4cdac1b6a2cc64f32"
   },
@@ -934,6 +1499,8 @@
    "file": "vehicle/susp_thump_2.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 18963,
    "sha256": "9544b9471d6eb2c2c1bb85ed3d931a6d202fd5ee59621a1a6d696d56ed9ada58"
   },
@@ -946,8 +1513,10 @@
    "file": "vehicle/impact_light.ogg",
    "rms_target": null,
    "priority": 2,
-   "samples": 29326,
-   "sha256": "a1065432bba8c76e5c75f19b1cdc03d62e5791ffa67b98ff90020d5dcc51c9a4"
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 32854,
+   "sha256": "85f68c540b8e711a53bc0a4753194b67a12e46d374185802ed641d005d4b8c13"
   },
   {
    "id": "impact_medium",
@@ -958,8 +1527,10 @@
    "file": "vehicle/impact_medium.ogg",
    "rms_target": null,
    "priority": 1,
-   "samples": 43218,
-   "sha256": "04b511851fc1018a793e9b5181f17386c5d950b0e1975d0cda5e1139d1796290"
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 49833,
+   "sha256": "d1b958d90983161a89fe8f2ecbb911adf87a3618d74f37b87bc507d34ce03d81"
   },
   {
    "id": "impact_heavy",
@@ -970,8 +1541,10 @@
    "file": "vehicle/impact_heavy.ogg",
    "rms_target": null,
    "priority": 2,
-   "samples": 63062,
-   "sha256": "4a7777d82d0f326eecf70028fabd7ceec882dbfffe62e76286503ca7f56c6e89"
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 74088,
+   "sha256": "65b7a460e117d916388a20a06ddc40738a61c5c17a732a9edf90d4f312f86a69"
   },
   {
    "id": "radio_static",
@@ -982,6 +1555,8 @@
    "file": "radio/radio_static.ogg",
    "rms_target": -24,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 176400,
    "sha256": "ebebd8b4868b75d579c6f3f07da186855a51f3060b11f31f6fb1b749fd972d1e"
   },
@@ -994,6 +1569,8 @@
    "file": "radio/radio_squelch.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 11025,
    "sha256": "5c23d76e010f1b011d764095efa5a2d9bfd28c97877d867f70be5cd1362b7ab9"
   },
@@ -1006,6 +1583,8 @@
    "file": "radio/radio_click.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 2293,
    "sha256": "4645feab07377b91aae2477e930eaaac46e65f39f018ae70d18a4cff2671011c"
   },
@@ -1018,6 +1597,8 @@
    "file": "radio/radio_alert.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 26901,
    "sha256": "5df1991adf8e60704c7b98bfd6f421ac46aa16d40768bc2eb8f41be191aabf15"
   },
@@ -1030,6 +1611,8 @@
    "file": "radio/radio_ack.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 11025,
    "sha256": "4ac62d1193c997e1529d0e161ec0837ee978f7254f51eeb46ce2d10bc72785a3"
   },
@@ -1042,6 +1625,8 @@
    "file": "radio/radio_code4.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 22050,
    "sha256": "d6765dbc73d7368167a5aa686abc58ff1d097369f1fb34f6374b25b64ba22d33"
   },
@@ -1054,6 +1639,8 @@
    "file": "radar/radar_beep.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 4851,
    "sha256": "cc011ef410fb06cb93b760f0078db2d9f4f707c662f7e2085a6fb0f72ee590b1"
   },
@@ -1066,6 +1653,8 @@
    "file": "radar/radar_lock.ogg",
    "rms_target": -20,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 44100,
    "sha256": "6214f559ef8ac47023e0cce733315d8ce39556d10d4e65a8a7676596dd893d5b"
   },
@@ -1078,6 +1667,8 @@
    "file": "radar/radar_alert.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 12789,
    "sha256": "feccda27cee6734fb5ae08f6ed40762df86c0d2d77667f1426a160e0207f6a40"
   },
@@ -1090,6 +1681,8 @@
    "file": "ambient/amb_rain.ogg",
    "rms_target": -22,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 352800,
    "sha256": "db77e1b65c619a377cb9c6e56d8d78560f8908604643d9fc2ae9cbef3960c980"
   },
@@ -1102,6 +1695,8 @@
    "file": "ambient/amb_city.ogg",
    "rms_target": -24,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 529200,
    "sha256": "1ae8e7f241da1970bee3aa57d098ba05550874754eb7123347767cec24ac4bdb"
   },
@@ -1113,7 +1708,9 @@
    "ref_rpm": null,
    "file": "ambient/amb_hq.ogg",
    "rms_target": -20,
-   "priority": 1,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 882000,
    "sha256": "c35cd9d89ec31a7e8e81a963a5fffe13b3524bd37a808a81b9daa8052d6a57c9"
   },
@@ -1126,6 +1723,8 @@
    "file": "music/music_menu.ogg",
    "rms_target": -17,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 1128960,
    "sha256": "ec10cc859a0121a92babc7e3caa70b6ad91106dac8783a72b49f3f6412dce234"
   },
@@ -1138,6 +1737,8 @@
    "file": "music/music_loading.ogg",
    "rms_target": -24,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 564480,
    "sha256": "30b9e38cbde2d3005d97d5e385e92750b78444eb498db51f4be3c8b3fdf0a04a"
   },
@@ -1150,6 +1751,8 @@
    "file": "ui/click.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 3969,
    "sha256": "7701caffdcc62ea88d04af56766e262e5e604659071846df94cd2fabba7213cc"
   },
@@ -1162,6 +1765,8 @@
    "file": "ui/hover.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 3087,
    "sha256": "1e1a9d44a995c5c8187a18eadcc6e4736594f2520048272df17ff4d85e1be020"
   },
@@ -1174,6 +1779,8 @@
    "file": "ui/tab.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 5292,
    "sha256": "301edc96ffd51e30ee2c0fca98809800060cdef6cfe8e7d73eed770f61bf9fc7"
   },
@@ -1186,6 +1793,8 @@
    "file": "ui/open.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 27549,
    "sha256": "8a39cf0fcc2d4eb9ec63babdd4c65782d252a94cdd241fe41a41ecbaa9a3a370"
   },
@@ -1198,6 +1807,8 @@
    "file": "ui/close.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 25426,
    "sha256": "adb61df21086bce9e0bdfcdc168b693c4552e48be13e5cac379892a5f003f427"
   },
@@ -1210,6 +1821,8 @@
    "file": "ui/confirm.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 38196,
    "sha256": "04d8f60f3edab7336f60049a09ba2d65de9dc30929dc350eee4c1b022cedca1e"
   },
@@ -1222,6 +1835,8 @@
    "file": "ui/cancel.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 33141,
    "sha256": "ccac62d766e20f5ec0cfef7c3e79af3eff41357edc1e48b17be65d213a43be1b"
   },
@@ -1234,6 +1849,8 @@
    "file": "ui/error.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 31787,
    "sha256": "9568356ad230ce9f189f210efbc846e2468a566058909bc86c4b6eafd2f1b49d"
   },
@@ -1246,6 +1863,8 @@
    "file": "ui/warning.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 30422,
    "sha256": "5b4bd1974e8eea71c24d9f9b9cc3da3d16ad49c2c044b87e023cc4d5363c117e"
   },
@@ -1258,6 +1877,8 @@
    "file": "ui/toast.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 64385,
    "sha256": "b1a49f36aaf713f4813f32302d23f1ec0d72c389afe32203ad7a884061a1fb2c"
   },
@@ -1270,6 +1891,8 @@
    "file": "ui/offer.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 51595,
    "sha256": "001476c057f6429fb023d6b8a25ee8a5e7f1f7c926d64b7fb997a73a4fa33afd"
   },
@@ -1282,6 +1905,8 @@
    "file": "ui/reward.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 63719,
    "sha256": "288331c12543785097ff154733f2c60932071817bf6d86f5be239651964b4d88"
   },
@@ -1294,6 +1919,8 @@
    "file": "ui/coins.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 41623,
    "sha256": "dae85c7ec493c5e7d5842ec57a870094c36391e59a01c053dece2759622b2e78"
   },
@@ -1306,6 +1933,8 @@
    "file": "ui/purchase.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 47182,
    "sha256": "2c8dbaa2485f600300fc8b7027cacc9f0c2fd05149229101ff9a51e4cba4564a"
   },
@@ -1318,6 +1947,8 @@
    "file": "ui/combo.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 33310,
    "sha256": "dc4e70ee4222613959beb060039e8b68a435f1101f727e5a13005e5c383943ee"
   },
@@ -1330,6 +1961,8 @@
    "file": "ui/rankup.ogg",
    "rms_target": null,
    "priority": 1,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 58433,
    "sha256": "9f9f62871aff3d7da38b47b997573fab73d254417cbea6ff73540baa8a34f21b"
   },
@@ -1342,6 +1975,8 @@
    "file": "ui/achievement.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 59315,
    "sha256": "3300668d2fcb352f9b7985ec51098dc7c93aa18f1d4ce3be9ab72057a476ef93"
   },
@@ -1354,6 +1989,8 @@
    "file": "ui/countdown.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 28424,
    "sha256": "3bbd72da12572a42cb59a85233e4a0cbba2e71f22aa7ee5bd66a140306932d65"
   },
@@ -1366,6 +2003,8 @@
    "file": "ui/go.ogg",
    "rms_target": null,
    "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
    "samples": 81950,
    "sha256": "5a5b5d2bac74f44638c9d2c779b7cc4044539095da10af699a5a934319917f40"
   },

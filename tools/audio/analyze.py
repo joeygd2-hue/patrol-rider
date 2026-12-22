@@ -3,7 +3,7 @@
 be listened to where the sounds are made) and for docs/reports/audio.md.
 
     python3 tools/audio/analyze.py                 # every sound, from assets/audio (decoded OGG)
-    python3 tools/audio/analyze.py engine_v8_muscle_idle siren_wail
+    python3 tools/audio/analyze.py engine_v8_idle siren_wail
     python3 tools/audio/analyze.py --report        # write docs/reports/audio.md
 
 Per sound: length, RMS and peak dBFS, crest factor, approximate loudness
@@ -25,7 +25,8 @@ sys.path.insert(0, HERE)
 
 import catalog  # noqa: E402
 import dsp  # noqa: E402
-import engines  # noqa: E402
+import engineloops  # noqa: E402
+import enginesources  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 AUDIO = os.path.join(ROOT, "assets", "audio")
@@ -105,12 +106,13 @@ def measure(sound_id: str, x: np.ndarray) -> dict:
         "centroidHz": round(centroid(x)),
     }
     if sound_id.startswith("engine_"):
-        profile, layer = engine_parts(sound_id)
-        p = engines.PROFILES[profile]
-        cyl = len(engines.firing(p["layout"]))
-        ref = engines.exact_rpm(profile, layer)
-        out["profile"] = profile
+        bank, layer = engine_parts(sound_id)
+        loop = engineloops.BANKS[bank]["layers"][layer]
+        ref = loop["ref"]
+        cyl = enginesources.PASSES[loop["takes"][0]]["cyl"] * (2 if loop.get("twin") else 1)
+        out["bank"] = bank
         out["layer"] = layer
+        out["origin"] = engineloops.origin(bank, layer)
         out["refRpm"] = round(ref, 1)
         out["firingHz"] = round(ref / 120 * cyl, 2)
         out["cycleHz"] = round(ref / 120, 2)
@@ -124,7 +126,7 @@ def measure(sound_id: str, x: np.ndarray) -> dict:
 
 def engine_parts(sound_id: str):
     rest = sound_id[len("engine_") :]
-    for layer in sorted(engines.LAYERS, key=len, reverse=True):
+    for layer in sorted(engineloops.LAYERS, key=len, reverse=True):
         if rest.endswith("_" + layer):
             return rest[: -len(layer) - 1], layer
     raise ValueError(sound_id)
@@ -182,17 +184,17 @@ def write_report(results: list):
         "",
         "## Engine loops",
         "",
-        "Line spacing = strongest periodicity of the band-limited loop (autocorrelation); it equals the",
-        "engine-cycle rate (rpm / 120) when the bank asymmetry / per-cylinder character makes the",
-        "half orders audible (V8 burble), and the firing rate when the engine is even (V12 silk).",
+        "Cut from recordings (`assets/audio/SOURCES.md`); how close each loop is to its recording, and how far the",
+        "former synthetic loops were, is in `docs/reports/audio-engines.md`. Line spacing = strongest periodicity of",
+        "the band-limited loop (autocorrelation).",
         "",
-        "| profile | layer | ref rpm | cycle Hz | firing Hz | line spacing Hz | power centroid Hz | lope Hz | lope depth dB |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| bank | layer | origin | ref rpm | cycle Hz | firing Hz | line spacing Hz | power centroid Hz | lope Hz | lope depth dB |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         if "firingHz" in r:
             lines.append(
-                f"| {r['profile']} | {r['layer']} | {r['refRpm']} | {r['cycleHz']} | {r['firingHz']} | {r['lineSpacingHz']} | "
+                f"| {r['bank']} | {r['layer']} | {r['origin']} | {r['refRpm']} | {r['cycleHz']} | {r['firingHz']} | {r['lineSpacingHz']} | "
                 f"{r['centroidHz']} | {r.get('lopeHz', '')} | {r.get('lopeDepthDb', '')} |"
             )
     lines += [""] + mixsheet.report_lines() + [""]

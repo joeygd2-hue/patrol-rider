@@ -2,17 +2,25 @@
 python refs.py list "<Category>" ...            file names and sub-categories
 python refs.py get <folder> <width> "<File name.jpg>" ...   downloads, prints focal length in pixels at that width when the EXIF data has it
 """
-import hashlib, html, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import fcntl, hashlib, html, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 SENSOR = {'Canon EOS': 22.3, 'NIKON D': 23.5, 'ILCE-6': 23.5, 'PENTAX K': 23.5}   # crop-sensor width in mm; full frame: check the model yourself
 
 
-def fetch(url, tries=6):
+GAP = 6   # seconds between two requests, shared by every copy of this script on the machine
+QUEUE = os.path.join(tempfile.gettempdir(), 'carkit-refs.lock')
+
+
+def fetch(url, tries=8):
+    """One request at a time for the whole machine; after a 'too many requests' answer everybody waits."""
     for k in range(tries):
-        try: return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'reference-fetch/1.0'}), timeout=40).read()
-        except urllib.error.HTTPError as e:
-            if e.code != 429: raise
-            time.sleep(max(int(e.headers.get('retry-after') or 0), 8 * (k + 1)))
+        with open(QUEUE, 'a+') as q:
+            fcntl.flock(q, fcntl.LOCK_EX); time.sleep(max(0., min(GAP, os.path.getmtime(QUEUE) + GAP - time.time())))
+            try: return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'reference-fetch/1.0'}), timeout=40).read()
+            except urllib.error.HTTPError as e:
+                if e.code != 429: raise
+                time.sleep(max(int(e.headers.get('retry-after') or 0), 20 * (k + 1)))
+            finally: os.utime(QUEUE)
     raise SystemExit('still rate limited: ' + url)
 
 
