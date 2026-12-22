@@ -177,23 +177,28 @@ def rear_lamps(B):
 n1 = crop(575, 445, 5)
 LAMP = n1([(60, 185), (95, 150), (150, 110), (200, 80), (250, 60), (320, 55), (400, 65), (600, 85), (800, 115), (1000, 135), (1180, 150), (1268, 158), (1275, 215), (1290, 300), (1310, 390), (1340, 488), (1200, 487), (1000, 478), (700, 455), (500, 432), (350, 405), (250, 378), (180, 335), (130, 290), (90, 240), (65, 205)])
 LED = n1([(728, 288), (755, 252), (800, 235), (900, 238), (1060, 245), (1200, 258), (1206, 362), (1172, 362), (1165, 346), (1000, 334), (850, 322), (790, 310), (750, 300)])
-LED_IN = n1([(775, 280), (800, 256), (850, 250), (1000, 256), (1155, 266), (1158, 326), (1000, 314), (850, 302), (800, 292)])
+LED_IN = n1([(760, 284), (797, 248), (850, 245), (900, 245), (1000, 250), (1183, 266), (1186, 340), (1000, 325), (850, 313), (797, 301)])
 EYE = n1([(235, 202), (270, 178), (330, 188), (420, 212), (452, 235), (430, 256), (350, 243), (260, 226)])
 PIPE = n1([(122, 207), (160, 270), (230, 318), (330, 350), (480, 375), (700, 399), (1000, 424), (1212, 438)])
 CHIP = n1([(700, 350), (735, 330), (812, 333), (765, 372)])
 
 
+def shaded(m):
+    """Normals as if the piece leaned forward: recessed black parts do not mirror the sky."""
+    m = m.copy(); m.N = norm(m.N * (1, .25, 1) - (0, .55, 0)); return m
+
+
 def headlamp(B, patch):
     """Smoked housing with projector, light strip, corner reflector and the long chrome line."""
     B1 = B.cam['B']; q = patch.inset(12); f = lambda P, g=0.0, r=1.5: B.region('B', ref(P, r), g); W = []
-    led, q, el, eq = cut(q, f(LED), size=14); W.append(wall(q, eq, 7)); rib, tube, er, et = cut(led.inset(3), f(LED_IN), size=12); B.put('HeadR', tube); B.put('Metal', wall(tube, et, 4), color=(120, 124, 130))
-    B.put('Metal', rib.inset(4), color=(88, 91, 96))
+    led, q, el, eq = cut(q, f(LED), size=14); W.append(wall(q, eq, 7)); rib, tube, er, et = cut(led.inset(3), f(LED_IN), size=12); B.put('HeadR', tube); B.put('Metal', wall(tube, et, 4), color=(70, 72, 76))
+    B.put('Metal', rib.inset(4), color=(44, 46, 50))
     eye, q, ee, eq = cut(q, f(EYE), size=14); W.append(wall(q, eq, 6)); B.put('IndicatorFR', eye.inset(5))
-    p, q, ep, _ = strip(q, B1, spline(PIPE, 3), 3.8, 14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(112, 115, 120)); p, q, ep, _ = cut(q, f(CHIP), size=14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(84, 87, 92))
+    p, q, ep, _ = strip(q, B1, spline(PIPE, 3), 3.8, 14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(96, 99, 104)); p, q, ep, _ = cut(q, f(CHIP), size=14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(52, 54, 58))
     at = np.array([B1.at(*n1([(568, 240)])[0], 2, z) for z in (-700, -600)]); d = norm(at[1] - at[0]); j = np.argmin([np.linalg.norm(np.cross(v - at[0], d)) for v in patch.V]); o, nn = patch.V[j], norm(np.array([.35, .05, -1.])); M = rot('y', np.degrees(np.arctan2(-nn[2], nn[0])))
     hole, q, eh, eq = cut(q, lambda m: np.hypot(*(((m.V - o) @ np.stack([norm(np.cross((0, 1, 0), nn)), (0, 1, 0)], 1)).T)) - 40, size=12); W.append(wall(q, eq, 26, direction=-nn)); B.put('Trim', hole.inset(30), color=(12, 12, 14))
-    ball = lathe([(-12, 17), (6, 16), (11, 12), (14, 6), (15, .5)], 16).transform(M).moved(o - nn * 26); ringm = lathe([(-14, 40), (6, 40), (9, 37), (3, 30), (6, 24), (2, 17), (-12, 17)], 20).transform(M).moved(o - nn * 26); B.put('HeadR', ball); B.put('Metal', ringm, color=(52, 54, 58))
-    B.put('Trim', *W, color=(26, 27, 29)); B.put('Trim', q, color=(24, 25, 28))
+    ball = lathe([(-12, 11), (5, 10.5), (8, 8), (10, 4), (10.5, .5)], 14).transform(M).moved(o - nn * 26); ringm = lathe([(-14, 40), (6, 40), (9, 37), (2, 32), (9, 25), (8, 16), (4, 10.5), (-12, 10.5)], 20).transform(M).moved(o - nn * 26); B.put('Metal', ball, color=(112, 116, 122)); B.put('Metal', ringm, color=(34, 36, 40))
+    B.put('Trim', *W, color=(12, 12, 14)); B.put('Trim', shaded(q), color=(9, 9, 11))     # the smoked lens keeps the sky off the housing
 
 
 def bonnet(B, sculpt):
@@ -206,6 +211,18 @@ def bonnet(B, sculpt):
 def press(m, d):
     """Moves the surface in by d(V) mm; the outline keeps its normals."""
     k = d(m.V); q = Mesh(m.V - m.N * k[:, None], m.F); still = np.abs(k) < .05; q.N[still] = m.N[still]; q.N[q.V[:, 0] < .01, 0] = 0; q.N = norm(q.N); return q
+
+
+def hollow(x, y, y0=452, k=50 / 235, edge=(425, 455, .822, .57)):
+    """Depth of the number plate hollow: a plane leaning in towards the top, sloping sides. edge = (x, y, normal) of the side line."""
+    a, b = k * (y - y0), 2 + 1.15 * np.maximum(0, (edge[0] - np.abs(x)) * edge[2] - (y - edge[1]) * edge[3]); return np.clip(-7 * np.log(np.exp(-a / 7) + np.exp(-b / 7)), 0, 60)
+
+
+def valance(B, view, outline, c, r0=66):
+    """Dark lower part of the rear bumper with an arch over the exhaust at c = (x, y)."""
+    R = B.cam[view]; v = ref(outline, 3); a, ea, b, eb = B.take(B.region(view, v), B.zone((0, 0, 1), -.35, (-1, 860, 150, 480, 3840, 4300)), 26); B.put('Trim', wall(b, eb, 8), color=DARK)
+    r = lambda V: np.hypot(V[:, 0] - c[0], np.maximum(V[:, 1] - c[1], 0)); a = refine(a, lambda m: np.maximum(r(m.V) - r0 - 39, 0), 14); a = press(a, lambda V: 7 * step(-sd_poly(R(V), v) / 2.4) + 34 * (1 - step((r(V) - r0 + 6) / 48)))
+    hole, a, _, ea = cut(a, lambda m: np.where(m.V[:, 1] > c[1], np.hypot(m.V[:, 0] - c[0], m.V[:, 1] - c[1]), np.abs(m.V[:, 0] - c[0])) - r0, size=16); B.put('Trim', a, color=(50, 51, 54)); B.put('Trim', wall(a, ea, 150, direction=(0, 0, -1)), color=(20, 20, 21))
 
 
 def ducktail(B, path, top, low, reach=112, color=(24, 25, 27)):
@@ -225,8 +242,17 @@ def shut_lines(B, bump=True):
 
 
 def mirrors(B, foot=BLACK):
-    at = np.array([964., 1074, 945]); mh, mf, mg = mirror((0, 0, 0), (228, 138, 118), (20, 20, 22), ((-116, -58, -34), (-30, -52, -8)), paint=True); x = mh.V[:, 0]; mh = Mesh(np.stack([x, mh.V[:, 1], 59 - (59 - mh.V[:, 2]) * (1 - .55 * step((x + 60) / 180))], 1), mh.F); mh = mh if (mh.N * mh.V).sum() > 0 else mh.flipped()
-    B.put('Body_mirror', mh.moved(at)); B.put('Trim', mf.moved(at), color=foot); B.put('Metal', mg.moved(at))
+    """Flat-topped housing built from plan sections (x, z): upper cap, hard crease, upright band, lip, bowl under it; black frame, glass and bracket."""
+    plan = np.array([(1070, 1045), (1085, 1018), (1082, 985), (1064, 950), (1032, 920), (985, 898), (935, 885), (890, 881), (864, 887), (853, 906), (852, 938), (860, 974)], float); mid = 966; back = lambda x: np.interp(x, [860, 1070], [974, 1045])
+    rows = [(1141, .66, .22, 0, 0), (1138, .79, .42, 0, 0), (1130, .89, .64, 0, 0), (1116, .96, .84, 0, 0), (1096, 1, 1, 0, 0), (1094, 1, 1, 0, 0), (1072, .995, .99, 0, 0), (1052, .985, .975, 0, 8), (1050, 1.0, 1.01, 34, 12), (1044, 1.0, 1.01, 34, 12), (1034, .95, .93, 20, 6), (1024, .86, .76, 4, 0), (1014, .72, .5, 0, 0), (1011, .6, .3, 0, 0)]
+    G = []
+    for y, sx, sz, e, up in rows:
+        k = step((905 - plan[:, 0]) / 50); x = mid + (plan[:, 0] - mid) * sx; G.append(np.stack([x - e * k, y + up * k, back(x) - (back(plan[:, 0]) - plan[:, 1]) * sz], 1))
+    G = np.array(G); B.put('Body_mirror', grid(G, hard=24, toward=(964, 1090, -3000)))
+    for r in (G[0], G[-1]): c = r.mean(0); q = Mesh(np.concatenate([[c], r]), [(0, i + 1, (i + 1) % len(r) + 1) for i in range(len(r))]); B.put('Body_mirror', q if q.N[0, 1] * (r[0, 1] - 1080) > 0 else q.flipped())
+    loop = np.concatenate([G[:, 0], G[::-1, -1]]); c = np.array([964, 1077, back(964)]); ring = lambda k, z: c + (loop - c) * (k, k, 1) + (0, 0, z); B.put('Trim', grid(np.array([ring(1, 0), ring(.97, 5), ring(.90, 5), ring(.88, -5)])[:, list(range(len(loop))) + [0]], foot, hard=40, toward=(957, 1079, 5000)))
+    g = ring(.88, -5); g = Mesh(np.concatenate([[c + (0, 0, -5)], g]), [(0, i + 1, (i + 1) % len(g) + 1) for i in range(len(g))]); B.put('Metal', g if g.N[0, 2] > 0 else g.flipped(), color=(120, 134, 150))
+    B.put('Trim', sweep([(875, 1040, 962), (835, 1042, 955), (790, 1030, 945), (752, 1018, 935)], [(-44, -9), (40, -7), (44, 4), (-10, 12), (-44, 8)], scale=[.8, .95, 1, 1.05]), color=foot)
     sail = Mesh([(842, 1004, 760), (842, 1010, 1060), (805, 1088, 945)], [(0, 1, 2)]); sail = sail if sail.N[0, 0] > 0 else sail.flipped(); B.put('Trim', sail.moved((14, 0, 0)), color=GLOSS)
 
 
