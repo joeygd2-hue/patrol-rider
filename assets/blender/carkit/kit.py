@@ -239,6 +239,23 @@ def tyre(radius, width, rim, seg=44, tread=True):
     m = lathe(p, seg); from surf import facet; return facet(m, 42).color(rgb((21, 21, 23)))
 
 
+def lugged_tyre(radius, width, rim, n=20, depth=13, seg=40):
+    """All-terrain tyre around x, outer face at x = 0: plain carcass with raised blocks. Shoulder blocks, long and short in turn, run over the edge
+    onto the sidewall; two rows of slanted blocks lie between them. `radius` is measured over the blocks. About 2,000 triangles at n = 20."""
+    from surf import facet
+    w, r, s = width, radius - depth, radius - rim; black = rgb((21, 21, 23)); m = facet(lathe([(-w * .5, rim - 4), (-w * .02, rim - 2), (w * .015, rim + s * .12), (w * .03, rim + s * .48), (w * .008, rim + s * .78), (-w * .05, r - 4), (-w * .12, r), (-w * .88, r), (-w * .95, r - 4), (-w * 1.008, rim + s * .78), (-w * 1.03, rim + s * .48), (-w, rim)], seg), 42).color(black)
+    def block(top, base, a, b, skew=0.0):   # top / base: outline points (x, radius); from angle a to b, `skew` = angle by which the inner end runs ahead
+        k = len(top); P = np.array(list(top) + list(base), float); t = skew * (P[:, 0] - P[0, 0]) / min(np.ptp(P[:, 0]), w); V = np.concatenate([np.stack([P[:, 0], P[:, 1] * np.cos(q + t), P[:, 1] * np.sin(q + t)], 1) for q in (a, b)]); j = 2 * k; q = [f for i in range(k - 1) for f in ((i, i + 1, j + i + 1, j + i), (i, k + i, k + i + 1, i + 1), (j + i, j + i + 1, j + k + i + 1, j + k + i))] + [(0, j, j + k, k), (k - 1, 2 * k - 1, j + 2 * k - 1, j + k - 1)]
+        b = Mesh(V, [f for c in q for f in ((c[0], c[1], c[2]), (c[0], c[2], c[3]))]); c = V.mean(0); g = np.cross(V[b.F[:, 1]] - V[b.F[:, 0]], V[b.F[:, 2]] - V[b.F[:, 0]]); o = (g * (V[b.F].mean(1) - c)).sum(1) < 0; F = b.F.copy(); F[o] = F[o][:, ::-1]; return Mesh(V, F)
+    out, p = [], 2 * np.pi / n
+    for i in range(n):
+        for side in (0, 1):
+            f = (lambda x: x * w) if side == 0 else (lambda x: (-1 - x) * w); L = .30 if (i + side) % 2 else .235; e = .70 if (i + side) % 2 else .80; a = (i + .5 * side) * p
+            out.append(block([(f(-L), radius), (f(-.075), radius), (f(-.006), radius - 15), (f(.022), rim + s * e)], [(f(-L), r - 2), (f(-.12), r - 2), (f(-.05), r - 8), (f(.004), rim + s * e)], a - .36 * p, a + .36 * p))
+        for j, (x0, x1) in enumerate(((-.335, -.485), (-.515, -.665))): a = (i + .25 + .5 * j) * p; out.append(block([(x0 * w, radius), (x1 * w, radius)], [(x0 * w, r - 2), (x1 * w, r - 2)], a - .33 * p, a + .33 * p, .22 * p * (1 if j else -1)))
+    return join(m, facet(join(*out), 25).color(black))
+
+
 def rim_barrel(rim, width, seg=48, lip=9):
     p = [(4, rim - 1), (6, rim - 4), (5, rim - lip), (-8, rim - lip - 5), (-30, rim - lip - 8), (-width * .55, rim - 32), (-width, rim - 22)]
     m = lathe(p, seg, inner=True); from surf import facet; return facet(m, 40)
