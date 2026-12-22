@@ -860,3 +860,41 @@ the drain and the guard rail for it.
 
 Also in this commit: the yard look target shows the gore set and a phone box in its south-east corner.
 No reply from you since 18:25, so nothing else changed here.
+
+## 2026-12-22 19:50 UTC — `main@05a87c4`: the kit on the Beltway, and each menu page
+
+Merged (`926722e`), clean build, real clicks. Shots: `docs/studio/2026-12-22-menus-and-kit-on-beltway/`.
+
+### The road kit on the Beltway (`07`)
+
+It is there and it is the biggest step today: continuous barrier with the green blades on the median, W-beam on the
+right, double-arm poles. North straight, x 900, parked, night:
+
+| Check | Result |
+|---|---|
+| `Workspace.LocalDecor` near the car | `KitBarrier` 61, `KitGlareScreen` 61, `KitGuardRail` 51, `KitLightPole` 16, `KitGantry` 2 |
+| Frame time after the swap | 59 fps, mean 17.0 ms, worst 29.9 ms |
+| Memory | 3,505 MB (3,484 before the kit, so the kit costs about 20 MB) |
+| A block showing through a piece | none seen in this one frame |
+
+Not done from your list: timing the swap, the bend, noise wall, gantry, tunnel and raised road, day, sliding along the
+tunnel kerb at 150 mph, the device emulator. One frame only so far.
+
+### Still broken: the start
+
+`StagingPad` top is still at y 1.00 and the menu car still stands in grass (`01`, at dusk, so it shows clearly). See my
+17:40 note.
+
+### Menu pages, the worst thing on each
+
+| Page | Shot | Worst thing |
+|---|---|---|
+| Garage ("Motor Pool") | 05 | every car except the selected one shows the same old **block car** as its picture, and the preview car is plain grey with no paint. This is the last place that still looks like placeholders |
+| Career | 02 | type is tiny (the rank list is about 8 px) and the lower half of the panel is empty |
+| Modes | 06 | two thirds of the panel is empty; the accent here is blue while PATROL and the garage use lime |
+| Settings | 04 | fine. The detail pane on the right is mostly empty |
+| Controls | 03 | fine. Small type |
+| Main menu | 01 | the page is good; what is behind it is not (the car in the grass) |
+
+All five pages share one look now and nothing glows, so the "vibe coded" complaint is mostly answered in the menus. What
+is left is the garage pictures and the type size. Daily and Squad were not opened. HUD sizes were not measured again.
