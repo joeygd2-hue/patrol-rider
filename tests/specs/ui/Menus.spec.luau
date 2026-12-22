@@ -1,5 +1,6 @@
--- Main / pause menu, career file, garage (purchase / select / customize /
--- plate against stubbed remotes) and settings (round trip).
+-- Main / pause menu, career file, garage (purchase / spawn / customize through
+-- the bay, against stubbed remotes) and settings (round trip). The bay's own
+-- screen is tested in tests/specs/garage/BayScreen.spec.luau.
 
 return function(t)
 	local expect = t.expect
@@ -18,6 +19,7 @@ return function(t)
 		"DispatchUiController",
 		"RadarUiController",
 		"MinimapController",
+		"BayController",
 		"GarageUiController",
 		"SettingsUiController",
 		"DailyUiController",
@@ -358,63 +360,55 @@ return function(t)
 			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Not enough credits.")
 		end)
 
-		t.it("previews items, fills the cart with unowned ones and buys then applies the loadout", function()
-			local ui, _, Garage = garage(function(p)
-				p.credits = 5000
-			end)
-			local Customization = ui.module("Config/Customization")
-			local Catalog = ui.module("Config/VehicleCatalog")
-			local def = Catalog.get("sentinel")
-			local paid: { any } = {}
-			for _, item in Customization.itemsForSlot(def.slots[1], def) do
-				if item.price > 0 and not item.passKey and item.unlockRank <= 1 then
-					table.insert(paid, item)
-				end
-			end
-			expect(#paid).toBeGreaterThan(0)
-			local item = paid[1]
-			local purchased, applied = {}, nil
-			ui.env.onInvoke("PurchaseItem", function(itemId)
-				table.insert(purchased, itemId)
+		t.it("spawns an owned car: makes it active, deploys it and leaves the menu", function()
+			local ui, Menu, Garage = garage()
+			local calls = {}
+			ui.env.onInvoke("SelectVehicle", function(id)
+				table.insert(calls, "select " .. id)
 				return true, true
 			end)
-			ui.env.onInvoke("ApplyLoadout", function(vehicleId, loadout)
-				applied = { vehicleId = vehicleId, loadout = loadout }
+			ui.env.onInvoke("RequestDeploy", function(id)
+				table.insert(calls, "deploy " .. id)
 				return true, true
 			end)
-			ui.click(ui.find(ui.gui("Garage"), "Customize"))
-			expect(ui.find(ui.gui("Garage"), "Custom").Visible).toBe(true)
-			Garage.pickItem(item.id)
-			expect(Garage.getCart()).toEqual({ item.id })
-			expect(Garage.getDraft()[item.slot]).toBe(item.id)
-			expect(ui.find(ui.gui("Garage"), "Total").Text).toBe(
-				"TOTAL  $" .. ui.module("UI/Format").thousands(item.price)
-			)
-			ui.click(ui.find(ui.gui("Garage"), "Checkout"))
-			expect(purchased).toEqual({ item.id })
-			expect(applied.vehicleId).toBe("sentinel")
-			expect(applied.loadout[item.slot]).toBe(item.id)
-			expect(#Garage.getCart()).toBe(0)
-			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Loadout saved.")
-			-- revert drops the draft back to the saved loadout
-			Garage.pickItem(item.id)
-			Garage.revert()
-			expect(#Garage.getCart()).toBe(0)
+			Garage.selectVehicle("dart")
+			ui.click(ui.find(ui.gui("Garage"), "Select"))
+			expect(calls).toEqual({ "select dart", "deploy dart" })
+			expect(Garage.isOpen()).toBe(false)
+			expect(Menu.getState()).toBe("hidden")
+			expect(ui.gui("Menu").Enabled).toBe(false)
 		end)
 
-		t.it("sets the plate text through SetPlateText", function()
-			local ui = garage()
-			local sent
-			ui.env.onInvoke("SetPlateText", function(vehicleId, text)
-				sent = { vehicleId, text }
-				return true, true, "MHP 01"
+		t.it("stays open with the reason when a spawn is refused", function()
+			local ui, Menu, Garage = garage()
+			ui.env.onInvoke("RequestDeploy", function()
+				return true, false, "busy"
 			end)
+			ui.click(ui.find(ui.gui("Garage"), "Select"))
+			expect(Garage.isOpen()).toBe(true)
+			expect(Menu.getState()).toBe("garage")
+			expect(#ui.find(ui.gui("Garage"), "Message").Text).toBeGreaterThan(0)
+		end)
+
+		t.it("CUSTOMIZE rolls the car into the bay; leaving the bay returns to the garage", function()
+			local ui, Menu, Garage = garage()
+			local Bay = ui.controller("BayController")
+			local MenuScene = ui.module("UI/MenuScene")
+			Garage.selectVehicle("dart")
 			ui.click(ui.find(ui.gui("Garage"), "Customize"))
-			ui.find(ui.gui("Garage"), "Plate").Text = "MHP 01 TOO LONG"
-			ui.click(ui.find(ui.gui("Garage"), "PlateApply"))
-			expect(sent[1]).toBe("sentinel")
-			expect(#sent[2]).toBeLessOrEqual(8)
-			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Plate set: MHP 01")
+			expect(Bay.isOpen()).toBe(true)
+			expect(Bay.getSession().scene.car.Name).toBe("dart")
+			expect(Garage.isOpen()).toBe(false)
+			expect({ MenuScene.getBlur() }).toEqual({ false, false })
+			ui.press("Menu") -- one step back: out of the bay, not out of the menu
+			expect(Bay.isOpen()).toBe(false)
+			expect(Garage.isOpen()).toBe(true)
+			expect(Garage.getSelected()).toBe("dart")
+			expect(Menu.getState()).toBe("garage")
+			expect({ MenuScene.getBlur() }).toEqual({ true, true })
+			ui.click(ui.find(ui.gui("Garage"), "Back"))
+			expect(Menu.getState()).toBe("main")
+			expect(ui.env.errors()).toEqual({})
 		end)
 	end)
 

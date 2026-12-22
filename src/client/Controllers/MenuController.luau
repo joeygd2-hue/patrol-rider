@@ -149,12 +149,12 @@ local function showScene()
 	if not def or not owned then
 		return
 	end
-	local key = id .. "|" .. owned.plate .. "|" .. tostring(owned.loadout)
+	local key = id .. "|" .. owned.plate .. "|" .. tostring(owned.loadout) .. tostring(owned.style)
 	if key == sceneTried and MenuScene.getCar() then
 		return
 	end
 	sceneTried = key
-	MenuScene.show(def, owned.loadout, owned.plate, headquarters())
+	MenuScene.show(def, owned.loadout, owned.plate, headquarters(), owned.style)
 end
 
 local PAGES = { career = true, garage = true, settings = true, modes = true, squad = true, daily = true }
@@ -354,7 +354,12 @@ end
 local function openGarage()
 	state = "garage"
 	apply()
-	GarageUiController.open(backToMenu)
+	GarageUiController.open(backToMenu, function()
+		-- a car was spawned from the garage: straight onto the road
+		state = "hidden"
+		MenuScene.clear()
+		apply()
+	end)
 end
 
 local function openSettings()

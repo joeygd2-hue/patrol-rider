@@ -5,6 +5,9 @@
 		GarageStats.brand(def)              maker and model from the catalog name
 		GarageStats.statLine(def, key, unit) bar fraction, figure, raw number
 		GarageStats.deltaText(delta)        "+3" / "-1,500" / ""
+		GarageStats.kind(def)               "SEDAN", "SUV", ... for the type filter
+		GarageStats.tierNames()             upper-case names, one per tier in use
+		GarageStats.brands() / .kinds()     filter lists of the whole catalog
 
 	Five stats in reading order (STATS): POWER, ACCELERATION, TOP SPEED,
 	WEIGHT, HANDLING. Bars compare with the best car in the catalog.
@@ -18,6 +21,8 @@ local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local Format = require(script.Parent.Format)
 
 local GarageStats = {}
+
+local FALLBACK_TIERS = { "Cadet", "Patrol", "Highway", "Interceptor", "Elite", "Exotic", "Legend" }
 
 -- Five stats, in reading order. `higher` = a bigger number is better (deltas
 -- turn green); weight is better lower.
@@ -36,6 +41,70 @@ function GarageStats.brand(def: VehicleCatalog.VehicleDef): (string, string)
 		return string.upper(first), string.upper(rest)
 	end
 	return "MHP", string.upper(def.name)
+end
+
+-- First match wins: the last word of a class is not always the body.
+local KINDS = {
+	{ "suv", "SUV" },
+	{ "pickup", "PICKUP" },
+	{ "truck", "PICKUP" },
+	{ "wagon", "WAGON" },
+	{ "hypercar", "HYPERCAR" },
+	{ "supercar", "SUPERCAR" },
+	{ "flagship", "SUPERCAR" },
+	{ "sedan", "SEDAN" },
+	{ "coupe", "COUPE" },
+}
+
+-- Body type for the ALL TYPES filter, read from the class line. Pure.
+function GarageStats.kind(def: VehicleCatalog.VehicleDef): string
+	local class = string.lower(def.class)
+	for _, entry in KINDS do
+		if string.find(class, entry[1], 1, true) then
+			return entry[2]
+		end
+	end
+	return "SPORTS"
+end
+
+-- Names of the tiers the catalog uses, tier 1 first, in capitals.
+function GarageStats.tierNames(): { string }
+	local count = 1
+	for _, def in VehicleCatalog.all() do
+		count = math.max(count, def.tier)
+	end
+	local named = (VehicleCatalog :: any).TIER_NAMES or FALLBACK_TIERS
+	local names: { string } = {}
+	for tier = 1, count do
+		names[tier] = string.upper(named[tier] or ("Tier " .. tier))
+	end
+	return names
+end
+
+local function distinct(read: (def: VehicleCatalog.VehicleDef) -> string): { string }
+	local seen: { [string]: boolean } = {}
+	local list: { string } = {}
+	for _, def in VehicleCatalog.all() do
+		local value = read(def)
+		if not seen[value] then
+			seen[value] = true
+			table.insert(list, value)
+		end
+	end
+	table.sort(list)
+	return list
+end
+
+-- Every maker in the catalog, A to Z.
+function GarageStats.brands(): { string }
+	return distinct(function(def: VehicleCatalog.VehicleDef): string
+		return (GarageStats.brand(def))
+	end)
+end
+
+-- Every body type in the catalog, A to Z.
+function GarageStats.kinds(): { string }
+	return distinct(GarageStats.kind)
 end
 
 local function massOf(def: VehicleCatalog.VehicleDef): number

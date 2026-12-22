@@ -121,10 +121,18 @@ local function hover(button: TextButton, plate: Slant.Plate, rest: () -> (Color3
 	button.SelectionLost:Connect(off)
 end
 
--- A leaning button. Styles: the keys of BayKit.Fill.
-function BayKit.button(name: string, text: string, width: number, height: number, parent: Instance?): SlantButton
+-- A leaning button. Styles: the keys of BayKit.Fill. `plain` leaves the light
+-- bands out (a third of the instances).
+function BayKit.button(
+	name: string,
+	text: string,
+	width: number,
+	height: number,
+	parent: Instance?,
+	plain: boolean?
+): SlantButton
 	local button = plateButton(name, width, height, parent)
-	local plate = Slant.make(button, width, height, { lean = height * 0.24, shine = true })
+	local plate = Slant.make(button, width, height, { lean = height * 0.24, shine = plain ~= true })
 	local label = BayKit.label({
 		Name = "Label",
 		Text = text,
