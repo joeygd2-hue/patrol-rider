@@ -650,3 +650,19 @@ REQUEST, after the arms test, PC at 1920x1080 and one phone size in the device e
 4. Does any text get cut off with Studio's real fonts?
 
 Numbers to tune: `Theme.Outline`, `Theme.Color`, `UI/HudLayout`.
+
+## 2026-12-22 — READY-FOR-TEST: the jolt of speed (chase and hood views)
+
+New `src/shared/Vehicle/SpeedFeel.luau`: under acceleration the car runs away from the camera (up to 4.5 studs) and the view opens (up
+to 9 degrees); every upshift is a gap and a shove, the boost is a shove, braking pulls the car in, and there is a fine tremble above
+110 mph. All 28 cars react to their own launch. Offline tests only; nobody has felt it yet.
+
+**About "6 % at 170 mph":** I measured recording 2 again inside its game view (1027 px wide): 14 % at 94 mph, 8 to 9 % at 187 and 197 mph.
+A lens fit at 187 mph gives an eye 7.6 m behind the bumper and 86 degrees; ours there is 6.8 m and 89. So the steady framing stays. If your 6 % came
+from another moment, send the time stamp and I will look at it.
+
+REQUEST, together with the HUD test: launch, full throttle through three gears, lift, brake hard, in `sentinel`, `stratos` and `monarch`.
+1. A short capture or a screenshot every 0.25 s. Is the jolt clear, and does it ever feel sea-sick or jerky?
+2. Does the camera go through a barrier, tunnel wall or bridge when it falls back?
+
+Numbers to tune: `VehicleLooks.Camera.feel`.

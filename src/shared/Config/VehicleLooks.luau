@@ -84,7 +84,31 @@ export type ChaseKey = {
 }
 export type ShareTarget = { mph: number, share: number, tolerance: number }
 
+-- What the chase camera does when the speed changes (Vehicle/SpeedFeel).
+export type SpeedFeel = {
+	fullAcceleration: number,
+	ownShare: number,
+	launchPeak: number,
+	fullBraking: number,
+	ignoreAbove: number,
+	launchDistance: number,
+	launchFov: number,
+	brakeDistance: number,
+	brakeFov: number,
+	shiftShove: number,
+	boostShove: number,
+	limit: number,
+	senseFrequency: number,
+	frequency: number,
+	damping: number,
+	trembleFrom: number,
+	trembleFull: number,
+	trembleStuds: number,
+	reducedMotion: number,
+}
+
 export type Camera = {
+	feel: SpeedFeel,
 	reference: { width: number, length: number, height: number, rideHeight: number },
 	referenceAspect: number,
 	chase: { ChaseKey },
@@ -93,6 +117,7 @@ export type Camera = {
 	horizonRange: { number },
 	carBottomMax: number,
 	boostFov: number,
+	fovMax: number,
 	speedFrequency: number,
 	fovFrequency: number,
 	heightFrequency: number,
@@ -127,6 +152,8 @@ VehicleLooks.Camera = {
 		{ mph = 220, distance = 33.7, height = 12.8, pitch = 15, fov = 90 },
 		{ mph = 280, distance = 35.0, height = 13.3, pitch = 15, fov = 95 },
 	},
+	-- Lens check on recording 2 at 187 mph (mirror width against rear width):
+	-- eye 7.6 m behind the bumper, 86 degrees vertical; ours there: 6.8 m, 89.
 	-- Car width as a share of the view width (reference aspect). Recording 1:
 	-- 35 % parked, 14 % at 55 mph, 9-10 % at 154-163 mph; recording 2
 	-- (docs/studio/2026-12-22-owner-recording-2): 9 % at 188 mph in its far
@@ -143,6 +170,7 @@ VehicleLooks.Camera = {
 	horizonRange = { 0.28, 0.37 }, -- horizon line, fraction of the screen height from the top
 	carBottomMax = 0.84, -- rear bumper stays above this line (the radar panel starts at ~0.855)
 	boostFov = 5, -- extra degrees while the Focus boost adds power
+	fovMax = 108, -- never wider, with boost and a launch together (fish-eye)
 	-- How fast the framing follows a speed change (Hz). Camera pumps in and
 	-- out on every throttle lift -> lower. Car shrinks too late after a launch -> raise.
 	speedFrequency = 0.9,
@@ -155,6 +183,36 @@ VehicleLooks.Camera = {
 	-- The heading spring gets this much stiffer from 60 to 160 mph: at speed
 	-- the view stays behind the car through a lane change.
 	headingSpeedGain = 0.8,
+	feel = {
+		-- Forward acceleration (studs/s^2) that gives the full reaction.
+		-- Everything feels like a rocket -> raise.
+		fullAcceleration = 34,
+		-- How far each car's own launch counts instead (0 none, 1 only its
+		-- own). Slow cars feel dead -> raise.
+		ownShare = 0.5,
+		launchPeak = 1.3, -- launch acceleration over the 0-60 average
+		fullBraking = 45,
+		ignoreAbove = 160, -- studs/s^2: a crash or a recover, not driving
+		-- Full launch: the car runs this far away from the camera and the view
+		-- opens this much. No jolt -> raise; sea-sick -> lower.
+		launchDistance = 4.5,
+		launchFov = 9,
+		brakeDistance = 2.6,
+		brakeFov = 4,
+		-- Shove at an upshift under power and when the boost cuts in (units of
+		-- full reaction per second).
+		shiftShove = 3.2,
+		boostShove = 5,
+		limit = 1.35, -- a shove on top of a launch stops here
+		senseFrequency = 4, -- Hz, smooths the measured acceleration (gear gaps stay visible)
+		frequency = 1.5, -- Hz; slower -> heavier, faster -> snappier
+		damping = 0.6, -- under 1: swings past once, that is the jolt
+		-- Fine tremble at the top end (off with the cameraShake setting).
+		trembleFrom = 110, -- mph
+		trembleFull = 230,
+		trembleStuds = 0.14,
+		reducedMotion = 0.25, -- share left when the player asked for reduced motion
+	},
 	shareHeight = 0.4, -- point on the rear face used for the share maths, fraction of body height
 } :: Camera
 
