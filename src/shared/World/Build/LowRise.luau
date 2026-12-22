@@ -9,6 +9,7 @@
 ]]
 
 local Facades = require(script.Parent.Facades)
+local Frontage = require(script.Parent.Frontage)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
@@ -30,8 +31,8 @@ local COMMERCIAL_COLORS = desaturate({
 	Color3.fromRGB(196, 150, 120),
 	Color3.fromRGB(120, 128, 120),
 })
--- neon tube looks (WorldConfig.NightLooks): saturated at night, painted by day
-local SIGN_LOOKS = { "signRed", "signCyan", "signAmber", "signGreen" }
+local SIGN_LOOKS = Frontage.signLooks
+local FR = WorldConfig.Frontage
 local HOUSE_COLORS = desaturate({
 	Color3.fromRGB(214, 204, 186),
 	Color3.fromRGB(176, 196, 206),
@@ -75,21 +76,6 @@ local function box(
 	})
 end
 
--- A lit window band wrapped around a body of footprint (x, z) at height y.
-local function windowBand(kit: Kit, base: CFrame, x: number, z: number, y: number, height: number)
-	local band = box(
-		kit,
-		base * CFrame.new(0, y, 0),
-		Vector3.new(x + 0.3, height, z + 0.3),
-		C.WindowDay,
-		Enum.Material.Glass,
-		false,
-		"Windows"
-	)
-	band.CastShadow = false
-	band:AddTag(WorldConfig.Tags.Window)
-end
-
 -- Side of a box (1..4 = +X, -X, +Z, -Z) closest to a city street.
 function LowRise.streetFace(roadCells: Cells?, centre: Vector3, x: number, z: number): number
 	if not roadCells then
@@ -117,9 +103,14 @@ function LowRise.streetFace(roadCells: Cells?, centre: Vector3, x: number, z: nu
 	return best
 end
 
-local function commercial(kit: Kit, block: Block, rng: Rng.Rng, roadCells: Cells?)
-	local base = CFrame.new(block.center.X, 0, block.center.Z)
+local function commercial(kit: Kit, block: Block, rng: Rng.Rng, roadCells: Cells?, detailed: boolean?)
 	local x, z, h = block.size.X - 6, block.size.Z - 6, math.max(block.size.Y, 14)
+	local face = LowRise.streetFace(roadCells, block.center, x, z)
+	if detailed then
+		Frontage.storefronts(kit, block, rng, face)
+		return
+	end
+	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	box(
 		kit,
 		base * CFrame.new(0, h / 2, 0),
@@ -129,9 +120,32 @@ local function commercial(kit: Kit, block: Block, rng: Rng.Rng, roadCells: Cells
 		true,
 		"Store"
 	)
-	windowBand(kit, base, x, z, h * 0.4, 4) -- shopfront glass
+	-- street face: a shopfront lit at night and, over it, a window grid
+	-- (no more glass ring round the whole box)
+	local normal = Facades.normals[face]
+	local across = if face <= 2 then z else x
+	local depth = if face <= 2 then x else z
+	local glass = normal * (depth / 2 + 0.15) + Vector3.new(0, 1 + FR.shopfrontHeight / 2, 0)
+	local shopfront = box(
+		kit,
+		base * CFrame.lookAt(glass, glass + normal),
+		Vector3.new(across - 6, FR.shopfrontHeight, 0.3),
+		WorldConfig.NightLooks[FR.shopLook].day,
+		Enum.Material.SmoothPlastic,
+		false,
+		"Shopfront"
+	)
+	shopfront.CastShadow = false
+	shopfront:SetAttribute("CatsEye", FR.shopLook)
+	shopfront:AddTag(WorldConfig.Tags.CatsEye)
+	Facades.addFaces(kit, base, x, z, FR.groundFloor, h, {
+		style = FR.upperStyle,
+		look = FR.shopLook,
+		frame = B.trimDark,
+		rng = rng,
+		faces = { face },
+	})
 	-- dark backboard with 2-4 neon tubes on the street side (not a neon box)
-	local face = LowRise.streetFace(roadCells, block.center, x, z)
 	local faceWidth = if face <= 2 then z else x
 	local length = faceWidth * rng:Range(0.45, 0.7)
 	local y = h - 3
@@ -316,9 +330,13 @@ local function port(kit: Kit, block: Block, rng: Rng.Rng)
 	end
 end
 
-local function civic(kit: Kit, block: Block, rng: Rng.Rng)
-	local base = CFrame.new(block.center.X, 0, block.center.Z)
+local function civic(kit: Kit, block: Block, rng: Rng.Rng, roadCells: Cells?, detailed: boolean?)
 	local x, z, h = block.size.X - 12, block.size.Z - 12, math.max(block.size.Y, 24)
+	if detailed then
+		Frontage.civic(kit, block, rng, LowRise.streetFace(roadCells, block.center, x, z))
+		return
+	end
+	local base = CFrame.new(block.center.X, 0, block.center.Z)
 	box(
 		kit,
 		base * CFrame.new(0, h / 2, 0),
@@ -337,9 +355,13 @@ local function civic(kit: Kit, block: Block, rng: Rng.Rng)
 		true,
 		"Roof"
 	)
-	if rng:Chance(0.7) then
-		windowBand(kit, base, x, z, h * 0.5, 3)
-	end
+	-- window grids on every face (was one glass ring)
+	Facades.addFaces(kit, base, x, z, 2, h, {
+		style = rng:Pick(FR.civicStyles),
+		look = FR.civicLook,
+		frame = Color3.fromRGB(120, 116, 110),
+		rng = rng,
+	})
 end
 
 LowRise.styles = {
@@ -348,6 +370,6 @@ LowRise.styles = {
 	Warehouse = warehouse,
 	Port = port,
 	Civic = civic,
-} :: { [string]: (Kit, Block, Rng.Rng, Cells?) -> () }
+} :: { [string]: (Kit, Block, Rng.Rng, Cells?, boolean?) -> () }
 
 return LowRise

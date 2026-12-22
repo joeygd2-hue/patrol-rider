@@ -17,6 +17,7 @@ local Kit = require(script.Parent.Kit)
 local LowRise = require(script.Parent.LowRise)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
+local Frontage = require(script.Parent.Frontage)
 local Towers = require(script.Parent.Towers)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -30,7 +31,7 @@ local Buildings = {}
 local BOOT = WorldConfig.BootBudget
 local CELL_JOBS = 8 -- lane ranges of the street set (one build job each)
 
-local STYLES: { [string]: (Kit, Block, Rng.Rng, LowRise.Cells?) -> () } = {}
+local STYLES: { [string]: (Kit, Block, Rng.Rng, LowRise.Cells?, boolean?) -> () } = {}
 for kind, style in LowRise.styles do
 	STYLES[kind] = style
 end
@@ -61,14 +62,14 @@ local function addStreetCells(cells: LowRise.Cells, plan: Plan, first: number, l
 	end
 end
 
-local function buildBlock(kit: Kit, block: Block, seed: number, roadCells: LowRise.Cells?)
+local function buildBlock(kit: Kit, block: Block, seed: number, roadCells: LowRise.Cells?, detailed: boolean)
 	if block.kind == "Tower" then
 		Towers.build(kit, block, seed)
 		return
 	end
 	local style = STYLES[block.kind]
 	if style then
-		style(kit, block, Rng.new(seed * 31 + block.id * 7919), roadCells)
+		style(kit, block, Rng.new(seed * 31 + block.id * 7919), roadCells, detailed)
 	end
 end
 
@@ -78,7 +79,9 @@ function Buildings.jobs(kit: Kit, blocks: { Block }, seed: number, plan: Plan?):
 	local jobs: { Job } = {}
 	-- the street set first, in jobs of its own (B-013: 60 ms in one step when
 	-- the first building job built it), each costed at a third of a frame
+	-- (the first also picks the blocks with a detailed street front)
 	local roadCells: LowRise.Cells? = nil
+	local frontage: { [number]: boolean } = {}
 	if plan then
 		local cells: LowRise.Cells = {}
 		roadCells = cells
@@ -86,6 +89,9 @@ function Buildings.jobs(kit: Kit, blocks: { Block }, seed: number, plan: Plan?):
 		for k = 0, CELL_JOBS - 1 do
 			local first, last = math.floor(k * lanes / CELL_JOBS) + 1, math.floor((k + 1) * lanes / CELL_JOBS)
 			table.insert(jobs, function(): number?
+				if k == 0 then
+					frontage = Frontage.select(plan)
+				end
 				addStreetCells(cells, plan, first, last)
 				return BOOT.unitsPerFrame / 3
 			end)
@@ -97,7 +103,7 @@ function Buildings.jobs(kit: Kit, blocks: { Block }, seed: number, plan: Plan?):
 		batch = {}
 		table.insert(jobs, function(): number?
 			for _, block in list do
-				buildBlock(kit, block, seed, roadCells)
+				buildBlock(kit, block, seed, roadCells, frontage[block.id] == true)
 			end
 			return nil
 		end)

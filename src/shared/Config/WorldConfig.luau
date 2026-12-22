@@ -965,4 +965,93 @@ WorldConfig.Horizon = {
 	maxParts = 220,
 }
 
+-- Street fronts the player sees first (owner, studio view 2026-12-22: "long
+-- blank stucco walls with one blue stripe on both sides of Patrol Drive").
+-- Commercial and civic blocks within `radius` of the headquarters deploy
+-- spawn, or within `reach` (beyond half the block) of a street in `streets`,
+-- get storefront rows / civic complexes (World/Build/Frontage); the others
+-- keep the cheaper look (shopfront + window grid on the street face).
+--   too few detailed blocks around the hub -> raise radius / reach
+--   world over the part budget              -> lower radius, or drop a street
+--   storefronts too wide / too narrow       -> storefrontWidth (2-4 per row)
+--   skyline of the row too even             -> widen upperFloors
+--   rows too flat along the pavement        -> raise setback
+--   shop windows too bright at night        -> NightLooks.facadeWarm night
+WorldConfig.Frontage = {
+	radius = 1300,
+	streets = { "Patrol Drive", "Meridian Avenue" },
+	reach = 150,
+	storefrontWidth = 40,
+	groundFloor = 14, -- shop storey height
+	parapet = 2, -- above the top floor (Facades.topMargin)
+	upperFloors = { 0, 2 }, -- extra 12-stud floors per storefront
+	setback = 8, -- most a storefront steps back from the building line
+	setbackChance = 0.35,
+	shopfrontHeight = 9,
+	doorWidth = 5,
+	signHeight = 2.8,
+	cornice = 1.2,
+	shopLook = "facadeWarm", -- lit shop windows at night (CatsEye night look)
+	upperStyle = "house", -- flats over the shops (Facades style)
+	civicPodium = 16,
+	civicInset = 8, -- main mass set back from the podium front and sides
+	civicCanopy = 6, -- entrance canopy depth (reaches the block edge)
+	civicPenthouseFrom = 44, -- blocks at least this tall get a set-back top storey
+	civicLook = "facadeWhite",
+	civicStyles = { "ribbon", "office" },
+	signInk = {
+		Color3.fromRGB(250, 236, 200),
+		Color3.fromRGB(255, 196, 90),
+		Color3.fromRGB(120, 220, 255),
+		Color3.fromRGB(255, 120, 110),
+		Color3.fromRGB(150, 240, 150),
+	},
+	shopColors = {
+		{ color = Color3.fromRGB(150, 82, 64), material = Enum.Material.Brick },
+		{ color = Color3.fromRGB(120, 70, 58), material = Enum.Material.Brick },
+		{ color = Color3.fromRGB(196, 184, 160), material = Enum.Material.Plaster },
+		{ color = Color3.fromRGB(170, 176, 180), material = Enum.Material.Concrete },
+		{ color = Color3.fromRGB(206, 178, 140), material = Enum.Material.Sandstone },
+		{ color = Color3.fromRGB(96, 110, 120), material = Enum.Material.Concrete },
+	} :: { { color: Color3, material: Enum.Material } },
+	shopNames = {
+		"DONUTS",
+		"AUTO PARTS",
+		"LAUNDROMAT",
+		"PHARMACY",
+		"HARDWARE",
+		"DINER",
+		"PIZZA",
+		"BARBER",
+		"TACOS",
+		"COFFEE",
+		"BAIL BONDS",
+		"PAWN SHOP",
+		"INSURANCE",
+		"TIRES",
+		"BOOKS",
+		"FLOWERS",
+		"GYM",
+		"BAKERY",
+		"DRY CLEANING",
+		"ELECTRONICS",
+		"SUBS",
+		"VIDEO GAMES",
+	},
+	civicNames = {
+		"COUNTY COURTHOUSE",
+		"PUBLIC LIBRARY",
+		"CITY CLERK",
+		"MOTOR VEHICLES",
+		"WATER & POWER",
+		"PUBLIC WORKS",
+		"RECORDS OFFICE",
+		"TRANSIT AUTHORITY",
+		"POST OFFICE",
+		"COMMUNITY CENTER",
+		"TAX OFFICE",
+		"HALL OF JUSTICE",
+	},
+}
+
 return WorldConfig

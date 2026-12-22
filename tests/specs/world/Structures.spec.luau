@@ -244,6 +244,152 @@ return function(t)
 		)
 	end)
 
+	t.describe("street fronts", function()
+		t.it(
+			"gives the blocks around headquarters and along Patrol Drive storefronts and civic fronts, inside their blocks",
+			function()
+				local w = built()
+				local FR = w.WorldConfig.Frontage
+				local Frontage = w.env.require("ReplicatedStorage/Shared/World/Build/Frontage")
+				local Vector3 = w.env.roblox.Vector3
+				local chosen = Frontage.select(w.plan)
+				local hq = w.plan.spawns[1].cframe.Position
+				local patrol = {}
+				for _, road in w.plan.roads do
+					if road.name == "Patrol Drive" then
+						table.insert(patrol, road)
+					end
+				end
+				expect(#patrol).toBeGreaterThan(0)
+				local function nearPatrol(block)
+					for _, road in patrol do
+						for index = 2, #road.points do
+							local a, b = road.points[index - 1], road.points[index]
+							local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+							local ap = Vector3.new(block.center.X - a.X, 0, block.center.Z - a.Z)
+							local u = math.clamp(ap:Dot(ab) / ab:Dot(ab), 0, 1)
+							if (ap - ab * u).Magnitude <= FR.reach + math.max(block.size.X, block.size.Z) / 2 then
+								return true
+							end
+						end
+					end
+					return false
+				end
+				-- which block each building part stands in (these blocks are axis-aligned)
+				local byBlock = {}
+				local candidates = {}
+				for _, block in w.plan.blocks do
+					if block.kind == "Commercial" or block.kind == "Civic" then
+						expect(block.rotation).toBe(0)
+						table.insert(candidates, block)
+						byBlock[block.id] = {}
+					end
+				end
+				for _, part in partsIn(w.folder.Buildings) do
+					local p = part.CFrame.Position
+					for _, block in candidates do
+						if
+							math.abs(p.X - block.center.X) <= block.size.X / 2 + 8
+							and math.abs(p.Z - block.center.Z) <= block.size.Z / 2 + 8
+						then
+							table.insert(byBlock[block.id], part)
+							break
+						end
+					end
+				end
+				local detailed = { Commercial = 0, Civic = 0 }
+				local nearHub, alongPatrol = 0, 0
+				local storefronts = 0
+				for _, block in candidates do
+					local c = Vector3.new(block.center.X, 0, block.center.Z)
+					local close = (c - Vector3.new(hq.X, 0, hq.Z)).Magnitude <= FR.radius
+					if close or nearPatrol(block) then
+						expect(chosen[block.id]).toBe(true)
+					end
+					local names, heights = {}, {}
+					for _, part in byBlock[block.id] do
+						names[part.Name] = (names[part.Name] or 0) + 1
+						if part.Name == "Store" then
+							heights[math.floor(part.Size.Y + 0.5)] = true
+						end
+						-- nothing pokes out of the block (footprint 3-6 studs inside its edge)
+						local cf, half = part.CFrame, part.Size / 2
+						local ex = math.abs(cf.RightVector.X) * half.X
+							+ math.abs(cf.UpVector.X) * half.Y
+							+ math.abs(cf.LookVector.X) * half.Z
+						local ez = math.abs(cf.RightVector.Z) * half.X
+							+ math.abs(cf.UpVector.Z) * half.Y
+							+ math.abs(cf.LookVector.Z) * half.Z
+						expect(math.abs(cf.X - block.center.X) + ex).toBeLessOrEqual(block.size.X / 2 + 0.5)
+						expect(math.abs(cf.Z - block.center.Z) + ez).toBeLessOrEqual(block.size.Z / 2 + 0.5)
+					end
+					expect(names.Windows).toBeNil() -- the old glass ring ("one blue stripe")
+					if not chosen[block.id] then
+						if block.kind == "Commercial" then
+							expect(names.Shopfront).toBe(1)
+						else
+							expect(names.Facade or 0).toBeGreaterOrEqual(2)
+						end
+						continue
+					end
+					detailed[block.kind] += 1
+					if close then
+						nearHub += 1
+					else
+						alongPatrol += 1
+					end
+					if block.kind == "Commercial" then
+						local stores = names.Store or 0
+						storefronts += stores
+						expect(stores).toBeBetween(2, 4)
+						local distinct = 0
+						for _ in heights do
+							distinct += 1
+						end
+						expect(distinct).toBeGreaterOrEqual(2) -- varied heights along the row
+						expect(names.Shopfront).toBe(stores)
+						expect(names.Door).toBe(stores)
+						expect(names.Cornice).toBe(stores)
+						expect(names.SignBoard).toBe(1) -- the block's neon sign
+						expect(names.ShopSign).toBe(stores - 1)
+					else
+						expect(names.Lobby).toBe(1)
+						expect(names.Door).toBe(1)
+						expect(names.Canopy).toBe(1)
+						expect(names.CivicSign).toBe(1)
+						expect(names.CivicMass).toBe(1)
+						expect(names.Facade).toBeGreaterOrEqual(4)
+						expect(names.Flag).toBe(1)
+					end
+				end
+				expect(detailed.Commercial).toBeGreaterOrEqual(10)
+				expect(detailed.Civic).toBeGreaterOrEqual(10)
+				expect(nearHub).toBeGreaterOrEqual(5)
+				-- name boards are self-lit text
+				local texts = 0
+				for _, part in partsIn(w.folder.Buildings) do
+					if part.Name == "ShopSign" or part.Name == "CivicSign" then
+						local gui = part:FindFirstChildOfClass("SurfaceGui")
+						expect(gui).toBeTruthy()
+						expect(gui.LightInfluence).toBe(0)
+						texts += 1
+					end
+				end
+				print(
+					string.format(
+						"street fronts: %d commercial rows (%d storefronts), %d civic fronts; %d near the hub, %d along the streets; %d name boards",
+						detailed.Commercial,
+						storefronts,
+						detailed.Civic,
+						nearHub,
+						alongPatrol,
+						texts
+					)
+				)
+			end
+		)
+	end)
+
 	t.describe("facade textures", function()
 		t.it(
 			"uses the uploaded atlases once AssetRegistry has ids (day lit, night unlit, cool looks); no id keeps the grid",
