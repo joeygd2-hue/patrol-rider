@@ -159,7 +159,8 @@ local defs: { [string]: RemoteDef } = {
 	-- (modeId, variantId?) -> ok, errorCode?
 	StartActivity = { kind = "Function", from = "Client", args = { id, Check.optional(id) }, rate = 0.5, burst = 2 },
 	LeaveActivity = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
-	-- (state: Types.ActivityState?) nil when the player returns to free patrol
+	-- (state: Types.ActivityState?, bests: { [boardId]: number }) nil when the
+	-- player returns to free patrol; a "finished" state carries the results
 	ActivityState = { kind = "Event", from = "Server" },
 	-- (checkpointIndex) time-attack gate reached; server validates position
 	ActivityCheckpoint = { kind = "Event", from = "Client", args = { int(1, 200) }, rate = 5, burst = 10 },

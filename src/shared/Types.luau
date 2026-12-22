@@ -334,11 +334,25 @@ export type ActivityState = {
 	checkpoints: { Vector3 }?,
 	nextCheckpoint: number?,
 	best: number?,
+	-- Added by modes (all optional so older readers keep working).
+	scoreKind: string?, -- "points" | "time" | "none": how score / best read
+	step: string?, -- training: current step id
+	target: Vector3?, -- objective marker (training)
+	result: string?, -- finished: "completed" | "failed" | "timeout" | "false_start" | "rejected"
+	grade: string?, -- finished: "S" | "A" | "B" | "C"
+	newBest: boolean?,
+	boardId: string?, -- leaderboard the run was submitted to
+	boardRank: number?, -- weekly position (nil while unknown / outside the top)
+	reward: RewardSummary?, -- what the finish paid (silent grant; the results card shows it)
+	practiceFor: number?, -- seconds until this mode pays again (practice run)
+	stats: { { label: string, value: string } }?, -- results card lines
 }
 
 export type SquadState = {
 	leader: number,
-	members: { { userId: number, name: string } },
+	-- (added by modes) per member, optional: the incident they are attached
+	-- to (squadmates can join it) and the mode they are playing
+	members: { { userId: number, name: string, incidentId: number?, activity: string? } },
 }
 
 export type LeaderboardEntry = {

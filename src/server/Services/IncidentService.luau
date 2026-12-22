@@ -22,6 +22,8 @@
 		IncidentService.getIncident(id): Types.IncidentPublic?
 		IncidentService.getActiveFor(player): Types.IncidentPublic?    -- the incident the player is attached to
 		IncidentService.createScripted(params): number?                 -- modes / tutorial; returns the incident id
+		IncidentService.cancelScripted(id)                              -- (modes) end an activity incident, no outcome
+		IncidentService.setSquadResolver(fn)                            -- (modes) squadmates on the incident -> grant.squadmates
 		IncidentService.Closed: Signal<number, Types.IncidentOutcome, { Player }>   -- id, outcome, participants
 		IncidentService.step(dt)                                        -- driven from Heartbeat; does not yield
 ]]
@@ -69,6 +71,11 @@ export type ScriptedParams = {
 	carId: number?, -- use an existing car instead of spawning
 	flee: boolean?, -- start the pursuit at once
 	startLevel: number?,
+	-- (added by modes) a stop initiated on this suspect always flees
+	forceFlee: boolean?,
+	-- (added by modes) false: closing pays nothing and records no duty
+	-- events; the activity that created it pays instead (default true)
+	rewards: boolean?,
 }
 
 local log = Log.scope("Incident")
@@ -88,6 +95,10 @@ local ambientOf: { [number]: Incident } = {} -- user id -> the ambient violation
 local rolled: { [number]: boolean } = {} -- car ids already rolled for ambient violations
 local initiated: { [Player]: boolean } = {} -- started a stop this session
 local lastContact: { [Player]: number } = {}
+local forceFleeIds: { [number]: boolean } = {} -- (modes) scripted: stops always flee
+local unpaidIds: { [number]: boolean } = {} -- (modes) scripted: the activity pays
+-- (modes) squadmates of a participant on the same incident (SquadService)
+local squadResolver: ((player: Player, participants: { Player }) -> number)? = nil
 local nextId = 1
 local rng = Rng.new(Rng.hashString("incidents"))
 local scheduler = IncidentScheduler.new(Schedule, rng:Fork("schedule"))
@@ -386,13 +397,15 @@ local function close(incident: Incident, override: string?)
 		if player.Parent == nil then
 			continue
 		end
-		if result ~= "cancelled" then
+		if result ~= "cancelled" and not unpaidIds[incident.id] then
 			local summary = PursuitRewards.summary(state, player.UserId, context)
+			local resolver = squadResolver
 			EconomyService.grant(player, {
 				credits = summary.totalCredits,
 				xp = summary.totalXp,
 				reason = "incident_" .. incident.def.id,
 				summary = summary,
+				squadmates = if resolver then resolver(player, participants) else nil,
 			})
 			for _, progress in IncidentView.progress(incident, player.UserId, summary) do
 				ProgressService.event(player, progress.name, progress.amount, { incident = incident.def.id })
@@ -418,6 +431,8 @@ local function close(incident: Incident, override: string?)
 		scheduler:ambientEnded(incident.ambientFor, now())
 	end
 	incidents[incident.id] = nil
+	forceFleeIds[incident.id] = nil
+	unpaidIds[incident.id] = nil
 	Net.broadcast("IncidentClosed", incident.id, outcome)
 	log.debug("incident %d (%s) closed: %s after %.1fs", incident.id, incident.def.id, result, outcome.duration)
 	IncidentService.Closed:Fire(incident.id, outcome, participants)
@@ -551,7 +566,7 @@ local function initiate(incident: Incident, player: Player)
 	initiated[player] = true
 	local result, events = PursuitLogic.initiate(incident.state, player.UserId, {
 		odds = Incidents.complianceOdds(incident.def, rankBandOf(player)),
-		forceFlee = first or incident.def.startsFleeing,
+		forceFlee = first or incident.def.startsFleeing or forceFleeIds[incident.id] == true,
 	})
 	if not result then
 		return
@@ -976,6 +991,12 @@ function IncidentService.createScripted(params: ScriptedParams): number?
 	if not incident then
 		return nil
 	end
+	if params.forceFlee then
+		forceFleeIds[incident.id] = true
+	end
+	if params.rewards == false then
+		unpaidIds[incident.id] = true
+	end
 	if player then
 		local current = activeOf[player]
 		if current then
@@ -994,6 +1015,22 @@ function IncidentService.createScripted(params: ScriptedParams): number?
 	end
 	publish(incident, true)
 	return incident.id
+end
+
+-- (added by modes) Installs the squad bonus hook: how many squadmates of a
+-- participant worked the same incident. Passed to EconomyService.grant as
+-- `squadmates` (the bonus is applied there, once).
+function IncidentService.setSquadResolver(resolver: ((player: Player, participants: { Player }) -> number)?)
+	squadResolver = resolver
+end
+
+-- (added by modes) Ends an activity incident without an outcome for anyone
+-- (the mode was left, failed or timed out). No-op for other incidents.
+function IncidentService.cancelScripted(id: number)
+	local incident = incidents[id]
+	if incident and incident.scripted and not incident.closed then
+		cancel(incident)
+	end
 end
 
 -- Advances every incident; driven from Heartbeat. Does not yield.
