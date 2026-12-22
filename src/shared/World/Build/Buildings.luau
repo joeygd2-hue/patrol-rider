@@ -18,14 +18,17 @@ local LowRise = require(script.Parent.LowRise)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
 local Towers = require(script.Parent.Towers)
+local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
 type Block = PlanTypes.Block
 type Plan = PlanTypes.Plan
-export type Job = () -> ()
+export type Job = () -> number? -- may return extra work units (WorldBuilder.step)
 export type TowerShape = Towers.TowerShape
 
 local Buildings = {}
+local BOOT = WorldConfig.BootBudget
+local CELL_JOBS = 8 -- lane ranges of the street set (one build job each)
 
 local STYLES: { [string]: (Kit, Block, Rng.Rng, LowRise.Cells?) -> () } = {}
 for kind, style in LowRise.styles do
@@ -39,25 +42,23 @@ function Buildings.towerShape(block: Block, seed: number): TowerShape
 end
 
 -- Spatial set (32-stud cells) of city street lane points; used to turn shop
--- signs and house windows toward the street.
-local function streetCells(plan: Plan?): LowRise.Cells?
-	if not plan then
-		return nil
-	end
-	local result: LowRise.Cells = {}
-	for _, lane in plan.lanes do
+-- signs and house windows toward the street. Adds the lanes
+-- plan.lanes[first..last] to `cells` (so the set can be built over several
+-- jobs).
+local function addStreetCells(cells: LowRise.Cells, plan: Plan, first: number, last: number)
+	for laneIndex = first, last do
+		local lane = plan.lanes[laneIndex]
 		if lane.class == "Arterial" or lane.class == "Street" then
 			for index = 2, #lane.points do
 				local a, b = lane.points[index - 1], lane.points[index]
 				local steps = math.max(1, math.ceil((b - a).Magnitude / 24))
 				for step = 0, steps do
 					local p = a + (b - a) * (step / steps)
-					result[math.floor(p.X / 32) * 100000 + math.floor(p.Z / 32)] = true
+					cells[math.floor(p.X / 32) * 100000 + math.floor(p.Z / 32)] = true
 				end
 			end
 		end
 	end
-	return result
 end
 
 local function buildBlock(kit: Kit, block: Block, seed: number, roadCells: LowRise.Cells?)
@@ -75,20 +76,30 @@ end
 -- lets shop signs and house windows face the street.
 function Buildings.jobs(kit: Kit, blocks: { Block }, seed: number, plan: Plan?): { Job }
 	local jobs: { Job } = {}
+	-- the street set first, in jobs of its own (B-013: 60 ms in one step when
+	-- the first building job built it), each costed at a third of a frame
 	local roadCells: LowRise.Cells? = nil
-	local cellsReady = false
+	if plan then
+		local cells: LowRise.Cells = {}
+		roadCells = cells
+		local lanes = #plan.lanes
+		for k = 0, CELL_JOBS - 1 do
+			local first, last = math.floor(k * lanes / CELL_JOBS) + 1, math.floor((k + 1) * lanes / CELL_JOBS)
+			table.insert(jobs, function(): number?
+				addStreetCells(cells, plan, first, last)
+				return BOOT.unitsPerFrame / 3
+			end)
+		end
+	end
 	local batch: { Block } = {}
 	local function flush()
 		local list = batch
 		batch = {}
-		table.insert(jobs, function()
-			if not cellsReady then
-				roadCells = streetCells(plan)
-				cellsReady = true
-			end
+		table.insert(jobs, function(): number?
 			for _, block in list do
 				buildBlock(kit, block, seed, roadCells)
 			end
+			return nil
 		end)
 	end
 	for _, block in blocks do

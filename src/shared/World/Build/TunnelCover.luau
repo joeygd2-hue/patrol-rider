@@ -20,6 +20,7 @@
 ]]
 
 local Geometry = require(script.Parent.Parent.Plan.Geometry)
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -27,9 +28,11 @@ local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 type Kit = Kit.Kit
 type Plan = PlanTypes.Plan
 type Road = PlanTypes.Road
-export type Job = () -> ()
+export type Job = () -> number?
 
 local TC = WorldConfig.TunnelCover
+local BOOT = WorldConfig.BootBudget
+local CHECK_JOBS = 6 -- lane ranges of the clearance check (one build job each)
 local HW = WorldConfig.Highway
 local UP = Vector3.new(0, 1, 0)
 
@@ -48,6 +51,13 @@ export type Layout = {
 	portals: { Portal },
 	runs: { { a: Vector3, b: Vector3, half: number } },
 }
+type Candidates = {
+	fills: { Fill },
+	portals: { Portal },
+	runs: { { a: Vector3, b: Vector3, half: number } },
+	tunnelLanes: { [number]: boolean },
+}
+type Piece = { fill: number, shape: "Block" | "Wedge", cframe: CFrame, size: Vector3, material: Enum.Material }
 
 local TunnelCover = {}
 
@@ -110,7 +120,9 @@ local function at(a: Vector3, direction: Vector3, right: Vector3, along: number,
 end
 
 -- Every fill and portal for `plan`. Pure.
-function TunnelCover.layout(plan: Plan): Layout
+-- Every fill before the lane-clearance check, the portals and the runs.
+-- Cheap (geometry only). Pure.
+local function candidatesOf(plan: Plan): Candidates
 	local layout: Layout = { fills = {}, dropped = 0, portals = {}, runs = {} }
 	local path = Geometry.roundedRectangle(HW.halfX, HW.halfZ, HW.cornerRadius)
 	local candidates: { Fill } = {}
@@ -260,13 +272,24 @@ function TunnelCover.layout(plan: Plan): Layout
 		end
 	end
 
-	-- drop fills that come near a lane outside the tunnels (spatial hash)
-	local CELL = 64
-	local cells: { [number]: { Vector3 } } = {}
-	-- only lanes near a tunnel matter: boxes around each run, grown by `near`
-	local near = TC.portalRun + TC.sideWidth + TC.slopeRun + 200
+	return { fills = candidates, portals = layout.portals, runs = layout.runs, tunnelLanes = tunnelLanes }
+end
+
+-- The lane-clearance check, in stages so the build can spread it over
+-- frames: lane points within reach of a run go into a spatial hash
+-- (sampleLanes, any range of plan.lanes), then each candidate fill is tested
+-- against the points near it (checkFills, any range of fills). `blocked`
+-- holds the indices of fills that come within `clearance` of a lane outside
+-- the tunnels.
+type Check = { boxes: { { number } }, cells: { [number]: { Vector3 } }, blocked: { [number]: boolean } }
+local CELL = 64
+
+local function newCheck(found: Candidates): Check
+	-- the farthest a fill reaches from its run (side mass + slope, or the
+	-- portal earth along the approach), plus the clearance
+	local near = 40 + TC.sideWidth + TC.slopeRun + TC.portalRun + TC.clearance
 	local boxes: { { number } } = {}
-	for _, run in layout.runs do
+	for _, run in found.runs do
 		table.insert(boxes, {
 			math.min(run.a.X, run.b.X) - near,
 			math.max(run.a.X, run.b.X) + near,
@@ -274,48 +297,55 @@ function TunnelCover.layout(plan: Plan): Layout
 			math.max(run.a.Z, run.b.Z) + near,
 		})
 	end
-	local function nearTunnel(p: Vector3): boolean
-		for _, box in boxes do
-			if p.X >= box[1] and p.X <= box[2] and p.Z >= box[3] and p.Z <= box[4] then
-				return true
-			end
-		end
-		return false
-	end
-	for _, lane in plan.lanes do
-		if tunnelLanes[lane.id] then
+	return { boxes = boxes, cells = {}, blocked = {} }
+end
+
+local function sampleLanes(check: Check, plan: Plan, found: Candidates, first: number, last: number)
+	local cells, boxes = check.cells, check.boxes
+	local hits: { { number } } = {}
+	for laneIndex = first, last do
+		local lane = plan.lanes[laneIndex]
+		if found.tunnelLanes[lane.id] then
 			continue
 		end
 		for index = 2, #lane.points do
 			local a, b = lane.points[index - 1], lane.points[index]
-			-- skip segments whose box misses every tunnel box
-			local hit = false
+			-- only the tunnel boxes this segment's box touches (usually none)
+			table.clear(hits)
+			local x0, x1 = math.min(a.X, b.X), math.max(a.X, b.X)
+			local z0, z1 = math.min(a.Z, b.Z), math.max(a.Z, b.Z)
 			for _, box in boxes do
-				if
-					math.max(a.X, b.X) >= box[1]
-					and math.min(a.X, b.X) <= box[2]
-					and math.max(a.Z, b.Z) >= box[3]
-					and math.min(a.Z, b.Z) <= box[4]
-				then
-					hit = true
-					break
+				if x1 >= box[1] and x0 <= box[2] and z1 >= box[3] and z0 <= box[4] then
+					table.insert(hits, box)
 				end
 			end
-			if not hit then
+			if #hits == 0 then
 				continue
 			end
 			local steps = math.max(1, math.ceil((b - a).Magnitude / 8))
 			for step = 0, steps do
 				local p = a + (b - a) * (step / steps)
-				if nearTunnel(p) then
-					local key = math.floor(p.X / CELL) * 100000 + math.floor(p.Z / CELL)
-					cells[key] = cells[key] or {}
-					table.insert(cells[key], p)
+				for _, box in hits do
+					if p.X >= box[1] and p.X <= box[2] and p.Z >= box[3] and p.Z <= box[4] then
+						local key = math.floor(p.X / CELL) * 100000 + math.floor(p.Z / CELL)
+						local list = cells[key]
+						if not list then
+							list = {}
+							cells[key] = list
+						end
+						table.insert(list, p)
+						break
+					end
 				end
 			end
 		end
 	end
-	for _, fill in candidates do
+end
+
+local function checkFills(check: Check, found: Candidates, first: number, last: number)
+	local cells = check.cells
+	for index = first, last do
+		local fill = found.fills[index]
 		local half = fill.size / 2 + Vector3.new(TC.clearance, TC.clearance, TC.clearance)
 		local centre = fill.cframe.Position
 		local reach = Vector3.new(half.X, 0, half.Z).Magnitude
@@ -338,6 +368,19 @@ function TunnelCover.layout(plan: Plan): Layout
 			end
 		end
 		if blocked then
+			check.blocked[index] = true
+		end
+	end
+end
+
+function TunnelCover.layout(plan: Plan): Layout
+	local found = candidatesOf(plan)
+	local check = newCheck(found)
+	sampleLanes(check, plan, found, 1, #plan.lanes)
+	checkFills(check, found, 1, #found.fills)
+	local layout: Layout = { fills = {}, dropped = 0, portals = found.portals, runs = found.runs }
+	for index, fill in found.fills do
+		if check.blocked[index] then
 			layout.dropped += 1
 		else
 			table.insert(layout.fills, fill)
@@ -409,33 +452,99 @@ local function portalParts(kit: Kit, portal: Portal)
 	})
 end
 
--- Jobs: the portal parts, then (with a Terrain) the earth fills. Does not
--- yield.
+-- Cuts a fill into pieces of at most `maxVoxels` 4-stud voxels: blocks along
+-- their local Z (Ground.sliceBlock), wedges along their local X, where the
+-- slope's cross-section stays the same (4-stud overlaps at the seams). Pure.
+function TunnelCover.slice(fill: Fill, maxVoxels: number): { { cframe: CFrame, size: Vector3 } }
+	if fill.shape == "Block" then
+		return Ground.sliceBlock(fill.cframe, fill.size, maxVoxels)
+	end
+	local overlap = 4
+	local size = fill.size
+	local perStud = math.max(size.Y * size.Z / 64, 1e-6)
+	local maxWidth = math.max(maxVoxels / perStud - overlap, overlap)
+	local count = math.max(1, math.ceil(size.X / maxWidth))
+	local piece = size.X / count
+	local result = {}
+	for index = 0, count - 1 do
+		local x0 = -size.X / 2 + piece * index - (if index > 0 then overlap / 2 else 0)
+		local x1 = -size.X / 2 + piece * (index + 1) + (if index < count - 1 then overlap / 2 else 0)
+		table.insert(result, {
+			cframe = fill.cframe * CFrame.new((x0 + x1) / 2, 0, 0),
+			size = Vector3.new(x1 - x0, size.Y, size.Z),
+		})
+	end
+	return result
+end
+
+-- Jobs: the portal parts, then (with a Terrain) the earth fills in jobs of
+-- at most BootBudget.terrainJobVoxels voxels, each returning its cost in
+-- work units (B-013). The candidate fills are cut at construction (geometry
+-- only); the lane-clearance check runs in jobs of its own (CHECK_JOBS lane
+-- ranges, two fill ranges) before the first fill. Does not yield.
 function TunnelCover.jobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 	local jobs: { Job } = {}
-	-- the layout is computed by the first job, not at construction (boot)
-	local layout: Layout? = nil
-	local function get(): Layout
-		if not layout then
-			layout = TunnelCover.layout(plan)
-		end
-		return layout :: Layout
-	end
-	table.insert(jobs, function()
-		for _, portal in get().portals do
+	local found = candidatesOf(plan)
+	table.insert(jobs, function(): number?
+		for _, portal in found.portals do
 			portalParts(kit, portal)
 		end
+		return nil
 	end)
 	local ground = terrain
-	if ground then
-		table.insert(jobs, function()
-			for _, fill in get().fills do
-				if fill.shape == "Wedge" then
-					ground:FillWedge(fill.cframe, fill.size, fill.material)
-				else
-					ground:FillBlock(fill.cframe, fill.size, fill.material)
+	if not ground then
+		return jobs
+	end
+	-- the clearance check in CHECK_JOBS lane ranges and two fill ranges, each
+	-- costed at a third of a frame (no parts, so the units say it)
+	local check = newCheck(found)
+	local lanes, fills = #plan.lanes, #found.fills
+	for k = 0, CHECK_JOBS - 1 do
+		local first, last = math.floor(k * lanes / CHECK_JOBS) + 1, math.floor((k + 1) * lanes / CHECK_JOBS)
+		table.insert(jobs, function(): number?
+			sampleLanes(check, plan, found, first, last)
+			return BOOT.unitsPerFrame / 3
+		end)
+	end
+	for k = 0, 1 do
+		local first, last = math.floor(k * fills / 2) + 1, math.floor((k + 1) * fills / 2)
+		table.insert(jobs, function(): number?
+			checkFills(check, found, first, last)
+			return BOOT.unitsPerFrame / 3
+		end)
+	end
+	local blocked = check.blocked
+	local pieces: { Piece } = {}
+	local sizes: { { cframe: CFrame, size: Vector3 } } = {}
+	for index, fill in found.fills do
+		for _, cut in TunnelCover.slice(fill, BOOT.terrainJobVoxels) do
+			table.insert(
+				pieces,
+				{ fill = index, shape = fill.shape, cframe = cut.cframe, size = cut.size, material = fill.material }
+			)
+			table.insert(sizes, cut)
+		end
+	end
+	-- batch by voxels (Ground.batchBlocks keeps the order, so batches map back)
+	local start = 1
+	for _, batch in Ground.batchBlocks(sizes, BOOT.terrainJobVoxels) do
+		local first, last = start, start + #batch - 1
+		start = last + 1
+		table.insert(jobs, function(): number?
+			local voxels = 0
+			for index = first, last do
+				local piece = pieces[index]
+				if blocked[piece.fill] then
+					continue
 				end
+				if piece.shape == "Wedge" then
+					ground:FillWedge(piece.cframe, piece.size, piece.material)
+				else
+					ground:FillBlock(piece.cframe, piece.size, piece.material)
+				end
+				voxels += Ground.voxels(piece.size)
 			end
+			return voxels / BOOT.voxelsPerUnit
 		end)
 	end
 	return jobs

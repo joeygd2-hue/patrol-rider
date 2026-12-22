@@ -15,6 +15,7 @@
 	never streams out. Only the skirt floor collides.
 ]]
 
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -26,6 +27,7 @@ local H = WorldConfig.Horizon
 local C = WorldConfig.Colors
 local RIVER = WorldConfig.River
 local RIVER_BED_Y = -16 -- as Roads.groundJobs
+local BOOT = WorldConfig.BootBudget
 
 export type Box = { cframe: CFrame, size: Vector3, name: string }
 export type Hill = { centre: Vector3, radius: number, footprint: number, far: boolean }
@@ -147,8 +149,9 @@ function Horizon.layout(plan: Plan): Layout
 end
 
 -- Builds the persistent Horizon model under kit.root; returns it.
--- `terrain` (optional) fills the river channel with water. Does not yield.
-function Horizon.build(kit: Kit, plan: Plan, terrain: Terrain?): Model
+-- Places the skirt, river beds and hills (the water is Horizon.waterJobs).
+-- Does not yield.
+function Horizon.build(kit: Kit, plan: Plan): Model
 	local model = Instance.new("Model")
 	model.Name = "Horizon"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -176,14 +179,6 @@ function Horizon.build(kit: Kit, plan: Plan, terrain: Terrain?): Model
 			name = box.name,
 			parent = model,
 		})
-		if terrain then
-			local top = RIVER_BED_Y
-			terrain:FillBlock(
-				CFrame.new(RIVER.x, (top + RIVER.waterY) / 2, box.cframe.Z),
-				Vector3.new(box.size.X, RIVER.waterY - top, box.size.Z),
-				Enum.Material.Water
-			)
-		end
 	end
 	for _, hill in layout.hills do
 		kit:part("Horizon", {
@@ -199,6 +194,36 @@ function Horizon.build(kit: Kit, plan: Plan, terrain: Terrain?): Model
 	end
 	model.Parent = kit.root
 	return model
+end
+
+-- Jobs that fill the river channel beyond the bounds with Terrain water, at
+-- most BootBudget.terrainJobVoxels voxels each; each returns its cost in
+-- work units (B-013). Does not yield.
+function Horizon.waterJobs(plan: Plan, terrain: Terrain?): { () -> number }
+	local jobs: { () -> number } = {}
+	local ground = terrain
+	if not ground then
+		return jobs
+	end
+	local blocks: { Ground.TerrainBlock } = {}
+	for _, box in Horizon.layout(plan).river do
+		local centre = CFrame.new(RIVER.x, (RIVER_BED_Y + RIVER.waterY) / 2, box.cframe.Z)
+		local size = Vector3.new(box.size.X, RIVER.waterY - RIVER_BED_Y, box.size.Z)
+		for _, piece in Ground.sliceBlock(centre, size, BOOT.terrainJobVoxels) do
+			table.insert(blocks, piece)
+		end
+	end
+	for _, batch in Ground.batchBlocks(blocks, BOOT.terrainJobVoxels) do
+		table.insert(jobs, function(): number
+			local voxels = 0
+			for _, block in batch do
+				ground:FillBlock(block.cframe, block.size, Enum.Material.Water)
+				voxels += Ground.voxels(block.size)
+			end
+			return voxels / BOOT.voxelsPerUnit
+		end)
+	end
+	return jobs
 end
 
 return Horizon

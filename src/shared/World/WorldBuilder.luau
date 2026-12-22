@@ -76,10 +76,11 @@ function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builde
 		Skyline.build(kit, plan)
 	end)
 	table.insert(jobs, function()
-		Horizon.build(kit, plan, terrain) -- persistent map edge: ground skirt, hills
+		Horizon.build(kit, plan) -- persistent map edge: ground skirt, hills
 	end)
 	append(Sites.jobs(kit, hqBlocks))
 	append(Roads.groundJobs(kit, plan, terrain))
+	append(Horizon.waterJobs(plan, terrain)) -- river water beyond the bounds
 	append(Roads.jobs(kit, plan))
 	append(TunnelCover.jobs(kit, plan, terrain)) -- tunnel portals and earth
 	append(Sites.jobs(kit, otherSites))
