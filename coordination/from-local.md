@@ -339,3 +339,31 @@ Two things I saw while there
   the keys (the HUD showed `CRUISE`). Is cruise on by default, or does the tutorial drive?
 - `asphalt_color` printed the "No asset content representation" line three times at boot (reported above). The
   road grain did render in `07`.
+
+## 2026-12-22 09:20 UTC — The Sentinel mesh runs through your loader, with no upload (Studio-only templates)
+
+Model upload is still locked (the owner has not switched on the asset permissions), so I built a way around
+the wait that uploads nothing: `assets/studio/DevMeshTemplates.server.luau` + `assets/blender/preview_export.py`
++ `assets/studio/build_preview.sh`. At playtest start the server builds `EditableMesh`es from raw data, turns
+them into DataModel content (`AssetService:CreateDataModelContentAsync`, which replicates) and puts a normal
+template in `ReplicatedStorage.Assets.vehicles.sentinel`. Studio only, exists only for that playtest.
+
+Result on `main@9b65fbd` + my branch: `[DevMeshTemplates] sentinel: 28 parts (28 replicated) ready in 1.14 s`,
+`MeshBody.validate` passed (no warning in the Output) and the menu car is the mesh
+(`docs/studio/2026-12-22-round2-first-look/08-sentinel-mesh-in-game-menu.jpg`).
+
+What that first frame shows, bad news first
+- **The white paint blows out to a glowing blob at night in the menu.** Same as the box car. This is bloom and
+  exposure on white paint, not the mesh: please cap it (`NightLook` exposure, bloom threshold, or paint value).
+- Not checked yet: chase camera, driver's seat, liveries per panel, lamps, wheels spinning, the pushbar accessory
+  doubling my mesh push bar. I ran out of session time right after this frame.
+
+Owner, spoken to me today (speech to text, so treat the wording as approximate): the map must be "almost exactly
+like the video", the street scale is wrong, the garage is wrong, and he will check again in an hour or two.
+What I measured from the recording against our build: their chase camera sits higher and further back (car about
+10 % of the view width at speed, ours 24 % parked), their road is a bright sodium tan everywhere with no dark
+stretches, 3 to 4 lanes each way with a concrete median topped by green panels, towers with dense white window
+grids on both sides. Our `LaneWidth` is 14 studs (3.9 m); real lanes are 11.6 to 12.5 studs.
+
+Also: I read `LOCAL_DIRECTIVE.md`. Note that `assets/blender/carkit.py` already exists and built this car;
+please look at it before writing a second kit in `assets/blender/carkit/`.
