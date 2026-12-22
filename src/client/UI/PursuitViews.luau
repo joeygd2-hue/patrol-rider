@@ -15,6 +15,7 @@
 
 local Components = require(script.Parent.Components)
 local Glyphs = require(script.Parent.Glyphs)
+local HudLayout = require(script.Parent.HudLayout)
 local Theme = require(script.Parent.Theme)
 
 local make = Components.make
@@ -22,8 +23,8 @@ local Color = Theme.Color
 
 local PursuitViews = {}
 
-PursuitViews.WIDTH = 560
-PursuitViews.TOP = 20
+PursuitViews.WIDTH = 552 -- with the arrest ring it ends where the dispatch column starts
+PursuitViews.TOP = HudLayout.PURSUIT_TOP -- under the HUD rank bar and score panel
 PursuitViews.REWARD_ROWS = 8
 
 local function small(text: string, props: { [string]: any }): TextLabel

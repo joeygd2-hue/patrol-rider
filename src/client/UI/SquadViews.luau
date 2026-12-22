@@ -10,6 +10,7 @@
 ]]
 
 local Components = require(script.Parent.Components)
+local HudLayout = require(script.Parent.HudLayout)
 local MenuViews = require(script.Parent.MenuViews)
 local Theme = require(script.Parent.Theme)
 
@@ -184,7 +185,7 @@ function SquadViews.inviteCard(parent: Instance): InviteCard
 		Name = "SquadInvite",
 		night = true,
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -24, 0.62, 0),
+		Position = UDim2.new(1, -HudLayout.RIGHT_INSET, 0.62, 0),
 		Size = UDim2.fromOffset(340, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,

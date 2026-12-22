@@ -1,22 +1,21 @@
 --!strict
 --[[
-	HudViews — the driving HUD's widgets, built once and updated through
-	small setters that write only on change. HudController owns the data
-	plumbing and the update rates; these modules own the look.
+	HudViews — the driving HUD's edge widgets (positions from UI/HudLayout):
 
-		speedCluster(parent)    RPM arc with redline zone, speed digits, unit,
-		                        gear letter, transmission tag, Focus bar
-		emergencyStrip(parent)  light stage chip + siren tone chip with key glyphs
-		statusChip(parent)      unit call sign · status · timer
-		locationCluster(parent) green road sign, cross street, heading, district,
-		                        speed-limit sign (US rectangle for mph, round for km/h)
+		speedCluster(parent)    bottom right: transmission tag, gear, big speed
+		                        + unit, segmented rev bar with 1000-rpm ticks and
+		                        the redline zone, vertical Focus meter (green)
+		moneyPill(parent)       bottom left: credits and the last gain
 
-	All anchored bottom-right at the 1920 x 1080 reference; nothing reaches the
-	centre third of the screen.
+	The road sign lives in UI/HudLocation, the action tiles in UI/HudActions.
+
+	Views only build instances and hand back references; HudController owns
+	every update (write on change, throttled).
 ]]
 
 local Components = require(script.Parent.Components)
 local Glyphs = require(script.Parent.Glyphs)
+local HudLayout = require(script.Parent.HudLayout)
 local Theme = require(script.Parent.Theme)
 
 local make = Components.make
@@ -24,400 +23,258 @@ local Color = Theme.Color
 
 local HudViews = {}
 
-HudViews.MARGIN = 32
-HudViews.CLUSTER_SIZE = Vector2.new(392, 214)
-HudViews.LOCATION_SIZE = Vector2.new(330, 112)
+HudViews.MARGIN = HudLayout.MARGIN
+HudViews.CLUSTER_SIZE = HudLayout.CLUSTER_SIZE
+HudViews.LOCATION_SIZE = HudLayout.LOCATION_SIZE
+HudViews.RPM_SEGMENTS = 40
+HudViews.RPM_TICKS = 10 -- pooled tick labels (0..9 thousand rpm)
+HudViews.SPEED_TEXT = 80 -- speed digits: unreadable at a glance -> raise
 
 --------------------------------------------------------------------------
--- Speed cluster
+-- Speedometer
 --------------------------------------------------------------------------
 
 export type SpeedCluster = {
 	frame: Frame,
-	ring: Glyphs.Ring,
 	speed: TextLabel,
 	unit: TextLabel,
 	gear: TextLabel,
 	transmission: TextLabel,
+	rpm: Glyphs.Ring,
+	ring: Glyphs.Ring, -- alias of rpm (older callers)
+	ticks: { TextLabel },
 	focus: Components.Bar,
 	focusLabel: TextLabel,
 }
 
 function HudViews.speedCluster(parent: Instance): SpeedCluster
-	local size = HudViews.CLUSTER_SIZE
+	local size = HudLayout.CLUSTER_SIZE
+	local m = HudLayout.MARGIN
 	local frame = Components.panel({
 		Name = "SpeedCluster",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -HudViews.MARGIN, 1, -HudViews.MARGIN),
+		Position = UDim2.new(1, -m, 1, -m),
 		Size = UDim2.fromOffset(size.X, size.Y),
+		BackgroundTransparency = Theme.Transparency.PanelSoft,
 		Parent = parent,
 	})
-	local ring = Glyphs.ring({
-		Name = "Rpm",
-		size = 196,
-		segments = 40,
-		thickness = 7,
-		startAngle = -130,
-		sweep = 260,
-		color = Color.Text,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 4),
-		Parent = frame,
-	})
-	local speed = Components.label({
-		Name = "Speed",
-		Text = "0",
-		FontFace = Theme.Font.DisplayHeavy,
-		TextSize = Theme.TextSize.Speed,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, -8),
-		Size = UDim2.fromOffset(180, 96),
-		Parent = ring.frame,
-	})
-	local unit = Components.label({
-		Name = "Unit",
-		Text = "MPH",
-		FontFace = Theme.Font.BodyBold,
-		TextSize = Theme.TextSize.Units,
-		TextColor3 = Color.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 40),
-		Size = UDim2.fromOffset(120, 26),
-		Parent = ring.frame,
-	})
+	-- fade the glass out towards the left so the cluster sits on the road, not in a box
+	local fill = frame:FindFirstChildOfClass("UIGradient")
+	if fill then
+		fill.Rotation = 0
+		fill.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.7),
+			NumberSequenceKeypoint.new(0.35, 0.1),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+	end
+	Components.stripe({ Size = UDim2.new(1, -24, 0, 2), Position = UDim2.fromOffset(12, 0), Parent = frame })
 
-	local side = make("Frame", {
-		Name = "Side",
+	local transmissionBox = make("Frame", {
+		Name = "TransmissionBox",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 16),
-		Size = UDim2.new(0, 164, 1, -32),
+		Position = UDim2.fromOffset(16, 16),
+		Size = UDim2.fromOffset(40, 22),
 		Parent = frame,
 	})
-	Components.label({
-		Name = "GearCaption",
-		Text = "GEAR",
-		FontFace = Theme.Font.BodyBold,
+	Components.corner(transmissionBox, Theme.Radius.xs)
+	Components.stroke(transmissionBox, Color.Text, 0.55)
+	local transmission = Components.label({
+		Name = "Transmission",
+		Text = "A",
+		FontFace = Theme.Font.BodyHeavy,
 		TextSize = Theme.TextSize.Small,
 		TextColor3 = Color.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Size = UDim2.new(1, 0, 0, 16),
-		Parent = side,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.fromScale(1, 1),
+		Parent = transmissionBox,
+	})
+	Components.caption({
+		Name = "GearCaption",
+		Text = "GEAR",
+		Position = UDim2.fromOffset(64, 16),
+		Size = UDim2.fromOffset(60, 22),
+		Parent = frame,
 	})
 	local gear = Components.label({
 		Name = "Gear",
 		Text = "N",
-		FontFace = Theme.Font.DisplayHeavy,
-		TextSize = Theme.TextSize.Huge,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Position = UDim2.fromOffset(0, 12),
-		Size = UDim2.new(1, -34, 0, 70),
-		Parent = side,
+		FontFace = Theme.Font.Number,
+		TextSize = 44,
+		Position = UDim2.fromOffset(16, 38),
+		Size = UDim2.fromOffset(110, 50),
+		Parent = frame,
 	})
-	local transmission = Components.label({
-		Name = "Transmission",
-		Text = "A",
-		FontFace = Theme.Font.Mono,
-		TextSize = Theme.TextSize.Label,
+
+	local speedRight = 16 + 22 + 62 -- focus lane + unit column
+	local speed = Components.label({
+		Name = "Speed",
+		Text = "0",
+		FontFace = Theme.Font.Number,
+		TextSize = HudViews.SPEED_TEXT,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -speedRight, 0, 4),
+		Size = UDim2.fromOffset(250, 84),
+		Parent = frame,
+	})
+	Components.textStroke(speed, 0.7)
+	local unit = Components.label({
+		Name = "Unit",
+		Text = "MPH",
+		FontFace = Theme.Font.HeadingHeavy,
+		TextSize = Theme.TextSize.Units,
 		TextColor3 = Color.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Position = UDim2.new(1, -28, 0, 56),
-		Size = UDim2.fromOffset(28, 20),
-		Parent = side,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -(16 + 22), 0, 50),
+		Size = UDim2.fromOffset(58, 24),
+		Parent = frame,
 	})
-	local focusLabel = Components.label({
-		Name = "FocusCaption",
-		Text = "FOCUS",
-		FontFace = Theme.Font.BodyBold,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -14),
-		Size = UDim2.new(1, 0, 0, 16),
-		Parent = side,
+
+	local barWidth = size.X - 32 - 30
+	local rpm = Glyphs.segments({
+		Name = "Rpm",
+		width = barWidth,
+		height = 16,
+		segments = HudViews.RPM_SEGMENTS,
+		gap = 2,
+		color = Color.Text,
+		Position = UDim2.fromOffset(16, 94),
+		Parent = frame,
 	})
+	local tickRow = make("Frame", {
+		Name = "RpmTicks",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(16, 114),
+		Size = UDim2.fromOffset(barWidth, 16),
+		Parent = frame,
+	})
+	local ticks: { TextLabel } = {}
+	for index = 1, HudViews.RPM_TICKS do
+		ticks[index] = Components.label({
+			Name = "Tick" .. (index - 1),
+			Text = tostring(index - 1),
+			FontFace = Theme.Font.Mono,
+			TextSize = Theme.TextSize.Caption,
+			TextColor3 = Color.TextDim,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale((index - 1) / (HudViews.RPM_TICKS - 1), 0),
+			Size = UDim2.fromOffset(20, 16),
+			Parent = tickRow,
+		})
+	end
+
 	local focus = Components.bar({
 		Name = "Focus",
-		color = Color.Accent,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(1, 0, 0, 8),
-		Parent = side,
+		vertical = true,
+		color = Color.Go,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 16),
+		Size = UDim2.fromOffset(12, size.Y - 32),
+		radius = 2,
+		Parent = frame,
+	})
+	local focusLabel = Components.caption({
+		Name = "FocusCaption",
+		Text = "FOCUS",
+		TextColor3 = Color.TextFaint,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -36, 0, 46),
+		Size = UDim2.fromOffset(60, 14),
+		Rotation = -90,
+		Parent = frame,
 	})
 	return {
 		frame = frame,
-		ring = ring,
 		speed = speed,
 		unit = unit,
 		gear = gear,
 		transmission = transmission,
+		rpm = rpm,
+		ring = rpm,
+		ticks = ticks,
 		focus = focus,
 		focusLabel = focusLabel,
 	}
 end
 
---------------------------------------------------------------------------
--- Emergency strip and status chip (stacked above the cluster)
---------------------------------------------------------------------------
-
-export type EmergencyStrip = {
-	frame: Frame,
-	lights: Components.Chip,
-	siren: Components.Chip,
-	lightsKey: TextLabel,
-	sirenKey: TextLabel,
-}
-
-local function keyed(parent: Instance, order: number, chipText: string, color: Color3): (Components.Chip, TextLabel)
-	local holder = make("Frame", {
-		BackgroundTransparency = 1,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 26),
-		LayoutOrder = order,
-		Parent = parent,
-	})
-	Components.list(holder, {
-		FillDirection = Enum.FillDirection.Horizontal,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 6),
-	})
-	local glyph, keyLabel = Components.keyGlyph({ text = "", LayoutOrder = 1, Parent = holder })
-	glyph.Name = "Key"
-	local chip = Components.chip({ text = chipText, color = color, LayoutOrder = 2, Parent = holder })
-	return chip, keyLabel
-end
-
-function HudViews.emergencyStrip(parent: Instance): EmergencyStrip
-	local frame = make("Frame", {
-		Name = "Emergency",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -HudViews.MARGIN, 1, -(HudViews.MARGIN + HudViews.CLUSTER_SIZE.Y + 10)),
-		Size = UDim2.fromOffset(HudViews.CLUSTER_SIZE.X, 26),
-		Parent = parent,
-	})
-	Components.list(frame, {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 12),
-	})
-	local lights, lightsKey = keyed(frame, 1, "LIGHTS OFF", Color.TextDim)
-	local siren, sirenKey = keyed(frame, 2, "SIREN OFF", Color.TextDim)
-	return { frame = frame, lights = lights, siren = siren, lightsKey = lightsKey, sirenKey = sirenKey }
-end
-
-export type StatusChip = { frame: Frame, sign: TextLabel, status: Components.Chip, timer: TextLabel }
-
-function HudViews.statusChip(parent: Instance): StatusChip
-	local frame = make("Frame", {
-		Name = "Status",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -HudViews.MARGIN, 1, -(HudViews.MARGIN + HudViews.CLUSTER_SIZE.Y + 46)),
-		Size = UDim2.fromOffset(HudViews.CLUSTER_SIZE.X, 26),
-		Parent = parent,
-	})
-	Components.list(frame, {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 8),
-	})
-	local sign = Components.label({
-		Name = "CallSign",
-		Text = "",
-		FontFace = Theme.Font.Mono,
-		TextSize = Theme.TextSize.Label,
-		TextColor3 = Color.Text,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 26),
-		LayoutOrder = 1,
-		Parent = frame,
-	})
-	Components.textStroke(sign)
-	local status = Components.chip({ text = "AVAILABLE", color = Color.Success, LayoutOrder = 2, Parent = frame })
-	local timer = Components.label({
-		Name = "Timer",
-		Text = "0:00",
-		FontFace = Theme.Font.Mono,
-		TextSize = Theme.TextSize.Label,
-		TextColor3 = Color.TextDim,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 26),
-		LayoutOrder = 3,
-		Parent = frame,
-	})
-	Components.textStroke(timer)
-	return { frame = frame, sign = sign, status = status, timer = timer }
+-- Places the 1000-rpm tick labels for a gauge whose full scale is `maxRpm`.
+function HudViews.setTicks(view: SpeedCluster, maxRpm: number)
+	local scale = math.max(maxRpm, 1000)
+	for index, label in view.ticks do
+		local rpm = (index - 1) * 1000
+		local inside = rpm <= scale
+		label.Visible = inside
+		if inside then
+			label.Position = UDim2.fromScale(rpm / scale, 0)
+		end
+	end
 end
 
 --------------------------------------------------------------------------
--- Location cluster
+-- Money
 --------------------------------------------------------------------------
 
-export type LocationCluster = {
-	frame: Frame,
-	road: TextLabel,
-	cross: TextLabel,
-	district: TextLabel,
-	heading: TextLabel,
-	limitUs: Frame,
-	limitUsValue: TextLabel,
-	limitRound: Frame,
-	limitRoundValue: TextLabel,
-	limitStroke: UIStroke,
-}
+export type MoneyPill = { frame: Frame, credits: TextLabel, gain: TextLabel }
 
-function HudViews.locationCluster(parent: Instance): LocationCluster
-	local size = HudViews.LOCATION_SIZE
-	local frame = make("Frame", {
-		Name = "Location",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -(HudViews.MARGIN + HudViews.CLUSTER_SIZE.X + 14), 1, -HudViews.MARGIN),
+function HudViews.moneyPill(parent: Instance): MoneyPill
+	local size = HudLayout.MONEY_SIZE
+	local m = HudLayout.MARGIN
+	local frame = Components.panel({
+		Name = "Money",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, m, 1, -m),
 		Size = UDim2.fromOffset(size.X, size.Y),
+		radius = Theme.Radius.s,
 		Parent = parent,
 	})
-	-- green highway sign with the road name
-	local sign = make("Frame", {
-		Name = "Sign",
-		BackgroundColor3 = Color.SignGreen,
-		BackgroundTransparency = 0.08,
+	local badge = make("Frame", {
+		Name = "Badge",
+		BackgroundColor3 = Color.Money,
 		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -88, 0, 0),
-		Size = UDim2.new(1, -88, 0, 54),
-		Parent = frame,
-	})
-	Components.corner(sign, Theme.Radius.s)
-	Components.stroke(sign, Color.SignWhite, 0.15, 2)
-	local heading = Components.label({
-		Name = "Heading",
-		Text = "N",
-		FontFace = Theme.Font.Sign,
-		TextSize = 22,
-		TextColor3 = Color.SignGreen,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		BackgroundColor3 = Color.SignWhite,
-		BackgroundTransparency = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 8, 0.5, 0),
-		Size = UDim2.fromOffset(38, 34),
-		Parent = sign,
-	})
-	Components.corner(heading, 4)
-	local road = Components.label({
-		Name = "Road",
-		Text = "",
-		FontFace = Theme.Font.Sign,
-		TextSize = 26,
-		TextColor3 = Color.SignWhite,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(54, 0),
-		Size = UDim2.new(1, -62, 1, 0),
-		Parent = sign,
-	})
-	local cross = Components.label({
-		Name = "Cross",
-		Text = "",
-		FontFace = Theme.Font.Body,
-		TextSize = Theme.TextSize.Label,
-		TextColor3 = Color.Text,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -88, 0, 60),
-		Size = UDim2.new(1, -88, 0, 22),
+		Size = UDim2.fromOffset(34, 34),
 		Parent = frame,
 	})
-	Components.textStroke(cross)
-	local district = Components.label({
-		Name = "District",
-		Text = "",
-		FontFace = Theme.Font.BodyBold,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -88, 0, 84),
-		Size = UDim2.new(1, -88, 0, 18),
-		Parent = frame,
-	})
-	Components.textStroke(district)
-
-	-- US-style rectangular limit sign (mph)
-	local limitUs = make("Frame", {
-		Name = "LimitUs",
-		BackgroundColor3 = Color.SignWhite,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(74, 92),
-		Parent = frame,
-	})
-	Components.corner(limitUs, 6)
-	local usStroke = Components.stroke(limitUs, Color.Black, 0, 3)
+	Components.corner(badge, Theme.Radius.s)
 	Components.label({
-		Name = "Caption",
-		Text = "SPEED\nLIMIT",
-		FontFace = Theme.Font.Sign,
-		TextSize = 14,
-		TextColor3 = Color.Black,
+		Name = "Sign",
+		Text = "$",
+		FontFace = Theme.Font.Number,
+		TextSize = 24,
+		TextColor3 = Color.TextOnLight,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 6),
-		Size = UDim2.new(1, 0, 0, 32),
-		Parent = limitUs,
+		Size = UDim2.fromScale(1, 1),
+		Parent = badge,
 	})
-	local limitUsValue = Components.label({
-		Name = "Value",
-		Text = "--",
-		FontFace = Theme.Font.Sign,
-		TextSize = 40,
-		TextColor3 = Color.Black,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 40),
-		Size = UDim2.new(1, 0, 0, 44),
-		Parent = limitUs,
+	local credits = Components.label({
+		Name = "Credits",
+		Text = "$0",
+		FontFace = Theme.Font.Number,
+		TextSize = 30,
+		TextColor3 = Color.Money,
+		Position = UDim2.fromOffset(52, 0),
+		Size = UDim2.new(1, -60, 1, 0),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = frame,
 	})
-	-- round limit sign (km/h)
-	local limitRound = make("Frame", {
-		Name = "LimitRound",
-		BackgroundColor3 = Color.SignWhite,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -2, 0, 8),
-		Size = UDim2.fromOffset(76, 76),
+	local gain = Components.label({
+		Name = "Gain",
+		Text = "",
+		FontFace = Theme.Font.Number,
+		TextSize = 22,
+		TextColor3 = Color.Money,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 52, 0, -2),
+		Size = UDim2.new(1, -52, 0, 26),
 		Visible = false,
 		Parent = frame,
 	})
-	Components.corner(limitRound, 38)
-	Components.stroke(limitRound, Color.EmergencyRed, 0, 7)
-	local limitRoundValue = Components.label({
-		Name = "Value",
-		Text = "--",
-		FontFace = Theme.Font.Sign,
-		TextSize = 32,
-		TextColor3 = Color.Black,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromScale(1, 1),
-		Parent = limitRound,
-	})
-	return {
-		frame = frame,
-		road = road,
-		cross = cross,
-		district = district,
-		heading = heading,
-		limitUs = limitUs,
-		limitUsValue = limitUsValue,
-		limitRound = limitRound,
-		limitRoundValue = limitRoundValue,
-		limitStroke = usStroke,
-	}
+	Components.textStroke(gain, 0.5)
+	return { frame = frame, credits = credits, gain = gain }
 end
 
 return HudViews

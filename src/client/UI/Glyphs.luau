@@ -123,6 +123,93 @@ function Glyphs.ring(props: { [string]: any }): Ring
 	return { frame = frame, segments = segments, set = set, setZone = setZone }
 end
 
+-- Horizontal segmented bar gauge (the speedometer's rev bar): same API as
+-- `ring` (set / setZone, segments named "1".."n", lit = transparency 0).
+-- props: width, height, segments, gap (px between segments), color, track.
+function Glyphs.segments(props: { [string]: any }): Ring
+	local width: number = props.width or 400
+	local height: number = props.height or 16
+	local count: number = props.segments or 40
+	local gap: number = props.gap or 2
+	local color: Color3 = props.color or Theme.Color.Text
+	local track: Color3 = props.track or Theme.Color.Track
+	local segmentWidth = (width - gap * (count - 1)) / count
+	local frame = make("Frame", {
+		Name = props.Name or "Segments",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(width, height),
+		Position = props.Position or UDim2.fromScale(0, 0),
+		AnchorPoint = props.AnchorPoint or Vector2.zero,
+		LayoutOrder = props.LayoutOrder or 0,
+		ZIndex = props.ZIndex or 1,
+	})
+	local segments: { Frame } = {}
+	for index = 1, count do
+		segments[index] = make("Frame", {
+			Name = tostring(index),
+			Position = UDim2.fromOffset((index - 1) * (segmentWidth + gap), 0),
+			Size = UDim2.new(0, segmentWidth, 1, 0),
+			BackgroundColor3 = track,
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+			ZIndex = props.ZIndex or 1,
+			Parent = frame,
+		})
+	end
+	if props.Parent then
+		frame.Parent = props.Parent
+	end
+	local zoneFrom = 2
+	local zoneColor = color
+	local litCount = -1
+	local litColor = color
+	local function paint(index: number, on: boolean)
+		local segment = segments[index]
+		local inZone = (index / count) > zoneFrom
+		local tint = if on then (if inZone then zoneColor else litColor) elseif inZone then zoneColor else track
+		local alpha = if on then 0 elseif inZone then 0.62 else 0.35
+		if segment.BackgroundColor3 ~= tint then
+			segment.BackgroundColor3 = tint
+		end
+		if segment.BackgroundTransparency ~= alpha then
+			segment.BackgroundTransparency = alpha
+		end
+	end
+	local function set(fraction: number, newColor: Color3?)
+		if fraction ~= fraction then
+			fraction = 0
+		end
+		local lit = math.clamp(math.floor(math.clamp(fraction, 0, 1) * count + 0.5), 0, count)
+		local recolor = newColor ~= nil and newColor ~= litColor
+		if recolor then
+			litColor = newColor :: Color3
+		end
+		if lit == litCount and not recolor then
+			return
+		end
+		local previous = if recolor then -1 else litCount
+		litCount = lit
+		if previous < 0 then
+			for index = 1, count do
+				paint(index, index <= lit)
+			end
+		else
+			for index = math.min(previous, lit) + 1, math.max(previous, lit) do
+				paint(index, index <= lit)
+			end
+		end
+	end
+	local function setZone(fromFraction: number, zone: Color3)
+		zoneFrom = fromFraction
+		zoneColor = zone
+		for index = 1, count do
+			paint(index, index <= math.max(litCount, 0))
+		end
+	end
+	set(0)
+	return { frame = frame, segments = segments, set = set, setZone = setZone }
+end
+
 export type Pips = { frame: Frame, set: (count: number, color: Color3?) -> () }
 
 -- Row of diamond pips. props: count, size, gap, color.

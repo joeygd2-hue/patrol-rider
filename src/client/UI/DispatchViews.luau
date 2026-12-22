@@ -12,6 +12,7 @@
 ]]
 
 local Components = require(script.Parent.Components)
+local HudLayout = require(script.Parent.HudLayout)
 local Theme = require(script.Parent.Theme)
 
 local make = Components.make
@@ -21,6 +22,7 @@ local DispatchViews = {}
 
 DispatchViews.WIDTH = 440
 DispatchViews.MARGIN = 24
+DispatchViews.RIGHT = HudLayout.RIGHT_INSET -- clear of the HUD action column on the right edge
 DispatchViews.TRANSCRIPT_ROWS = 4
 DispatchViews.CALL_ROWS = 6
 
@@ -43,7 +45,7 @@ function DispatchViews.column(parent: Instance): Frame
 		Name = "DispatchColumn",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -DispatchViews.MARGIN, 0, DispatchViews.MARGIN),
+		Position = UDim2.new(1, -DispatchViews.RIGHT, 0, DispatchViews.MARGIN),
 		Size = UDim2.fromOffset(DispatchViews.WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = parent,
