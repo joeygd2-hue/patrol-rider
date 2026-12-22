@@ -38,6 +38,6 @@ for n, (m, sp) in P.items():
     else: render.add(n, join(m, m.mirrored()) if sp in ('half', 'lamp') else m, M[look(n)])
 render.studio(night=a.night)
 if a.view in ('eye', 'cabin'):
-    e = np.asarray(E['EyeDriver'][0]); c = render.camera(e, e + (30, -150, -760), 20) if a.view == 'eye' else render.camera((0, 1180, 1960), (-10, 830, 900), 20); c.data.clip_start = .02; l = bpy.data.lights.new('i', 'POINT'); l.energy = 9; l.shadow_soft_size = .3; o = bpy.data.objects.new('i', l); o.location = (0, -1.5, 1.2); bpy.context.collection.objects.link(o); s.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    e = np.asarray(E['EyeDriver'][0]); c = render.camera(e, e + (30, -150, -760), 20) if a.view == 'eye' else render.camera((0, e[1] + 55, e[2] + 190), (-10, e[1] - 290, e[2] - 860), 20); c.data.clip_start = .02; l = bpy.data.lights.new('i', 'POINT'); l.energy = 9; l.shadow_soft_size = .3; o = bpy.data.objects.new('i', l); o.location = (0, -1.5, 1.2); bpy.context.collection.objects.link(o); s.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
 else: render.camera(*VIEWS[a.view])
 render.shoot(os.path.abspath(a.out), tuple(map(int, a.size.split(','))), a.samples)

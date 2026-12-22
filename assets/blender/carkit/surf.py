@@ -85,7 +85,7 @@ def sd_line(p, line):
 
 
 # ---------------------------------------------------------------- subdivision surfaces
-def catmull_clark(P, Q, crease, levels=2):
+def catmull_clark(P, Q, crease, levels=2, left=False):
     """P (n, k) points, Q (m, 4) quads, crease {(i, j): sharpness}. Original points keep their index."""
     P, Q = np.asarray(P, float), np.asarray(Q, int); crease = {tuple(sorted(e)): s for e, s in crease.items()}
     for _ in range(levels):
@@ -116,7 +116,7 @@ def catmull_clark(P, Q, crease, levels=2):
             if s > 1 and s < 90:
                 e = n + m + idx; nc[tuple(sorted((a, e)))] = s - 1; nc[tuple(sorted((b, e)))] = s - 1
         P, Q, crease = np.concatenate([VP, FP, EP]), NQ, nc
-    return P, Q
+    return (P, Q, crease) if left else (P, Q)   # left: also the edges that are still sharp
 
 
 def fit_cage(T, Q, crease, levels=2, rounds=12, relax=0.9, free=None):
@@ -317,6 +317,26 @@ def sweep(path, profile, up=(0, 1, 0), closed_profile=True, caps=True, scale=Non
             Vc = V[ring * k:(ring + 1) * k]; f = [(0, j, j + 1) for j in range(1, k - 1)]; out.append(Mesh(Vc, [x[::-1] for x in f] if not rev else f))
     m = join(*out); c = m.V[m.F].mean(1); vol = np.einsum('ij,ij->i', m.V[m.F[:, 0]] - m.V.mean(0), np.cross(m.V[m.F[:, 1]] - m.V.mean(0), m.V[m.F[:, 2]] - m.V.mean(0))).sum()
     return m if vol > 0 else m.flipped()
+
+
+def split_normals(mesh, edges):
+    """Hard shading along the given edges {(i, j)}: corners on both sides get their own vertex and normal."""
+    V, F = mesh.V, mesh.F; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); hard = {tuple(sorted(e)) for e in edges}; touched = {v for e in hard for v in e}; at = {v: [] for v in touched}
+    for t, tri in enumerate(F.tolist()):
+        for v in tri:
+            if v in at: at[v].append(t)
+    NV, NN, NF = list(V), list(mesh.N), F.copy()
+    for v, ts in at.items():
+        nb = {t: [w for w in F[t] if w != v] for t in ts}; free = set(ts); first = True
+        while free:
+            g, st = set(), [free.pop()]
+            while st:
+                t = st.pop(); g.add(t)
+                for u in [u for u in free if any(w in nb[u] and tuple(sorted((v, w))) not in hard for w in nb[t])]: free.discard(u); st.append(u)
+            g = list(g); k = v if first else len(NV); n = norm(fn[g].sum(0))
+            if first: NN[v] = n; first = False
+            else: NV.append(V[v]); NN.append(n); NF[g] = np.where(F[g] == v, k, NF[g])
+    return Mesh(np.array(NV), NF, np.array(NN))
 
 
 def facet(mesh, angle=35.0):

@@ -5,7 +5,7 @@ A car gives: `sta` (z of the side stations), `rows` (bottom to belt: x, y and op
 """
 import hashlib, json, os
 import numpy as np
-from surf import Mesh, catmull_clark, fit_cage, pchip
+from surf import catmull_clark, fit_cage, Mesh, pchip, split_normals
 
 
 class Cage:
@@ -67,13 +67,14 @@ class Cage:
         return np.concatenate([P, P2]), np.concatenate([Q, m[Q][:, ::-1]]), {**cr, **{(m[a], m[b]): s for (a, b), s in cr.items()}}
 
     def surface(self, levels=2, fit=True, shape=None):
-        """Smooth half body (x >= 0) as a Mesh with clean normals. `shape` may move the points of the full surface."""
+        """Smooth half body (x >= 0) as a Mesh with clean normals. `shape` may move the points of the full surface.
+        A crease of 3 or more is also a hard line in the shading."""
         P, Q, cr = self.full(); C = fit_cage(P, Q, cr, levels, rounds=14, relax=.8) if fit else P
-        S, q = catmull_clark(C, Q, cr, levels); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); m = Mesh(S, T)
+        S, q, hard = catmull_clark(C, Q, cr, levels, left=True); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); m = Mesh(S, T)
         side = np.abs(m.V[:, 0]) > np.abs(m.V[:, 0]).max() * .9
         if (m.N[side, 0] * m.V[side, 0]).sum() < 0: q = q[:, ::-1]
         a, b, c, d = (S[q[:, i]] for i in range(4)); short = np.linalg.norm(a - c, axis=1) <= np.linalg.norm(b - d, axis=1)
         T = np.concatenate([q[short][:, [0, 1, 2]], q[short][:, [0, 2, 3]], q[~short][:, [0, 1, 3]], q[~short][:, [1, 2, 3]]])
         if shape is not None: S = shape(S, Mesh(S, T).N)
-        m = Mesh(S, T); h = m.keep(m.centers()[:, 0] > 0); h.V[np.abs(h.V[:, 0]) < 1e-3, 0] = 0; h.N[h.V[:, 0] == 0, 0] = 0
+        m = Mesh(S, T); m = split_normals(m, hard) if hard else m; h = m.keep(m.centers()[:, 0] > 0); h.V[np.abs(h.V[:, 0]) < 1e-3, 0] = 0; h.N[h.V[:, 0] == 0, 0] = 0
         h.N /= np.linalg.norm(h.N, axis=1, keepdims=True); self.fitted = C; return h
