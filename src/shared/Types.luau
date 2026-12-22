@@ -13,13 +13,21 @@ local Types = {}
 -- Vehicles
 --------------------------------------------------------------------------
 
-export type Tier = number -- 1 Rookie, 2 Patrol, 3 Highway, 4 Specialized, 5 Elite
+export type Tier = number -- 1 Cadet, 2 Patrol, 3 Highway, 4 Interceptor, 5 Elite, 6 Exotic, 7 Legend
 
 -- Slot id -> option id, e.g. { paint = "paint_white", rims = "rims_steel" }.
 -- Valid slots and options live in Config/Customization.
 export type Loadout = { [string]: string }
 
-export type BodyStyle = "sedan" | "compact" | "suv" | "muscle" | "sport" | "gt" | "super"
+export type BodyStyle = "sedan"
+	| "compact"
+	| "suv"
+	| "muscle"
+	| "sport"
+	| "gt"
+	| "super"
+	| "wagon"
+	| "pickup"
 
 -- Dimensions the vehicle builder needs (studs). The chassis collider, the
 -- wheel anchors and the visual body are all derived from these.

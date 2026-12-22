@@ -384,7 +384,7 @@ local function simulate(profile: Profile): Result
 		if day == 1 then
 			result.firstSession = { earned = earned, rank = rank() }
 		end
-		if rank() >= RankMath.count and state.bestTier >= 5 and played >= 100 * 60 then
+		if rank() >= RankMath.count and state.bestTier >= #VehicleCatalog.TIER_NAMES and played >= 100 * 60 then
 			break
 		end
 	end
@@ -421,7 +421,7 @@ end
 
 print(string.format("Catalog: %d vehicles (%d free starters: %s).", #vehicles, #VehicleCatalog.starterIds, table.concat(VehicleCatalog.starterIds, ", ")))
 local tierLine = {}
-for tier = 2, 5 do
+for tier = 2, #VehicleCatalog.TIER_NAMES do
 	local def = cheapestByTier[tier]
 	if def then
 		table.insert(tierLine, string.format("T%d %s %s cr (rank %d)", tier, def.name, money(def.price), def.unlockRank))
@@ -461,7 +461,7 @@ for index = 2, RankMath.count do
 		return hours(r.rankHours[index])
 	end)
 end
-for tier = 2, 5 do
+for tier = 2, #VehicleCatalog.TIER_NAMES do
 	if cheapestByTier[tier] then
 		row(string.format("Tier %d: unlocked / first bought", tier), function(r)
 			return hours(r.tierUnlockHours[tier]) .. " / " .. hours(r.tierHours[tier])

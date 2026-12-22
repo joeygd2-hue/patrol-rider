@@ -79,6 +79,8 @@ export type ChassisSpec = {
 		stall: number, -- rpm the converter/clutch holds when launching at full throttle
 		inertia: number, -- kg·m²
 		braking: number, -- engine-braking torque at redline with the throttle closed, N·m
+		extra: { number }?, -- tuning: N·m added at each curve point once the boost is in
+		boostLag: number?, -- tuning: seconds the extra torque needs to build up
 	},
 	gearbox: {
 		ratios: { number }, -- forward gear ratios, 1st first
@@ -93,6 +95,7 @@ export type ChassisSpec = {
 		frontSplit: number, -- AWD: fraction of drive torque sent to the front axle
 		diffLock: number, -- limited-slip strength of the axle differentials, 0 open .. 1 locked
 		centreLock: number, -- AWD centre coupling strength, 0 open .. 1 locked
+		launch: number, -- strongest pull traction control lets through, real-world g (sets the 0-60)
 	},
 	brakes: {
 		force: number, -- deceleration all four brakes could give with unlimited grip, multiple of g
@@ -161,6 +164,7 @@ export type ChassisState = {
 	boosting: boolean,
 	boostLockout: boolean, -- boost ran empty; locked until the button is released
 	slide: number, -- 1 while the handbrake is pulled, fades to 0 after it (yaw aids stand back)
+	spool: number, -- 0..1, how much of the tuning's extra torque is there (turbo lag)
 	throttle: number, -- throttle actually applied to the engine after assists, 0..1
 	wheelOmega: { number }, -- rad/s, positive = rolling forward
 	wheelAngle: { number }, -- accumulated spin angle, radians (visual)

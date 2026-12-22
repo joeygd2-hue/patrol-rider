@@ -45,14 +45,20 @@ function HighSpeed.profiles(RoadScene: any): { { name: string, scene: any } }
 		end
 		return pieces
 	end
-	add("flat slabs, no step", repeated(47, function()
-		return {}
-	end))
+	add(
+		"flat slabs, no step",
+		repeated(47, function()
+			return {}
+		end)
+	)
 	for _, step in { 0.02, 0.05, 0.15, 0.3 } do
 		-- alternately up and down, like patched slabs
-		add(string.format("seams %.2f", step), repeated(47, function(index)
-			return { step = if index % 2 == 1 then step else -step }
-		end))
+		add(
+			string.format("seams %.2f", step),
+			repeated(47, function(index)
+				return { step = if index % 2 == 1 then step else -step }
+			end)
+		)
 	end
 	-- the river bridge of WorldConfig.Highway: 24 studs over a 700 smoothstep
 	-- ramp, sampled every 60 studs, slabs extended like Roads (half 36 studs)

@@ -52,6 +52,7 @@ local min = math.min
 local max = math.max
 local clamp = math.clamp
 local atan2 = math.atan2
+local sign = math.sign
 local sin = math.sin
 local cos = math.cos
 local ceil = math.ceil
@@ -61,6 +62,7 @@ ChassisSim.MAX_SUBSTEPS = 8
 ChassisSim.MAX_DT = 1 / 15 -- longest hold the prediction covers
 
 local MIN_NORMAL_UP = 0.35 -- surfaces steeper than this (in the body frame) are not ground
+local BUMP_RETURN = 0.3 -- share of the bump-stop force left while the wheel moves back down
 local MAX_LOAD = 8 -- wheel load cap, multiple of the static load
 local HOLD_SPEED = 3 -- studs/s under which the brakes hold a car left alone
 local HOLD_BRAKE = 0.5
@@ -138,6 +140,7 @@ function ChassisSim.newState(spec: ChassisSpec): ChassisState
 		boosting = false,
 		boostLockout = false,
 		slide = 0,
+		spool = 0,
 		throttle = 0,
 		wheelOmega = { 0, 0, 0, 0 },
 		wheelAngle = { 0, 0, 0, 0 },
@@ -338,8 +341,11 @@ function ChassisSim.step(
 				local force = staticLoad + d.kSpring[index] * compression
 				local start: number = d.bumpStart[index]
 				if compression > start then
+					-- a bump stop is a rubber block: it gives back only part of
+					-- what it took, or the car bounces like a ball after a crest
 					local x = compression - start
-					force += d.bumpRate[index] * x * x / max(d.travelBump[index] - start, 0.05)
+					local stop = d.bumpRate[index] * x * x / max(d.travelBump[index] - start, 0.05)
+					force += if compRate[index] < 0 then stop * BUMP_RETURN else stop
 				end
 				local fade = (droop + compression) / (0.25 * droop)
 				if fade < 1 then
@@ -366,6 +372,13 @@ function ChassisSim.step(
 		local clutchOpen = clutchHeld or state.shiftTimer > 0
 		local total, rpm, reflected = Drivetrain.engine(d, state, throttle * governor, boostGain, shaft, clutchOpen, h)
 		state.rpm = rpm
+		if tcsOn then
+			-- launch control: the pull the real car gets on the road, more with boost
+			local limit: number = d.launchTorque * (1 + 0.5 * (boostGain - 1))
+			if abs(total) > limit then
+				total = limit * sign(total)
+			end
+		end
 		if state.shiftTimer > 0 then
 			state.shiftTimer = max(0, state.shiftTimer - h)
 		end

@@ -59,13 +59,7 @@ local here = { false, false, false, false }
 
 -- Fills the four `contacts` for a frame of `dt` seconds. `body` is the pose and
 -- motion at the start of the frame. Two casts per wheel. Never yields.
-function ChassisProbe.update(
-	spec: ChassisSpec,
-	body: BodyState,
-	contacts: { WheelContact },
-	dt: number,
-	cast: Cast
-)
+function ChassisProbe.update(spec: ChassisSpec, body: BodyState, contacts: { WheelContact }, dt: number, cast: Cast)
 	local geometry = spec.geometry
 	local r00, r01, r02 = body.r00, body.r01, body.r02
 	local r10, r11, r12 = body.r10, body.r11, body.r12
@@ -147,9 +141,7 @@ function ChassisProbe.update(
 		else
 			-- nothing within reach ahead: keep the slope of the face under the wheel
 			local along = ux * rawX[index] + uy * rawY[index] + uz * rawZ[index]
-			drop = if along < -0.35
-				then -(mx * rawX[index] + my * rawY[index] + mz * rawZ[index]) / along
-				else 0
+			drop = if along < -0.35 then -(mx * rawX[index] + my * rawY[index] + mz * rawZ[index]) / along else 0
 		end
 		drop = clamp(drop, -ChassisProbe.MAX_SLOPE * span, ChassisProbe.MAX_SLOPE * span)
 		local ex, ey, ez = mx + ux * drop, my + uy * drop, mz + uz * drop

@@ -1,0 +1,156 @@
+--!strict
+--[[
+	Tier6Exotic — Tier 6, Exotic: show cars with sirens.
+	Shapes follow a real car of the class (dimensions, weight, power, gears
+	from public data sheets, 1 stud = 0.28 m); makers and names are ours.
+	Tune fields: Vehicle/ChassisTypes. `launch` is fitted by
+	tools/vehicle/calibrate.luau so the 0-60 time matches the data sheet.
+]]
+
+local Sheet = require(script.Parent.Sheet)
+
+local ENTRIES: { Sheet.Entry } = {
+	{
+		id = "colossus",
+		name = "Aurelia Colossus",
+		class = "Super SUV",
+		price = 640_000,
+		unlockRank = 11,
+		description = "Supercar engine, five seats, five meters. The easy way to go very, very fast.",
+		topMph = 192,
+		zeroToSixty = 3.1,
+		body = Sheet.body("suv", {
+			length = 5112,
+			width = 2016,
+			height = 1638,
+			wheelbase = 3003,
+			trackFront = 1695,
+			trackRear = 1710,
+			tyre = 393,
+			tyreWidth = 300,
+			clearance = 158,
+		}),
+		audio = "v8_muscle",
+		slots = Sheet.slotsWithout({}),
+		tune = {
+			mass = { kg = 2200, frontWeight = 0.55, cgHeight = 2.1 },
+			suspension = Sheet.springs(2.4, 2.5, 0.75, 0.6, { 0.62, 0.92 }, { 0.6, 0.7 }),
+			tires = Sheet.tyres(0.51, 0.52, 7),
+			steering = { lock = 34, rate = 175 },
+			engine = {
+				shape = { torque = 850, torqueRpm = 2250, flatTo = 4500, hp = 641, powerRpm = 6000, low = 0.64 },
+				idle = 750,
+				redline = 6800,
+				inertia = 0.26,
+				braking = 75,
+				stall = 2800,
+			},
+			gearbox = {
+				auto = { count = 8, launch = 15.6, topRpm = 6200, progression = 0.85 },
+				final = 3.31,
+				shiftTime = 0.12,
+				efficiency = 0.94,
+			},
+			drivetrain = { layout = "AWD", frontSplit = 0.4, diffLock = 0.45, centreLock = 0.6, launch = 1.33 },
+			brakes = { force = 0.86, frontBias = 0.6 },
+			aero = { dragArea = 0.73, liftArea = 0.25 },
+			wheels = { inertia = 1.8 },
+		},
+	},
+	{
+		id = "vantor",
+		name = "Aurelia Vantor",
+		class = "Mid-engine supercar",
+		price = 690_000,
+		unlockRank = 11,
+		description = "A V10 wedge that turns before you finish thinking. Rewards a precise hand.",
+		topMph = 204,
+		zeroToSixty = 2.7,
+		body = Sheet.body("super", {
+			length = 4459,
+			width = 1924,
+			height = 1165,
+			wheelbase = 2620,
+			trackFront = 1668,
+			trackRear = 1620,
+			tyre = 338,
+			tyreWidth = 275,
+			clearance = 115,
+		}),
+		audio = "v12_exotic",
+		slots = Sheet.slotsWithout({}),
+		tune = {
+			mass = { kg = 1545, frontWeight = 0.43, cgHeight = 1.35 },
+			suspension = Sheet.springs(2.8, 2.75, 0.5, 0.4, { 0.65, 0.95 }, { 0.45, 0.55 }),
+			tires = Sheet.tyres(0.525, 0.53, 6.4, 0.84),
+			steering = { lock = 32, rate = 205, returnRate = 330, ackermann = 0.4, counterSteer = 0.45 },
+			engine = {
+				shape = { torque = 600, torqueRpm = 6500, hp = 631, powerRpm = 8000, low = 0.66 },
+				idle = 1000,
+				redline = 8600,
+				inertia = 0.16,
+				braking = 70,
+				stall = 3000,
+			},
+			gearbox = {
+				auto = { count = 7, launch = 14.6, topRpm = 7900, progression = 0.85 },
+				final = 3.8,
+				shiftTime = 0.07,
+			},
+			drivetrain = { layout = "AWD", frontSplit = 0.3, diffLock = 0.45, centreLock = 0.45, launch = 1.31 },
+			brakes = { force = 0.89, frontBias = 0.57 },
+			assists = { stabilityAngle = 8 },
+			aero = { dragArea = 0.58, liftArea = 0.45, balance = 0.42 },
+			wheels = { inertia = 1.2 },
+		},
+	},
+	{
+		id = "papilio",
+		name = "Merrow Papilio",
+		class = "Carbon supercar",
+		price = 760_000,
+		unlockRank = 11,
+		description = "Carbon tub, butterfly doors, twin-turbo V8 on two wheels. Feather-light and savage.",
+		topMph = 212,
+		zeroToSixty = 2.7,
+		body = Sheet.body("super", {
+			length = 4543,
+			width = 1930,
+			height = 1196,
+			wheelbase = 2670,
+			trackFront = 1674,
+			trackRear = 1629,
+			tyre = 336,
+			tyreWidth = 275,
+			clearance = 107,
+		}),
+		audio = "v12_exotic",
+		slots = Sheet.slotsWithout({}),
+		tune = {
+			mass = { kg = 1419, frontWeight = 0.42, cgHeight = 1.35 },
+			suspension = Sheet.springs(2.8, 2.75, 0.45, 0.35, { 0.65, 0.95 }, { 0.45, 0.55 }),
+			tires = Sheet.tyres(0.53, 0.535, 6.3, 0.8),
+			steering = { lock = 32, rate = 210, returnRate = 330, ackermann = 0.4, counterSteer = 0.4 },
+			engine = {
+				shape = { torque = 770, torqueRpm = 5500, hp = 710, powerRpm = 7500, low = 0.55 },
+				idle = 950,
+				redline = 8200,
+				inertia = 0.14,
+				braking = 60,
+				stall = 3200,
+			},
+			gearbox = {
+				auto = { count = 7, launch = 13.6, topRpm = 7300, progression = 0.85 },
+				final = 3.31,
+				shiftTime = 0.07,
+			},
+			drivetrain = { layout = "RWD", diffLock = 0.4, launch = 1.22 },
+			brakes = { force = 0.92, frontBias = 0.56 },
+			assists = { stabilityAngle = 9, stabilityRange = 11, yawDamping = 0.75 },
+			aero = { dragArea = 0.53, liftArea = 0.55, balance = 0.42 },
+			wheels = { inertia = 1.1 },
+		},
+	},
+}
+
+return ENTRIES

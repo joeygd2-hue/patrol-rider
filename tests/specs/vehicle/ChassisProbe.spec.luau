@@ -84,9 +84,11 @@ return function(t)
 
 	t.it("a wheel in the air is a miss; one about to land gets the road ahead", function()
 		local scene = RoadScene.slabs({ { length = 400 } })
-		for _, contact in probe(scene, -100, 300, 1 / 60, function(b)
-			b.py += 6
-		end) do
+		for _, contact in
+			probe(scene, -100, 300, 1 / 60, function(b)
+				b.py += 6
+			end)
+		do
 			expect(contact.hit).toBe(false)
 		end
 		-- just above the reach of the suspension, sinking at 60 studs/s: found
@@ -106,9 +108,11 @@ return function(t)
 	t.it("sliding sideways or backwards keeps an upright, finite plane", function()
 		local scene = RoadScene.slabs({ { length = 160 }, { length = 200, step = 0.05 } })
 		for _, velocity in { { 200, 0 }, { -200, 30 }, { 0, 200 }, { 140, -140 } } do
-			for _, contact in probe(scene, -101, 0, 1 / 60, function(b)
-				b.vx, b.vz = velocity[1], velocity[2]
-			end) do
+			for _, contact in
+				probe(scene, -101, 0, 1 / 60, function(b)
+					b.vx, b.vz = velocity[1], velocity[2]
+				end)
+			do
 				expect(contact.hit).toBe(true)
 				expect(contact.ny).toBeGreaterThan(0.99)
 				expect(contact.nx ^ 2 + contact.ny ^ 2 + contact.nz ^ 2).toBeNear(1, 1e-9)

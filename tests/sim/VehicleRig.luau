@@ -100,6 +100,7 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 		length = length,
 		mass = opts.mass or width * height * length * 0.7,
 		gravity = gravity,
+		restitution = opts.restitution,
 	})
 	-- Sit the body on the ground at ride height, aligned with the surface:
 	-- up = surface normal, back = the heading's back vector projected on it.

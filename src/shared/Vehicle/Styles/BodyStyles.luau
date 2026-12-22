@@ -1,6 +1,6 @@
 --!strict
 --[[
-	BodyStyles — silhouette profiles for the seven body styles. Pure data.
+	BodyStyles — silhouette profiles for the nine body styles. Pure data.
 
 	A profile turns a Types.BodySpec (overall dimensions) into a shape: how
 	long the hood and deck are, where the beltline sits, how raked the glass
@@ -141,9 +141,41 @@ BodyStyles.profiles = {
 		lamp = "slim",
 		seatRake = 0.34,
 	},
+	wagon = { -- a sport sedan's nose with the roof carried to the tailgate
+		hood = 0.29,
+		deck = 0.03,
+		belt = 0.61,
+		rake = 1.75,
+		rearRake = 0.75,
+		tumble = 0.055,
+		roof = 0.18,
+		nose = 0.16,
+		archGap = 0.2,
+		lip = 0.26,
+		doors = 4,
+		hatch = true,
+		lamp = "bar",
+		seatRake = 0.24,
+	},
+	pickup = { -- crew cab in the middle, a long flat deck at belt height for the bed
+		hood = 0.24,
+		deck = 0.31,
+		belt = 0.62,
+		rake = 1.1,
+		rearRake = 0.12,
+		tumble = 0.045,
+		roof = 0.22,
+		nose = 0.08,
+		archGap = 0.5,
+		lip = 0.45,
+		doors = 4,
+		hatch = false,
+		lamp = "bar",
+		seatRake = 0.16,
+	},
 } :: { [string]: Profile }
 
-BodyStyles.styles = { "sedan", "compact", "suv", "muscle", "sport", "gt", "super" }
+BodyStyles.styles = { "sedan", "compact", "suv", "muscle", "sport", "gt", "super", "wagon", "pickup" }
 
 -- Profile for a body style; unknown styles fall back to the sedan. Never yields.
 function BodyStyles.get(style: string): Profile
