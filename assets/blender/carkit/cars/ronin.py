@@ -22,9 +22,9 @@ ROWS = [
     [(-600, 572, 694, -25), (-500, 594, 728), (-370, 638, 770), (-200, 722, 826), (0, 748, 860), (200, 750, 875), (370, 750, 890), (560, 755, 915), (780, 805, 942), (1010, 843, 952), (1290, 812, 961), (1520, 784, 968), (1800, 760, 979), (2080, 757, 989), (2330, 761, 1000), (2560, 760, 1004), (2780, 752, 995), (2980, 742, 985), (3180, 728, 978), (3350, 712, 972), (3500, 705, 962, -55)],
 ]
 FRONT = [
-    [(0, 150, -895), (180, 150, -892), (360, 152, -872), (500, 155, -835), (650, 160, -755)],
-    [(0, 177, -930), (180, 178, -926), (360, 179, -912), (520, 180, -873), (680, 184, -760)],
-    [(0, 235, -928), (180, 236, -924), (360, 238, -905), (520, 252, -850), (690, 246, -745)],
+    [(0, 150, -905), (180, 150, -902), (360, 153, -885), (500, 156, -850), (650, 160, -765)],
+    [(0, 192, -932), (180, 194, -932), (360, 197, -927), (490, 195, -898), (670, 188, -775)],
+    [(0, 243, -890), (180, 244, -899), (360, 245, -896), (510, 249, -854), (690, 246, -745)],
     [(0, 335, -905), (180, 335, -901), (350, 338, -882), (497, 340, -828), (675, 335, -735)],
     [(0, 440, -885), (180, 440, -880), (330, 445, -865), (462, 445, -822), (665, 440, -735)],
     [(0, 540, -855), (170, 540, -852), (310, 545, -840), (420, 540, -815), (640, 535, -740)],
@@ -66,7 +66,7 @@ TOP = [
 ]
 
 # measured in two or more photos: bumper vents, bonnet ducts, fuel lid, lamps, number plate; door gap; wheel arches
-MEASURED = [(642, 549, -719), (742, 293, -702), (654, 503, -729), (810, 261, -628), (797, 531, -644), (919, 655, -244), (892, 647, -422), (320, 935, 24), (352, 898, -238), (701, 954, 673), (896, 831, 3127), (832, 898, 3354), (881, 710, 3411), (765, 645, 3584), (376, 591, 3738), (362, 694, 3723), (281, 496, 3761), (857, 379, 3564), (831, 838, -73), (535, 634, -653), (849, 938, 2026), (898, 886, 2050), (917, 818, 2036), (929, 726, 2003), (936, 635, 1965), (934, 522, 1919), (923, 397, 1866), (910, 320, 1816), (872, 903, 3150), (941, 830, 3110), (949, 786, 3105), (943, 761, 3098), (701, 815, -240), (652, 784, -324), (610, 750, -414), (553, 676, -619), (654, 614, -667), (599, 611, -706), (838, 841, -87), (803, 663, -549), (918, 328, 416), (918, 451, 393), (918, 592, 308), (923, 703, 155), (944, 329, 2375), (941, 460, 2398), (936, 576, 2474), (930, 690, 2630), (950, 675, 2970), (949, 584, 3094), (940, 464, 3158), (933, 361, 3180)]
+MEASURED = [(642, 549, -719), (742, 293, -702), (654, 503, -729), (810, 261, -628), (797, 531, -644), (919, 655, -244), (892, 647, -422), (320, 935, 24), (352, 898, -238), (701, 954, 673), (896, 831, 3127), (832, 898, 3354), (881, 710, 3411), (765, 645, 3584), (376, 591, 3738), (362, 694, 3723), (281, 496, 3761), (857, 379, 3564), (831, 838, -73), (535, 634, -653), (849, 938, 2026), (898, 886, 2050), (917, 818, 2036), (929, 726, 2003), (936, 635, 1965), (934, 522, 1919), (923, 397, 1866), (910, 320, 1816), (872, 903, 3150), (941, 830, 3110), (949, 786, 3105), (943, 761, 3098), (462, 195, -908), (372, 197, -927), (151, 193, -932), (378, 245, -895), (257, 245, -903), (121, 243, -897), (701, 815, -240), (652, 784, -324), (610, 750, -414), (553, 676, -619), (654, 614, -667), (599, 611, -706), (838, 841, -87), (803, 663, -549), (918, 328, 416), (918, 451, 393), (918, 592, 308), (923, 703, 155), (944, 329, 2375), (941, 460, 2398), (936, 576, 2474), (930, 690, 2630), (950, 675, 2970), (949, 584, 3094), (940, 464, 3158), (933, 361, 3180)]
 # lines in the photos: (photo, which line of the cage, pixels). A 2 after the letter = the far side of the car
 TRACE = [
     ('F', ('pts',), MEASURED), ('at', (1, 'F'), (None, None, -930)), ('at', (4, 'R'), (None, None, 3780)), ('at', (4, 16), (947.5, None, None)), ('at', (5, 16), (947.5, None, None)),
@@ -134,7 +134,263 @@ TRACE = [
 
 def cage(fitted=True):
     c = Cage(STA, ROWS, FRONT, REAR, TOP,
-             crease_rows=[(2, 6, 14, 1.5), (7, 13, 20, .7), (8, 14, 19, .6)],
+             crease_rows=[(1, 'F', 0, 2.0), (2, 6, 14, 1.5), (7, 13, 20, .7), (8, 14, 19, .6)],
              crease_cols=[(1, 0, 8, 1.5), (1, 14, 17, .8)],
-             crease_vert=[('f', 1, 6, 2.4), ('r', 1, 7, 2.6), (3, 7, 8, 1.5)])
+             crease_vert=[('f', 1, 6, 2.4), ('r', 1, 7, 2.6), (3, 1, 2, 2.6), (3, 7, 8, 1.5)])
     return c.load('ronin') if fitted else c
+
+
+# ---------------------------------------------------------------- details
+from interior import grid
+from kit import DARK, GLOSS, Builder, bars, brake, cast_wheel, comb, hexes, rgb, strip, tyre
+from surf import Mesh, box, cut, facet, join, lathe, norm, refine, rot, rounded, sd_poly, spline, sweep, wall, weld
+
+GRAPHITE, BLACK, CHROME = (40, 41, 45), (16, 16, 18), (188, 192, 198)
+ref = lambda P, r=6: rounded(np.array(P, float), r)
+step = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+# side view (z, y), triangulated from F, R and T
+EDGE = [(440, 838), (455, 815), (474, 785), (490, 758), (519, 714), (590, 611), (664, 505), (724, 412), (753, 369), (779, 342), (796, 300), (800, 262)]   # rear edge of the front fender, the vent stands behind it
+SILL = [(330, 236), (449, 236), (800, 244), (1240, 249), (1800, 251), (2420, 251)]
+POCKETS = [(1290, 176), (1200, 185), (1080, 197), (940, 206), (780, 208), (620, 206), (480, 203), (405, 200), (405, 163), (600, 162), (800, 163), (1000, 163), (1200, 167)], [(2392, 236), (2235, 232), (2085, 227), (1960, 217), (1840, 206), (1755, 192), (1737, 181), (1780, 171), (1890, 169), (2030, 176), (2110, 188), (2230, 204), (2392, 226)]
+ARCHES = ([(420, 60), (411, 240), (404, 360), (391, 451), (357, 528), (308, 594), (232, 660), (155, 706), (75, 732), (0, 739), (-80, 733), (-160, 708), (-232, 662), (-290, 600), (-335, 520), (-364, 430), (-376, 330), (-378, 240), (-380, 60)], 0), ([(2388, 60), (2379, 256), (2377, 329), (2398, 460), (2474, 580), (2579, 669), (2690, 718), (2780, 731), (2873, 720), (2970, 677), (3094, 584), (3154, 464), (3172, 361), (3170, 292), (3168, 60)], WB)
+GAP_R = [(1989, 992), (2026, 940), (2053, 887), (2036, 818), (2003, 726), (1965, 635), (1919, 522), (1866, 397), (1816, 300), (1790, 238)]
+GAP_F = [(800, 238), (799, 268), (780, 342), (748, 440), (741, 567), (736, 651), (732, 728), (735, 784), (748, 828), (770, 885), (789, 940), (806, 958)]
+BELT = [(860, 957), (1080, 956), (1280, 961), (1480, 967), (1680, 974), (1880, 982), (2080, 989), (2280, 998), (2470, 1006)]
+RAIL = [(2487, 1016), (2443, 1080), (2376, 1155), (2237, 1192), (2049, 1236), (1896, 1256), (1715, 1271), (1563, 1280), (1434, 1287)]   # upper edge of the side windows
+QUARTER = [(1997, 1001), (2280, 1010), (2452, 1018), (2425, 1076), (2362, 1144), (2235, 1177), (2058, 1220), (2032, 1168), (2010, 1090)]
+WINDOW = [(952, 968), (1280, 973), (1680, 986), (1962, 998), (1985, 1091), (2002, 1166), (2032, 1226), (1896, 1244), (1715, 1259), (1563, 1268), (1445, 1274), (1356, 1238), (1272, 1192), (1154, 1126), (1041, 1064), (975, 1012)]
+# seen from above (x, z)
+SCREEN = [(-60, 452), (0, 452), (230, 474), (460, 543), (620, 602), (700, 655), (738, 705), (727, 771), (686, 913), (636, 1083), (604, 1230), (572, 1352), (390, 1318), (195, 1296), (0, 1290), (-60, 1290)]
+HOOD = [(-60, -780), (700, -780), (760, -560), (760, -200), (749, -82), (750, 12), (748, 149), (748, 286), (753, 518), (750, 571), (716, 640), (690, 612), (620, 556), (460, 494), (230, 424), (0, 402), (-60, 402)]
+HOODLINE = [(1080, 323), (1030, 325.5), (984.6, 328.1), (938.5, 332.3), (915, 334.4), (898, 335.7), (880.8, 337), (865, 340), (850, 345), (838, 350.8), (822, 341.6), (803, 333), (785, 324), (766, 317), (748, 310), (730, 303), (711, 294.5), (692, 287.5), (675, 283.5), (660, 282), (622, 278), (300, 230), (300, -900), (2000, -900), (2000, 300), (1180, 325)]   # F: front edge of the bonnet and upper edge of the lamp
+DUCT = [(438, 14), (360, 46), (316, 34), (320, -38), (328, -119), (344, -218), (358, -234), (382, -222), (402, -167), (418, -101)]
+REARGLASS = [(-60, 2418), (0, 2418), (175, 2410), (350, 2390), (521, 2350), (545, 2551), (553, 2746), (563, 2957), (560, 2990), (370, 3050), (185, 3085), (0, 3095), (-60, 3095)]
+DITCH = [(572, 1352), (544, 1400), (527, 1474), (510, 1550), (497, 1640), (482, 1760), (472, 1880), (467, 1985), (474, 2100), (492, 2230), (521, 2350)]
+
+
+def lookup(m, x, z):
+    """Highest point of the body at (x, z)."""
+    d = np.hypot(m.V[:, 0] - abs(x), m.V[:, 2] - z) + 1e6 * (m.N[:, 1] < .2); j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); return np.array([x, (m.V[j, 1] * w).sum() / w.sum(), z])
+
+
+def face(m, x, y, s):
+    """Outermost point of the body at (x, y), to the front (s = -1) or to the rear (s = 1)."""
+    d = np.hypot(m.V[:, 0] - abs(x), m.V[:, 1] - y) + 1e6 * (m.N[:, 2] * s < .1); j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); return np.array([x, y, (m.V[j, 2] * w).sum() / w.sum()])
+
+
+def press(m, d): return Mesh(m.V - m.N * d(m.V)[:, None], m.F)
+
+
+def push(m, h, e=2.0, flat=(1, 0, 1)):
+    """Moves a surface out by h(points), level with the ground; the normals follow the slope of h instead of the triangles."""
+    g = np.stack([(h(m.V + a) - h(m.V - a)) / (2 * e) for a in np.eye(3) * e], 1); g -= (g * m.N).sum(1)[:, None] * m.N; return Mesh(m.V + m.N * flat * h(m.V)[:, None], m.F, norm(m.N - g))
+
+
+def dent(m, field, where, depth, size=24, fine=18, flat=(1, 0, 1)):
+    """Presses a region in by depth(points), with calm normals: (rest, pressed region, step where the depth is not zero at the outline)."""
+    a, b, ea, eb = cut(m, field, size=size, where=where); w = wall(b, eb, 1.0); k = len(w.V) // 2; V = w.V[:k]; i = np.unique(eb); n = b.N[i] * flat
+    from scipy.spatial import cKDTree
+    n = n[cKDTree(b.V[i]).query(V)[1]]; w = Mesh(np.concatenate([V, V - n * depth(V)[:, None]]), w.F); w = w.keep(w.area() > .05)
+    return b, push(refine(a, lambda q: np.zeros(len(q.V)), fine), lambda V: -depth(V), flat=flat), w
+
+
+def fender(B):
+    """Front fender that ends in a proud edge, the door behind it lies deeper; its lower part comes out again below a slanted band."""
+    e = np.array(EDGE, float)[::-1]; s = lambda V: V[:, 2] - np.interp(V[:, 1], e[:, 1], e[:, 0]); side = B.zone((1, 0, 0), .1, (500, 1100, 200, 900, 100, 1900)); z, y = lambda V: V[:, 2], lambda V: V[:, 1]
+    high = lambda V: step((y(V) - 330) / 60) * step((836 - y(V)) / 90); bulge = lambda V: 13 * high(V) * np.where(s(V) < 0, step(1 + s(V) / 250), step(1 - s(V) / 330)) * (V[:, 0] > 0)
+    def low(V): t = z(V); top = np.interp(t, [900, 1300, 1740], [374, 366, 338]); foot = np.interp(t, [900, 1300, 1740], [312, 316, 330]); return 31 * np.clip(1 - (t - 900) / 850, 0, 1) ** .8 * step((y(V) - foot) / (top - foot)) * (1 - step((y(V) - top) / 330)) * step((s(V) + 1) / 3)
+    m = refine(B.shell, lambda q: np.where((q.N[:, 0] > .3) & (y(q.V) > 230) & (y(q.V) < 850) & (z(q.V) > 230) & (z(q.V) < 1800), 0, 400.), 26); m = push(m, bulge)
+    b, p, w = dent(m, B.region('side', EDGE + [(1800, 262), (1800, 838)]), side, lambda V: bulge(V) + 24 * high(V) * (1 - step(s(V) / 125)) + low(V), 24, 16); B.put('Body', w); B.shell = weld(join(b, p), .02) if 0 else join(b, p)
+
+
+def sides(B, base):
+    """Wheel openings, sills with their pockets, doors, flush windows in black, seams of roof and rear quarter."""
+    side = B.zone((1, 0, 0), .1); spl = lambda P: np.concatenate([P[:1], spline(P[1:-1], 3), P[-1:]]); fender(B)
+    for poly, zc in ARCHES: B.arch_lip(spl(poly), 20, 9, .5, (480, 2000, 60, 960, zc - 640, zc + 640), 20)
+    for poly, zc in ARCHES:
+        B.opening(B.region('side', spl(poly)), B.zone(None, box=(480, 2000, -50, 960, zc - 640, zc + 640)), 400, size=34, paint_lip=14, direction=(-1, 0, 0))
+        c = Mesh([(520, 300, zc - 420), (520, 760, zc - 420), (520, 760, zc + 420), (520, 300, zc + 420)], [(0, 1, 2), (0, 2, 3)]); B.put('Trim', c if c.N[0, 0] > 0 else c.flipped(), color=DARK)
+    q = np.array(SILL, float); s, _, _, _ = B.take(lambda m: m.V[:, 1] - np.interp(m.V[:, 2], q[:, 0], q[:, 1]), B.zone((1, 0, 0), -.4, (300, 1100, 0, 300, 380, 2410)), 40)
+    ln, s, _, _ = cut(s, lambda m: np.interp(m.V[:, 2], q[:, 0], q[:, 1]) - 5 - m.V[:, 1], size=40); B.put('Trim', ln.inset(6), color=DARK)
+    for P in POCKETS: P = np.array(P, float); f = B.region('side', ref(P, 7)); s, p, w = dent(s, f, side, lambda V, f=f, P=P: 24 * step((V[:, 1] - 160) / 62) * step(-f(Mesh(V, np.zeros((0, 3), int), V)) / 26) ** .35, 20, 16); B.put('Trim', p, w, color=GRAPHITE)
+    B.put('Trim', s, color=GRAPHITE)
+    # doors
+    D = B.groove(B.region('side', ref(GAP_R + GAP_F, 10)), B.zone((1, 0, 0), .05, (500, 2000, 200, 1040, 700, 2080)), 4.5, 13, 50); shell, B.shell = B.shell, D
+    hz = [(1836, 834), (2020, 838), (2030, 884), (1840, 876)]; plate, rest, ep, er = cut(D, B.region('side', ref(hz, 14)), size=20, where=side); D = rest; B.put('Trim', wall(rest, er, 5), color=DARK); g, plate, eg, ep = cut(plate.inset(1.5), B.region('side', ref([(1852, 842), (1962, 845), (1966, 873), (1856, 869)], 12)), size=14); B.put('Trim', wall(plate, ep, 24), g.inset(24), color=DARK); B.put('Body_door', plate)
+    P = B.on([856, 857, 858, 859, 859], [1848, 1880, 1908, 1938, 1968], 0.0); B.put('Body_door', sweep(spline(P - (3, 0, 0), 2), rounded([(-8, -8), (6, -8), (6, 8), (-8, 8)], 4, 2), up=(0, 1, 0))); B.put('Body_door', D); B.shell = shell
+    # black band from windscreen to rear pillar with both windows
+    z0 = B.zone((1, 0, 0), .02, (380, 900, 930, 1310, 640, 2520)); a, _ = B.opening(B.region('side', BELT + RAIL + [(1352, 1298), (1300, 1420), (600, 1300), (600, 962), (690, 957), (760, 951), (829, 950)]), z0, 9, size=50, wall_color=GLOSS); a = a.inset(1.5)
+    for P in (WINDOW, QUARTER): g, a, _, _ = cut(a, B.region('side', ref(P, 12)), size=50); B.put('Glass', g.inset(1.5))
+    B.put('Trim', a, color=GLOSS); return [(B.region('side', ref(P, 12), 4), z0) for P in (WINDOW, QUARTER)]
+
+
+def bonnet(B, base):
+    """Bonnet with a duct on each side, windscreen in its black frame, cowl and wipers, roof seams, rear window, aerial fin."""
+    ls = B.cam['F'].scale((400, 740, -650)); H = B.groove(lambda m, a=B.region('top', ref(HOOD, 4)), b=B.region('F', HOODLINE): np.maximum(a(m), np.where(m.V[:, 2] < 0, b(m) / ls, -99)), B.zone((0, 1, -.15), .1, (-1, 900, 640, 1100, -780, 680)), 5, 14, 50); a, H, ea, eh = cut(H, B.region('top', ref(DUCT, 9)), size=16, where=B.zone((0, 1, 0), .2)); w = wall(H, eh, 7); B.put('Body_hood', w)
+    B.put('Trim', wall(Mesh(H.V - H.N * 7, H.F, H.N), eh, 40), color=DARK); a = refine(a, lambda m: np.zeros(len(m.V)), 24); B.put('Trim', press(a, lambda V: 9 + 26 * step((V[:, 2] + 236) / 250)), color=(22, 22, 24)); B.put('Body_hood', H)
+    q = ref(SCREEN, 12); z0 = B.zone((0, 1, -.2), .05, (-1, 860, 930, 1420, 430, 1370)); a, _ = B.opening(B.region('top', q), z0, 8, size=60, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(2), B.region('top', q, -34), size=60); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
+    c, _, _, _ = B.take(B.region('top', [(-60, 380), (720, 380), (742, 640), (800, 700), (742, 760), (-60, 520)]), B.zone((0, 1, 0), .1, (-1, 790, 900, 1100, 390, 740)), 40); B.put('Trim', c.inset(9), color=(20, 20, 22))
+    for i, (x0, l, zz) in enumerate(((600, -620, 640), (-40, -560, 500))): B.whole['Trim_w%d' % i] = sweep([lookup(base, x0 + l * t, zz - (128 if i == 0 else -110) * np.sin(np.pi / 2 * t)) + (0, 12, 0) for t in np.linspace(0, 1, 8)], [(-6, -4), (6, -4), (3, 7), (-3, 7)], up=(0, 1, 0)).color(rgb(DARK))
+    r = ref(REARGLASS, 10); z1 = B.zone((0, 1, .2), .1, (-1, 700, 1000, 1330, 2330, 3110)); a, _ = B.opening(B.region('top', r), z1, 8, size=60, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(2), B.region('top', r, -44), size=60); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
+    top = B.zone((0, 1, 0), .1, (300, 700, 1100, 1400, 1330, 2380)); B.seam('top', spline(DITCH, 2), 7, top, 5, 24, paint=True); B.seam('top', [(700, 2040), (668, 2044), (658, 2051), (637, 2050), (560, 2060), (478, 2068)], 3, B.zone((.3, 1, 0), .1, (470, 700, 1215, 1400, 2000, 2110)), 8, 20)
+    y0 = lookup(base, 0, 2250)[1]; R = [[(0, y0 - 6 + h, a), (w * .72, y0 - 6 + h, a * .72 + b * .28), (w, y0 - 6 + h, a * .4 + b * .6), (w * .8, y0 - 6 + h, b), (0, y0 - 6 + h, b)] for h, w, a, b in ((0, 34, 2150, 2338), (12, 28, 2168, 2336), (30, 16, 2206, 2326), (44, 7, 2236, 2314), (50, .5, 2254, 2300))]; B.put('Body', grid(np.array(R, float), hard=40, toward=(900, 2400, 2240)))
+    return [(B.region('top', q, -20), z0), (B.region('top', r, -20), z1)]
+
+
+# photo F (pixels)
+LAMP = [(622, 279), (640, 281), (660, 283), (675, 284.5), (692, 288.5), (711, 295.5), (730, 304), (748, 311), (766, 318), (785, 325), (803, 334), (822, 342.6), (837, 350.5), (846, 358), (850.5, 365), (850, 373), (846, 380.5), (840, 385.8), (820, 384.5), (800, 382.5), (780, 381), (760, 380), (750, 378.5), (745, 371), (740, 364.5), (730, 355), (720, 345), (710, 335.5), (700, 326), (690, 319), (680, 311), (670, 304), (660, 298), (650, 291.5), (640, 286.5), (630, 282)]
+BOLT = [(634, 283.6), (651, 290.5), (669, 299.3), (680, 306), (692, 314.5), (700, 322), (709, 326.5), (730, 329.5), (748, 332.4), (770, 335.5), (785, 338), (794.5, 340.7), (804, 344.4), (822, 355.5), (832, 362.5), (839, 370), (842, 376.5), (846, 372), (846.5, 365), (840.7, 358.3), (822, 346.3), (803.7, 335), (785, 327.4), (774, 323.5), (748, 321), (729.6, 320), (703.7, 317.6), (692.6, 311), (679.6, 302.8), (668.5, 296.6), (651, 288.6)]
+UPPER = [(666, 294), (675, 289.4), (690, 290.5), (700, 294), (712, 300), (724, 306.5), (738, 313.5), (752, 320), (729.6, 319), (705, 316.4), (694, 310), (681, 302)]
+RIBS = [(742, 364.5), (756, 362.5), (776, 365), (786, 374), (778, 378), (752, 376)]
+LENSES = ((769, 709, -468, 21), (693, 689, -512, 25), (614, 658, -556, 32))   # projectors: x, y, z, radius (F and Q)
+MARKER = [(625, 356), (640, 357.5), (660, 361), (678, 367), (675, 372), (668, 377), (660, 378.5), (645, 375.5), (635, 373), (633, 369)]
+GRILLE = [(944, 368.5), (940, 373), (930, 392), (921, 410), (917, 425), (910, 455), (902, 485), (895, 508), (892, 520), (893, 527), (899, 534), (907, 538.5), (960, 535.5), (1000, 532), (1040, 529), (1080, 524), (1200, 508), (1200, 350), (1158, 353), (1100, 357.5), (1060, 360.5), (1020, 363), (980, 366)]
+VENT = [(764, 421), (800, 425), (820, 428), (828, 431), (830.5, 436), (826, 448), (815, 475), (805, 500), (799, 513), (795, 518), (788, 522), (775, 526), (756, 530.5), (757, 500), (760, 470), (762.5, 440)]
+LEDS = [(767, 434.5), (800, 438), (821, 440.5), (821, 447), (812, 454.5), (800, 453.5), (780, 451), (766.5, 449)]
+VBAR = [(0, 526, -886), (116, 526, -885), (212, 527, -881), (232, 532, -877), (250, 546, -868), (300, 593, -833), (355, 645, -795)]   # lower front edge of the V (F and Q)
+WINGLET = [[(886, 246, -366), (874, 245, -420), (861, 244, -472), (849, 243.5, -520), (836, 243, -566), (815, 242, -632)], [(891, 205, -374), (884, 202, -430), (874, 198, -490), (858, 192, -545), (838, 184, -595), (804, 180, -644)], [(944, 152, -393), (925, 150, -450), (898, 148, -505), (868, 146, -560), (836, 144, -605), (792, 142, -650)]]
+BLADE = [(0, -940), (270, -936), (400, -923), (468, -910), (560, -876), (640, -834), (720, -764), (770, -694), (794, -650)]   # splitter seen from above
+
+
+def spark(m, lo=60, hi=235, cell=11, seed=3):
+    """Cut-glass look of a lamp bowl: every small cell gets its own brightness and its own tilt."""
+    m = facet(refine(m, lambda q: np.zeros(len(q.V)), cell), 1); r = np.random.default_rng(seed); t = np.repeat(r.random((len(m.F), 1)) ** 1.4, 3, 0); V = m.V[m.F].reshape(-1, 3); n = np.repeat(norm(m.N[m.F].mean(1) + .35 * r.normal(size=(len(m.F), 3))), 3, 0); q = Mesh(V, np.arange(len(V)).reshape(-1, 3), n); q.C = (lo + (hi - lo) * t) / 255 * np.array([(.96, .98, 1)]); q.C = np.array([rgb(c * 255) for c in q.C]); return q
+
+
+def projector(p, r, d):
+    """Chrome bowl, dark ring and domed lens, all turned to direction d: (metal, dark, lens)."""
+    d = norm(np.array(d, float)); u = norm(np.cross((0, 1, 0), d)); M = np.stack([d, np.cross(d, u), u], 1); put = lambda q: (lambda m: m if (m.N @ d).sum() > 0 else m.flipped())(lathe(q, 18).transform(M).moved(p))
+    return facet(put([(3, 1.6 * r), (1, 1.55 * r), (-9, 1.36 * r), (-18, 1.1 * r)]), 30), put([(-18, 1.1 * r), (-2, 1.08 * r), (1, 1.02 * r), (-3, .97 * r), (2, .86 * r), (5, .74 * r)]), put([(5, .74 * r), (9, .5 * r), (11, .25 * r), (11.6, .5)])
+
+
+def headlamp(B):
+    """Deep dark housing with a bright bolt-shaped light guide, cut-glass reflector above it and three projectors below."""
+    from fury_interceptor import sheet
+    f = lambda P, g=0.0, r=1.5: B.region('F', ref(P, r), g); z = B.zone((.4, .6, -.6), -.1, (470, 1000, 560, 900, -760, 20)); a, _ = B.opening(f(LAMP), z, 62, size=22, wall_color=GLOSS)
+    B.put('Trim', a.inset(58), color=(9, 9, 11)); s = sheet(a, 16, 4)
+    bolt = cut(s.inset(5), f(BOLT, 0, 1), size=10); B.put('HeadR', bolt[0]); B.put('Trim', wall(bolt[0].flipped(), bolt[2][:, ::-1], -30) if 0 else wall(Mesh(bolt[0].V, bolt[0].F, bolt[0].N), B.rim(bolt[0]), 34), color=(96, 99, 105))
+    up = cut(s, f(UPPER, 0, 1), size=12)[0]; k = lambda V: 14 + 22 * step(-f(UPPER, 0, 1)(Mesh(V, np.zeros((0, 3), int), V)) / 7); B.put('Trim', spark(press(up, k), 70, 250, 15)); B.put('Trim', wall(up.inset(12), B.rim(up), 30), color=(30, 31, 35))
+    rb = cut(s.inset(30), f(RIBS, 0, 1), size=8)[0]; q = B.cam['F'](rb.V)[:, 0]; rb = refine(rb, lambda m: np.zeros(len(m.V)), 9); q = B.cam['F'](rb.V)[:, 0]; rb.C = np.array([rgb(c) for c in np.where((q % 5 < 2.5)[:, None], (34, 36, 41), (128, 133, 141))]); B.put('Trim', rb)
+    pl = cut(s.inset(44), f(LAMP, -4), size=14)[0]; pl = cut(pl, lambda m: 335 - .11 * (720 - B.cam['F'](m.V)[:, 0]) - B.cam['F'](m.V)[:, 1], size=14)[0]; B.put('Trim', spark(pl, 24, 120, 22, 5))
+    for x, y, zz, r in LENSES:
+        c, k, l = projector((x, y, zz), r, (.16, .06, -1)); c.C = np.array([rgb((206, 210, 216))]) * (.45 + .55 * np.abs(np.sin(2.5 * np.arctan2(c.V[:, 1] - y, c.V[:, 0] - x) + .6)))[:, None]; B.put('Trim', c); B.put('Trim', k, color=(17, 19, 25)); B.put('HeadR', l)
+
+
+def front(B, base):
+    """V grille over a dark cross bar, lower opening behind the silver ledge, bumper vents with their light strip, marker, winglets, splitter, lamps."""
+    nz = B.zone((.2, 0, -1), -.05, (-1, 1000, 170, 720, -1000, -560)); f = lambda P, g=0.0, r=2: B.region('F', ref(P, r), g); W = lambda m, d, c: B.put('Trim', wall(m, B.rim(m), d), color=c); headlamp(B)
+    # grille opening: everything in it stands on its own behind the skin
+    a, _ = B.opening(f(GRILLE), nz, 120, size=28, paint_lip=10); B.put('Trim', a.inset(112), color=(5, 5, 6)); y = lambda m: m.V[:, 1]; sel = lambda m, lo, hi: cut(cut(m, lambda q: lo - y(q), size=30)[0], lambda q: y(q) - hi, size=30)[0]
+    p = np.array(VBAR, float); t = norm(np.gradient(p, axis=0) * (1, 1, 0)); n = np.stack([-t[:, 1], t[:, 0], 0 * t[:, 0]], 1); n[0] = (0, 1, 0); w = np.array([1, 1, 1, .92, .74, .5, .4])[:, None]; L = [p + n * 4 + (0, 0, 58), p - n * 2 + (0, 0, 5), p, p + n * 22 * w + (0, 0, 6), p + n * 25 * w + (0, 0, 10), p + n * 42 * w + (0, 0, 74)]
+    B.put('Metal', grid(np.array(L[1:]), hard=28, toward=(0, 900, -2400)), color=(168, 172, 179)); B.put('Trim', grid(np.array(L[:2]), DARK, toward=(0, 0, -900)))
+    x = np.linspace(0, 330, 9); up = grid([[(q, h, z + 26 * (q / 330) ** 2) for q in x] for h, z in ((560, -800), (606, -788), (652, -776))], toward=(0, 600, -3000)); inside = lambda q: np.interp(q[:, 0], p[:, 0], p[:, 1]) + 8 - q[:, 1]
+    B.put('Trim', cut(up, lambda m: inside(m.V), size=30)[0].inset(16), color=(5, 5, 6)); B.keep('Trim', comb(cut(up, lambda m: inside(m.V), size=30)[0], 25, 3.4, 9, squash=.62, color=(20, 20, 22)))
+    bar = sel(a, 404, 500).inset(9); B.put('Trim', bar, color=(47, 48, 52)); W(bar, 70, (47, 48, 52)); net = cut(sel(a, 236, 404), lambda m: m.V[:, 0] - 396, size=30)[0].inset(64); B.keep('Trim', comb(net, 30, 4, 10, squash=.55, color=(15, 15, 17)))
+    B.put('Trim', box((12, 150, 60), (420, 332, -826), 2, rot('z', 9)), color=(58, 60, 64))
+    for q, s in ((face(base, 347, 474, -1) + (0, 0, 8), 'Trim'), (face(base, 596, 590, -1), 'Body')): c = lathe([(-6, 12), (3.5, 10.5), (2, 9), (1, .5)], 14).transform(rot('y', 90)).moved(q); B.put(s, c if c.N[:, 2].mean() < 0 else c.flipped(), color=(52, 53, 57) if s == 'Trim' else None)
+    # bumper vents
+    v = B.zone((.4, 0, -1), -.2, (560, 1000, 230, 560, -860, -560)); a, _ = B.opening(f(VENT, 0, 1), v, 80, size=20, wall_color=GLOSS); B.put('Trim', a.inset(70), color=(6, 6, 7)); led, rest, _, _ = cut(a, f(LEDS, 0, 1), size=14)
+    led = led.inset(12); u = B.cam['F'](led.V)[:, 0]; B.put('Trim', led, color=(58, 61, 66)); W(led, 40, (22, 23, 26)); B.keep('Trim', comb(rest.inset(30), 22, 3.2, 10, squash=.7, color=(34, 35, 39), where=lambda q: B.cam['F'](q)[:, 1] > 452))
+    for x0, x1, h0, h1 in ((773.5, 781, 437, 446.5), (785.5, 794, 439, 448.5), (798, 806.5, 440.5, 450.5), (809.5, 817.5, 442, 451)): q = cut(a, f([(x0, h0), (x1, h0 + .8), (x1, h1 + .8), (x0, h1)], 0, 1), size=10)[0].inset(5); B.put('HeadR', q); W(q, 9, (120, 124, 131))
+    mk = B.zone((.6, 0, -.6), .0, (780, 1100, 560, 720, -480, -200)); q, B.shell, eq, _ = cut(B.shell, f(MARKER, r=1.5), size=16, where=mk); q = q.inset(-2); B.put('IndicatorFR', q, wall(q, eq, 6)); B.seam('F', [(677, 367), (690, 369), (700, 369.5), (715, 367), (735, 362.5), (742, 363)], 1.4, B.zone((.6, 0, -.6), .0, (700, 1100, 560, 720, -600, -380)), 9, 20)
+    # black below the ledge, winglet and splitter
+    low = [0, 180, 360, 490, 660, 790], [190, 192, 195, 193, 187, 184]; k, _, _, _ = B.take(lambda m: m.V[:, 1] - np.interp(m.V[:, 0], *low), B.zone(None, box=(-1, 1000, 60, 260, -1100, -640)), 30); B.put('Trim', k.inset(16), color=BLACK); q = np.stack([spline(np.array(l, float), 3) for l in WINGLET]); r = q[0][::-1]
+    B.take(lambda m: m.V[:, 1] - np.interp(m.V[:, 2], r[:, 2], r[:, 1]), B.zone(None, box=(640, 1000, 60, 270, -660, -362)), 26); T = q.copy(); T[0] += (1, -2, 0); B.put('Trim', grid(T, hard=34, toward=(4000, 260, -500)), grid([T[0] - (12, 0, 0), T[0]], toward=(900, 900, -500)), grid([T[2], T[2] - (170, -2, 0)], toward=(800, -900, -500)), grid([T[:, 0], T[:, 0] - (60, 0, 0)], toward=(900, 200, 900)), color=GRAPHITE)
+    e = np.array([T[0, -1], T[1, -1], T[2, -1]]); B.put('Trim', grid([e, e + [(-14, 0, -20), (-26, 0, -22), (-34, 0, -18)], e + [(-60, 0, -40), (-70, 0, -40), (-80, 0, -30)]], hard=20, toward=(600, 200, -3000)), color=(28, 29, 32))
+    q = np.array(BLADE, float); i = np.stack([q[:, 0] * .84, q[:, 1] * .84], 1); P = lambda c, h: np.stack([c[:, 0], np.full(len(c), h) - 14 * np.clip((c[:, 0] - 560) / 230, 0, 1), c[:, 1]], 1); B.put('Trim', grid([P(i, 170), P(q, 162), P(q, 147), P(i, 146)], hard=30, toward=(400, 700, -2400)), color=BLACK)
+
+# rear: photo R (pixels) or seen from behind (x, y) in mm
+PLATE = [(-60, 696), (0, 696), (205, 694), (362, 694), (349, 655), (329, 602), (308, 559), (298, 526), (285, 503), (269, 493), (0, 490), (-60, 490)]
+SKIRT = [0, 150, 264, 332, 356, 420, 485, 600, 750, 845], [463, 464, 463, 463, 465, 479, 485, 488, 490, 496]   # lower edge of the painted bumper
+FLANK = [3100, 3203, 3401, 3504, 3570, 3600], [297, 312, 351, 371, 381, 385]                                        # the same behind the wheel: z, y
+FRAME = [(0, 417, 3769), (90, 418, 3768), (211, 418, 3761), (307, 417, 3756), (330, 415, 3751), (347, 407, 3742), (365, 393, 3733), (385, 371, 3724), (413, 337, 3709), (439, 301, 3692), (477, 253, 3672), (496, 224, 3656)]   # silver frame of the diffuser, upper edge
+EXHAUST = [(450, 345), (473, 365), (505, 383), (533, 407), (603, 416), (760, 418), (812, 412), (824, 393), (828, 339), (822, 276), (794, 243), (677, 226), (571, 220), (531, 232), (505, 268), (476, 307)]
+PIPES = ((573, 314, 3664), (705, 313, 3602))
+LOUVRE = [(3473, 319), (3272, 283), (3299, 260), (3322, 242), (3352, 228), (3411, 240), (3514, 262)]
+WINGSEAM = [(3258, 984), (3294, 971), (3316, 922), (3341, 908), (3365, 884), (3385, 850), (3403, 805), (3404, 740), (3400, 697), (3382, 658), (3330, 646), (3250, 635), (3140, 621)]
+REFLECTOR = [(715.5, 265), (722.5, 265), (733.5, 354), (725.5, 354)]
+TAILS = (((690, 856, 3495), 112, 51, 91, (4, -14), 103.5, 'IndicatorRR'), ((481, 829, 3585), 87, 38.5, 72.5, (1, -7), 83.7, 'ReverseR'))   # lens centre, radii of lens, clear centre and light ring; offset and radius of the tube (fitted to R and T)
+WING = [((0, 1113, 3650), (0, 1117, 3425), 24), ((150, 1112, 3641), (150, 1116, 3418), 24), ((340, 1106, 3588), (330, 1113, 3392), 24), ((480, 1102, 3557), (470, 1111, 3376), 24), ((585, 1099, 3547), (570, 1110, 3358), 25), ((636, 1092, 3543), (626, 1104, 3326), 26), ((668, 1072, 3532), (664, 1086, 3286), 26), ((680, 1048, 3514), (692, 1060, 3242), 25), ((674, 1028, 3497), (711, 1031, 3203), 22), ((640, 1014, 3508), (668, 1014, 3290), 18), ((582, 1003, 3528), (566, 1009, 3345), 15), ((513, 997, 3541), (494, 1007, 3400), 12), ((447, 998, 3553), (430, 1006, 3462), 9), ((376, 1003, 3558), (374, 1004, 3536), 3)]   # rear edge, front edge, thickness
+
+
+def frame(up, out):
+    """Axes of a disc that looks to the rear, tilted by two angles (degrees): normal, right, up."""
+    p, y = np.radians(up), np.radians(out); n = np.array([np.sin(y) * np.cos(p), np.sin(p), np.cos(y) * np.cos(p)]); u = norm(np.cross((0, 1, 0), n)); return n, u, np.cross(n, u)
+
+
+def taillamps(B):
+    """Two round lamps a side: a painted tube sunk into the body, at its bottom the tilted red lens with a light ring, a dished field and a cut-glass centre."""
+    m, a1, a2 = frame(10, 0); n, u, v = frame(28.7, 16.4); z = B.zone(None, box=(330, 860, 700, 1000, 3400, 3800))
+    for c, R, core, ring, (s1, s2), rt, centre in TAILS:
+        c = np.array(c, float); _, _, b, eb = B.take(lambda q: np.hypot((q.V - c) @ a1 - s1, (q.V - c) @ a2 - s2) - rt, z, 14); E, inv = np.unique(eb, return_inverse=True); V, N = b.V[E], b.N[E]; o = c + a1 * s1 + a2 * s2; d = V - o; rad = norm(d - np.outer(d @ m, m)); k = len(E)
+        lens = lambda P: P + np.outer((c - P) @ n / (m @ n), m); rows = [V, V - m * 2 - rad * 1.2, V - m * 6 - rad * 2.4, lens(V - rad * 2.4)]; nn = [N, norm(N - rad), -rad, -rad]; e = inv.reshape(-1, 2); F = [f for j in range(3) for i0, i1 in e for f in ((j * k + i0, j * k + i1, j * k + k + i1), (j * k + i0, j * k + k + i1, j * k + k + i0))]
+        t = Mesh(np.concatenate(rows), F, np.concatenate(nn)); g = np.cross(t.V[t.F[:, 1]] - t.V[t.F[:, 0]], t.V[t.F[:, 2]] - t.V[t.F[:, 0]]); t = t if (g * t.N[t.F[:, 0]]).sum() > 0 else Mesh(t.V, t.F[:, ::-1], t.N); B.put('Body', t)
+        M = np.stack([n, v, -u], 1); M = M if np.linalg.det(M) > 0 else np.stack([n, v, u], 1); put = lambda q, seg=36: (lambda w: w if (w.N @ n).sum() > 0 else w.flipped())(lathe(q, seg).transform(M).moved(c)); red, w = (84, 7, 11), R / 112
+        th = np.linspace(0, 2 * np.pi, 36, endpoint=False); edge = lens(o + np.outer(np.cos(th), a1 * (rt + 1)) + np.outer(np.sin(th), a2 * (rt + 1))); q = edge - c; al = np.arctan2(q @ v, q @ u); inner = c + (ring + 7 * w) * (np.outer(np.cos(al), u) + np.outer(np.sin(al), v)) - n * .5; B.put('Trim', grid(np.array([np.r_[edge, edge[:1]], np.r_[inner, inner[:1]]]), hard=80, toward=c + n * 900), color=(58, 5, 9))
+        B.put('TailR', put([(-1, ring + 7 * w), (5, ring + 5.5 * w), (8, ring + 1 * w), (7, ring - 4 * w), (0, ring - 7 * w)])); r1, r0 = ring - 7 * w, core + 5
+        B.put('Trim', put([(0, r1), (-4, r1 - 2 * w)]), color=red); B.put('BrakeR', put([(-4, r1 - 2 * w), (-8, r0 + .5 * (r1 - r0)), (-10, r0)]))
+        B.put('Trim', facet(put([(-10, r0), (-5, r0 - 1), (-5, core + 1), (-9, core)]), 40), color=(150, 154, 161)); B.put('Trim', spark(put([(-9, core), (-17, .84 * core), (-24, .62 * core), (-27, .46 * core)], 22), 60, 245, 21)); B.put(centre, put([(-27, .46 * core), (-23, .43 * core), (-23, .33 * core), (-27, .30 * core)], 18)); B.put('Trim', spark(put([(-27, .30 * core), (-20, .2 * core), (-17, .5)], 10), 90, 250, 30))
+
+
+def rear(B, base):
+    """Tail lamps, boot lid, plate recess, dark diffuser in its silver frame with mesh and four pipes, corner panels with louvres, seams, wing."""
+    taillamps(B); l = lambda V: np.interp(V[:, 0], [400, 433, 521, 605, 682, 776, 832], [560, 565, 583, 598, 609, 620, 624]); k = lambda V: 9 * step((V[:, 0] - 370) / 260) * (1 - step((V[:, 0] - 800) / 34)) * (V[:, 2] > 3480)
+    a, b, _, _ = cut(refine(B.shell, lambda m: np.where((m.V[:, 2] > 3480) & (m.V[:, 0] > 340) & (np.abs(m.V[:, 1] - 610) < 190) & (m.N[:, 2] > .3), 0, 300.), 30), lambda m: m.V[:, 1] - l(m.V), size=30, where=B.zone((0, 0, 1), .25, (340, 838, 520, 660, 3480, 3900))); down = lambda V: k(V) * np.clip(1 - (l(V) - V[:, 1]) / 130, 0, 1); over = lambda V: k(V) * (1 - step((V[:, 1] - l(V)) / 190))
+    B.shell = join(push(a, down), push(b, lambda V: np.where(V[:, 1] < l(V) - .5, down(V), over(V)))); X = lambda V: np.where(V[:, 2] > 3552, np.interp(V[:, 1], [861, 909, 943, 976, 990], [500, 505, 520, 529, 533]), np.interp(V[:, 2], [2990, 3200, 3400, 3552], [574, 567, 556, 533])); g = REARGLASS[8:12][::-1]; x, y, z = (lambda V: V[:, 0]), (lambda V: V[:, 1]), (lambda V: V[:, 2]); W = lambda m, e, d, c: B.put('Trim', wall(m, e, d), color=c)
+    H = B.groove(lambda m: np.maximum(np.maximum(x(m.V) - X(m.V), np.where(z(m.V) > 3500, 861 - y(m.V), -60)), np.interp(x(m.V), [p[0] for p in g], [p[1] for p in g]) + 8 - z(m.V)), B.zone(None, box=(-1, 640, 830, 1080, 2960, 3720)), 5, 13, 50); B.put('Body_trunk', H)
+    t = lambda V: np.clip((y(V) - 490) / 204, 0, 1); gap = lambda V: np.interp(y(V), [490, 503, 526, 559, 602, 655, 694], [268, 285, 298, 308, 329, 349, 362]) - x(V); rim = lambda V: 5 + 27 * t(V); a, _, B.shell, eb = B.take(B.region('rear', ref(PLATE, 6)), B.zone((0, 0, 1), .3, (-1, 420, 440, 740, 3600, 3900)), 26)
+    flat, slope, _, _ = cut(refine(a, lambda m: np.abs(gap(m.V) - rim(m.V)) - 12, 16), lambda m: rim(m.V) - gap(m.V), size=16); d = lambda V: 9 + 27 * t(V); g1 = lambda V: d(V) * np.clip(gap(V) / rim(V), 0, 1); p = [push(q, lambda V, h=h: -h(V), flat=(0, 0, 1)) for q, h in ((flat, d), (slope, g1))]; w = wall(B.shell, eb, 1.0); k = len(w.V) // 2; V0 = w.V[:k]; w = Mesh(np.concatenate([V0, V0 - np.outer(g1(V0), (0, 0, 1))]), w.F); B.put('Body', w.keep(w.area() > .05)); B.shell = join(B.shell, *p)
+    # dark lower part
+    low = lambda m: np.minimum(np.maximum(y(m.V) - np.interp(x(m.V), *SKIRT), x(m.V) - 840), y(m.V) - np.interp(z(m.V), *FLANK)); d, ed, b, eb = B.take(low, B.zone(None, box=(-1, 1000, 0, 520, 3150, 3900)), 26); B.put('Body', wall(b, eb, 9)); d = d.inset(6); gz = B.zone((0, 0, 1), .1, (-1, 850, 0, 520, 3480, 3900))
+    F = np.array(FRAME, float); t = norm(np.gradient(F, axis=0) * (1, 1, 0)); nn = np.stack([t[:, 1], -t[:, 0], 0 * t[:, 0]], 1); wd = np.array([27, 26, 21, 15, 14, 14, 15, 16, 16, 16, 16, 15.])[:, None]; f0, f1 = F + (0, 0, 7), F + nn * wd + (0, 0, 6)
+    B.put('Metal', grid(np.array([F - nn * 2 - (0, 0, 14), f0 - nn * 1, f0 + nn * 4 + (0, 0, 4), f1, f1 - (0, 0, 40)]), hard=30, toward=(0, 300, 6000)), color=(158, 161, 167)); q = (f0 + f1)[:, :2] / 2
+    a, d, _, e = cut(d, B.region('rear', [(-60, q[0, 1])] + q.tolist() + [(505, 60), (-60, 60)]), size=30, where=gz); W(d, e, 130, (12, 12, 13)); B.put('Trim', a.inset(150), color=(5, 5, 6)); zf = lambda X: np.interp(X, F[:, 0], F[:, 2])
+    for h, hw, o in ((372, 372, 60), (345, 392, 52), (318, 412, 44), (292, 432, 36)): X1 = np.linspace(0, hw, 8); B.put('Trim', grid([np.stack([X1, 0 * X1 + h + dh, zf(X1) - o - dz], 1) for dh, dz in ((4, 40), (4, 0), (-4, 0), (-4, 40))], hard=30, toward=(0, h, 9000)), color=(21, 21, 23))
+    L = np.array([(0, 272, 3736), (242, 272, 3728), (382, 271, 3712), (418, 257, 3702), (462, 218, 3680)], float); B.put('Trim', grid([L + (0, 4, -60), L + (0, 7, 0), L + (0, -9, 2), L + (0, -40, -30), L + (0, -88, -130)], hard=30, toward=(0, 300, 6000)), color=(19, 19, 21))
+    a, d, _, e = cut(d, B.region('rear', ref(EXHAUST, 6)), size=22, where=gz); W(d, e, 100, (24, 25, 27)); B.put('Trim', a.inset(92), color=(5, 5, 6)); zp = lambda X: 3663 - .47 * (X - 573); oval = lambda r: [(573 + (132 if np.cos(t) >= 0 else 0) + r * np.cos(t), 313 + r * np.sin(t)) for t in np.linspace(-np.pi, np.pi, 33)]
+    B.keep('Trim', comb(cut(a.inset(26), lambda m: 80 - np.hypot(x(m.V) - np.clip(x(m.V), 573, 705), y(m.V) - 313), size=22)[0], 20, 3.2, 7, squash=.75, color=(34, 35, 38))); B.put('Trim', grid([[(X0, Y0, zp(X0) + h) for X0, Y0 in oval(r)] for r, h in ((82, -60), (85, -22), (82, -14), (76, -16), (72, -70))], hard=40, toward=(640, 313, 6000)), color=(46, 47, 51))
+    for c in PIPES:
+        t = lathe([(-90, 50), (-8, 56.5), (0, 57), (3, 55), (1, 52), (-10, 50), (-105, 48)], 26).transform(rot('y', -90)); t = facet(t if t.N[t.V[:, 2] > 1][:, 2].mean() > 0 else t.flipped(), 30); t.V[:, 2] -= .42 * t.V[:, 0]; B.put('Metal', t.moved(c), color=(142, 139, 137)); k = lathe([(-88, 49), (-88.5, .5)], 16).transform(rot('y', -90)); B.put('Trim', (k if k.N[:, 2].mean() > 0 else k.flipped()).moved(c), color=(5, 5, 6))
+    side = B.zone((1, 0, 0), .1, (700, 1000, 150, 420, 3160, 3600)); a, d, _, e = cut(d, B.region('side', ref(LOUVRE, 5)), size=16, where=side); W(d, e, 46, (92, 94, 99)); B.put('Trim', a.inset(44), color=(6, 6, 7))
+    for p0, p1 in (((3414, 303), (3452, 247)), ((3353, 292), (3402, 236)), ((3288, 281), (3351, 228))):
+        P = B.on([p0[1], p1[1]], [p0[0], p1[0]], -7.0); q = P + (-40, 0, 30); o = np.array((0, 0, 4.0)); t = P.mean(0) + (900, 0, 300); B.put('Trim', grid([q + o, P + o], toward=t + (0, 0, 9000)), grid([P, q], toward=t - (0, 0, 9000)), color=(30, 31, 34)); B.put('Trim', grid([P + o * 1.6, P - o * .6], toward=t + (9000, 0, 0)), color=(150, 153, 159))
+    d2, p, w = dent(d, B.region('side', [(3566, 354), (3500, 347), (3363, 324), (3170, 283), (3170, 268), (3280, 291), (3470, 324)]), side, lambda V: 13 * step((3566 - z(V)) / 120), 20, 14); k = lambda m: m.V[:, 0] - 841; back, rim, _, _ = cut(join(d2, p), k, size=30, where=gz); B.put('Trim', back, color=(21, 22, 24)); B.put('Trim', rim, w, color=GRAPHITE)
+    # seams, reflector, sensors
+    B.seam('side', spline(WINGSEAM, 3), 3.5, B.zone((1, .8, 0), .05, (640, 1000, 560, 1010, 3100, 3440)), 9, 24); q, B.shell, eq, _ = cut(B.shell, B.region('R', REFLECTOR), size=16, where=B.zone((1, 0, .3), .1, (780, 940, 680, 930, 3300, 3480))); q = q.inset(-1.5); B.put('Trim', q, wall(q, eq, 5), color=(120, 8, 13))
+    for a, b in ((376, 591), (765, 645)): c = lathe([(-4, 12), (2.5, 10.5), (1.2, 9.5), (1, .5)], 12).transform(rot('y', -90)).moved(face(base, a, b, 1)); B.put('Body', c if c.N[:, 2].mean() > 0 else c.flipped())
+    wing(B, base); fittings(B, base)
+
+
+def wing(B, base):
+    """Boot wing: a blade that turns down at both ends, runs forward onto the rear quarter and back inward along the boot; middle post, brake light under the blade."""
+    q = [np.array([k[i] for k in WING], float) for i in range(3)]; E, L = (spline(q[i], 2) for i in (0, 1)); th = np.interp(np.linspace(0, len(WING) - 1, len(E)), np.arange(len(WING)), q[2]); mid = (E + L) / 2; t = norm(np.gradient(mid, axis=0)); c = E - L; up = norm(np.cross(c, t)); up = up if up[0, 1] > 0 else -up; h = th[:, None]
+    B.put('Body', grid([L - up * .12 * h, L + c * .03 + up * .22 * h, L + c * .3 + up * .5 * h, L + c * .7 + up * .5 * h, E + up * .28 * h, E - up * .22 * h, L + c * .55 - up * .5 * h, L + c * .15 - up * .4 * h, L - up * .12 * h], hard=44, toward=(300, 9000, 3400)))
+    X = np.linspace(0, 186, 6); ze = np.interp(X, E[:14, 0], E[:14, 2]); s = lambda y, dz: np.stack([X, 0 * X + y, ze + dz], 1); B.put('BrakeR', grid([s(1107, -1), s(1104, 1.5), s(1090, -2), s(1087, -5)], toward=(0, 1100, 9000))); B.put('Body', grid([s(1087, -5), s(1086, -60), s(1101, -120)], toward=(0, 0, 3500)), grid([[(186, 1108, ze[-1] - 1), (186, 1108, ze[-1] - 120)], [(186, 1087, ze[-1] - 5), (186, 1090, ze[-1] - 100)]], toward=(900, 1100, 3500)))
+    o = [(22 * np.cos(a) * (.5 if np.sin(a) < 0 else 1), 52 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 14, endpoint=False)]; R = [[(px * k, h, zc + pz * kz) for px, pz in o + o[:1]] for h, zc, k, kz in ((lookup(base, 0, 3520)[1] - 6, 3512, 2.0, 1.25), (1030, 3515, 1.35, 1.05), (1052, 3524, 1.05, .92), (1072, 3536, 1.0, .9), (1096, 3552, 1.15, 1.0))]; m = Mesh(np.array(R).reshape(-1, 3), [f for i in range(4) for j in range(14) for f in ((i * 15 + j, i * 15 + j + 1, i * 15 + 16 + j), (i * 15 + j, i * 15 + 16 + j, i * 15 + 15 + j))]); B.whole['Body_post'] = m if (m.N[:, 0] * m.V[:, 0]).sum() > 0 else m.flipped()
+    r = lambda m: 78 * np.hypot((m.V[:, 2] - 3156) / 82, (m.V[:, 1] - 833) / 75) - 78; a = cut(cut(B.shell, lambda m: r(m) - 1.6, size=16, where=B.zone((1, 0, 0), .2, (700, 1000, 700, 960, 3000, 3300)))[0], lambda m: r(m) + 1.6, size=16)[1]; B.whole['Trim_flap'] = a.inset(-.7).color(rgb(DARK))   # fuel lid: right side only
+
+
+GARNISH = np.array([[(884, 776, 728), (900, 768, 610), (914, 760, 502)], [(893, 771, 728), (912, 763, 610), (924, 754, 502)], [(894, 755, 726), (912, 735, 612), (922, 714, 528)], [(884, 751, 726), (898, 729, 614), (905, 708, 534)]], float)   # chrome blade over the vent
+RIM = [(868, 1051, 1125), (881, 1072, 1128), (914, 1079, 1135), (954, 1075, 1144), (990, 1063, 1151), (1020, 1040, 1158), (1029, 1017, 1160), (1028, 985, 1159), (1011, 962, 1156), (984, 950, 1150), (947, 943, 1142), (907, 943, 1133), (883, 946, 1128), (871, 965, 1126), (866, 1008, 1125)]   # rear edge of the mirror (R)
+
+
+def fittings(B, base):
+    """Vent behind the front wheel with its bright frame and blade, painted door mirrors on a foot, grey window corner."""
+    e = np.array(EDGE, float); y = np.array([716, 640, 560, 480, 420, 376, 350.]); z = np.interp(y, e[::-1, 1], e[::-1, 0]); o = np.stack([[909, 911, 911, 909, 905, 900, 895], y, z + 3], 1); w = np.array([1, 1, 1, .98, .9, .72, .3])[:, None]; i = o + w * (-33, 0, 50); L = lambda t, out=0: o + (i - o) * t + (out * .83, 0, out * .55)
+    B.put('Trim', grid([L(0, -8), L(.02, 2), L(.14, 4), L(.86, 2), L(1, 1), L(1.02, -14)], hard=30, toward=(4000, 500, 4000)), color=(186, 190, 197))
+    for a, b in ((702, 566), (536, 412)):
+        h = np.linspace(a, b, 4); P = lambda t, out: np.stack([np.interp(h, y[::-1], L(t, out)[::-1, k]) if k != 1 else h - (0 if t < .5 else 5) for k in range(3)], 1); B.put('Trim', grid([P(.36, 4.6), P(.76, 3.8)], toward=(4000, 500, 4000)), color=(6, 6, 7))
+    B.put('Metal', grid(GARNISH, hard=26, toward=(4000, 900, 1500)), color=(150, 153, 159)); g = GARNISH[:, -1]; B.put('Metal', Mesh(np.concatenate([g, [g.mean(0)]]), [(4, k, (k + 1) % 4) for k in range(4)]), color=(150, 153, 159))
+    # mirror: the rear edge from photo R, its front face runs back towards the outer end (F)
+    q = np.concatenate([spline(np.array(RIM + RIM[:1], float), 2)[:-1]]); c = q.mean(0); zf = lambda X: 984 + (X - 855) * .80; R = []
+    for t, k, dy in ((0, 1, 0), (.3, 1.01, 0), (.62, .985, 0), (.86, .90, 1), (1.0, .70, 3), (1.05, .40, 5)): P = c + (q - c) * k; P[:, 1] += dy; P[:, 2] = q[:, 2] + t * (zf(P[:, 0]) - q[:, 2]); R.append(P)
+    R.append(np.tile(R[-1].mean(0) + (0, 0, -2), (len(q), 1))); R = [np.r_[P, P[:1]] for P in R]; m = weld(Mesh(np.array(R).reshape(-1, 3), [f for a in range(len(R) - 1) for b in range(len(q)) for f in ((a * (len(q) + 1) + b, a * (len(q) + 1) + b + 1, (a + 1) * (len(q) + 1) + b + 1), (a * (len(q) + 1) + b, (a + 1) * (len(q) + 1) + b + 1, (a + 1) * (len(q) + 1) + b))])); m = m if ((m.V - m.V.mean(0)) * m.N).sum() > 0 else m.flipped()
+    low, m, _, em = cut(m, lambda n: np.maximum(n.V[:, 1] - np.interp(n.V[:, 0], [846, 875, 973, 1066], [950, 966, 984, 1002]), 852 - n.V[:, 0]), size=16, where=B.zone((0, 0, -1), .12)); B.put('Body', m); B.put('Trim', wall(m, em, 4), low.inset(2.5), color=(13, 13, 15))
+    s1, s2 = c + (q - c) * .93, c + (q - c) * .87; s2[:, 2] -= 9; B.put('Trim', grid([np.r_[q, q[:1]], np.r_[s1, s1[:1]], np.r_[s2, s2[:1]]], hard=30, toward=c + (0, 0, 900)), color=(14, 14, 16)); n = len(q); g = Mesh(np.concatenate([[c - (0, 0, 9)], s2]), [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)]); B.put('Metal', g if g.N[0, 2] > 0 else g.flipped(), color=(120, 134, 150))
+    a = np.linspace(0, 2 * np.pi, 17); f = [np.stack([X + 0 * a if np.ndim(X) == 0 else X[0] + X[1] * np.cos(a), Y + ry * np.sin(a) + ty * np.cos(a), Z + rz * np.cos(a)], 1) for X, Y, Z, ry, rz, ty in ((832, 899, 1006, 34, 66, -4), (862, 905, 1012, 30, 56, -4), ((874, 14), 928, 1030, 16, 44, 0), ((882, 24), 950, 1048, 3, 38, 0))]; B.put('Body', grid(np.array(f), hard=60, toward=(1400, 700, 1000)))
+    m, _, _, _ = cut(base, B.region('side', [(836, 958), (1046, 1067), (985, 1016), (950, 966)]), size=30, where=B.zone((1, 0, 0), .02, (560, 900, 940, 1100, 780, 1100))); B.put('Trim', m.inset(-1), color=(34, 35, 38))
+
+
+def build(levels=2):
+    B = Builder(cage().surface(levels)); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ronin_cams.json')); base = B.shell.copy()
+    glassy = bonnet(B, base); glassy += sides(B, base); front(B, base); rear(B, base); return B
