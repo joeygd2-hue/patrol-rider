@@ -57,6 +57,7 @@ function Draw.surface(
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 60
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local back = Instance.new("Frame")
 	back.Name = "Background"
 	back.Size = UDim2.fromScale(1, 1)

@@ -64,9 +64,24 @@ end
 function CivilianBuilder.describe(
 	bodyIndex: number,
 	colorIndex: number
-): { class: string, color: string, length: number, width: number }
+): {
+	class: string,
+	color: string,
+	length: number,
+	width: number,
+	height: number,
+	paint: Color3,
+}
 	local body = bodyAt(bodyIndex)
-	return { class = body.class, color = colorAt(colorIndex).name, length = body.length, width = body.width }
+	local color = colorAt(colorIndex)
+	return {
+		class = body.class,
+		color = color.name,
+		length = body.length,
+		width = body.width,
+		height = body.height,
+		paint = color.color,
+	}
 end
 
 type Ctx = { model: Model, parts: number }

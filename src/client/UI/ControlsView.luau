@@ -50,6 +50,7 @@ ControlsView.GROUPS = {
 			{ "CameraCycle", "Change camera" },
 			{ "LookBack", "Look back (hold)" },
 			{ "Map", "Map" },
+			{ "ScreenNext", "Next page on the car's screen" },
 			{ "Menu", "Menu" },
 		},
 	},

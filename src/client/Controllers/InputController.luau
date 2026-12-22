@@ -64,6 +64,7 @@ InputController.BINDINGS = {
 	Recover = { K.B, nil },
 	Menu = { K.Tab, nil },
 	Map = { K.M, nil },
+	ScreenNext = { K.N, nil },
 	Secure = { K.K, nil },
 } :: { [string]: { Enum.KeyCode? } }
 

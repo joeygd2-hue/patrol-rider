@@ -3,8 +3,9 @@
 	CockpitController — working cockpits.
 
 	Own car: instrument cluster (needles with inertia, rev limiter flutter,
-	start-up sweep, odometer, tell-tales), police console on the centre
-	screen, steering wheel, lever, pedals and 3D needles, the driver's hands,
+	start-up sweep, odometer, tell-tales), police console with its pages
+	(radar, map, radio, plates, reversing camera) on the centre screen, working
+	mirrors, steering wheel, lever, pedals and 3D needles, the driver's hands,
 	and what the cockpit camera needs (own head hidden, windows cleared).
 	Other cars closer than CockpitConfig.DISTANCE: only the steering wheel.
 
@@ -43,18 +44,21 @@ local CockpitCamera = require(Cockpit.CockpitCamera)
 local Console = require(Cockpit.Console)
 local Draw = require(Cockpit.Draw)
 local Hands = require(Cockpit.Hands)
+local Mirrors = require(Cockpit.Mirrors)
 local MovingParts = require(Cockpit.MovingParts)
+local ScreenFeed = require(Cockpit.ScreenFeed)
 local Windscreen = require(Cockpit.Windscreen)
 local PartBuilt = require(script.Parent.Parent.CarMesh.PartBuilt)
 local AudioController = require(script.Parent.AudioController)
 local EnvironmentController = require(script.Parent.EnvironmentController)
+local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
-local RadarController = require(script.Parent.RadarController)
 local VehicleController = require(script.Parent.VehicleController)
 
 local CockpitController = { Priority = 55 }
 
 CockpitController.DRAW_DISTANCE = 14 -- studs from the camera to the car centre
+CockpitController.GAP_RANGE = 40 -- studs the reversing camera warns about
 CockpitController.CHECK_INTERVAL = 0.25 -- seconds between looks for changed parts and near cars
 local BINDING = "PatrolriderCockpit"
 local SWEEP = CockpitConfig.Needles.dialSweep
@@ -85,6 +89,9 @@ type Own = {
 	arms: Arms.Arms?, -- cockpit view only
 	glass: Windscreen.View?, -- rain and wipers, cockpit view only
 	strokes: number,
+	mirrors: Mirrors.Mirrors?, -- cockpit view only
+	reflects: boolean, -- false once the mirrors failed: leave them alone
+	reversing: boolean,
 	input: Instruments.Input,
 	extra: Cluster.Extra,
 	info: Console.Info,
@@ -93,6 +100,7 @@ type Own = {
 local own: Own? = nil
 local others: { [Model]: MovingParts.Rig } = {}
 local checkTimer = 0
+local page = "radar" -- of the centre screen; kept while the player changes cars
 
 local function kitOf(def: VehicleCatalog.VehicleDef): CockpitConfig.Kit
 	return CockpitConfig.get(def.id, def.body.style, def.tier)
@@ -150,16 +158,15 @@ local function buildScreens(o: Own)
 		o.cluster = Cluster.build(clusterPart, kind, o.gauges.scale, theme, needles)
 	end
 	if consolePart then
-		o.console = Console.build(consolePart, theme.accent)
+		o.console = Console.build(consolePart, theme.accent, function(picked: string)
+			page = picked
+		end)
+		o.reversing = false
 	end
 end
 
 local function lit(part: BasePart?): boolean
 	return part ~= nil and part.Material == Enum.Material.Neon
-end
-
-local function speedOf(contact: Types.RadarContact?, unit: Units.SpeedUnit): number?
-	return if contact then Units.toDisplaySpeed(contact.speed, unit) else nil
 end
 
 local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.DriveState, dt: number)
@@ -181,24 +188,12 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 	end
 	local console = o.console
 	if console then
-		local radar = RadarController.getState()
-		local rear = radar.front.locked == nil
-			and (radar.rear.locked ~= nil or (radar.front.strongest == nil and radar.rear.strongest ~= nil))
-		local antenna = if rear then radar.rear else radar.front
 		local info = o.info
-		info.target = speedOf(antenna.strongest, unit)
-		info.fast = speedOf(antenna.fastest, unit)
-		info.lock = speedOf(antenna.locked, unit)
-		info.locked = antenna.locked ~= nil
-		info.antenna = if rear then "REAR" else "FRONT"
-		info.patrol = Units.toDisplaySpeed(math.abs(drive.speed), unit)
-		local plate = radar.plate
-		info.plate = if plate then plate.plate else ""
-		info.suspect = plate ~= nil and plate.suspect
-		info.stage = o.extra.emergency
-		local tone = o.model:GetAttribute(Attr.SirenTone)
-		info.tone = if type(tone) == "string" then tone else "off"
-		info.horn = o.model:GetAttribute(Attr.Horn) == true
+		info.page = page
+		ScreenFeed.fill(info, o.model, drive.speed, unit, o.extra.emergency, dt)
+		if console.reverse and o.mirrors then
+			ScreenFeed.reverse(info, o.def, drive.steer, Mirrors.gap(o.mirrors, CockpitController.GAP_RANGE), unit)
+		end
 		Console.update(console, info, dt)
 	end
 end
@@ -224,6 +219,14 @@ local function applyInside(o: Own)
 			Windscreen.destroy(o.glass)
 			o.glass = nil
 		end
+		if o.console then
+			Console.reversing(o.console, nil)
+		end
+		if o.mirrors then
+			Mirrors.destroy(o.mirrors)
+			o.mirrors = nil
+		end
+		o.reversing = false
 		return
 	end
 	if not o.arms or o.arms.folder.Parent == nil then
@@ -318,6 +321,9 @@ local function enter(model: Model, vehicleId: string)
 		arms = nil,
 		glass = nil,
 		strokes = 0,
+		mirrors = nil,
+		reflects = true,
+		reversing = false,
 		input = { speed = 0, rpm = 0, gear = 0, throttle = 0, brake = 0, handbrake = false, manual = false },
 		extra = {
 			clock = 0,
@@ -330,19 +336,7 @@ local function enter(model: Model, vehicleId: string)
 			traction = false,
 			emergency = 0,
 		},
-		info = {
-			target = nil,
-			fast = nil,
-			lock = nil,
-			locked = false,
-			antenna = "FRONT",
-			patrol = 0,
-			plate = "",
-			suspect = false,
-			stage = 0,
-			tone = "off",
-			horn = false,
-		},
+		info = ScreenFeed.new(),
 	}
 	own = o
 	bindOwn(o)
@@ -378,6 +372,39 @@ local function stepGlass(o: Own, speed: number, dt: number)
 			o.glass = nil
 		end
 	end
+end
+
+-- The mirrors, and the reversing camera while the car is in reverse.
+local function stepMirrors(o: Own, reverse: boolean, dt: number)
+	local mirrors = o.mirrors
+	if not mirrors then
+		if not o.reflects then
+			return
+		end
+		local ok, made =
+			pcall(Mirrors.new, o.def.id, o.model, o.root, ProfileController.getSetting("graphicsLow") == true)
+		if not ok or not made then
+			o.reflects = false
+			log.warn("mirrors unavailable: %s", tostring(made))
+			return
+		end
+		mirrors = made :: Mirrors.Mirrors
+		o.mirrors = mirrors
+	end
+	local console = o.console
+	local working = mirrors :: Mirrors.Mirrors
+	if console and reverse ~= o.reversing then
+		o.reversing = reverse
+		if reverse then
+			Console.reversing(console, Mirrors.lens(o.def.body.length), function(parent: Instance)
+				Mirrors.camera(working, parent)
+			end)
+		else
+			Mirrors.closeCamera(working)
+			Console.reversing(console, nil)
+		end
+	end
+	Mirrors.step(working, dt)
 end
 
 local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
@@ -431,6 +458,7 @@ local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
 	end
 	if o.inside then
 		stepGlass(o, drive.speed, dt)
+		stepMirrors(o, drive.gear < 0, dt)
 	end
 	local close = eye ~= nil and (o.root.CFrame.Position - eye).Magnitude < CockpitController.DRAW_DISTANCE
 	if o.drawn and (inside or close) then
@@ -509,6 +537,12 @@ function CockpitController.Init(_self: any) end
 function CockpitController.Start(_self: any)
 	VehicleController.Entered:Connect(enter)
 	VehicleController.Exited:Connect(leave)
+	ScreenFeed.start()
+	InputController.Action:Connect(function(action: string, pressed: boolean)
+		if action == "ScreenNext" and pressed and own then
+			page = Console.nextPage(page)
+		end
+	end)
 	-- after the camera (+1) and the mesh rigs (+5)
 	RunService:BindToRenderStep(BINDING, Enum.RenderPriority.Camera.Value + 6, function(dt: number)
 		CockpitController.update(dt)
