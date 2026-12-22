@@ -59,7 +59,8 @@ Three-row utility: `cars/outrider_hp.py`, with a dash laid out from one interior
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
    `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever), `brawler.py` the one of the big muscle coupe (two round dials
    behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console), `manta.py` the one of the low mid-engine coupe (hooded
-   digital cluster, screen on a bright ledge, wall with the row of climate keys between the seats, squared wheel; its `Shifter` part are the gear toggles). Low tail: `line_to` ends the inside lining and
+   digital cluster, screen on a bright ledge, wall with the row of climate keys between the seats, squared wheel; its `Shifter` part are the gear toggles), `samurai.py` the one of
+   the Japanese all-wheel-drive coupe (black dash over a leather band, round end vents, arched dial housing with switch pods, screen between key columns, T-lever). Low tail: `line_to` ends the inside lining and
    `shelf` sets the corner of the parcel shelf, or both show through the boot lid.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
