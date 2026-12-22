@@ -3,6 +3,7 @@
 A car gives: `sta` (z of the side stations), `rows` (bottom to belt: x, y and optional dz along z), `front` and `rear`
 (per row: x, y, z of four columns from the centre outwards) and `top` (per station: rail, two inner points, centre).
 """
+import hashlib, json, os
 import numpy as np
 from surf import Mesh, catmull_clark, fit_cage, pchip
 
@@ -44,6 +45,18 @@ class Cage:
             q = nf if p == 'f' else nf + ns - 1 if p == 'r' else p
             for r in range(a, b): cr[(vid(r, q), vid(r + 1, q))] = s
         self.P, self.Q, self.crease = P, Q, cr
+
+    # ---- result of cagefit.py: fitted points for exactly these tables
+    def _file(self, car): return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cars', car + '_cage.json')
+
+    def _key(self): return hashlib.md5(np.round(self.P, 3).tobytes()).hexdigest()[:12]
+
+    def save(self, car, P): json.dump({'tables': self._key(), 'P': np.round(P, 1).tolist()}, open(self._file(car), 'w')); print('wrote', car + '_cage.json')
+
+    def load(self, car):
+        d = json.load(open(self._file(car)))
+        if d['tables'] != self._key(): raise SystemExit(f'the tables of {car} changed: run python cagefit.py {car}')
+        self.P = np.array(d['P'], float); self.P[np.abs(self.P[:, 0]) < 1, 0] = 0; n = self.band.shape[0] * self.band.shape[1]; self.band, self.top = self.P[:n].reshape(self.band.shape), self.P[n:].reshape(self.top.shape); return self
 
     def full(self):
         """Mirrored cage; the centre points (x = 0) are shared."""
