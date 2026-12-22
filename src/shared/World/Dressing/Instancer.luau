@@ -57,7 +57,7 @@ Instancer.__index = Instancer
 
 local LOOKS = DressingConfig.Looks
 local PARKED = DressingConfig.parked
-local CAR_COST = 12 -- part-built civilian minus plate gui, measured by the spec
+local CAR_COST = CivilianBuilder.MAX_INSTANCES -- until a template is built and measured
 local BEAM_COST = 3 -- two attachments and the beam
 local AMBER = Color3.fromRGB(255, 160, 30)
 

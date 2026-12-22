@@ -630,17 +630,20 @@ DressingConfig.parked = {
 -- shoulder, call boxes every `callBoxEvery` on both carriageways.
 --   "cones too close to the lane line" -> raise roadside.coneInset
 DressingConfig.roadside = {
-	zones = { Vector2.new(-3400, -5200), Vector2.new(6900, -1800), Vector2.new(-6900, 1800), Vector2.new(3600, 5300) },
+	-- wanted spots (snapped to the nearest 4-lane ground section with room);
+	-- all four are outside the loop, so they land on the outer carriageway
+	zones = { Vector2.new(-5700, -4250), Vector2.new(6900, -1800), Vector2.new(-6900, 1800), Vector2.new(4900, 5200) },
 	zoneLength = 420,
 	coneSpacing = 18,
 	coneInset = 1.6, -- cone centre beyond the lane edge (on the shoulder)
 	breakdowns = {
+		-- kept 300+ studs from the speed-trap points and away from ramp gores
 		{ at = Vector2.new(-200, -4600), police = true },
 		{ at = Vector2.new(4800, -4950), police = false },
 		{ at = Vector2.new(6200, 2600), police = false },
-		{ at = Vector2.new(-1800, 4600), police = true },
-		{ at = Vector2.new(-6200, -1200), police = false },
-		{ at = Vector2.new(2100, -5000), police = false },
+		{ at = Vector2.new(-800, 4600), police = true },
+		{ at = Vector2.new(-6250, -1700), police = false },
+		{ at = Vector2.new(-4300, -4900), police = false },
 	},
 	callBoxEvery = 1500,
 	triangleBack = 26, -- warning triangle distance behind a broken-down car
