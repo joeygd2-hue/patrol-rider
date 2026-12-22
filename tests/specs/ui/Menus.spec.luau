@@ -67,6 +67,121 @@ return function(t)
 			end
 		end)
 
+		t.it("shows the active car at headquarters, frames it with focus, and clears it on deploy", function()
+			local ui, Menu = setup()
+			ui.env.advance(1 / 60, 5)
+			local MenuScene = ui.module("UI/MenuScene")
+			local car = MenuScene.getCar()
+			expect(car).toBeTruthy()
+			expect(car.Name).toBe("sentinel")
+			-- standing on the HQ spawn, client-only and inert
+			local WorldData = ui.module("World/WorldData")
+			local hq
+			for _, spawn in WorldData.get().plan.spawns do
+				if spawn.kind == "HQ" then
+					hq = spawn.cframe
+					break
+				end
+			end
+			local def = ui.module("Config/VehicleCatalog").get("sentinel")
+			local pivot = car:GetPivot()
+			expect(
+				(pivot.Position - (hq * ui.env.roblox.CFrame.new(0, def.chassis.geometry.comHeight, 0)).Position).Magnitude
+			).toBeLessThan(0.01)
+			for _, part in car:GetDescendants() do
+				if part:IsA("BasePart") then
+					expect(part.Anchored).toBe(true)
+					expect(part.CanCollide).toBe(false)
+					expect(part.CanQuery).toBe(false)
+				end
+			end
+			-- the camera orbits the car at the showroom radius, depth of field on
+			local camera = ui.env.workspace.CurrentCamera
+			local distance = (camera.CFrame.Position - pivot.Position).Magnitude
+			expect(distance).toBeGreaterThan(MenuScene.RADIUS - 0.5)
+			expect(distance).toBeLessThan(MenuScene.RADIUS + MenuScene.HEIGHT + 0.5)
+			expect(camera:FindFirstChild("PatrolriderMenuFocus").Enabled).toBe(true)
+			expect(camera:FindFirstChild("PatrolriderMenuBlur").Enabled).toBe(false)
+			-- a full-screen page blurs the scene
+			ui.click(ui.find(ui.gui("Menu"), "Career"))
+			expect(camera:FindFirstChild("PatrolriderMenuBlur").Enabled).toBe(true)
+			ui.click(ui.find(ui.gui("Menu"), "Back"))
+			expect(camera:FindFirstChild("PatrolriderMenuBlur").Enabled).toBe(false)
+			-- Studio's free camera: the menu stops writing the camera
+			ui.env.workspace:SetAttribute(Menu.FREE_CAMERA_ATTRIBUTE, true)
+			local held = ui.env.roblox.CFrame.new(1, 2, 3)
+			camera.CFrame = held
+			ui.env.advance(1 / 60, 5)
+			expect(camera.CFrame).toEqual(held)
+			ui.env.workspace:SetAttribute(Menu.FREE_CAMERA_ATTRIBUTE, nil)
+			-- deploying removes the car
+			ui.env.onInvoke("RequestDeploy", function()
+				return true, true
+			end)
+			ui.click(ui.find(ui.gui("Menu"), "Patrol"))
+			expect(MenuScene.getCar()).toBeNil()
+			expect(ui.env.workspace:FindFirstChild("PatrolriderMenuScene")).toBeNil()
+		end)
+
+		t.it("lays out four big buttons along the bottom with the lime PATROL last, links top right", function()
+			local ui = setup()
+			local Theme = ui.module("UI/Theme")
+			local main = ui.find(ui.gui("Menu"), "Main")
+			local row = ui.find(main, "Row")
+			local shown = {}
+			for _, child in row:GetChildren() do
+				if child:IsA("TextButton") and child.Visible then
+					table.insert(shown, child)
+				end
+			end
+			table.sort(shown, function(a, b)
+				return a.LayoutOrder < b.LayoutOrder
+			end)
+			local names = {}
+			for _, button in shown do
+				table.insert(names, button.Name)
+				expect(button.Size.Y.Offset).toBeGreaterOrEqual(44)
+			end
+			expect(names).toEqual({ "Settings", "Career", "Garage", "Patrol" })
+			local patrol = ui.find(main, "Patrol")
+			expect(patrol.BackgroundColor3).toEqual(Theme.Color.Go)
+			expect(patrol.Label.TextColor3).toEqual(Theme.Color.TextOnLight)
+			-- row width fits a 19.5:9 phone (about 1612 units wide) with the pause STATION too
+			local width = 0
+			for _, child in row:GetChildren() do
+				if child:IsA("TextButton") and child.Name ~= "Resume" then
+					width += child.Size.X.Offset
+				end
+			end
+			width += 4 * 16
+			expect(width).toBeLessThan(1612 - 2 * 64)
+			for _, id in { "Daily", "Modes", "Squad" } do
+				expect(ui.find(ui.find(main, "Links"), id)).toBeTruthy()
+			end
+		end)
+
+		t.it("counts finished, unclaimed daily orders on the DAILY link", function()
+			local ui = setup({
+				profile = function(p)
+					p.daily.challenges = {
+						{ id = "stops", goal = 3, progress = 3, rewardCredits = 400, rewardXp = 120, claimed = false },
+						{
+							id = "arrests",
+							goal = 2,
+							progress = 0,
+							rewardCredits = 600,
+							rewardXp = 200,
+							claimed = false,
+						},
+						{ id = "speeders", goal = 5, progress = 5, rewardCredits = 300, rewardXp = 90, claimed = true },
+					}
+				end,
+			})
+			local badge = ui.find(ui.find(ui.gui("Menu"), "Daily"), "Badge")
+			expect(badge.Visible).toBe(true)
+			expect(badge.Text).toBe("1")
+		end)
+
 		t.it("deploys the active vehicle through RequestDeploy from Patrol", function()
 			local ui, Menu = setup()
 			local asked

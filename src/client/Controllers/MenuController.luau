@@ -2,12 +2,17 @@
 --[[
 	MenuController — main menu, pause menu and the career file.
 
-		main menu    on join (unless GameConfig.Debug.SkipMenu), over a slow
-		             cinematic orbit of headquarters: PATROL (deploys the active
-		             vehicle through RequestDeploy), MODES, SQUAD, GARAGE, CAREER
-		             FILE, SETTINGS, and the officer card (rank, XP, credits, active vehicle)
-		pause menu   the Menu action (Tab) while driving: RESUME, MODES, SQUAD,
-		             GARAGE, CAREER FILE, SETTINGS, RETURN TO STATION (RequestDespawn)
+		main menu    on join (unless GameConfig.Debug.SkipMenu), over the live
+		             car scene (UI/MenuScene: the active car at headquarters,
+		             slow low orbit, depth of field): SETTINGS, CAREER, GARAGE
+		             and the lime PATROL (deploys the active vehicle through
+		             RequestDeploy) along the bottom; DAILY, MODES, SQUAD links
+		             and the officer card (rank, XP, credits, vehicle) top right
+		pause menu   the Menu action (Tab) while driving: STATION (RequestDespawn),
+		             SETTINGS, CAREER, GARAGE, RESUME; the same links
+
+	The menu camera skips its writes while the Workspace attribute
+	DebugFreeCamera is true (Studio screenshots).
 		modes/squad  ActivityUiController's Modes page and SquadUiController's
 		             Squad page (owner: modes)
 		career file  rank ladder, service record, daily orders with CLAIM
@@ -42,6 +47,7 @@ local UI = script.Parent.Parent:WaitForChild("UI")
 local CareerView = require(UI.CareerView)
 local Components = require(UI.Components)
 local Format = require(UI.Format)
+local MenuScene = require(UI.MenuScene)
 local MenuViews = require(UI.MenuViews)
 local Theme = require(UI.Theme)
 
@@ -61,7 +67,7 @@ local VehicleController = require(script.Parent.VehicleController)
 local MenuController = { Priority = 90 }
 
 MenuController.CAMERA_BINDING = "PatrolriderMenuCamera"
-MenuController.ORBIT_PERIOD = 90 -- seconds per revolution of the menu camera
+MenuController.READY_ATTRIBUTE = "PatrolriderUiReady" -- read by src/first/LoadingScreen
 
 local Color = Theme.Color
 
@@ -114,15 +120,60 @@ end
 
 local orbitCentre: Vector3? = nil
 
--- Camera pose of the menu orbit at `angle` radians around `centre`. Pure.
+-- Studio's free camera for screenshots (GameConfig.DebugAttributes.FreeCamera on main).
+local debugAttributes = (GameConfig :: any).DebugAttributes
+MenuController.FREE_CAMERA_ATTRIBUTE = if type(debugAttributes) == "table" and debugAttributes.FreeCamera
+	then debugAttributes.FreeCamera :: string
+	else "DebugFreeCamera"
+
+-- Camera pose of the fallback orbit (no car to show) at `angle` radians
+-- around `centre`. Pure.
 function MenuController.orbitPose(centre: Vector3, angle: number): CFrame
 	local eye = centre + Vector3.new(math.cos(angle) * 110, 38, math.sin(angle) * 110)
 	return CFrame.lookAt(eye, centre + Vector3.new(0, 6, 0))
 end
 
+local sceneTried = ""
+
+-- Builds the showcased car for the active vehicle (once per vehicle / plate / loadout).
+local function showScene()
+	local profile = ProfileController.get()
+	if not profile or driving() then
+		return
+	end
+	local id = profile.activeVehicle
+	local owned = profile.vehicles[id]
+	local def = VehicleCatalog.get(id)
+	if not def or not owned then
+		return
+	end
+	local key = id .. "|" .. owned.plate .. "|" .. tostring(owned.loadout)
+	if key == sceneTried and MenuScene.getCar() then
+		return
+	end
+	sceneTried = key
+	MenuScene.show(def, owned.loadout, owned.plate, headquarters())
+end
+
+local PAGES = { career = true, garage = true, settings = true, modes = true, squad = true, daily = true }
+
 local function renderCamera(dt: number)
 	local camera = workspace.CurrentCamera
 	if not camera or driving() then
+		return
+	end
+	if not MenuScene.getCar() then
+		showScene()
+	end
+	orbitAngle += dt * 2 * math.pi / MenuScene.PERIOD
+	if workspace:GetAttribute(MenuController.FREE_CAMERA_ATTRIBUTE) == true then
+		return -- Studio free camera: leave the camera to the screenshot tool
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	local carCentre = MenuScene.centre()
+	if carCentre then
+		camera.CFrame = MenuScene.pose(carCentre, orbitAngle)
+		camera.Focus = CFrame.new(carCentre)
 		return
 	end
 	local centre = orbitCentre
@@ -130,10 +181,7 @@ local function renderCamera(dt: number)
 		centre = headquarters().Position
 		orbitCentre = centre
 	end
-	orbitAngle += dt * 2 * math.pi / MenuController.ORBIT_PERIOD
-	camera.CameraType = Enum.CameraType.Scriptable
-	local pose = MenuController.orbitPose(centre :: Vector3, orbitAngle)
-	camera.CFrame = pose
+	camera.CFrame = MenuController.orbitPose(centre :: Vector3, orbitAngle)
 	camera.Focus = CFrame.new(centre :: Vector3)
 end
 
@@ -146,8 +194,10 @@ local function setCamera(active: boolean)
 		RunService:BindToRenderStep(MenuController.CAMERA_BINDING, Enum.RenderPriority.Camera.Value + 2, renderCamera)
 	else
 		RunService:UnbindFromRenderStep(MenuController.CAMERA_BINDING)
+		MenuScene.clear()
+		sceneTried = ""
 		local camera = workspace.CurrentCamera
-		if camera and not driving() then
+		if camera and not driving() and workspace:GetAttribute(MenuController.FREE_CAMERA_ATTRIBUTE) ~= true then
 			camera.CameraType = Enum.CameraType.Custom
 		end
 	end
@@ -196,6 +246,18 @@ local function layoutButtons()
 	view.buttons.Patrol.Visible = not pause
 	Components.setButton(view.buttons.Patrol, if deploying then "DEPLOYING..." else "PATROL")
 	view.buttons.Patrol.Active = not deploying and ProfileController.get() ~= nil
+	-- unclaimed finished daily orders
+	local profile = ProfileController.get()
+	local ready = 0
+	if profile then
+		for _, challenge in profile.daily.challenges do
+			if not challenge.claimed and challenge.progress >= challenge.goal then
+				ready += 1
+			end
+		end
+	end
+	view.dailyBadge.Visible = ready > 0
+	view.dailyBadge.Text = tostring(ready)
 end
 
 local function firstButton(): TextButton?
@@ -233,6 +295,8 @@ local function apply()
 	end
 	setGameplayHidden(visible)
 	setCamera(visible and not driving())
+	-- depth of field on the showroom car; a blur behind pages and the pause menu
+	MenuScene.setBlur(visible, PAGES[state] == true or state == "pause")
 	layoutButtons()
 	refreshCard()
 end
@@ -330,6 +394,7 @@ function MenuController.deploy()
 			if statusView then
 				statusView.status.Text = ""
 			end
+			MenuScene.clear()
 			if not driving() then
 				-- the seat arrives with replication; Entered closes the menu
 				state = "hidden"
@@ -393,6 +458,7 @@ function MenuController.Start(_self: any)
 	view.buttons.Resume.Activated:Connect(MenuController.close)
 	view.buttons.Garage.Activated:Connect(openGarage)
 	view.buttons.Career.Activated:Connect(openCareer)
+	view.buttons.Daily.Activated:Connect(openCareer)
 	view.buttons.Settings.Activated:Connect(openSettings)
 	view.buttons.Modes.Activated:Connect(openModes)
 	view.buttons.Squad.Activated:Connect(openSquad)
@@ -452,6 +518,9 @@ function MenuController.Start(_self: any)
 	ProfileController.Changed:Connect(function(_profile: Types.PublicProfile)
 		refreshCard()
 		layoutButtons()
+		if cameraBound then
+			showScene() -- the active car or its loadout may have changed in the garage
+		end
 	end)
 	VehicleController.Entered:Connect(function()
 		deploying = false
@@ -464,6 +533,11 @@ function MenuController.Start(_self: any)
 
 	if not GameConfig.Debug.SkipMenu and not driving() then
 		MenuController.open("main")
+	end
+	-- tells the ReplicatedFirst loading screen (src/first) that the client UI is up
+	local player = Players.LocalPlayer
+	if player then
+		player:SetAttribute(MenuController.READY_ATTRIBUTE, true)
 	end
 end
 
