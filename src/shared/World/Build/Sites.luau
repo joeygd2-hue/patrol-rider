@@ -1,14 +1,15 @@
 --!strict
 --[[
-	Sites — the special blocks: Meridian Highway Patrol headquarters (apron,
-	garage bays, GarageTerminal kiosks with ProximityPrompts, the character
-	SpawnLocation), City Hall, the Eastgate substation, gas stations, rest
-	area lots and the Proving Grounds skidpad and slalom.
+	Sites — the special blocks: the Meridian Highway Patrol headquarters hub
+	(HQ and HQFleet blocks, built by Hub: GarageTerminal kiosks with
+	ProximityPrompts, the character SpawnLocation, outfitting bay, showcase
+	turntable, boards, gateway arch), City Hall, the Eastgate substation, gas
+	stations, rest area lots and the Proving Grounds skidpad and slalom.
 ]]
 
+local Hub = require(script.Parent.Hub)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
-local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
@@ -58,148 +59,6 @@ local function apron(kit: Kit, base: CFrame, size: Vector3)
 		true,
 		"Apron"
 	):AddTag(WorldConfig.Tags.RoadSurface)
-end
-
-local function headquarters(kit: Kit, block: Block)
-	local base = frameOf(block)
-	local sx, sz = block.size.X, block.size.Z
-	-- local frame: -Z faces Patrol Drive (north of the block is the road side)
-	apron(kit, base, Vector3.new(sx, 0, sz))
-	local depth = 160
-	local buildingZ = sz / 2 - depth / 2 - 20
-	local building = part(
-		kit,
-		"Sites",
-		base * CFrame.new(0, 20, buildingZ),
-		Vector3.new(sx - 100, 40, depth),
-		Color3.fromRGB(214, 214, 206),
-		Enum.Material.Concrete,
-		true,
-		"Headquarters"
-	)
-	building.CastShadow = true
-	part(
-		kit,
-		"Sites",
-		base * CFrame.new(0, 41, buildingZ),
-		Vector3.new(sx - 96, 2, depth + 4),
-		MHP_BLUE,
-		Enum.Material.Metal,
-		true,
-		"Roof"
-	)
-	-- garage bays along the front face
-	local front = buildingZ - depth / 2
-	local bays = 6
-	for index = 1, bays do
-		local x = (index - (bays + 1) / 2) * 40
-		part(
-			kit,
-			"Sites",
-			base * CFrame.new(x, 9, front - 0.3),
-			Vector3.new(26, 18, 0.8),
-			Color3.fromRGB(40, 44, 52),
-			Enum.Material.Metal,
-			false,
-			"GarageBay"
-		)
-		part(
-			kit,
-			"Markings",
-			base * CFrame.new(x, 0.04, front - 40),
-			Vector3.new(0.5, 0.2, 60),
-			C.Marking,
-			Enum.Material.SmoothPlastic,
-			false,
-			"BayLine"
-		):AddTag(WorldConfig.Tags.RoadMarking)
-	end
-	local sign = part(
-		kit,
-		"Sites",
-		base * CFrame.new(0, 30, front - 0.6),
-		Vector3.new(220, 12, 1),
-		MHP_BLUE,
-		Enum.Material.SmoothPlastic,
-		false,
-		"HeadquartersSign"
-	)
-	kit:text(sign, Enum.NormalId.Front, string.upper(GameConfig.Department), Color3.new(1, 1, 1))
-	-- garage terminals (open the motor pool UI)
-	for _, x in { -150, 150 } do
-		local kiosk = part(
-			kit,
-			"Sites",
-			base * CFrame.new(x, 2.5, front - 70),
-			Vector3.new(3, 5, 2),
-			Color3.fromRGB(60, 64, 72),
-			Enum.Material.Metal,
-			true,
-			"GarageTerminal"
-		)
-		kiosk:AddTag(GameConfig.Tags.GarageTerminal)
-		local screen = part(
-			kit,
-			"Sites",
-			base * CFrame.new(x, 4, front - 71.05),
-			Vector3.new(2.4, 1.6, 0.1),
-			Color3.fromRGB(90, 170, 255),
-			Enum.Material.Neon,
-			false,
-			"Screen"
-		)
-		screen.CastShadow = false
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "GaragePrompt"
-		prompt.ActionText = "Open Motor Pool"
-		prompt.ObjectText = "Garage Terminal"
-		prompt.HoldDuration = 0
-		prompt.MaxActivationDistance = 12
-		prompt.RequiresLineOfSight = false
-		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-		prompt.ClickablePrompt = true
-		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OneGlobally
-		prompt.Style = Enum.ProximityPromptStyle.Default
-		prompt.UIOffset = Vector2.new(0, 0)
-		prompt.Enabled = true
-		prompt.Parent = kiosk
-	end
-	-- character spawn on the apron
-	local spawn = kit:part("Sites", {
-		className = "SpawnLocation",
-		name = "HeadquartersSpawn",
-		size = Vector3.new(14, 1, 14),
-		cframe = base * CFrame.new(0, 0.5, front - 90),
-		color = MHP_BLUE,
-		material = Enum.Material.SmoothPlastic,
-		collide = true,
-	}) :: SpawnLocation
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.AllowTeamChangeOnTouch = false
-	spawn.Enabled = true
-	-- flagpole
-	part(
-		kit,
-		"Sites",
-		base * CFrame.new(-sx / 2 + 30, 25, -sz / 2 + 30),
-		Vector3.new(1, 50, 1),
-		C.Metal,
-		Enum.Material.Metal,
-		true,
-		"Flagpole"
-	)
-	part(
-		kit,
-		"Sites",
-		base * CFrame.new(-sx / 2 + 36, 46, -sz / 2 + 30),
-		Vector3.new(12, 7, 0.3),
-		MHP_BLUE,
-		Enum.Material.Fabric,
-		false,
-		"Flag"
-	)
 end
 
 local function cityHall(kit: Kit, block: Block)
@@ -290,17 +149,20 @@ local function gasStation(kit: Kit, block: Block)
 		true,
 		"Canopy"
 	)
+	-- red fascia band: painted by day, Neon at night (CatsEye night look)
 	local band = part(
 		kit,
 		"Sites",
 		base * CFrame.new(0, 17, 0),
 		Vector3.new(sx * 0.6 + 0.4, 1, sz * 0.45 + 0.4),
-		Color3.fromRGB(230, 60, 50),
-		Enum.Material.Neon,
+		WorldConfig.NightLooks.canopyRed.day,
+		Enum.Material.SmoothPlastic,
 		false,
 		"CanopyBand"
 	)
 	band.CastShadow = false
+	band:SetAttribute("CatsEye", "canopyRed")
+	band:AddTag(WorldConfig.Tags.CatsEye)
 	for _, dx in { -1, 1 } do
 		for _, dz in { -1, 1 } do
 			part(
@@ -436,7 +298,8 @@ local function slalom(kit: Kit, block: Block)
 end
 
 local SITES: { [string]: (Kit, Block) -> () } = {
-	HQ = headquarters,
+	HQ = Hub.buildMain,
+	HQFleet = Hub.buildFleet,
 	CityHall = cityHall,
 	Substation = substation,
 	GasStation = gasStation,

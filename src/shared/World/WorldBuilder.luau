@@ -11,17 +11,20 @@
 		builder.kit.counts                    -- parts per category
 
 	Geometry is grouped into spatial chunk Models per category
-	(World/<Category>/<cx>_<cz>), plus the persistent World/Skyline model.
+	(World/<Category>/<cx>_<cz>), plus the persistent World/Skyline and
+	World/Horizon (map edge) models.
 	Road surfaces lie exactly at lane-point height. The skyline, the
 	headquarters site (with the character SpawnLocation) and the ground are
 	built first so joining players have somewhere to stand.
 ]]
 
 local Buildings = require(script.Parent.Build.Buildings)
+local Horizon = require(script.Parent.Build.Horizon)
 local Kit = require(script.Parent.Build.Kit)
 local Roads = require(script.Parent.Build.Roads)
 local Sites = require(script.Parent.Build.Sites)
 local Skyline = require(script.Parent.Build.Skyline)
+local TunnelCover = require(script.Parent.Build.TunnelCover)
 local PlanTypes = require(script.Parent.PlanTypes)
 local StreetFurniture = require(script.Parent.Props.StreetFurniture)
 
@@ -56,7 +59,7 @@ function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builde
 	local hqBlocks: { PlanTypes.Block } = {}
 	local otherSites: { PlanTypes.Block } = {}
 	for _, block in plan.blocks do
-		if block.kind == "HQ" then
+		if block.kind == "HQ" or block.kind == "HQFleet" then
 			table.insert(hqBlocks, block)
 		else
 			table.insert(otherSites, block)
@@ -66,9 +69,13 @@ function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builde
 	table.insert(jobs, function()
 		Skyline.build(kit, plan)
 	end)
+	table.insert(jobs, function()
+		Horizon.build(kit, plan, terrain) -- persistent map edge: ground skirt, hills
+	end)
 	append(Sites.jobs(kit, hqBlocks))
 	append(Roads.groundJobs(kit, plan, terrain))
 	append(Roads.jobs(kit, plan))
+	append(TunnelCover.jobs(kit, plan, terrain)) -- tunnel portals and earth
 	append(Sites.jobs(kit, otherSites))
 	append(StreetFurniture.jobs(kit, plan))
 	append(Buildings.jobs(kit, plan.blocks, plan.seed, plan))

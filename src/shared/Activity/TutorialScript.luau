@@ -30,7 +30,7 @@ export type StepText = { title: string, body: string, hint: string, action: stri
 TutorialScript.TEXT = {
 	drive = {
 		title = "Drive to the marker",
-		body = "Follow the blue gate up Patrol Drive.",
+		body = "Follow the blue gate up Meridian Avenue, under the headquarters arch.",
 		hint = "Throttle with W / RT or the right pedal; steer with A D / the left stick / the steering pad.",
 		action = nil,
 	},

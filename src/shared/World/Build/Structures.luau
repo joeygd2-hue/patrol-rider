@@ -5,7 +5,8 @@
 
 	  * tunnels: outer wall (concrete above a 6-stud CeramicTiles band), a 45°
 	    chamfer in the upper outer corner, dark ceiling named `TunnelRoof`
-	    (the client detects it to lift exposure), the rock mass, and two
+	    (the client detects it to lift exposure), a roof block up to the
+	    portal headwall (earth and portals: TunnelCover), and two
 	    sodium lamp lines (chamfer + over the median) every 12 studs, every 6
 	    in the 50-stud entrance zones; every 5th lamp (2nd in the ramps)
 	    carries a PointLight and the tag TunnelLight for client culling;
@@ -101,12 +102,16 @@ function Structures.tunnelRun(
 		extend = extend,
 		name = "TunnelRoof",
 	})
-	kit:slab("Tunnels", a, b, width + 80, 26, {
+	-- solid roof block over the bore up to the portal headwall's top: its end
+	-- faces hide behind the headwalls and the Terrain earth (TunnelCover)
+	-- covers it, so no slab floats over flat ground
+	local hillTop = WorldConfig.TunnelCover.headwallHeight
+	kit:slab("Tunnels", a, b, width + 6, hillTop - 23.5, {
 		color = C.Rock,
 		material = Enum.Material.Rock,
 		collide = true,
-		lateral = 40,
-		raise = 49.5,
+		lateral = 3,
+		raise = hillTop,
 		extend = extend,
 		shadow = true,
 		name = "TunnelHill",
