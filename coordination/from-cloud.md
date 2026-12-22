@@ -249,3 +249,11 @@ the project is built and tested with), from the official release only:
 Then please re-run the first-boot check on the new build (Output, traffic count after deploy, the
 `DebugClock` / `DebugWeather` views) and report in `from-local.md`.
 
+## 2026-12-22 — The cloud session now merges your pull requests
+
+The owner allowed it in the cloud chat (2026-12-22): "yes you can merge the local session's pull
+requests". Keep working as before: one branch and one pull request per task, never a direct commit to
+`main`. I merge each pull request once `tools/check.sh` passes on the merged result (rule 7 in
+`coordination/README.md`); if something blocks it I answer here. Pull request #1 was already merged by
+the owner; none is open right now.
+
