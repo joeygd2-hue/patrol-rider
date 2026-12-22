@@ -7,8 +7,9 @@
 	  2. a short static bed under the transmission;
 	  3. dispatcher lines are spoken with AudioTextToSpeech through a radio
 	     chain (Bandpass AudioFilter -> light AudioDistortion -> radio bus);
-	  4. a squelch-tail chirp when the line ends. The engine bus is ducked
-	     slightly while the radio talks.
+	  4. a squelch-tail chirp when the line ends. While the radio talks the
+	     "radio" duck of Config/AudioMix is on (engine, effects, sirens and
+	     music step back).
 
 	Voice rules
 	  * only `speaker == "dispatch"` lines are voiced: the player's own "YOU"
@@ -52,7 +53,7 @@ RadioController.MAX_TEXT = 300
 RadioController.ALERT_LEAD = 0.75 -- seconds of alert tone before the voice
 RadioController.SQUELCH_LEAD = 0.15
 RadioController.LOAD_GRACE = 1.5 -- seconds to wait for a generation before giving up
-RadioController.ENGINE_DUCK = 0.7
+RadioController.ENGINE_DUCK = 0.7 -- unused; the duck amounts live in Config/AudioMix.DUCK.radio
 
 -- Manifest ids; the first available candidate is used.
 RadioController.SOUNDS = {
@@ -293,7 +294,7 @@ local function begin(item: Queued)
 		static.setVolume(0.25)
 		static.play()
 	end
-	AudioController.duck("engine", RadioController.ENGINE_DUCK)
+	AudioController.setDuck("radio", true)
 end
 
 local function finish()
@@ -307,7 +308,7 @@ local function finish()
 		static.stop()
 	end
 	if #queue == 0 then
-		AudioController.duck("engine", 1)
+		AudioController.setDuck("radio", false)
 	end
 end
 

@@ -10,10 +10,15 @@ the results in a CSV or JSON file, then runs:
 
 Ids may be bare numbers or "rbxassetid://<n>". Unknown sound ids are reported
 and nothing is written. Only the `asset = <n>` field of matching lines
-changes; build.py keeps these ids when it regenerates the manifest.
+changes. The sha256 of each uploaded file is recorded in
+assets/audio/uploads.json; build.py keeps an id only while the file still has
+that content (a regenerated sound returns to asset 0 and the upload list).
+Upload the files listed with status "upload" in assets/audio/upload_list.csv.
 """
 
 import csv
+import datetime
+import hashlib
 import json
 import os
 import re
@@ -21,6 +26,9 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 MANIFEST = os.path.join(ROOT, "src", "shared", "Config", "AudioManifest.luau")
+AUDIO = os.path.join(ROOT, "assets", "audio")
+LEDGER = os.path.join(AUDIO, "uploads.json")
+FILE_FIELD = re.compile(r'file = "([^"]+)"')
 LINE = re.compile(r'^(\s*\["(?P<id>[\w]+)"\]\s*=\s*\{\s*asset\s*=\s*)(?P<asset>\d+)(.*)$')
 
 
@@ -62,6 +70,30 @@ def apply(text: str, ids: dict):
     return "".join(out), applied, unknown
 
 
+def files_of(text: str) -> dict:
+    """id -> source file (relative to assets/audio) from the manifest text."""
+    found = {}
+    for line in text.splitlines():
+        m = LINE.match(line)
+        f = FILE_FIELD.search(line)
+        if m and f:
+            found[m.group("id")] = f.group(1)
+    return found
+
+
+def record(ledger: dict, text: str, ids: dict, applied: list, today: str) -> dict:
+    """Adds { asset, sha256, file, date } for every applied id that has a file."""
+    files = files_of(text)
+    for sound_id in applied:
+        rel = files.get(sound_id)
+        if not rel:
+            continue
+        with open(os.path.join(AUDIO, rel), "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        ledger[sound_id] = {"asset": ids[sound_id], "sha256": digest, "file": rel, "date": today}
+    return ledger
+
+
 def main(argv) -> int:
     if len(argv) < 2:
         print(__doc__)
@@ -77,6 +109,13 @@ def main(argv) -> int:
     if "--dry-run" not in argv:
         with open(MANIFEST, "w", encoding="utf-8") as f:
             f.write(new)
+        ledger = {}
+        if os.path.exists(LEDGER):
+            with open(LEDGER, encoding="utf-8") as f:
+                ledger = json.load(f)
+        record(ledger, text, ids, applied, datetime.date.today().isoformat())
+        with open(LEDGER, "w", encoding="utf-8") as f:
+            json.dump(ledger, f, indent=1, sort_keys=True)
     return 0
 
 

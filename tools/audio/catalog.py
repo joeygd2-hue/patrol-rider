@@ -5,16 +5,31 @@ base volume, reference RPM (engine loops), file and recipe.
 (research/05 §9.7) that need no upload; they have no file.
 """
 
+import engines
 import sounds
 
-# id -> (bus, loop, baseVolume, refRpm or None, folder, recipe, rms target dBFS or None)
-# rms None = one-shot, peak-normalised to -1.5 dBFS.
+# id -> bus, loop flag, baseVolume, refRpm (engine loops), folder, recipe, RMS
+# target dBFS (loops; None = one-shot, peak-normalised) and upload priority
+# (1 = the game needs it to sound complete, 2 = variety; the local session
+# uploads priority 1 first when the account's audio quota is tight).
 CATALOG = {}
 
+# Runtime buses (AudioController): engine = engine layers, induction, pops;
+# effects = tyres, wind, road, suspension, impacts; music; ambient; siren
+# (sirens and horns); radio; ui.
+BUSES = ("engine", "effects", "siren", "radio", "ambient", "music", "ui")
 
-def add(sound_id, bus, loop, volume, folder, recipe, rms=None, ref_rpm=None):
+# Engine profiles that must sound complete with the first upload batch: the
+# two free starters and the V8 pursuit sedan.
+PRIORITY_ENGINES = ("v6_sedan", "i4_compact", "v8_sedan")
+
+
+def add(sound_id, bus, loop, volume, folder, recipe, rms=None, ref_rpm=None, priority=2):
     assert sound_id not in CATALOG, sound_id
-    CATALOG[sound_id] = dict(bus=bus, loop=loop, volume=volume, ref_rpm=ref_rpm, folder=folder, recipe=recipe, rms=rms)
+    assert bus in BUSES, (sound_id, bus)
+    CATALOG[sound_id] = dict(
+        bus=bus, loop=loop, volume=volume, ref_rpm=ref_rpm, folder=folder, recipe=recipe, rms=rms, priority=priority
+    )
 
 
 # Sirens (four core tones + two siren-pack loops) and the air horn
@@ -29,34 +44,38 @@ add("horn_deep", "siren", True, 0.85, "horn", lambda n: sounds.horn(n, (220, 277
 add("horn_air", "siren", True, 0.9, "horn", sounds.air_horn, rms=-14)
 add("horn_short", "siren", False, 0.8, "horn", lambda n: sounds.fade_short(sounds.horn(n, (523, 622), 0.6, 0.18)))
 
-# Engines: six profiles x three RPM bands
-for profile, bands in sounds.ENGINE_BANDS.items():
-    for index, label in enumerate(("low", "mid", "high")):
-        _, _, exact = sounds.engine_loop_length(bands[index])
+# Engines: nine profiles x six layers (tools/audio/engines.py). Every loop is
+# levelled to the same RMS; the runtime sets the layer balance
+# (Config/EngineAudio).
+for profile in engines.PROFILES:
+    for layer in engines.LAYERS:
         add(
-            f"engine_{profile}_{label}",
+            f"engine_{profile}_{layer}",
             "engine",
             True,
             0.85,
             "engine",
-            lambda n, p=profile, b=index: sounds.engine(n, p, b),
+            lambda n, p=profile, ly=layer: engines.render(n, p, ly),
             rms=-16,
-            ref_rpm=round(exact, 1),
+            ref_rpm=round(engines.exact_rpm(profile, layer), 1),
+            priority=1 if profile in PRIORITY_ENGINES else 2,
         )
 for i in (1, 2, 3):
-    add(f"exhaust_pop_{i}", "engine", False, 0.7, "engine", sounds.exhaust_pop)
-add("trans_whine", "engine", True, 0.35, "engine", sounds.trans_whine, rms=-22, ref_rpm=4000)
+    add(f"exhaust_pop_{i}", "engine", False, 0.7, "engine", engines.exhaust_pop, priority=1)
+add("turbo_whistle", "engine", True, 0.5, "engine", engines.turbo_whistle, rms=-20)
+add("turbo_blowoff", "engine", False, 0.6, "engine", engines.turbo_blowoff)
+add("supercharger_whine", "engine", True, 0.4, "engine", engines.supercharger_whine, rms=-20, ref_rpm=4000)
 
 # Tyres, road, wind, suspension, impacts
-add("tire_squeal", "engine", True, 0.6, "vehicle", sounds.tire_squeal, rms=-18)
-add("tire_skid", "engine", True, 0.6, "vehicle", sounds.tire_skid, rms=-19)
-add("road_rumble", "ambient", True, 0.5, "vehicle", sounds.road, rms=-20)
-add("wind", "ambient", True, 0.5, "vehicle", sounds.wind, rms=-21)
-add("susp_thump_1", "engine", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 70))
-add("susp_thump_2", "engine", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 95))
-add("impact_light", "engine", False, 0.7, "vehicle", lambda n: sounds.impact(n, 0.15))
-add("impact_medium", "engine", False, 0.8, "vehicle", lambda n: sounds.impact(n, 0.5))
-add("impact_heavy", "engine", False, 0.9, "vehicle", lambda n: sounds.impact(n, 1.0))
+add("tire_squeal", "effects", True, 0.6, "vehicle", sounds.tire_squeal, rms=-18)
+add("tire_skid", "effects", True, 0.6, "vehicle", sounds.tire_skid, rms=-19)
+add("road_rumble", "effects", True, 0.5, "vehicle", sounds.road, rms=-20)
+add("wind", "effects", True, 0.5, "vehicle", sounds.wind, rms=-21)
+add("susp_thump_1", "effects", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 70))
+add("susp_thump_2", "effects", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 95))
+add("impact_light", "effects", False, 0.7, "vehicle", lambda n: sounds.impact(n, 0.15))
+add("impact_medium", "effects", False, 0.8, "vehicle", lambda n: sounds.impact(n, 0.5))
+add("impact_heavy", "effects", False, 0.9, "vehicle", lambda n: sounds.impact(n, 1.0))
 
 # Radio
 add("radio_static", "radio", True, 0.35, "radio", sounds.radio_static, rms=-24)
