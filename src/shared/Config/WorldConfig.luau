@@ -43,7 +43,11 @@ WorldConfig.Highway = {
 	-- corner moves every `s` below and in CorridorConfig.
 	cornerRadius = { ne = 2200, se = 2000, sw = 2100, nw = 2000 },
 	lanes = 4,
-	medianHalf = 8, -- loop centre line to the inside edge of lane 1
+	-- Measured by the local session in the owner's recording and tuned in the
+	-- engine (2026-12-22): 12 studs = 3.4 m. Real motorway lanes are 11.6 to
+	-- 13. City streets keep `WorldConfig.LaneWidth`.
+	laneWidth = 12,
+	medianHalf = 6, -- loop centre line to the inside edge of lane 1
 	shoulder = 8, -- right shoulder
 	curveStep = 30, -- lane sampling on curves
 	elevationStep = 60, -- lane sampling where the profile changes
@@ -122,7 +126,7 @@ WorldConfig.Tags = {
 -- Streaks too bright / glowing bars -> lower it; no reflections -> raise.
 WorldConfig.Wet = {
 	roadFactor = 0.58, -- dry Colors.Asphalt x 0.58 (wet asphalt is darker)
-	markingFactor = 0.9, -- (222,222,214) -> (200,200,193)
+	markingFactor = 0.9, -- (176,176,170) -> (158,158,153)
 	steps = 4,
 	restylePerFrame = 400,
 	streaks = 32,
@@ -255,8 +259,8 @@ WorldConfig.Furniture = {
 	lipColor = Color3.fromRGB(110, 114, 118),
 	postSpacing = 13.6,
 	postSize = Vector3.new(0.5, 2.6, 0.5),
-	medianPoleHeight = 36,
-	medianArmReach = 9,
+	medianPoleHeight = 33.5,
+	medianArmReach = 11,
 	gantryPanel = Vector3.new(25, 13, 0.5),
 	gantryBorder = 0.4,
 	signGreen = Color3.fromRGB(0, 105, 62),
@@ -424,18 +428,23 @@ WorldConfig.Build = {
 	partBudget = 30000, -- replicated world parts (visual-upgrade brief; client decor excluded)
 	maxPartLength = 2048,
 	partsPerStep = 300, -- parts created per chunk when building in steps
-	streetLightSpacing = 180,
+	streetLightSpacing = 100, -- engine-tested: no dark stretch between two lamps
 	cityLightSpacing = 160,
+	rampLightSpacing = 130, -- ramps, overpass decks, rest areas, Proving Grounds
 	pierSpacing = 120,
 }
 
 WorldConfig.Colors = {
 	-- road albedo under the night wash (NightLook.outdoorAmbient): road still
 	-- dark at night -> raise; road looks concrete-white by day -> lower
-	Asphalt = Color3.fromRGB(84, 84, 88),
-	Shoulder = Color3.fromRGB(96, 96, 98),
-	Marking = Color3.fromRGB(222, 222, 214),
-	Yellow = Color3.fromRGB(226, 180, 40),
+	-- The mean of the uploaded asphalt texture, so the road does not change
+	-- shade where RoadGrain stops drawing it; engine-tested under the lamps.
+	Asphalt = Color3.fromRGB(58, 58, 62),
+	Shoulder = Color3.fromRGB(70, 70, 73),
+	-- Road paint: brighter than this and the lamps plus bloom turn it into neon
+	-- (engine-tested, docs/studio/2026-12-22-expressway).
+	Marking = Color3.fromRGB(176, 176, 170),
+	Yellow = Color3.fromRGB(176, 134, 24),
 	Concrete = Color3.fromRGB(160, 160, 156),
 	Sidewalk = Color3.fromRGB(150, 148, 142),
 	Grass = Color3.fromRGB(70, 96, 56), -- desaturated (note 15); terrain grass matches
@@ -461,28 +470,41 @@ WorldConfig.Colors = {
 -- graphicsLow. `kinds` are selected by the lens attribute `Lamp`.
 export type LampKind = { lens: Color3, light: Color3, range: number, brightness: number, angle: number }
 local lampKinds: { [string]: LampKind } = {
+	-- Double-arm lamps on the Beltway median. Values from the local session's
+	-- test road in Studio (docs/studio/2026-12-22-expressway): at brightness 2.6
+	-- everything blew out, at 1.25 the road went dark.
+	highway = {
+		lens = WorldConfig.Colors.StreetLight,
+		light = Color3.fromRGB(255, 178, 92),
+		range = 118,
+		brightness = 1.8,
+		angle = 158,
+	},
 	sodium = {
 		lens = WorldConfig.Colors.StreetLight,
 		light = WorldConfig.Colors.SodiumLight,
-		range = 55,
-		brightness = 1.1,
-		angle = 110,
+		range = 64,
+		brightness = 1.7,
+		angle = 140,
 	},
 	led = {
 		lens = WorldConfig.Colors.LedLamp,
 		light = WorldConfig.Colors.LedLight,
-		range = 45,
-		brightness = 1.0,
-		angle = 110,
+		range = 60,
+		brightness = 1.5,
+		angle = 135,
 	},
 }
--- With the night wash (NightLook) lighting the road, lamp SpotLights only add
--- soft pools near the car: pools too strong / blotchy -> lower kind
--- `brightness`; lamps far ahead dark -> raise `maxDistance` (cost: more
--- lights; phones get none on graphicsLow).
+-- The night wash (NightLook) alone leaves the asphalt nearly black in the
+-- engine (docs/studio/2026-12-22-round2-first-look/04), so the lamps light the
+-- road: every lamp ahead within `maxDistance`, up to `maxActive`, and only
+-- `behind` studs of those behind the camera. Road dark far ahead -> raise both;
+-- frame time too high beside the lamps -> lower `maxActive` first.
 WorldConfig.Lights = {
-	maxActive = 32,
-	maxDistance = 450,
+	maxActive = 48,
+	lowMaxActive = 8, -- graphicsLow: the lamps round the car
+	maxDistance = 1200,
+	behind = 130, -- a lamp's own reach
 	cullInterval = 0.25,
 	kinds = lampKinds,
 }
@@ -615,7 +637,7 @@ WorldConfig.NightLook = {
 	-- the Level Design Book: let light make the dark, not dark textures).
 	-- ground glows olive / brighter than the road -> darken a little;
 	-- ground pure black or murky in the headlights -> lighten.
-	groundNight = Color3.fromRGB(56, 68, 44),
+	groundNight = Color3.fromRGB(48, 56, 38),
 }
 
 -- Asphalt grain (owner target 6; reference: high-contrast speckle visible at

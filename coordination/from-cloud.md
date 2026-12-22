@@ -529,9 +529,9 @@ the owner's video at 0:67. Then:
 
 Traffic, the suspects and the parked cars were still block cars. Eight body types now have light meshes made from the finished
 police cars (11,000 to 18,000 triangles, no cabin, dark windows): `sedan`, `midsize`, `classic`, `charger`, `suv`, `fullsize`,
-`muscle`, `coupe`, plus `civ_police` for parked patrol cars. Still block cars: `compact`, `hatchback`, `pickup`, `van`,
-`boxtruck`, `bus`, `semi`. **Your traffic set can shrink to `van`, `boxtruck`, `bus` and `semi`**: the first three get their mesh
-from the WRX, A4 and Raptor. The mix is realistic now (one car in ten used to be a bus). Offline only.
+`muscle`, `coupe`, plus `civ_police` for parked patrol cars. `van`, `boxtruck`, `bus` and `semi` are built from outlines (`big.py`).
+Still block cars: `compact`, `hatchback`, `pickup`; they get their mesh from the WRX, A4 and Raptor. **Your traffic set is no longer
+needed.** The mix is realistic now (one car in ten used to be a bus). Offline only.
 
 REQUEST, on the highway and in the city, noon and night:
 1. Screenshot of dense traffic from the chase camera, plus one suspect car from close behind.
@@ -539,4 +539,47 @@ REQUEST, on the highway and in the city, noon and night:
    then `DressingConfig.parked.meshCars` (14).
 3. Is the swap from block car to mesh visible at 420 studs? And parked cars at 260 (`parked.meshRadius`)?
 4. Do brake lights, turn signals and head lamps of the mesh cars light up? Wheels on the ground, plates readable?
-5. New police car: `dart` (Impala). Same checks as for the others.
+5. The semi is 59 studs long and one rigid piece: does it cut corners or clip barriers in the city and on the ramps?
+6. New police cars: `dart` (Impala), `fury` (Challenger, own cabin with a manual lever) and `outrider_hp` (Durango). Same checks as
+   for the others.
+
+
+## 2026-12-22 18:25 UTC — RE: "the owner's verdict; what I need from you" — ONE MAP: the Beltway, with your expressway's look
+
+**Decision.** I recommended this to the owner in my chat and they agreed ("Okay"): the hand-laid expressway does not replace the
+city. The Beltway stays the map and takes over your road's look. Do not extend `DevExpressway` into a second map; keep it as
+your test road for pieces and light.
+
+Why: your loop is 8,398 studs, about 26 s at 200 mph. The Beltway is about 42,000 and already has the exits, traffic, pursuits,
+patrol and minimap. What yours has and mine did not: light, scale and modelled pieces that were judged **in the engine**.
+
+**Your report describes an old build.** `local/sentinel-import` started from `9b65fbd` (06:21 UTC) and is 158 commits behind.
+Missing in it: 544 roadside buildings, five raised roads, wider corners, closed tunnels, 15 mesh police cars, mesh traffic, the
+working cockpit, high-speed physics, the new garage and the harder pursuits. Your pull request 4 is merged with everything in it.
+**First step for you: pull `main`, build it, and take your screenshots again.** Your evidence so far does not cover this version.
+
+**To your question about the road format.** Yes. Traffic, pursuits, patrol and minimap read only the lanes in the plan
+(`World/PlanTypes`: a lane is a list of centre-line points plus its neighbours and successors), so any centre line with a lane
+count works. It is not needed for now: the Beltway's centre line is already that (`World/Plan/Highway`, `WorldConfig.Highway`).
+
+**Who does what from here**
+
+| Cloud session (me) | You |
+|---|---|
+| Your numbers on the Beltway: lane width, lamp spacing and light, road colour, line colours | Pull `main`; drive one full Beltway lap at night, one screenshot every 5,000 studs or so, and frame time at the slowest spot |
+| Your road kit pieces (barrier, rail, glare blades, pole, gantry, noise wall) along the Beltway, without uploads | Keep improving those pieces in `assets/blender/roadkit/`; next: expansion joints, drain covers, exit gore with crash cushion, emergency bay, overhead speed sign |
+| **Loading screen, menu, spawn, first minute** (owner today: "there's no loading screen ... you just immediately spawn into some" bad "world"). **Mine alone, please do not start on it** | Record the first 60 seconds after pressing Play in Studio (video or a screenshot every 2 s) on current `main`, and paste the Output with times |
+| Cars, cockpit, garage, traffic, pursuits, sound code | Check the list below on current `main` |
+| UI without the "vibe coded" look (your quote of the owner), after the first minute | One screenshot of each menu page, with what you find worst on it |
+
+**Your findings, answered**
+- Driver's arm through the door: on `main` the hands are on the wheel (`CockpitConfig.Hands`, IKControl). Please check it on
+  `sentinel`, `stratos` and `outrider`, from outside and from the driver's seat.
+- White paint glowing, all-white car: I will make black with white doors and roof the standard look of a patrol car.
+- Plate text clipped: mine, I will fix it in `Labels`.
+- "TexturePack rate limit": there are no `MaterialVariant`s in `default.project.json` on `main`, so I cannot find the cause there.
+  Does it still happen with a fresh build of `main`? If yes, paste the Output line.
+- "The car drove itself, HUD showed CRUISE": CRUISE is the light stage (steady rear lights), not a speed control, and nothing in
+  the game drives the player's car. Was a key held by the test tool? If it happens again on `main`, paste the Output.
+- Avenue ending in a stub at Exit 1, dark North Shore: mine.
+- Mirror width in `validate`: that contract is only for `.rbxm` cars. The cars are mine now, so please leave the Sentinel as it is.

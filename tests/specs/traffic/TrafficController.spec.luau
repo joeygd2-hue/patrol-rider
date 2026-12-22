@@ -305,8 +305,8 @@ return function(t)
 		t.it("drives both brake lamps of the civilian model", function()
 			setup()
 			localCar(300)
-			local Civilian = env.require("ReplicatedStorage/Shared/Config/CivilianVehicles")
-			env.receive("TrafficInit", { info(1, Civilian.indexOf("bus")) }) -- a body without meshes
+			env.require("StarterPlayer/StarterPlayerScripts/Client/CarMesh/TrafficMeshes").DISTANCE = 0 -- no mesh cars
+			env.receive("TrafficInit", { info(1) })
 			send({ record(1, 400, 0, { flags = 1 }) })
 			env.advance(TrafficConfig.Client.CullInterval + 0.05, 2)
 			local view = TrafficController.getCar(1)

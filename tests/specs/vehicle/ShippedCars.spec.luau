@@ -131,7 +131,8 @@ return function(t)
 			local nose = MeshFit.place("PushBar", nil, CFrame.identity, Vector3.zero, layout, hits, {}).Position.Z
 			local bonnet = MeshFit.bonnetEdge(layout, hits, nose)
 			print(string.format("%s: push bar %.0f mm high", module.Name, bonnet * 280))
-			expect(bonnet).toBeBetween(size.height * 0.45, size.height * 0.62)
+			-- 0.64: the real lip of the pickup `bruiser` is 1,275 mm high at 2,050 mm overall
+			expect(bonnet).toBeBetween(size.height * 0.45, size.height * 0.64)
 			expect(bonnet).toBeLessThan(MeshPack.empty(pack, "EyeDriver").position.Y - 0.5)
 
 			-- wheels stand on the ground with the radius the physics rolls on

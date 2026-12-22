@@ -86,7 +86,9 @@ function Lots.parking(P: Collector, frame: CFrame, size: Vector2, rng: Rng, opts
 				local spec = randomCar(rng)
 				local jitter = CFrame.new(rng:Range(-0.4, 0.4), 0, rng:Range(-0.6, 0.6))
 					* CFrame.Angles(0, rng:Range(-0.04, 0.04), 0)
-				Lots.car(P, spec, frame * CFrame.new(x, PAD, z) * CFrame.Angles(0, facing, 0) * jitter)
+				-- a car longer than the stall stands out into the aisle, not into the row behind it
+				local over = CFrame.new(0, 0, math.max(0, Lots.size(spec.body).Z + 1 - d) / 2)
+				Lots.car(P, spec, frame * CFrame.new(x, PAD, z) * CFrame.Angles(0, facing, 0) * over * jitter)
 			end
 		end
 	end

@@ -211,7 +211,7 @@ function CityPlan.generate(seed: number): Plan
 	-- Highway: rest areas, shoulder spawns, speed trap spots -------------
 	local L = highway.length
 	local laneCount = WorldConfig.Highway.lanes
-	local shoulderOffset = WorldConfig.Highway.medianHalf + laneCount * WorldConfig.LaneWidth + 4
+	local shoulderOffset = WorldConfig.Highway.medianHalf + laneCount * WorldConfig.Highway.laneWidth + 4
 	for index, rest in highway.restAreas do
 		local mid = (rest.u0 + rest.u1) / 2
 		local lotOffset = WorldConfig.Highway.restOffset + 70

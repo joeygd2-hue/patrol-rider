@@ -255,11 +255,11 @@ local function highwayRoad(
 				MARKING_TAG
 			)
 		end
-		local edge = HW.medianHalf + HW.lanes * LANE + 0.6
+		local edge = HW.medianHalf + HW.lanes * HW.laneWidth + 0.6
 		line(HW.medianHalf - 0.6, C.Yellow, 0.6)
 		line(edge, C.Marking, 0.6)
 		for k = 1, lanes - 1 do
-			local lateral = HW.medianHalf + k * LANE - half
+			local lateral = HW.medianHalf + k * HW.laneWidth - half
 			dashedLine(kit, a, b, travelled, lateral, C.Marking, 0.45)
 		end
 		local shoulderWidth = half * 2 - edge - 0.3

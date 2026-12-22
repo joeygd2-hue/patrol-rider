@@ -302,6 +302,24 @@ function CorridorKit.deck(P: Collector, deck: Corridor.Deck)
 	end
 end
 
+-- Barrier and arrow board across the far side of a T junction.
+function CorridorKit.roadEnd(P: Collector, stop: Corridor.RoadEnd)
+	local E = CFG.RoadEnds
+	local y = WorldConfig.RoadY
+	solid(
+		P:box(
+			"DeckConcrete",
+			stop.frame * CFrame.new(0, y + E.wall.Y / 2, 2),
+			Vector3.new(stop.half * 2, E.wall.Y, E.wall.X)
+		)
+	)
+	for _, side in { -1, 1 } do
+		P:vcyl("SteelDark", (stop.frame * CFrame.new(side * E.board.X * 0.35, y, 3.4)).Position, 9, 0.5)
+	end
+	local board = P:box("SafetyYellow", stop.frame * CFrame.new(0, y + 9, 3), E.board)
+	board.gui = { face = Enum.NormalId.Front, kind = "text", text = "<<   >>", ink = Color3.fromRGB(16, 16, 16) }
+end
+
 -- Dressing phase: everything along the Beltway that landmarks leave room for.
 function CorridorKit.generate(ctx: Dressing.Ctx)
 	local layout = Corridor.layout(ctx.plan)
@@ -315,6 +333,11 @@ function CorridorKit.generate(ctx: Dressing.Ctx)
 			local fa, fb = Vector3.new(a.X, 0, a.Z), Vector3.new(b.X, 0, b.Z)
 			clearance:claimRect(CFrame.lookAt((fa + fb) / 2, fb), CFG.Deck.width / 2, (fb - fa).Magnitude / 2)
 		end
+	end
+	for _, stop in layout.ends do
+		local P = Pieces.new()
+		CorridorKit.roadEnd(P, stop)
+		ctx:addTogether("skyline", "RoadEnds", stop.frame.Position, P.items)
 	end
 	for _, lot in layout.lots do
 		if clearance:rectFree(lot.frame, lot.width / 2, lot.depth / 2, Clearance.DRESSING) then

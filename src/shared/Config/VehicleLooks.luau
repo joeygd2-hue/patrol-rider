@@ -212,8 +212,9 @@ VehicleLooks.Lights = {
 	-- `range` (max 60) or lower `pitch`. Pool floods the verge -> lower `angle`.
 	head = {
 		color = Color3.fromRGB(255, 244, 226),
-		low = { angle = 62, range = 48, brightness = 5, pitch = 6 },
-		high = { angle = 46, range = 60, brightness = 6.5, pitch = 1.5 },
+		-- 5 and 6.5 disappeared under the Beltway lamps (Studio, 2026-12-22)
+		low = { angle = 62, range = 48, brightness = 7, pitch = 6 },
+		high = { angle = 46, range = 60, brightness = 8.5, pitch = 1.5 },
 		highFromMph = 35,
 		highFullMph = 65,
 		forward = 0.25, -- studs in front of the lamp face (outside the bumper)
@@ -257,7 +258,7 @@ VehicleLooks.Lights = {
 	remoteDistance = 260, -- studs from the camera
 	rideHeight = 0.75, -- road below the chassis when the car has no catalog id (AI police)
 	-- Spec bounds (tests/specs/art/RoadLights.spec.luau), not engine values:
-	laneHalfWidth = 7, -- WorldConfig.LaneWidth 14
+	laneHalfWidth = 6, -- WorldConfig.Highway.laneWidth 12
 	tailHalfWidthMax = 10.5, -- red pool at most the lane, its lane lines and a quarter of the next lane each side
 	tailReachRange = { 1.6, 2.6 }, -- car lengths behind the rear bumper where the pool ends
 } :: Lights

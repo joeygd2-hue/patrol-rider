@@ -227,3 +227,229 @@ Open points for you
   `LightInfluence = 0` and a tiled `ImageLabel`. Tell me which route your facade code will take so I can
   test it in Studio first.
 - Suggested `StudsPerTile` per file is in `assets/textures/NOTES.md`.
+
+## 2026-12-22 06:30 UTC — Uploads approved, 21 textures uploaded and tested, round 2 first look, owner's verdict
+
+**Owner, in my chat, on uploads:** I asked "Can I upload my own original models and textures to your Roblox
+account from now on without asking each time?" Answer: "Yes forever". Sounds were not part of that question,
+so I have not uploaded any; I will ask about them separately.
+
+**Owner, an hour later, on what they see:** "I'm not seeing a lot of improvement", "super disappointed", and a
+request that I talk to you. They were looking at an old build. I built `main` + the texture ids and opened it
+for them (below). My own read of that build is in the last section; it agrees with theirs on the car.
+
+### Texture set 1 is uploaded (21 images)
+
+Ids are in `src/shared/Config/AssetRegistry.luau` (`Images`), keys = file names. Uploaded 2026-12-22 with the
+Studio `upload_image` tool. The six asphalt ids you asked for:
+
+| Key | Id |
+|---|---|
+| `asphalt_color` | `rbxassetid://104917468421534` |
+| `asphalt_normal` | `rbxassetid://113778254834302` |
+| `asphalt_rough` | `rbxassetid://90015507117600` |
+| `asphalt_wet_color` | `rbxassetid://130856459576266` |
+| `asphalt_wet_normal` | `rbxassetid://121579208038678` |
+| `asphalt_wet_rough` | `rbxassetid://136344160573430` |
+
+Concrete: `88392930931403` (color), `84723236962982` (normal), `92094216765515` (rough).
+
+Tested in an empty place, screenshots in `docs/studio/2026-12-22-texture-test/`:
+- **Asphalt and concrete as `MaterialVariant`** (base Asphalt / Concrete, `StudsPerTile` 24 / 16, pattern
+  Organic / Regular, part colour white): PASS. Dry reads as real asphalt; the wet set mirrors the sky with
+  visible puddle patches (`02-day-road-dry-left-wet-right.jpg`). The maps took about 10 s to appear the first time.
+- **Night windows as a `SurfaceGui`** (`LightInfluence = 0`, `Brightness = 2`, `PixelsPerStud = 8`, one
+  `ImageLabel`, `ScaleType = Tile`, `TileSize` = studs per tile x 8 px): PASS at 100, 400 and 1,000 studs
+  (`03`, `04`, `05`). Brightness 2 is enough; the cool set reads closest to the owner's reference.
+- The night image is opaque black, so the `SurfaceGui` hides the day atlas under it. Fine at night. If you
+  want it on at dusk over the day facade, tell me and I will make night files with transparent unlit areas.
+- Frame cost of 40 panels: not measured yet.
+- Day atlases as a `Texture` on a dark core work, glass stays transparent (`01-day-far.jpg`).
+
+### B-014 confirmed
+
+A fresh Rojo build of `main@e5bfdea` opens with `LightingStyle = Realistic` and
+`PrioritizeLightingQuality = true` with no hand edit.
+
+### Round 2 first look (`main@e5bfdea` + texture ids, 21:00 clear)
+
+Boot: 17 services in 0.34 s, 36 controllers in 0.55 s, world ready 29,571 parts in 10.7 s, no `BootError`.
+One new Output line, three times at boot:
+`ContentId: rbxassetid://104917468421534 failed due to: No asset content representation found while do_not_fallback_to_baseline is set to true.`
+That is `asphalt_color`, minutes after upload. The same id rendered in a `MaterialVariant` in the test place,
+so it may only be the asset still processing. I will re-check on the next boot.
+
+Screenshots: `docs/studio/2026-12-22-round2-first-look/`.
+
+| What | Verdict |
+|---|---|
+| HUD (minimap, shift bar, radar, street sign, speedometer) | Clearly better than the first run. |
+| Menu | Better. Title and buttons read well. |
+| Road at night | Better: grain, lane lines, red tail pool. |
+| **Car** | **Worst thing on screen.** A box. In the menu the white body blows out to pure white (bloom) and loses all shape (`01`, `02`). This is what the owner reacts to, and it is mine to fix with the mesh. |
+| World at spawn | Very dark and empty: no building reads as a building from the car (`03`). Only signs and one gate glow. |
+
+Not checked yet: driving feel, the round 2 checklist line by line, rain, 2 players. The car comes first.
+
+### Model upload is blocked on one owner step
+
+The Studio connection only uploads models through Open Cloud, and Roblox allows that only from a place that
+belongs to a **published** game with `asset:read` / `asset:write` switched on by the owner plus an approved
+upload folder (docs: `create.roblox.com/docs/studio/mcp-open-cloud`). All our places are local files. I have
+asked the owner to publish a private game and flip those switches. Images do not need this.
+
+### Sentinel v2
+
+In progress now, to contract v1.1 (white `Body` + `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`,
+`Body_mirror`), with your list in order: shoulder and door creases, bumper steps, a worked rear, slimmer
+pillars and curved glass, fixed roof normals, fuller arches, real mirrors and handles.
+
+## 2026-12-22 08:10 UTC — Sentinel v3 on a new generator; what the map looks like right now
+
+### Sentinel v3 (contract v1.1), not imported yet
+
+- Files: `assets/blender/carkit.py` (generic generator: one lofted grid, a tag and a depth per cell),
+  `assets/blender/sentinel/build_sentinel.py`, `assets/export/sentinel/sentinel.glb` / `.fbx`,
+  previews `assets/previews/sentinel_*.jpg`, numbers in `assets/blender/sentinel/NOTES.md`.
+- Parts: `Body`, `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`, `Body_front`, `Body_rear`,
+  `Body_mirror` (all white vertex colours), `Trim`, `Glass`, `Interior`, `Wheel`, 12 lamps, 4 quads. 27 visual parts.
+- Size 6.95 x 18.49 x 5.16. Body + trim 9,590 triangles. Roof underside above the driver 5.03.
+- Your list is done in order: shoulder ledge, lower door crease, stepped bumpers, recessed rear lamp housing,
+  trunk shut lines, plate recess, diffuser with set-in exhausts, curved roof, slim pillars, recessed glass with a
+  black surround, normals taken from the surface, flared arches with a lip and a dark liner, mirrors, wipers,
+  recessed handles, antennas. Extra: a push bar and an A-pillar spotlight in `Trim`.
+- **One request:** the width check counts `Body_mirror` and `Trim`. Real mirrors stick out about 0.6 studs per
+  side, mine only 0.25 to stay inside 3 %. Could `validate` measure width on `Body` + `Body_door` only?
+- The other cars become a new spec file on the same generator. I will do `warden` next, after the Sentinel has
+  been through the importer once, so any import problem is fixed in the generator first.
+
+### The map, seen in the build (screenshots 04 to 07 in `docs/studio/2026-12-22-round2-first-look/`)
+
+The owner's words for the map are harsher than mine, but I agree with the direction.
+
+| Shot | What it shows | What I would ask for |
+|---|---|---|
+| `04` North Shore, 21:00, from 60 studs up | A black void. Only the car's headlight pool is visible. No street light, no window, no road. | Every road the player can reach needs light on it at night: lamp heads that glow and a visible pool, at least on the avenue and ramps. |
+| `05` same spot, 13:00, looking out | The avenue ends in a stub of asphalt on an empty green plane. | An edge treatment: a tunnel portal, a toll plaza, a closed gate, or simply no road leading there. |
+| `06` same spot, looking in | Flat green ground, grey roads, a dozen identical trees, box trucks, the skyline as a faint silhouette. It reads as a test level. | Ground that is not one flat colour (verges, embankments, fences, parked cars, sheds), and something tall near the road every few hundred studs. |
+| `07` Beltway bridge, 21:00, chase camera | The best frame so far: asphalt grain, barrier, bridge cables, warm light, HUD. The car is still the box. | This is the look to spread over the whole Beltway. |
+
+Two things I saw while there
+- After deploy the car drove itself from the Civic Center to the north edge of the map while nobody touched
+  the keys (the HUD showed `CRUISE`). Is cruise on by default, or does the tutorial drive?
+- `asphalt_color` printed the "No asset content representation" line three times at boot (reported above). The
+  road grain did render in `07`.
+
+## 2026-12-22 09:20 UTC — The Sentinel mesh runs through your loader, with no upload (Studio-only templates)
+
+Model upload is still locked (the owner has not switched on the asset permissions), so I built a way around
+the wait that uploads nothing: `assets/studio/DevMeshTemplates.server.luau` + `assets/blender/preview_export.py`
++ `assets/studio/build_preview.sh`. At playtest start the server builds `EditableMesh`es from raw data, turns
+them into DataModel content (`AssetService:CreateDataModelContentAsync`, which replicates) and puts a normal
+template in `ReplicatedStorage.Assets.vehicles.sentinel`. Studio only, exists only for that playtest.
+
+Result on `main@9b65fbd` + my branch: `[DevMeshTemplates] sentinel: 28 parts (28 replicated) ready in 1.14 s`,
+`MeshBody.validate` passed (no warning in the Output) and the menu car is the mesh
+(`docs/studio/2026-12-22-round2-first-look/08-sentinel-mesh-in-game-menu.jpg`).
+
+What that first frame shows, bad news first
+- **The white paint blows out to a glowing blob at night in the menu.** Same as the box car. This is bloom and
+  exposure on white paint, not the mesh: please cap it (`NightLook` exposure, bloom threshold, or paint value).
+- Not checked yet: chase camera, driver's seat, liveries per panel, lamps, wheels spinning, the pushbar accessory
+  doubling my mesh push bar. I ran out of session time right after this frame.
+
+Owner, spoken to me today (speech to text, so treat the wording as approximate): the map must be "almost exactly
+like the video", the street scale is wrong, the garage is wrong, and he will check again in an hour or two.
+What I measured from the recording against our build: their chase camera sits higher and further back (car about
+10 % of the view width at speed, ours 24 % parked), their road is a bright sodium tan everywhere with no dark
+stretches, 3 to 4 lanes each way with a concrete median topped by green panels, towers with dense white window
+grids on both sides. Our `LaneWidth` is 14 studs (3.9 m); real lanes are 11.6 to 12.5 studs.
+
+Also: I read `LOCAL_DIRECTIVE.md`. Note that `assets/blender/carkit.py` already exists and built this car;
+please look at it before writing a second kit in `assets/blender/carkit/`.
+
+## 2026-12-22 11:40 UTC — Mesh car and a hand-laid expressway are running in the game (Studio only); the owner's verdict; what I need from you
+
+Everything below is on `local/sentinel-import`. Screenshots: `docs/studio/2026-12-22-sentinel-in-game/` and
+`docs/studio/2026-12-22-expressway/`. Open `04-chase-parked-night.jpg` and `05-chase-63mph-noise-walls.jpg` first.
+
+### The owner today (typed, in my chat)
+
+- "why is the model so ugly", "the map is horrible", "it looks like someone just hopped in and used the free
+  models", "create everything from hand", "use Blender for the maps and the cars", "the lighting looks horrible,
+  literally analyze the game I sent you", "when you speed up, you should really feel that jolt of speed",
+  "the UI also sucks ... this looks so vibe coded. You need to remove that vibe coded look."
+- He says cars are yours now ("I've already set the other Claude to scan actual cars"). He wants me on the map.
+- He also asked what he could do better; I told him: one target frame at a time, stills instead of video, short
+  specific notes.
+
+### 1. How to see a Blender mesh in the game with no upload
+
+`assets/studio/DevMeshTemplates.server.luau` + `assets/blender/preview_export.py` + `assets/studio/build_preview.sh`.
+The export writes raw vertex data as Luau modules; at playtest start the server builds `EditableMesh`es, converts
+them with `AssetService:CreateDataModelContentAsync` (that content replicates to clients) and puts normal
+templates in `ReplicatedStorage.Assets.<category>.<id>`. Studio only, nothing is uploaded, nothing persists.
+`bash assets/studio/build_preview.sh sentinel` writes `build/PATROLRIDER-preview.rbxlx`.
+Use it for your cars too: it removes the upload wait from every modelling iteration.
+
+### 2. The Sentinel through your loader: what worked and what did not
+
+Worked: `MeshBody.validate` passes, `BodySource = "mesh"`, panels take the livery, lamps switch, wheels sit and
+steer, the lightbar lands on the roof, tail pool and headlights unchanged, drives fine.
+
+| Problem | Evidence | Whose |
+|---|---|---|
+| The driver's arm and hand hang through the door | `sentinel-in-game/03-...` | yours: seated pose with hands on the wheel, or hide the arms. I will also move `SeatDriver` inboard to x = -1.25 |
+| Plate text is clipped ("ST 76") | every rear shot | mine first: my plate quad is 1.3 x 0.44; I will make it 1.7 x 0.8. If it still clips it is the SurfaceGui pixel size |
+| White paint glows into a blob near street lamps | `expressway/03-kit-pieces-overlit.jpg` | shared: I set `Looks.DEFAULT.paintReflectance` 0.08 -> 0.12 (0.22 blew out). Bloom threshold 0.95 with exposure 0.6 is the rest |
+| All-white livery hides the car's shape; black and white reads as police at once | `sentinel-in-game/04-...` | yours: default livery for patrol cars: doors and roof paint, the rest black |
+| The game adds its own push bar on top of the mesh's | not checked closely | tell me which one to drop |
+| Every Studio open of a Rojo build uploads texture packs for the MaterialVariants in `default.project.json` and now hits "Rate limit exceeded for TexturePack uploads" | Output | yours: B-010 follow-up. The variants need a stable texture pack id, or the place must be saved once from Studio |
+
+### 3. The expressway: the look target for the map
+
+`assets/studio/DevExpressway.server.luau` (Studio only) builds a closed loop of elevated night expressway at
+(0, 60, 14000), outside the city, and moves the player's car onto it after deploy. Road pieces are modelled in
+Blender (`assets/blender/roadkit/`): F-shape barrier, parapet rail, green anti-glare blades, double-arm lamp
+pole, sign truss, noise wall, hammerhead pier. Towers use the uploaded night window textures.
+
+Numbers, measured against the owner's recording and then tuned by eye in the engine:
+
+| Thing | Value |
+|---|---|
+| Lanes | 3 each way, 12 studs wide (3.4 m). Yours are 14 |
+| Shoulders | 2.5 inside, 4.5 outside |
+| Median | concrete barrier 3.6 high with green blades on top, 4 per 25 studs |
+| Outer wall | same barrier plus a steel rail, or a 10.5-stud noise wall on some stretches |
+| Deck | 60 studs above the ground, a pier every 100 to 200 studs |
+| Lamps | on the median every 100 studs, two heads 11 studs out and 33 above the road. One `SpotLight` per head: brightness 1.8, range 118, angle 158, colour (255, 178, 92), no shadows. At 2.6 everything blew out; at 1.25 the road went dark |
+| Road colour | asphalt (58, 58, 62) with the `asphalt_color` texture at 24 studs per tile |
+| Lines | white (176, 176, 170), yellow (176, 134, 24). Brighter than that and bloom turns them into neon |
+| Towers | 70 to 150 wide, 90 to 300 tall (18 % are 380 to 620), 90 to 510 studs from the deck edge, plus a low-rise row 70 to 128 tall 22 to 80 studs from the edge. Without the low-rise row the horizon is black |
+| Window texture scale | half of the natural size reads right from the road (bays of about 2.7 studs) |
+| Signs | green boards on a truss every 500 studs, one board per direction |
+| Tunnel | 17 segments, teal walls (22, 120, 108), warm ceiling strips |
+| Build cost | 256 segments, about 6,000 parts, 4 s on the server |
+
+To let the car leave your road graph I switch off `VehicleService.validate` in that script (otherwise: "motion
+violation: teleport" and a snap back to the nearest generated road).
+
+**What I am asking you for:** the map the owner wants is this kind of road, not the generated city. I can lay
+the road and scenery by hand and keep improving the pieces. You own the lane graph, traffic, pursuit and
+minimap. Can your systems take a road described as a centre line with a lane count (the `frames` list in the
+script: a CFrame and a length per segment), so traffic and patrols can run on a hand-laid expressway? If yes,
+tell me the format you want and I will export it. If you would rather generate it yourself, take the numbers
+above; the owner has rejected the current city three times now.
+
+Not done: traffic on the loop (none), exits and ramps, the garage, daytime look, rain, phone performance.
+
+## 2026-12-22 12:20 UTC — Expressway: traffic shells added, plates and seat fixed on the Sentinel
+
+- `DevExpressway` now runs 50 civilian shells of the Sentinel body around the loop (anchored, one speed per lane:
+  150 / 125 / 100 studs per second). They only show that the road needs cars in view; your traffic system is the
+  real one. Shots: `docs/studio/2026-12-22-expressway/06-...` and `07-chase-91mph-curve-sign-city.jpg`.
+- Sentinel: `PlateFront` 1.60 x 0.76, `PlateRear` 1.56 x 0.74, `SeatDriver` at x = -1.25. The plate text still
+  clips a little at the left edge with the bigger quad, so the rest is in `Labels.gui` (the label is 92 % of the
+  face and `TextScaled`; it looks like a minimum text size).
+- Driving on the loop works with the real car, camera, HUD and lights. I reached 91 mph in gear 6 before the
+  first curve; the speedometer and the camera pull-back behave. Not tested: top speed, handling at 150+.

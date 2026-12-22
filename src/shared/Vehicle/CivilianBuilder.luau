@@ -171,6 +171,7 @@ local function plate(bumper: BasePart, text: string)
 	label.Size = UDim2.fromOffset(1.3 * pps, 0.65 * pps)
 	label.BackgroundColor3 = Color3.fromRGB(240, 240, 234)
 	label.BackgroundTransparency = 0
+	Labels.fit(label, Labels.PLATE_CHARS, 1.3, 0.65)
 	gui.Parent = bumper
 end
 
