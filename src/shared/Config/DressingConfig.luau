@@ -149,7 +149,6 @@ local looks: { [string]: Look } = {
 	Asphalt = { color = Color3.fromRGB(44, 46, 50), material = Enum.Material.Asphalt },
 	Paint = { color = Color3.fromRGB(214, 214, 206), material = Enum.Material.SmoothPlastic },
 	Grass = { color = Color3.fromRGB(62, 86, 52), material = Enum.Material.Grass },
-	Dirt = { color = Color3.fromRGB(104, 88, 66), material = Enum.Material.Ground },
 	Hay = { color = Color3.fromRGB(176, 150, 92), material = Enum.Material.Fabric },
 	Wood = { color = Color3.fromRGB(120, 92, 66), material = Enum.Material.WoodPlanks },
 	Picket = { color = Color3.fromRGB(222, 220, 212), material = Enum.Material.WoodPlanks },
@@ -326,7 +325,7 @@ local lights: { [string]: LightDef } = {
 		angle = 50,
 		face = Enum.NormalId.Top,
 	},
-	HazardGlow = { kind = "Point", color = Color3.fromRGB(255, 150, 40), range = 14, brightness = 1.2 },
+	--   "kiosk neon throws no colour on the pavement" -> raise SignNeon.brightness
 	SignNeon = { kind = "Point", color = Color3.fromRGB(255, 90, 150), range = 30, brightness = 1.4 },
 	WaterfrontLamp = { kind = "Point", color = Color3.fromRGB(170, 235, 230), range = 26, brightness = 1.2 },
 	ShipDeck = {

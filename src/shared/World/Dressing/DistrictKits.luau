@@ -137,7 +137,8 @@ local function kiosk(P: Collector, frame: CFrame, size: Vector2, rng: Rng, accen
 	P:wedge("SafetyOrange", frame * CFrame.new(0, 8.4, -3.2) * CFrame.Angles(0, math.pi, 0), Vector3.new(15, 1.6, 4.4))
 	local sign = P:box("Panel", frame * CFrame.new(0, 10.6, -1.4), Vector3.new(13, 2.8, 0.4))
 	sign.gui = { face = Enum.NormalId.Front, kind = "text", text = b.name, ink = b.ink, font = b.font }
-	P:box(rng:Pick(accents), frame * CFrame.new(0, 9.0, -1.7), Vector3.new(13, 0.3, 0.3))
+	local strip = P:box(rng:Pick(accents), frame * CFrame.new(0, 9.0, -1.7), Vector3.new(13, 0.3, 0.3))
+	strip.light = "SignNeon"
 	for _, x in { -6, 6 } do
 		local tx = x + rng:Range(-1, 1)
 		P:vcyl("SteelWhite", (frame * CFrame.new(tx, 0, -8)).Position, 2.6, 3.2)
