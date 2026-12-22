@@ -86,6 +86,7 @@ Dials hidden from the driver (`eye` view)? `cluster_at=(up, back)` moves them, `
 (needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
 
 Folds in a `recess` (creases along the doors): `lines=[field, ...]` makes the zero lines of the fields edges of the mesh. Crisper than `fine=`, with half the triangles (`regent`: doors 6,700 to 3,300).
+`recess(..., sharp=True)` and `arch_lip(..., sharp=True)` keep the outline as a clear edge in the paint instead of a soft bend (`avanti_rs`: bumper around the intakes, flared arches). `Camera.scale` is pixels per mm: divide a pixel distance by it to get mm.
 
 Two-tone wheels: the turned bright faces go into `WheelDisc` (it keeps its colours), the painted rest into `WheelRim`. Faces in the disc do not grow with another rim size.
 
