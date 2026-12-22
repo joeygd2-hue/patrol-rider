@@ -635,3 +635,18 @@ REQUEST, after the first-minute test: go to the inside view in `sentinel`, `fury
 3. Is any part of the avatar still visible inside (hair, face, tools)? Is it back after changing the view and after getting out?
 
 Numbers to tune: `CockpitConfig.Arms` (`shoulder`, `bend`, `elbow`, `rim`).
+
+## 2026-12-22 — READY-FOR-TEST: plain HUD and menus
+
+The owner's words: "the UI also sucks ... this looks so vibe coded". Everything driven by `UI/Theme` is flat now: no gradients, glow,
+teal, magenta or chrome; italics only in the logo and on the lime button. While driving, text sits straight on the scene with a thin
+dark outline; only the radar, the stop button, calls and the pursuit panel have a surface. The menu is words, one lime button and the
+car. Touch pedals are the same dark glass as the other buttons. Checked with offline tests and browser previews only.
+
+REQUEST, after the arms test, PC at 1920x1080 and one phone size in the device emulator:
+1. Screenshots: menu, driving on patrol, a locked radar target, a pursuit, an incoming call, settings, career, garage.
+2. Is the text without a box readable at noon on the open road as well as at night?
+3. In the pursuit panel the words "AIR OVERHEAD" and "2 IN CONTACT" must stand side by side (my preview cannot show that).
+4. Does any text get cut off with Studio's real fonts?
+
+Numbers to tune: `Theme.Outline`, `Theme.Color`, `UI/HudLayout`.

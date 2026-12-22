@@ -1,8 +1,8 @@
 --!strict
 --[[
-	HudLocation — the HUD's road sign above the speedometer: a green highway
-	sign (heading, road name), the cross street, the district and the speed
-	limit sign (US rectangle for mph, round red ring for km/h). The rim of
+	HudLocation — where you are, above the speedometer: the road name in road
+	lettering, a small line with heading, district and cross street, and the
+	speed limit sign (US rectangle for mph, round red ring for km/h). The rim of
 	the limit sign turns orange while the player is over the limit with
 	the lights below Code 2.
 
@@ -50,74 +50,47 @@ function HudLocation.build(parent: Instance): LocationCluster
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Parent = parent,
 	})
-	local signWidth = size.X - 84
-	local sign = make("Frame", {
-		Name = "Sign",
-		BackgroundColor3 = Color.SignGreen,
-		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(signWidth, 62),
-		Parent = frame,
-	})
-	Components.corner(sign, Theme.Radius.s)
-	make("UIStroke", {
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Color.SignWhite,
-		Thickness = 2,
-		Transparency = 0.1,
-		Parent = sign,
-	})
-	local heading = Components.label({
-		Name = "Heading",
-		Text = "N",
-		FontFace = Theme.Font.Sign,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.SignWhite,
-		Position = UDim2.fromOffset(10, 4),
-		Size = UDim2.new(1, -20, 0, 18),
-		Parent = sign,
-	})
-	local road = Components.label({
+	local signWidth = 50
+	local textWidth = size.X - signWidth - 14
+	local road = Components.onScene({
 		Name = "Road",
 		Text = "",
 		FontFace = Theme.Font.Sign,
-		TextSize = 24,
-		TextColor3 = Color.SignWhite,
+		TextSize = 26,
+		TextXAlignment = Enum.TextXAlignment.Right,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(10, 22),
-		Size = UDim2.new(1, -20, 0, 32),
-		Parent = sign,
-	})
-	-- cross street and district on a dark plate under the sign (readable over a bright road)
-	local plate = Components.panel({
-		Name = "Where",
-		Position = UDim2.fromOffset(0, 66),
-		Size = UDim2.fromOffset(signWidth, 38),
-		radius = Theme.Radius.s,
-		hud = true,
+		Position = UDim2.fromOffset(0, 2),
+		Size = UDim2.fromOffset(textWidth, 30),
 		Parent = frame,
 	})
-	local cross = Components.label({
-		Name = "Cross",
-		Text = "",
-		FontFace = Theme.Font.Body,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.TextDim,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(8, 2),
-		Size = UDim2.new(1, -16, 0, 17),
-		Parent = plate,
+	local line = make("Frame", {
+		Name = "Where",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 33),
+		Size = UDim2.fromOffset(textWidth, 20),
+		Parent = frame,
 	})
-	local district = Components.label({
-		Name = "District",
-		Text = "",
-		FontFace = Theme.Font.BodyHeavy,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.Text,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(8, 19),
-		Size = UDim2.new(1, -16, 0, 17),
-		Parent = plate,
+	Components.list(line, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 10),
 	})
+	local function part(name: string, order: number, font: Font, color: Color3): TextLabel
+		return Components.onScene({
+			Name = name,
+			FontFace = font,
+			TextSize = Theme.TextSize.Label,
+			TextColor3 = color,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			LayoutOrder = order,
+			Parent = line,
+		})
+	end
+	local cross = part("Cross", 1, Theme.Font.Body, Color.TextDim)
+	local district = part("District", 2, Theme.Font.BodyBold, Color.TextDim)
+	local heading = part("Heading", 3, Theme.Font.BodyHeavy, Color.Text)
 
 	-- US style: white rectangle "SPEED LIMIT" + number
 	local limitUs = make("Frame", {
@@ -126,37 +99,37 @@ function HudLocation.build(parent: Instance): LocationCluster
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromOffset(70, 86),
+		Size = UDim2.fromOffset(signWidth - 4, 56),
 		Parent = frame,
 	})
 	Components.corner(limitUs, Theme.Radius.s)
 	local limitStroke = make("UIStroke", {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = Color.Black,
-		Thickness = 3,
+		Thickness = 2,
 		Parent = limitUs,
 	})
 	Components.label({
 		Name = "Caption",
 		Text = "SPEED\nLIMIT",
 		FontFace = Theme.Font.Sign,
-		TextSize = Theme.TextSize.Caption,
+		TextSize = 10,
 		TextColor3 = Color.Black,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		LineHeight = 0.9,
-		Position = UDim2.fromOffset(0, 6),
-		Size = UDim2.new(1, 0, 0, 26),
+		LineHeight = 0.85,
+		Position = UDim2.fromOffset(0, 3),
+		Size = UDim2.new(1, 0, 0, 19),
 		Parent = limitUs,
 	})
 	local limitUsValue = Components.label({
 		Name = "Value",
 		Text = "--",
 		FontFace = Theme.Font.Sign,
-		TextSize = 38,
+		TextSize = 29,
 		TextColor3 = Color.Black,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 36),
-		Size = UDim2.new(1, 0, 0, 44),
+		Position = UDim2.fromOffset(0, 22),
+		Size = UDim2.new(1, 0, 0, 32),
 		Parent = limitUs,
 	})
 
@@ -166,23 +139,23 @@ function HudLocation.build(parent: Instance): LocationCluster
 		BackgroundColor3 = Color.SignWhite,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 4),
-		Size = UDim2.fromOffset(74, 74),
+		Position = UDim2.new(1, 0, 0, 3),
+		Size = UDim2.fromOffset(50, 50),
 		Visible = false,
 		Parent = frame,
 	})
-	Components.corner(limitRound, 37)
+	Components.corner(limitRound, 25)
 	make("UIStroke", {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = Color.Danger,
-		Thickness = 7,
+		Thickness = 5,
 		Parent = limitRound,
 	})
 	local limitRoundValue = Components.label({
 		Name = "Value",
 		Text = "--",
 		FontFace = Theme.Font.Sign,
-		TextSize = 32,
+		TextSize = 24,
 		TextColor3 = Color.Black,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.fromScale(1, 1),

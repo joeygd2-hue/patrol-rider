@@ -133,10 +133,7 @@ function SettingsRows.slider(parent: Instance, name: string, label: string, orde
 		Parent = track,
 	})
 	Components.corner(fill, 5)
-	make("UIGradient", {
-		Color = ColorSequence.new(Color.ProgressDeep, Color.Focus),
-		Parent = fill,
-	})
+
 	local plus = smallButton(frame, "Plus", "+", UDim.new(1, -(b + 12 + VALUE_WIDTH)))
 	local value = Components.label({
 		Name = "Value",
@@ -302,7 +299,6 @@ function SettingsRows.explain(parent: Instance): Explain
 	})
 	frame.BackgroundColor3 = Color.PanelRaised
 	Components.padding(frame, Theme.Space.xl, Theme.Space.xl)
-	Components.stripe({ Size = UDim2.fromOffset(96, 3), Parent = frame })
 	local section = Components.label({
 		Name = "Section",
 		Text = "",
@@ -316,7 +312,7 @@ function SettingsRows.explain(parent: Instance): Explain
 	local title = Components.label({
 		Name = "Setting",
 		Text = "",
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Title,
 		Position = UDim2.fromOffset(0, 36),
 		Size = UDim2.new(1, 0, 0, 44),

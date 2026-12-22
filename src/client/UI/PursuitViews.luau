@@ -252,7 +252,6 @@ function PursuitViews.arrest(parent: Instance): Arrest
 		Position = UDim2.new(0.5, PursuitViews.WIDTH / 2 + 12, 0, PursuitViews.TOP),
 		Size = UDim2.fromOffset(128, 128),
 		radius = 64,
-		gradient = false,
 		Visible = false,
 		Parent = parent,
 	})

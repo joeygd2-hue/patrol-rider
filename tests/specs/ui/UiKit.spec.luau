@@ -178,7 +178,7 @@ return function(t)
 			expect(button.Key.Visible).toBe(false)
 		end)
 
-		t.it("gives each meaning its own accent: lime go with dark text, magenta keys, lightbar stripe", function()
+		t.it("gives each meaning its own accent: lime go with dark text, grey keys, police stripe", function()
 			local ui = UiEnv.new(t)
 			local C = ui.module("UI/Components")
 			local Theme = ui.module("UI/Theme")
@@ -189,11 +189,15 @@ return function(t)
 			local outline = C.button({ text = "GARAGE", style = "outline" })
 			expect(outline:FindFirstChildOfClass("UIStroke").Color).toEqual(Theme.Color.Outline)
 			expect(outline.Label.TextColor3).toEqual(Theme.Color.Text)
+			-- flat: no gradient on buttons, no rim until hover or selection
+			expect(go:FindFirstChildOfClass("UIGradient")).toBeNil()
+			expect(outline:FindFirstChildOfClass("UIStroke").Transparency).toBe(1)
+			expect(C.button({ text = "SETTINGS", style = "text" }).BackgroundTransparency).toBe(1)
 			local stripe = C.stripe({})
 			expect(stripe:FindFirstChildOfClass("UIGradient").Color).toEqual(Theme.Gradient.Lightbar)
 			-- the accents are distinct colours
 			local seen = {}
-			for _, key in { "Go", "Money", "Points", "Progress", "Multiply", "Key", "Warning", "Danger", "Rank" } do
+			for _, key in { "Go", "Money", "Points", "Progress", "Key", "Warning", "Danger", "Rank" } do
 				local color = Theme.Color[key]
 				local id = string.format("%d,%d,%d", color.R * 255, color.G * 255, color.B * 255)
 				expect(seen[id]).toBeNil()

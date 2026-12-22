@@ -333,14 +333,13 @@ local function updateText()
 		shown.transmission = transmission
 		view.transmission.Text = transmission
 	end
-	-- Focus: the pursuit's boost meter (dim outside a pursuit)
+	-- Focus: the pursuit's boost meter (hidden outside a pursuit)
 	local hud = PursuitController.getHud()
 	local focus = if hud and hud.focus then hud.focus else 0
 	local boosting = hud ~= nil and (hud.boost or 0) > 0
 	view.focus.set(focus, if boosting then Color.Warning else Color.Go)
-	local captionColor = if hud then Color.Text else Color.TextDim -- lit in a pursuit, still 4.5:1 outside
-	if view.focusLabel.TextColor3 ~= captionColor then
-		view.focusLabel.TextColor3 = captionColor
+	if view.focusRow.Visible ~= (hud ~= nil) then
+		view.focusRow.Visible = hud ~= nil
 	end
 	updateTiles()
 	updatePatrol()

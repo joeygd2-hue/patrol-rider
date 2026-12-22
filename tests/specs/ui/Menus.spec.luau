@@ -126,7 +126,7 @@ return function(t)
 			expect(ui.env.workspace:FindFirstChild("PatrolriderMenuScene")).toBeNil()
 		end)
 
-		t.it("lays out the big buttons along the bottom with the lime PATROL last, links top right", function()
+		t.it("lays out plain text buttons along the bottom, the lime PATROL bottom right, links top right", function()
 			local ui = setup()
 			local Theme = ui.module("UI/Theme")
 			local main = ui.find(ui.gui("Menu"), "Main")
@@ -144,20 +144,23 @@ return function(t)
 			for _, button in shown do
 				table.insert(names, button.Name)
 				expect(button.Size.Y.Offset).toBeGreaterOrEqual(44)
+				expect(button.BackgroundTransparency).toBe(1) -- words, not boxes
 			end
-			expect(names).toEqual({ "Settings", "Controls", "Career", "Garage", "Patrol" })
+			expect(names).toEqual({ "Garage", "Career", "Controls", "Settings" })
 			local patrol = ui.find(main, "Patrol")
+			expect(patrol.Parent).toBe(main)
+			expect(patrol.AnchorPoint.X).toBe(1)
 			expect(patrol.BackgroundColor3).toEqual(Theme.Color.Go)
 			expect(patrol.Label.TextColor3).toEqual(Theme.Color.TextOnLight)
 			-- row width fits a 19.5:9 phone (about 1612 units wide) with the pause STATION too
 			local width = 0
 			for _, child in row:GetChildren() do
-				if child:IsA("TextButton") and child.Name ~= "Resume" then
+				if child:IsA("TextButton") then
 					width += child.Size.X.Offset
 				end
 			end
-			width += 5 * 16
-			expect(width).toBeLessThan(1612 - 2 * 64)
+			width += 4 * 4
+			expect(width).toBeLessThan(1612 - 2 * 64 - patrol.Size.X.Offset)
 			for _, id in { "Daily", "Modes", "Squad" } do
 				expect(ui.find(ui.find(main, "Links"), id)).toBeTruthy()
 			end

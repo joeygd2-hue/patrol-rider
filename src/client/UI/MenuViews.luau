@@ -5,15 +5,14 @@
 
 		backdrop(parent)   full-bleed dark bands at the top (logo) and bottom
 		                   (buttons) so text reads over any scene
-		main(parent)       logo top left (chrome heavy italic + lightbar
-		                   stripe), quick links top right (DAILY, MODES, SQUAD),
-		                   the officer card under them, a status line, and ONE
-		                   row of big buttons along the bottom:
-		                     main   SETTINGS  CONTROLS  CAREER  GARAGE  [PATROL]
-		                     pause  STATION  SETTINGS  CONTROLS  CAREER  GARAGE  [RESUME]
-		                   PATROL / RESUME is the lime go button.
-		screenShell(parent, name, title)  a full-screen page: title with the
-		                   lightbar stripe, a red BACK pill, a content frame
+		main(parent)       everything is plain text on the scene except one
+		                   lime button. Logo top left; officer (rank, XP line,
+		                   credits, car) and quick links (DAILY, MODES, SQUAD)
+		                   top right; along the bottom:
+		                     main   GARAGE  CAREER  CONTROLS  SETTINGS   [PATROL]
+		                     pause  the same + STATION                   [RESUME]
+		screenShell(parent, name, title)  a full-screen page: title, BACK, a
+		                   content frame
 ]]
 
 local Components = require(script.Parent.Components)
@@ -26,10 +25,11 @@ local Color = Theme.Color
 local MenuViews = {}
 
 MenuViews.EDGE = 64 -- distance of the logo, links and button row from the screen edge
-MenuViews.ROW_BOTTOM = 56 -- button row's gap to the bottom edge
-MenuViews.ROW_HEIGHT = 72 -- secondary buttons in the row
-MenuViews.GO_HEIGHT = 84 -- the PATROL / RESUME button
-MenuViews.ROW_GAP = 16
+MenuViews.ROW_BOTTOM = 52 -- button row's gap to the bottom edge
+MenuViews.ROW_HEIGHT = 56 -- secondary buttons in the row
+MenuViews.GO_HEIGHT = 68 -- the PATROL / RESUME button
+MenuViews.ROW_GAP = 4
+MenuViews.LINK_WIDTH = 124
 
 function MenuViews.backdrop(parent: Instance): Frame
 	local frame = make("Frame", {
@@ -84,14 +84,14 @@ export type Main = {
 MenuViews.BUTTONS = {
 	{ id = "Resume", text = "RESUME", style = "go", place = "row", slot = 9 },
 	{ id = "Patrol", text = "PATROL", style = "go", place = "row", slot = 9 },
-	{ id = "Garage", text = "GARAGE", style = "outline", place = "row", slot = 5 },
-	{ id = "Career", text = "CAREER", style = "outline", place = "row", slot = 4 },
-	{ id = "Controls", text = "CONTROLS", style = "outline", place = "row", slot = 3 },
-	{ id = "Settings", text = "SETTINGS", style = "outline", place = "row", slot = 2 },
-	{ id = "Station", text = "STATION", style = "outline", place = "row", slot = 1 },
-	{ id = "Daily", text = "DAILY", style = "outline", place = "link", slot = 1, icon = "daily" },
-	{ id = "Modes", text = "MODES", style = "outline", place = "link", slot = 2, icon = "modes" }, -- (added by modes)
-	{ id = "Squad", text = "SQUAD", style = "outline", place = "link", slot = 3, icon = "squad" }, -- (added by modes)
+	{ id = "Garage", text = "GARAGE", style = "text", place = "row", slot = 1 },
+	{ id = "Career", text = "CAREER", style = "text", place = "row", slot = 2 },
+	{ id = "Controls", text = "CONTROLS", style = "text", place = "row", slot = 3 },
+	{ id = "Settings", text = "SETTINGS", style = "text", place = "row", slot = 4 },
+	{ id = "Station", text = "STATION", style = "text", place = "row", slot = 5 },
+	{ id = "Daily", text = "DAILY", style = "text", place = "link", slot = 1, icon = "daily" },
+	{ id = "Modes", text = "MODES", style = "text", place = "link", slot = 2, icon = "modes" }, -- (added by modes)
+	{ id = "Squad", text = "SQUAD", style = "text", place = "link", slot = 3, icon = "squad" }, -- (added by modes)
 }
 
 local function rowButton(def: { [string]: any }, parent: Instance): TextButton
@@ -100,18 +100,12 @@ local function rowButton(def: { [string]: any }, parent: Instance): TextButton
 		Name = def.id,
 		text = def.text,
 		style = def.style,
-		Size = UDim2.fromOffset(if go then 380 else 200, if go then MenuViews.GO_HEIGHT else MenuViews.ROW_HEIGHT),
+		Size = UDim2.fromOffset(if go then 320 else 168, if go then MenuViews.GO_HEIGHT else MenuViews.ROW_HEIGHT),
 		LayoutOrder = def.slot,
 		Parent = parent,
 	})
 	local label = button:FindFirstChild("Label") :: TextLabel
-	label.TextSize = if go then 38 else Theme.TextSize.Heading
-	if def.id == "Station" then
-		label.TextColor3 = Color.Danger
-	end
-	if go then
-		Icons.make("patrol", { Name = "Icon", size = 30, color = Color.TextOnLight, LayoutOrder = 0, Parent = button })
-	end
+	label.TextSize = if go then 32 else 22
 	return button
 end
 
@@ -120,13 +114,13 @@ local function linkButton(def: { [string]: any }, parent: Instance): TextButton
 		Name = def.id,
 		text = def.text,
 		style = def.style,
-		Size = UDim2.fromOffset(150, 46),
+		Size = UDim2.fromOffset(MenuViews.LINK_WIDTH, 46),
 		LayoutOrder = def.slot,
 		Parent = parent,
 	})
 	local label = button:FindFirstChild("Label") :: TextLabel
 	label.TextSize = Theme.TextSize.Label
-	Icons.make(def.icon, { Name = "Icon", size = 20, color = Color.Text, LayoutOrder = 0, Parent = button })
+	Icons.make(def.icon, { Name = "Icon", size = 18, color = Color.Text, LayoutOrder = 0, Parent = button })
 	return button
 end
 
@@ -143,8 +137,8 @@ function MenuViews.main(parent: Instance): Main
 	local brand = make("Frame", {
 		Name = "Brand",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(edge, 44),
-		Size = UDim2.fromOffset(760, 160),
+		Position = UDim2.fromOffset(edge, 48),
+		Size = UDim2.fromOffset(620, 110),
 		Parent = frame,
 	})
 	local title = Components.label({
@@ -152,19 +146,16 @@ function MenuViews.main(parent: Instance): Main
 		Text = "PATROLRIDER",
 		FontFace = Theme.Font.Brand,
 		TextSize = Theme.TextSize.Logo,
-		Size = UDim2.new(1, 0, 0, 100),
+		Size = UDim2.new(1, 0, 0, 70),
 		Parent = brand,
 	})
-	make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Chrome, Parent = title })
-	Components.textStroke(title, 0.35)
-	Components.stripe({ Position = UDim2.fromOffset(6, 104), Size = UDim2.fromOffset(420, 5), Parent = brand })
 	local subtitle = Components.label({
 		Name = "Subtitle",
 		Text = "MERIDIAN HIGHWAY PATROL",
-		FontFace = Theme.Font.HeadingUpright,
+		FontFace = Theme.Font.BodyBold,
 		TextSize = Theme.TextSize.Body,
 		TextColor3 = Color.TextDim,
-		Position = UDim2.fromOffset(6, 118),
+		Position = UDim2.fromOffset(4, 74),
 		Size = UDim2.new(1, 0, 0, 24),
 		Parent = brand,
 	})
@@ -174,36 +165,45 @@ function MenuViews.main(parent: Instance): Main
 		Name = "Links",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -edge, 0, 52),
-		Size = UDim2.fromOffset(3 * 150 + 2 * 12, 46),
+		Position = UDim2.new(1, -edge + 16, 0, 146),
+		Size = UDim2.fromOffset(3 * MenuViews.LINK_WIDTH, 46),
 		Parent = frame,
 	})
 	Components.list(links, {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		Padding = UDim.new(0, 12),
+		Padding = UDim.new(0, 0),
 	})
 
-	-- bottom row
+	-- bottom row: text on the left, the lime button on the right
 	local row = make("Frame", {
 		Name = "Row",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -MenuViews.ROW_BOTTOM),
-		Size = UDim2.new(1, -2 * edge, 0, MenuViews.GO_HEIGHT),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, edge - 26, 1, -MenuViews.ROW_BOTTOM),
+		Size = UDim2.new(1, -2 * edge - 340, 0, MenuViews.GO_HEIGHT),
 		Parent = frame,
 	})
 	Components.list(row, {
 		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, MenuViews.ROW_GAP),
 	})
 
 	local buttons: { [string]: TextButton } = {}
 	local order: { string } = {}
 	for _, def in MenuViews.BUTTONS do
-		buttons[def.id] = if def.place == "link" then linkButton(def, links) else rowButton(def, row)
+		if def.place == "link" then
+			buttons[def.id] = linkButton(def, links)
+		elseif def.style == "go" then
+			local go = rowButton(def, frame)
+			go.AnchorPoint = Vector2.new(1, 1)
+			go.Position = UDim2.new(1, -edge, 1, -MenuViews.ROW_BOTTOM)
+			buttons[def.id] = go
+		else
+			buttons[def.id] = rowButton(def, row)
+		end
 		table.insert(order, def.id)
 	end
 	-- an unclaimed-orders count on DAILY
@@ -230,72 +230,51 @@ function MenuViews.main(parent: Instance): Main
 		Text = "",
 		TextColor3 = Color.TextDim,
 		TextSize = Theme.TextSize.Body,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -(MenuViews.ROW_BOTTOM + MenuViews.GO_HEIGHT + 14)),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, edge, 1, -(MenuViews.ROW_BOTTOM + MenuViews.GO_HEIGHT + 14)),
 		Size = UDim2.fromOffset(1000, 26),
 		Parent = frame,
 	})
 	Components.textStroke(status, 0.5)
 
-	-- officer card, top right under the links
-	local card = Components.panel({
+	-- officer, top right: rank and car, credits, a thin XP line
+	local card = make("Frame", {
 		Name = "Officer",
+		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -edge, 0, 52 + 46 + 14),
-		Size = UDim2.fromOffset(3 * 150 + 2 * 12, 132),
+		Position = UDim2.new(1, -edge, 0, 52),
+		Size = UDim2.fromOffset(420, 90),
 		Parent = frame,
 	})
-	Components.padding(card, Theme.Space.l, Theme.Space.m)
-	Components.caption({ Name = "Caption", Text = "OFFICER", Size = UDim2.new(1, 0, 0, 16), Parent = card })
-	local rank = Components.label({
-		Name = "Rank",
-		Text = "",
-		FontFace = Theme.Font.HeadingHeavy,
-		TextSize = Theme.TextSize.Heading,
-		Position = UDim2.fromOffset(0, 18),
-		Size = UDim2.new(1, 0, 0, 30),
-		Parent = card,
-	})
-	local xp = Components.bar({
-		Name = "Xp",
-		color = Color.Progress,
-		Position = UDim2.fromOffset(0, 54),
-		Size = UDim2.new(1, 0, 0, 6),
-		Parent = card,
-	})
-	local xpText = Components.label({
-		Name = "XpText",
-		Text = "",
-		FontFace = Theme.Font.Mono,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.TextDim,
-		Position = UDim2.fromOffset(0, 64),
-		Size = UDim2.new(1, 0, 0, 16),
-		Parent = card,
-	})
-	local credits = Components.label({
-		Name = "Credits",
-		Text = "",
+	local function line(name: string, y: number, height: number, props: { [string]: any }): TextLabel
+		props.Name = name
+		props.Text = ""
+		props.Position = UDim2.fromOffset(0, y)
+		props.Size = UDim2.new(1, 0, 0, height)
+		props.Parent = card
+		return Components.label(props)
+	end
+	local rank = line("Rank", 0, 28, { FontFace = Theme.Font.HeadingUpright, TextSize = Theme.TextSize.Heading })
+	local credits = line("Credits", 0, 28, {
 		FontFace = Theme.Font.Number,
 		TextSize = Theme.TextSize.Heading,
 		TextColor3 = Color.Money,
-		Position = UDim2.fromOffset(0, 82),
-		Size = UDim2.new(0.5, 0, 0, 28),
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	local xp = Components.bar({
+		Name = "Xp",
+		color = Color.Text,
+		Position = UDim2.fromOffset(0, 38),
+		Size = UDim2.new(1, 0, 0, 4),
+		radius = 1,
 		Parent = card,
 	})
-	local vehicle = Components.label({
-		Name = "Vehicle",
-		Text = "",
-		FontFace = Theme.Font.Heading,
+	local xpText = line("XpText", 50, 20, { TextSize = Theme.TextSize.Label, TextColor3 = Color.TextDim })
+	local vehicle = line("Vehicle", 50, 20, {
 		TextSize = Theme.TextSize.Label,
-		TextColor3 = Color.Text,
+		TextColor3 = Color.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 86),
-		Size = UDim2.new(0.5, 0, 0, 22),
-		Parent = card,
 	})
 	return {
 		frame = frame,
@@ -315,8 +294,8 @@ end
 
 export type Shell = { frame: Frame, title: TextLabel, back: TextButton, content: Frame }
 
--- A full-screen page: dark glass inset from the edges, a heavy italic
--- title over the lightbar stripe, a red BACK pill top right.
+-- A full-screen page: a flat dark surface inset from the edges, title top
+-- left, BACK top right.
 function MenuViews.screenShell(parent: Instance, name: string, titleText: string): Shell
 	local frame = Components.panel({
 		Name = name,
@@ -334,11 +313,10 @@ function MenuViews.screenShell(parent: Instance, name: string, titleText: string
 		Size = UDim2.new(1, -200, 0, 40),
 		Parent = frame,
 	})
-	Components.stripe({ Position = UDim2.fromOffset(2, 42), Size = UDim2.fromOffset(180, 3), Parent = frame })
 	local back = Components.button({
 		Name = "Back",
 		text = "BACK",
-		style = "danger",
+		style = "secondary",
 		key = "",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),

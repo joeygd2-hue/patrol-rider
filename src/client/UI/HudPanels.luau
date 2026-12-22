@@ -2,9 +2,9 @@
 --[[
 	HudPanels — the top-centre "points loop" of the driving HUD:
 
-		rankBar(parent)      rank badge, rank title, "RANK n" pill, XP bar with
-		                     percent, "NEXT: <title>"
-		scorePanel(parent)   four cells + the cream shift-score bar + the last
+		rankBar(parent)      one line of text: rank title, "RANK n", a thin XP
+		                     line with percent, "NEXT: <title>"
+		scorePanel(parent)   four plain cells + the shift-score bar + the last
 		                     gain line. On patrol the cells are
 		                     [unit status | SHIFT time | CONDUCT | PAY x];
 		                     in a pursuit or stop they switch to
@@ -122,7 +122,6 @@ end
 
 export type RankBar = {
 	frame: Frame,
-	badge: TextLabel,
 	title: TextLabel,
 	index: TextLabel,
 	progress: Components.Bar,
@@ -132,105 +131,46 @@ export type RankBar = {
 
 function HudPanels.rankBar(parent: Instance): RankBar
 	local size = HudLayout.RANK_SIZE
-	local frame = Components.panel({
+	local frame = make("Frame", {
 		Name = "RankBar",
+		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, HudLayout.RANK_TOP),
 		Size = UDim2.fromOffset(size.X, size.Y),
-		radius = Theme.Radius.pill,
-		hud = true,
 		Parent = parent,
 	})
-	-- gold rank disc carrying the dark rank number
-	local badge = Components.label({
-		Name = "Badge",
-		Text = "1",
-		FontFace = Theme.Font.Number,
-		TextSize = 17,
-		TextColor3 = Color.TextOnLight,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		BackgroundColor3 = Color.Rank,
-		BackgroundTransparency = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 30, 0.5, 0),
-		Size = UDim2.fromOffset(32, 32),
-		Parent = frame,
+	Components.list(frame, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 12),
 	})
-	Components.corner(badge, Theme.Radius.pill)
-	make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = badge })
-	Components.stroke(badge, Color.White, 0.55, 1.5)
-	local title = Components.label({
-		Name = "RankTitle",
-		Text = "CADET",
-		FontFace = Theme.Font.HeadingHeavy,
-		TextSize = 19,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(54, 0),
-		Size = UDim2.new(0, 188, 1, 0),
-		Parent = frame,
-	})
-	local pill = make("Frame", {
-		Name = "IndexPill",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 248, 0.5, 0),
-		Size = UDim2.fromOffset(78, 24),
-		Parent = frame,
-	})
-	Components.corner(pill, Theme.Radius.pill)
-	Components.stroke(pill, Color.Text, 0.4, 1.5)
-	local index = Components.label({
-		Name = "RankIndex",
-		Text = "RANK 1",
-		FontFace = Theme.Font.BodyHeavy,
-		TextSize = Theme.TextSize.Caption,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromScale(1, 1),
-		Parent = pill,
-	})
+	local function text(name: string, order: number, font: Font, textSize: number, color: Color3): TextLabel
+		return Components.onScene({
+			Name = name,
+			FontFace = font,
+			TextSize = textSize,
+			TextColor3 = color,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromScale(0, 1),
+			LayoutOrder = order,
+			Parent = frame,
+		})
+	end
+	local title = text("RankTitle", 1, Theme.Font.HeadingUpright, Theme.TextSize.Label, Color.Text)
+	local index = text("RankIndex", 2, Theme.Font.BodyBold, Theme.TextSize.Small, Color.TextDim)
 	local progress = Components.bar({
 		Name = "XpBar",
-		color = Color.Progress,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 340, 0.5, 0),
-		Size = UDim2.fromOffset(150, 10),
-		radius = Theme.Radius.pill,
+		color = Color.Text,
+		Size = UDim2.fromOffset(120, 4),
+		radius = 1,
+		LayoutOrder = 3,
 		Parent = frame,
 	})
-	local percent = Components.label({
-		Name = "Percent",
-		Text = "0%",
-		FontFace = Theme.Font.Number,
-		TextSize = Theme.TextSize.Label,
-		TextColor3 = Theme.readable(Color.Progress),
-		Position = UDim2.fromOffset(498, 0),
-		Size = UDim2.new(0, 48, 1, 0),
-		Parent = frame,
-	})
-	make("Frame", {
-		Name = "Rule",
-		BackgroundColor3 = Color.Stroke,
-		BackgroundTransparency = 0.7,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 548, 0.5, 0),
-		Size = UDim2.fromOffset(1, 22),
-		Parent = frame,
-	})
-	local nextTitle = Components.label({
-		Name = "NextTitle",
-		Text = "",
-		FontFace = Theme.Font.Heading,
-		TextSize = Theme.TextSize.Small,
-		TextColor3 = Color.TextDim,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(558, 0),
-		Size = UDim2.new(1, -572, 1, 0),
-		Parent = frame,
-	})
+	local percent = text("Percent", 4, Theme.Font.BodyBold, Theme.TextSize.Small, Color.Text)
+	local nextTitle = text("NextTitle", 5, Theme.Font.BodyBold, Theme.TextSize.Small, Color.TextDim)
 	return {
 		frame = frame,
-		badge = badge,
 		title = title,
 		index = index,
 		progress = progress,
@@ -256,48 +196,43 @@ export type ScorePanel = {
 	gain: TextLabel,
 }
 
+local CELL_HEIGHT = 38
+
 local function cell(parent: Instance, name: string, x: number, width: number, pill: boolean?): CellView
-	local frame: Frame
+	local frame = make("Frame", {
+		Name = name,
+		BackgroundColor3 = Color.ProgressDeep,
+		BackgroundTransparency = if pill then 0 else 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x, 0),
+		Size = UDim2.fromOffset(width, CELL_HEIGHT),
+		Parent = parent,
+	})
 	if pill then
-		frame = make("Frame", {
-			Name = name,
-			BackgroundColor3 = Color.White,
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(x, 0),
-			Size = UDim2.fromOffset(width, 52),
-			Parent = parent,
-		})
 		Components.corner(frame, Theme.Radius.s)
-		make("UIGradient", { Rotation = 0, Color = Theme.Gradient.Multiply, Parent = frame })
-	else
-		frame = Components.panel({
-			Name = name,
-			Position = UDim2.fromOffset(x, 0),
-			Size = UDim2.fromOffset(width, 52),
-			radius = Theme.Radius.s,
-			hud = true,
-			Parent = parent,
-		})
 	end
-	local value = Components.label({
+	local text = if pill then Components.label else Components.onScene
+	local value = text({
 		Name = "Value",
 		Text = "",
 		FontFace = Theme.Font.Number,
-		TextSize = 22,
+		TextSize = 20,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(4, 5),
-		Size = UDim2.new(1, -8, 0, 26),
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 0, 20),
 		Parent = frame,
 	})
-	local caption = Components.caption({
+	local caption = text({
 		Name = "Caption",
 		Text = "",
+		FontFace = Theme.Font.BodyBold,
+		TextSize = Theme.TextSize.Caption,
 		TextColor3 = if pill then Color.White else Color.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(4, 31),
-		Size = UDim2.new(1, -8, 0, 16),
+		Position = UDim2.fromOffset(2, 22),
+		Size = UDim2.new(1, -4, 0, 14),
 		Parent = frame,
 	})
 	return { frame = frame, value = value, caption = caption }
@@ -313,64 +248,56 @@ function HudPanels.scorePanel(parent: Instance): ScorePanel
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Parent = parent,
 	})
-	local gap = 8
-	local statusW, cellW, pillW = 136, 88, size.X - 136 - 88 * 2 - gap * 3
+	local statusW, cellW = 116, 72
+	local pillX = statusW + cellW * 2 + 6
 	local status = cell(frame, "Status", 0, statusW)
-	local a = cell(frame, "CellA", statusW + gap, cellW)
-	local b = cell(frame, "CellB", statusW + cellW + gap * 2, cellW)
-	local pill = cell(frame, "Pill", statusW + cellW * 2 + gap * 3, pillW, true)
-	status.value.TextSize = 18
-	status.value.FontFace = Theme.Font.HeadingHeavy
+	local a = cell(frame, "CellA", statusW, cellW)
+	local b = cell(frame, "CellB", statusW + cellW, cellW)
+	local pill = cell(frame, "Pill", pillX, size.X - pillX, true)
+	status.value.TextSize = Theme.TextSize.Label
 
 	local bar = make("Frame", {
 		Name = "Points",
 		BackgroundColor3 = Color.Points,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 60),
-		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromOffset(0, CELL_HEIGHT + 4),
+		Size = UDim2.new(1, 0, 0, 20),
 		Parent = frame,
 	})
 	Components.corner(bar, Theme.Radius.s)
-	make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = bar })
 	local pointsCaption = Components.label({
 		Name = "PointsCaption",
-		Text = "SHIFT SCORE",
-		FontFace = Theme.Font.HeadingHeavy,
+		Text = "SHIFT",
+		FontFace = Theme.Font.BodyHeavy,
 		TextSize = Theme.TextSize.Caption,
 		TextColor3 = Color.TextOnLight,
-		TextTransparency = 0.15,
-		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(0, 120, 1, 0),
+		Position = UDim2.fromOffset(8, 0),
+		Size = UDim2.new(0, 60, 1, 0),
 		Parent = bar,
 	})
 	local points = Components.label({
 		Name = "Value",
 		Text = "0 XP",
 		FontFace = Theme.Font.Number,
-		TextSize = 20,
+		TextSize = Theme.TextSize.Label,
 		TextColor3 = Color.TextOnLight,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.fromScale(1, 1),
 		Parent = bar,
 	})
-	local gain = Components.label({
+	local gain = Components.onScene({
 		Name = "Gain",
 		Text = "",
 		RichText = true,
 		FontFace = Theme.Font.Number,
 		TextSize = 20,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		BackgroundColor3 = Color.Panel,
-		BackgroundTransparency = Theme.Transparency.Hud,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 94),
-		Size = UDim2.fromOffset(0, 26),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Position = UDim2.new(0.5, 0, 0, CELL_HEIGHT + 28),
+		Size = UDim2.new(1, 0, 0, 24),
 		Visible = false,
 		Parent = frame,
 	})
-	Components.corner(gain, Theme.Radius.pill)
-	Components.padding(gain, 12, 0)
 	return {
 		frame = frame,
 		status = status,
@@ -408,7 +335,6 @@ end
 -- Writes the rank bar for a cumulative XP total.
 function HudPanels.applyRank(view: RankBar, xp: number)
 	local state = HudPanels.rankState(xp)
-	setText(view.badge, tostring(state.index))
 	setText(view.title, state.title)
 	setText(view.index, "RANK " .. state.index)
 	view.progress.set(state.fraction)

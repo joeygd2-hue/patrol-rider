@@ -178,14 +178,7 @@ local function roundButton(
 	return button
 end
 
-local function pedal(
-	parent: Instance,
-	name: string,
-	text: string,
-	size: Vector2,
-	position: UDim2,
-	color: Color3
-): TextButton
+local function pedal(parent: Instance, name: string, text: string, size: Vector2, position: UDim2): TextButton
 	local button = make("TextButton", {
 		Name = name,
 		Text = text,
@@ -193,7 +186,7 @@ local function pedal(
 		TextSize = 16,
 		TextColor3 = Color.Text,
 		AutoButtonColor = false,
-		BackgroundColor3 = color,
+		BackgroundColor3 = Color.Panel,
 		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(1, 1),
@@ -269,17 +262,10 @@ function TouchControlsController.Init(_self: any)
 	knob = steerKnob
 
 	-- pedals (bottom right)
-	buttons.Throttle = pedal(root, "Throttle", "GAS", Vector2.new(124, 220), UDim2.new(1, -m, 1, -m), Color.Success)
-	buttons.Brake =
-		pedal(root, "Brake", "BRAKE", Vector2.new(124, 150), UDim2.new(1, -(m + 124 + 16), 1, -m), Color.Pursuit)
-	buttons.Handbrake = pedal(
-		root,
-		"Handbrake",
-		"E-BRAKE",
-		Vector2.new(124, 62),
-		UDim2.new(1, -(m + 124 + 16), 1, -(m + 150 + 12)),
-		Color.Warning
-	)
+	buttons.Throttle = pedal(root, "Throttle", "GAS", Vector2.new(124, 220), UDim2.new(1, -m, 1, -m))
+	buttons.Brake = pedal(root, "Brake", "BRAKE", Vector2.new(124, 150), UDim2.new(1, -(m + 124 + 16), 1, -m))
+	buttons.Handbrake =
+		pedal(root, "Handbrake", "E-BRAKE", Vector2.new(124, 62), UDim2.new(1, -(m + 124 + 16), 1, -(m + 150 + 12)))
 
 	-- action buttons: two columns above the pedals
 	local size = TouchControlsController.BUTTON
