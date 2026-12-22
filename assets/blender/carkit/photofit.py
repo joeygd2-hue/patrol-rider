@@ -2,7 +2,7 @@
 
 A `cars/<id>_fit.json` holds, in pixels of the reference photos (the photos themselves are never committed):
   dims    {"wb": .., "track_f": .., "track_r": .., "tyre_f": radius, "tyre_r": .., "width": .., "height": .., "length": .., "front": overhang}
-  photos  {"S": {"file": "side.jpg", "size": [w, h], "side": -1, "focal": px or null, "eye": [x, y, z], "at": [x, y, z], "pp": [u, v] optional}, ...}
+  photos  {"S": {"file": "side.jpg", "size": [w, h], "side": -1, "focal": px or null, "eye": [x, y, z], "at": [x, y, z], "pp": [u, v] optional, "bend": lens distortion at the image edge, optional}, ...}
           side: -1 when the photo shows the car's left side, +1 for the right side. eye / at: rough guess in mm, x > 0 = car right.
           drop: mm by which this car sits lower than standard (tyres fill the arches); wheel points are not moved by it.
           focal: from the EXIF data = f_mm / sensor_width_mm * full_width_px * (photo width / original width); null when unknown.
@@ -34,17 +34,19 @@ def project(c, X, pp):
 
 
 def solve(path):
+    from kit import bent
     d = json.load(open(path)); D, PH, PT = d['dims'], d['photos'], d['points']; hub = lambda t, w: t / 2 + w * .32
     wf, wr = D.get('tyre_w', 245), D.get('tyre_w_r', D.get('tyre_w', 245)); auto = {'hubF': (hub(D['track_f'], wf), D['tyre_f'], 0), 'hubR': (hub(D['track_r'], wr), D['tyre_r'], D['wb']), 'gndF': (hub(D['track_f'], wf), 3, 0), 'gndR': (hub(D['track_r'], wr), 3, D['wb']), 'topF': (hub(D['track_f'], wf) + 8, 2 * D['tyre_f'] - 4, 0), 'topR': (hub(D['track_r'], wr) + 8, 2 * D['tyre_r'] - 4, D['wb'])}
     for n, g in auto.items():
         if n in PT: PT[n].setdefault('guess', g); PT[n].setdefault('fix', g)
     names = list(PT); P0 = np.array([PT[n]['guess'] for n in names], float); phs = list(PH); pp = {p: PH[p].get('pp', [PH[p]['size'][0] / 2, PH[p]['size'][1] / 2]) for p in phs}; obs = {p: ([], [], []) for p in phs}
+    bend = {p: PH[p]['bend'] for p in phs if PH[p].get('bend')}; flat = lambda p, v: bent(np.array(v, float), np.array(pp[p], float), bend[p], True) if p in bend else np.array(v, float)   # pixels of a photo with the lens distortion taken out
     for i, n in enumerate(names):
         for k, v in PT[n].items():
-            if k[0] in PH and k not in ('guess', 'fix'): o = obs[k[0]]; o[0].append(i); o[1].append(v[:2]); o[2].append(PH[k[0]]['side'] * (-1 if k.endswith('2') else 1))
+            if k[0] in PH and k not in ('guess', 'fix'): o = obs[k[0]]; o[0].append(i); o[1].append(flat(k[0], v[:2])); o[2].append(PH[k[0]]['side'] * (-1 if k.endswith('2') else 1))
     obs = {p: (np.array(a, int), np.array(b, float).reshape(-1, 2), np.array(s, float)) for p, (a, b, s) in obs.items()}; nc = len(phs)
     x0 = np.r_[np.concatenate([start(PH[p]['eye'], PH[p]['at'], PH[p].get('focal') or 2.6 * PH[p]['size'][0]) for p in phs]), P0.ravel() / 1000]
-    CI = [(np.array(c['at'], float), float(c['r']), {k: np.array(v, float) for k, v in c.items() if k in PH}) for c in d.get('circles', {}).values()]; m = len(CI); end = len(x0); x0 = np.r_[x0, np.zeros(2 * m)]
+    CI = [(np.array(c['at'], float), float(c['r']), {k: flat(k, v) for k, v in c.items() if k in PH}) for c in d.get('circles', {}).values()]; m = len(CI); end = len(x0); x0 = np.r_[x0, np.zeros(2 * m)]
     split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:end].reshape(-1, 3) * 1000)
     wt = np.array([PT[n].get('weight', 1) for n in names], float)
     wheel = np.array([n in auto or PT[n].get('weight', 1) > 1 for n in names]); low = {p: np.outer(~wheel[obs[p][0]], (0, PH[p].get('drop', 0), 0)) for p in phs}
@@ -115,7 +117,7 @@ def solve(path):
     if m: q = rings(x); print('circles: dx, dr, rms px per photo', [np.round(v if len(v) == 2 else np.sqrt((np.asarray(v) ** 2).mean()) / .6, 2).tolist() if len(v) != 2 else np.round(np.multiply(v, 15), 1).tolist() for v in q])
     for i, n in enumerate(names): print(f'  {n:14s}', P[i].round().astype(int).tolist())
     for p in phs: C[p] = np.array(C[p]); C[p][4:7] -= Ro.from_rotvec(C[p][1:4]).apply((0, PH[p].get('drop', 0) / 1000, 0))   # saved for the car at standard height
-    out = path.replace('_fit.json', '_cams.json'); json.dump({'C': {p: [round(float(v), 6) for v in C[p]] for p in phs}, 'pp': pp, 'side': {p: PH[p]['side'] for p in phs}, 'points': {n: P[i].round(1).tolist() for i, n in enumerate(names)}, 'note': d.get('note', '')}, open(out, 'w'), indent=1); print('wrote', os.path.basename(out)); return out
+    out = path.replace('_fit.json', '_cams.json'); json.dump({'C': {p: [round(float(v), 6) for v in C[p]] for p in phs}, 'pp': pp, **({'bend': bend} if bend else {}), 'side': {p: PH[p]['side'] for p in phs}, 'points': {n: P[i].round(1).tolist() for i, n in enumerate(names)}, 'note': d.get('note', '')}, open(out, 'w'), indent=1); print('wrote', os.path.basename(out)); return out
 
 
 def cameras(path):

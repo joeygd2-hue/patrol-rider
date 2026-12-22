@@ -1,0 +1,2 @@
+--!strict
+return "m1+cvtjxPUCJuuO/fZQKP3i7XkDsyaS/AAAAAH5KN85sJdJvQxP//wAAN85sJdJvvOwAAP//N85sJdJv/////4G1N85sJdJvAAACAAMAAAADAAEA"
