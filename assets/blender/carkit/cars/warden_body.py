@@ -4,6 +4,7 @@ from cage import Cage
 
 WB, LENGTH, WIDTH, HEIGHT = 3052, 5100, 1905, 1479
 RED_SIGNALS = True   # rear turn signals are the red brake segments
+ERROR = 2.4   # allowed error of the triangle reduction in mm
 SLIM = {'Body_door': .8, 'Body': .95, 'Trim': 1.1, 'Interior': 1.4, 'SteeringWheel': 1.4}   # the door hollow needs a finer reduction, the cabin takes a coarser one
 
 STA = [-600, -490, -330, 0, 240, 440, 690, 1000, 1420, 1860, 2300, 2620, 2840, 3052, 3300, 3560, 3830]
