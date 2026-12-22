@@ -18,8 +18,11 @@ return function(t)
 			expect(Environment.wetStep(2)).toBe(1)
 			local dry = WorldConfig.Colors.Asphalt
 			local wet = Environment.wetColor(dry, WorldConfig.Wet.roadFactor, 1)
-			expect(math.floor(wet.R * 255 + 0.5)).toBe(30) -- (52,54,58) -> (30,31,34)
-			expect(math.floor(wet.B * 255 + 0.5)).toBe(34)
+			-- wet = dry x roadFactor per channel (e.g. (84,84,88) x 0.58 -> (49,49,51))
+			local factor = WorldConfig.Wet.roadFactor
+			expect(wet.R).toBeNear(dry.R * factor, 1e-6)
+			expect(wet.B).toBeNear(dry.B * factor, 1e-6)
+			expect(wet.R).toBeLessThan(dry.R)
 			expect(Environment.wetColor(dry, WorldConfig.Wet.roadFactor, 0)).toEqual(dry)
 			local paint = Environment.wetColor(WorldConfig.Colors.Marking, WorldConfig.Wet.markingFactor, 1)
 			expect(math.floor(paint.R * 255 + 0.5)).toBe(200)
