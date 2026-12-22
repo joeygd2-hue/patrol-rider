@@ -90,9 +90,11 @@ class Builder:
         else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
         return a, ea
 
-    def recess(self, field, where, depth, size=40, smooth=True):
-        """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains."""
+    def recess(self, field, where, depth, size=40, smooth=True, fine=0):
+        """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains.
+        fine > 0: triangles inside are split to that size first, for depths with sharp folds."""
         a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
+        if fine: a = refine(a, lambda m: np.zeros(len(m.V)), fine)
         if w is not None:
             k = len(w.V) // 2; d = depth(w.V[:k]); w = Mesh(np.concatenate([w.V[:k], w.V[:k] + (w.V[k:] - w.V[:k]) * d[:, None]]), w.F, w.N); w = w.keep(w.area() > .05)
         p = Mesh(a.V - a.N * depth(a.V)[:, None], a.F); fresh = np.unique(ea); ok = depth(a.V) < .5; p.N[ok & np.isin(np.arange(len(a.V)), fresh)] = a.N[ok & np.isin(np.arange(len(a.V)), fresh)]

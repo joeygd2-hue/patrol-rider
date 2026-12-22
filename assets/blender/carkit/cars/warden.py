@@ -68,20 +68,25 @@ def bonnet_scoop(B):
     B.put('Trim', honeycomb(grid(L((y0 - 3, 20), (y1 - 6, 20)), toward=(0, 950, -900)), 30, 4, 8, 7, squash=.5))
 
 
+def hollow(x, y):
+    """Depth of the number plate hollow: a plane leaning in towards the top, sloping sides."""
+    a, b = 50 * (y - 452) / 235, 2 + 1.15 * np.maximum(0, (425 - np.abs(x)) * .822 - (y - 455) * .57); return np.clip(-7 * np.log(np.exp(-a / 7) + np.exp(-b / 7)), 0, 60)
+
+
 def rear(B):
     """Bumper with plate hollow and side slots, dark valance with two round tips, boot spoiler."""
-    q = ref(PLATE, 10); f = lambda V: np.clip(np.minimum(48 * (V[:, 1] - 452) / 235, 3 + 1.0 * np.maximum(0, (425 - np.abs(V[:, 0])) * .822 - (V[:, 1] - 455) * .57)), 0, 60); B.recess(B.region('rear', q), B.zone((0, 0, 1), .3, (-1, 500, 430, 720, 3900, 4300)), f, size=20)
-    sz = B.zone((.8, 0, .6), .1, (560, 1000, 400, 720, 3700, 4110)); R = B.cam['R']; B.recess(B.region('R', ref(SLOT, 2)), sz, lambda V: 42 * step((R(V)[:, 0] - 337) / 108) ** .8, size=18); a, _ = B.opening(B.region('R', ref(VENT, 1.5)), sz, 16, size=16, wall_color=DARK); B.put('Trim', honeycomb(a.inset(8), 26, 4, 8, 8, axes=(2, 1), squash=.6), a.inset(15).color(rgb((5, 5, 6))))
+    q = ref(PLATE, 10); f = lambda V: hollow(V[:, 0], V[:, 1]); B.recess(B.region('rear', q), B.zone((0, 0, 1), .3, (-1, 500, 430, 720, 3900, 4300)), f, size=20, fine=11)
+    sz = B.zone((.8, 0, .6), .1, (560, 1000, 400, 720, 3700, 4110)); R = B.cam['R']; B.recess(B.region('R', ref(SLOT, 2)), sz, lambda V: 42 * step((R(V)[:, 0] - 337) / 108) ** .8, size=18, fine=13); a, _ = B.opening(B.region('R', ref(VENT, 1.5)), sz, 16, size=16, wall_color=DARK); B.put('Trim', honeycomb(a.inset(8), 26, 4, 8, 8, axes=(2, 1), squash=.6), a.inset(15).color(rgb((5, 5, 6))))
     v = ref(VALANCE, 3); a, ea, b, eb = B.take(B.region('R', v), B.zone((0, 0, 1), -.35, (-1, 860, 150, 480, 3840, 4300)), 26); B.put('Trim', wall(b, eb, 8), color=DARK)
     c = (531, 322); r = lambda V: np.hypot(V[:, 0] - c[0], np.minimum(V[:, 1] - c[1], 0) * .0 + np.maximum(V[:, 1] - c[1], 0)); a = refine(a, lambda m: np.maximum(r(m.V) - 105, 0) + 0, 14); a = press(a, lambda V: 7 * step(-sd_poly(R(V), v) / 2.4) + 34 * (1 - step((r(V) - 60) / 48)))
     hole, a, _, ea = cut(a, lambda m: np.where(m.V[:, 1] > c[1], np.hypot(m.V[:, 0] - c[0], m.V[:, 1] - c[1]), np.abs(m.V[:, 0] - c[0])) - 66, size=16); B.put('Trim', a, color=(50, 51, 54)); B.put('Trim', wall(a, ea, 150, direction=(0, 0, -1)), color=(20, 20, 21))
-    M = rot('y', -90); tip = lathe([(230, 48), (10, 48), (2, 50), (0, 54), (3, 58), (12, 58), (230, 57)], 26).transform(M); hol = lathe([(0, 49), (0, .5)], 26).transform(M); hol = hol if hol.N[:, 2].mean() > 0 else hol.flipped(); B.put('Metal', tip.moved((c[0], 316, 4078 - tip.V[:, 2].max())), color=(186, 188, 193)); B.put('Trim', hol.moved((c[0], 316, 3990 - hol.V[:, 2].max())), color=(4, 4, 4))
+    M = rot('y', -90); tip = lathe([(230, 48), (10, 48), (2, 50), (0, 54), (3, 58), (12, 58), (230, 57)], 26); tip = facet(tip, 40).transform(rot('y', 90)); hol = lathe([(0, 49), (0, .5)], 26).transform(M); hol = hol if hol.N[:, 2].mean() > 0 else hol.flipped(); B.put('Metal', tip.moved((c[0], 316, 4078 - tip.V[:, 2].max())), color=(186, 188, 193)); B.put('Trim', hol.moved((c[0], 316, 3990 - hol.V[:, 2].max())), color=(4, 4, 4))
     x = np.array(DECK)[:, 0]; ducktail(B, DECK, np.interp(x, [0, 337, 410, 440, 540, 625, 669, 700, 716, 728, 737, 745], [1154, 1149, 1151, 1158, 1146, 1130, 1118, 1105, 1096, 1086, 1076, 1068]), np.interp(x, [0, 230, 440, 540, 625, 669, 700, 728, 745], [1112, 1110, 1102, 1093, 1081, 1068, 1061, 1055, 1051]))
 
 
 def build(levels=2):
     B = start(cage(), levels); base = B.shell.copy()
-    sides(B); glassy = screens(B); rear_lamps(B); front(B); rear(B); bonnet_scoop(B); shut_lines(B); mirrors(B); details(B); furnish(B, base, glassy, ((0, 455, -914), 5), ((0, 601, 4137), -11), (531, 316, 4084))
+    sides(B); glassy = screens(B); rear_lamps(B); front(B); rear(B); bonnet_scoop(B); shut_lines(B); mirrors(B); details(B); furnish(B, base, glassy, ((0, 455, -914), 5), rear_plate(B, 601), (531, 316, 4084))
     B.wheels = wheels() if levels > 1 else {}; return B
 
 

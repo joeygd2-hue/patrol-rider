@@ -62,7 +62,7 @@ def cage(front=FRONT, rear=REAR, rows={}, crease=()):
     """rows: {row: {z: (x, y)}} replaces single points of the side band (the bumpers of the two cars differ)."""
     R = [[(k[0], *rows.get(r, {}).get(k[0], k[1:])) for k in row] for r, row in enumerate(ROWS)]
     return Cage(STA, R, front, rear, TOP,
-                crease_rows=[*crease, (7, 'F', 1, 1.5), (5, 'F', 1, .8), (8, 5, 13, 1.2), (5, 16, 'R', 1.5), (6, 16, 'R', 1.5), (8, 16, 'R', 1.6)],
+                crease_rows=[*crease, (7, 'F', 1, 1.5), (5, 'F', 1, .8), (8, 5, 13, 1.2), (5, 16, 'R', 3.0), (6, 16, 'R', 1.5), (8, 16, 'R', 1.6)],
                 crease_cols=[(1, 6, 8, .6), (1, 11, 13, .6)], crease_sta=[(6, 1, 3, 1.4), (8, 1, 3, .8), (11, 1, 3, .6), (13, 1, 3, 1.0)])
 
 
@@ -129,7 +129,7 @@ def sides(B, trim=GLOSS):
     sc = ref(SCOOP, 20); st = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
     def dent(V):
         d = -sd_poly(V[:, [2, 1]], sc); z = V[:, 2]; w = 50 + 55 * st((1250 - z) / 330); return 20 * st(d / w) * (1 - st((z - 1150) / 1250)) * st((V[:, 1] - 380) / 40)
-    B.recess(B.region('side', sc), side, dent, size=32)
+    B.recess(B.region('side', sc), side, dent, size=30, fine=24)
     D = B.groove(B.region('side', ref(DOORS, 10)), B.zone((1, 0, 0), .05, (400, 2000, 200, 1470, 500, 2900)), 6, 14, 60); D = B.seam('side', GAP, 6, side, 14, 60, target=D); shell, B.shell = B.shell, D
     win = ref(WINDOWS, 10); gz = B.zone((1, 0, 0), .1, (400, 2000, 940, 1470, 600, 2950)); a, ea = B.opening(B.region('side', win), gz, 16, size=60, wall_color=GLOSS)
     ring, mid, er, _ = cut(a, lambda m, f=B.region('side', win, -13): -f(m), size=60); B.put('Trim', ring.inset(-3), wall(ring.inset(-3), er, 14), color=trim); mid = mid.inset(4)
@@ -182,8 +182,8 @@ CHIP = n1([(700, 350), (735, 330), (812, 333), (765, 372)])
 def headlamp(B, patch):
     """Smoked housing with projector, light strip, corner reflector and the long chrome line."""
     B1 = B.cam['B']; q = patch.inset(12); f = lambda P, g=0.0, r=1.5: B.region('B', ref(P, r), g); W = []
-    led, q, el, eq = cut(q, f(LED), size=14); W.append(wall(q, eq, 7)); rib, tube, er, et = cut(led.inset(3), f(LED_IN), size=12); k = np.floor(B1(rib.centers())[:, 0] / 1.9) % 2; B.put('HeadR', tube); B.put('Metal', wall(tube, et, 4), color=(120, 124, 130))
-    from kit import rgb as c; n = len(rib.F); col = np.where(k[:, None] > 0, c((176, 180, 186)), c((112, 116, 122))); R = rib.inset(4); B.put('Metal', Mesh(R.V[R.F].reshape(-1, 3), np.arange(3 * n).reshape(-1, 3), R.N[R.F].reshape(-1, 3), np.repeat(col, 3, 0)))
+    led, q, el, eq = cut(q, f(LED), size=14); W.append(wall(q, eq, 7)); rib, tube, er, et = cut(led.inset(3), f(LED_IN), size=12); B.put('HeadR', tube); B.put('Metal', wall(tube, et, 4), color=(120, 124, 130))
+    B.put('Metal', rib.inset(4), color=(126, 130, 136))
     eye, q, ee, eq = cut(q, f(EYE), size=14); W.append(wall(q, eq, 6)); B.put('IndicatorFR', eye.inset(5))
     p, q, ep, _ = strip(q, B1, spline(PIPE, 3), 3.8, 14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(168, 172, 178)); p, q, ep, _ = cut(q, f(CHIP), size=14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(120, 124, 130))
     at = np.array([B1.at(*n1([(568, 240)])[0], 2, z) for z in (-700, -600)]); d = norm(at[1] - at[0]); j = np.argmin([np.linalg.norm(np.cross(v - at[0], d)) for v in patch.V]); o, nn = patch.V[j], norm(np.array([.35, .05, -1.])); M = rot('y', np.degrees(np.arctan2(-nn[2], nn[0])))
@@ -209,7 +209,7 @@ def ducktail(B, path, top, low, reach=112, color=(24, 25, 27)):
     P = np.asarray(path, float); t = norm(np.gradient(P, axis=0)); n = norm(np.stack([-t[:, 2], 0 * t[:, 0], t[:, 0]], 1)); n = np.where((n[:, 2:] < 0) & (n[:, :1] <= 0), -n, n); s = np.clip(np.linspace(len(P) - 1, 0, len(P)) / 5, .12, 1); rows = []
     for p, k, y1, y0, w in zip(P, n, top, low, s):
         r = reach * w; foot = lookup(B.base, p[0] - k[0] * r, p[2] - k[2] * r); a = lambda out, y: np.array([p[0] + k[0] * out, y, p[2] + k[2] * out])
-        rows.append([foot + (0, -4, 0), foot + (0, 3, 0), a(-r * .62, foot[1] + (y1 - foot[1]) * .27), a(-r * .26, foot[1] + (y1 - foot[1]) * .68), a(4 * w, y1 - 1), a(9 * w, y1 - 3), a(10 * w, y1 - 7), a(3, y0 + 2), a(-3, y0 - 2), a(-30 * w, y0 - 8)])
+        mid = lookup(B.base, p[0] - k[0] * r * .62, p[2] - k[2] * r * .62)[1] + 5; rows.append([foot + (0, -4, 0), foot + (0, 4, 0), a(-r * .62, max(mid, foot[1] + (y1 - foot[1]) * .27)), a(-r * .26, foot[1] + (y1 - foot[1]) * .68), a(4 * w, y1 - 1), a(9 * w, y1 - 3), a(10 * w, y1 - 7), a(3, y0 + 2), a(-3, y0 - 2), a(-30 * w, y0 - 8)])
     m = grid(np.array(rows), color, toward=(0, 1600, 3000), hard=50); B.put('Trim', m)
 
 
@@ -232,6 +232,11 @@ def details(B):
     y = lookup(B.base, 0, 2470)[1]; B.whole['Body_roof'] = facet(hull(np.array([(sx * w, y + h, z) for sx in (-1, 1) for w, h, z in ((30, -6, 2375), (34, -6, 2440), (30, -6, 2545), (17, 10, 2420), (9, 34, 2470), (3, 50, 2512), (3, 48, 2528), (12, 12, 2540))])), 40)
     for x, y in ((328, 645), (729, 643)):
         i = np.argmin(np.hypot(B.base.V[:, 0] - x, B.base.V[:, 1] - y) + 1e6 * (B.base.V[:, 2] < 3700)); p, n = B.base.V[i], B.base.N[i]; M = rot('y', np.degrees(np.arctan2(n[0], n[2])) - 90); r = lathe([(0, 11.5), (1.6, 11), (1.2, 9.5)], 16).transform(M).moved(p); B.put('Trim', r, color=(20, 20, 22))
+
+
+def rear_plate(B, y, h=76):
+    """Place of the rear plate: a plane resting on the two highest points of the bumper behind it."""
+    V = B.shell.V; V = V[(np.abs(V[:, 0]) < 152) & (V[:, 2] > 3900)]; lo, hi = (V[np.abs(V[:, 1] - q) < 14][:, 2].max() for q in (y - h, y + h)); return (0, y, (lo + hi) / 2 - 2), -np.degrees(np.arctan2(lo - hi, 2 * h))
 
 
 def furnish(B, base, glassy, front_plate, rear_plate, exhaust, **k):
