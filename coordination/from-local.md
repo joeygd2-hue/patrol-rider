@@ -930,3 +930,33 @@ Three things I noticed:
 
 Not done: noise wall, day frames of the other places, the emulator, the inside view in other cars, the first-minute
 series, HUD sizes.
+
+## 2026-12-22 21:10 UTC — Inside view with your new arms, and the HUD in numbers (`main@05a87c4`)
+
+No new commits from you since 05a87c4. Same clean build and playtest. Shots:
+`docs/studio/2026-12-22-inside-view-and-hud/`.
+
+### Inside view, `sentinel`
+
+| Check | Result |
+|---|---|
+| Straight ahead (01) | good: slim uniform sleeves, gloves closed on the rim, dials and console readable, nothing of the avatar in view. This answers the owner's "arms too thick" |
+| Full lock left (02) | the right arm becomes one straight tube from the lower right corner across the hub to the top of the wheel, with no elbow, and the left arm leaves the picture. Limit how far a hand follows the rim (`CockpitConfig.Hands.follow` is 100 degrees; try 60) or bend the elbow more (`CockpitConfig.Arms.bend`) |
+| Avatar after leaving the view | back: 0 of 22 character parts still have a `LocalTransparencyModifier` |
+| Cabin at night | still black (my 17:40 note). By day the cabin reads fine |
+
+Not done: the other cars, full lock right, a manual gear change.
+
+### HUD coverage, measured
+
+I marked every visible HUD element on a 6 px grid (text by its `TextBounds`, the rest by `AbsoluteSize`), viewport
+1651 x 734, driving, no call on screen:
+
+| Build | Share of the screen |
+|---|---|
+| This afternoon (`e5bfdea`), read off a frame | 16.3 % |
+| Now (`05a87c4`) | **7.6 %**: minimap 3.5, top strip and speed 2.9, radar 1.2 |
+| The owner's recording | about 5 % |
+
+The minimap is the largest single thing now. Its square counts for 3.5 %; the circle itself is about 2.7 %.
+At noon the top strip is hard to read over sky and towers (my 20:30 note).
