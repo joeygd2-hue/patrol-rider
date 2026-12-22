@@ -130,10 +130,11 @@ def sides(B, trim=GLOSS, arches=None):
     ledge = lambda z: np.interp(z, [430, 690, 1104, 1915, 2640], [252, 259, 267, 277, 287]); zs = np.linspace(425, 2660, 24); q = np.concatenate([np.stack([zs, ledge(zs)], 1), np.stack([zs, ledge(zs) + 80], 1)[::-1]])
     B.recess(B.region('side', q), side, lambda V: 10 * (1 - step((V[:, 1] - ledge(V[:, 2])) / 74)), size=30, fine=30)     # the skirt stands out under the doors
     for poly, zc in arches or ((ARCH_F, 0), (ARCH_R, 3085)):
-        c = Mesh([(545, 240, zc - 440), (545, 780, zc - 440), (545, 780, zc + 430), (545, 240, zc + 430)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK); q = ref(poly, 25)
-        if arches: B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=34, paint_lip=22, direction=(-1, 0, 0)); continue
+        c = Mesh([(545, 240, zc - 440), (545, 780, zc - 440), (545, 780, zc + 430), (545, 240, zc + 430)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); q = ref(poly, 25)
+        if arches: B.put('Trim', c, color=DARK); B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=34, paint_lip=22, direction=(-1, 0, 0)); continue
         bx = (480, 2000, 215, 900, zc - 620, zc + 620); a, ea, _, _ = B.take(B.region('side', q, 31), B.zone((1, 0, 0), .15, bx), 34); lip = a.inset(-3.2); B.put('Body', wall(lip, ea, 5)); shell, B.shell = B.shell, lip     # flat flare round the opening
         B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=34, paint_lip=16, direction=(-1, 0, 0)); B.put('Body', B.shell); B.shell = shell; B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=45, direction=(-1, 0, 0))
+        B.put('Trim', c, color=DARK)
     sc = ref(SCOOP, 20); st = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
     def dent(V):
         d = -sd_poly(V[:, [2, 1]], sc); z = V[:, 2]; w = 42 + 62 * st((1250 - z) / 330); return 29 * st(d / w) * (1 - st((z - 1200) / 1300)) * st((V[:, 1] - 380) / 40)
