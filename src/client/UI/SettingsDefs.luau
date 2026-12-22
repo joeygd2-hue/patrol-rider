@@ -133,6 +133,15 @@ SettingsDefs.DEFS = {
 		help = "The sky over your own game; others keep theirs. LIVE DAY moves through day and night. Rain falls for everyone.",
 	},
 	{
+		key = "hudStyle",
+		kind = "choice",
+		label = "HUD style",
+		section = 3,
+		values = { "full", "clean" },
+		names = { "FULL", "CLEAN" },
+		help = "CLEAN leaves one small gauge on the road view. The score strip, map and street sign come back during a highway run, a call or a pursuit.",
+	},
+	{
 		key = "hudScale",
 		kind = "slider",
 		label = "HUD scale",

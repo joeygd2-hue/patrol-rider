@@ -193,6 +193,62 @@ function HudViews.setTicks(view: SpeedCluster, maxRpm: number)
 end
 
 --------------------------------------------------------------------------
+-- Ring gauge (the clean HUD style)
+--------------------------------------------------------------------------
+
+export type RingGauge = { frame: Frame, gear: TextLabel, speed: TextLabel, unit: TextLabel, rpm: Glyphs.Ring }
+
+HudViews.RING_SIZE = 116
+HudViews.RING_SWEEP = 270 -- open at the bottom, where the speed stands
+
+-- One small ring: revs around, gear inside, speed under it.
+function HudViews.ringGauge(parent: Instance): RingGauge
+	local size = HudViews.RING_SIZE
+	local frame = make("Frame", {
+		Name = "RingGauge",
+		BackgroundColor3 = Color.Black,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(size, size),
+		Visible = false,
+		Parent = parent,
+	})
+	Components.corner(frame, size // 2)
+	local rpm = Glyphs.ring({
+		Name = "Rpm",
+		size = size - 8,
+		segments = 40,
+		thickness = 6,
+		startAngle = -HudViews.RING_SWEEP / 2,
+		sweep = HudViews.RING_SWEEP,
+		length = 7.2, -- they touch: reads as one line
+		color = Color.Text,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Parent = frame,
+	})
+	local function line(name: string, y: number, height: number, textSize: number): TextLabel
+		return Components.onScene({
+			Name = name,
+			Text = "",
+			FontFace = Theme.Font.Number,
+			TextSize = textSize,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, y),
+			Size = UDim2.fromOffset(size - 24, height),
+			Parent = frame,
+		})
+	end
+	local gear = line("Gear", 22, 46, 46)
+	local speed = line("Speed", 70, 24, 24)
+	local unit = line("Unit", 93, 14, Theme.TextSize.Caption)
+	unit.FontFace = Theme.Font.BodyBold
+	unit.TextColor3 = Color.TextDim
+	return { frame = frame, gear = gear, speed = speed, unit = unit, rpm = rpm }
+end
+
+--------------------------------------------------------------------------
 -- Money
 --------------------------------------------------------------------------
 

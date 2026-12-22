@@ -64,6 +64,8 @@ SettingsSchema.specs = {
 	sky = { kind = "enum", default = "sunset", values = { "sunset", "sunny", "cloudy", "night", "live" } },
 	graphicsLow = { kind = "boolean", default = false },
 	graphicsChosen = { kind = "boolean", default = false, internal = true }, -- see ProfileController.getSetting
+	-- "clean": one small ring gauge, the rest only while it is needed (HudController)
+	hudStyle = { kind = "enum", default = "full", values = { "full", "clean" } },
 	hudScale = { kind = "number", default = 1, min = 0.75, max = 1.25, step = 0.05 }, -- UI/Layout.HUD_SCALE_MIN/MAX
 } :: { [string]: Spec }
 

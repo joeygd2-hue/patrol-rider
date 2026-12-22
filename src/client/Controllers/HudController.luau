@@ -15,6 +15,10 @@
 		              meter; the road sign and speed limit above it
 		bottom left   credits and the last credit gain
 
+	The hudStyle setting "clean" leaves one small ring gauge (revs around, gear,
+	speed) in the speedometer's place; the score strip, minimap and road sign
+	come back during a highway run, a call or a pursuit.
+
 	Update discipline: nothing is rebuilt after Init; every write happens
 	only on change; text refreshes at most TEXT_HZ (10 Hz), the rev bar at
 	ARC_HZ, the location at LOCATION_HZ. The HUD shows while the local player
@@ -53,6 +57,7 @@ local Theme = require(UI.Theme)
 local DispatchController = require(script.Parent.DispatchController)
 local HighwayController = require(script.Parent.HighwayController)
 local InputController = require(script.Parent.InputController)
+local MinimapController = require(script.Parent.MinimapController)
 local ProfileController = require(script.Parent.ProfileController)
 local PursuitController = require(script.Parent.PursuitController)
 local VehicleController = require(script.Parent.VehicleController)
@@ -68,6 +73,7 @@ local Color = Theme.Color
 
 local gui: ScreenGui? = nil
 local cluster: HudViews.SpeedCluster? = nil
+local ringGauge: HudViews.RingGauge? = nil -- built when the clean style is first chosen
 local location: HudLocation.LocationCluster? = nil
 local money: HudViews.MoneyPill? = nil
 local actions: HudActions.ActionColumn? = nil
@@ -119,9 +125,31 @@ end
 
 local layoutMode = "default"
 
+-- Clean style (setting hudStyle): one ring gauge. What a run, a call or a
+-- pursuit needs comes back while it lasts (`busy`).
+local style = { clean = false, busy = false }
+
+local function applyStyle()
+	local view, where, cash, column, rank = cluster, location, money, actions, rankBar
+	if not view or not where or not cash or not column or not rank then
+		return
+	end
+	local touch = layoutMode == "touch"
+	local bare = style.clean and not style.busy
+	view.frame.Visible = not style.clean
+	if ringGauge then
+		ringGauge.frame.Visible = style.clean
+	end
+	where.frame.Visible = not touch and not bare
+	column.frame.Visible = not touch and not style.clean
+	rank.frame.Visible = not touch and not style.clean
+	cash.frame.Visible = not style.clean
+	MinimapController.setHidden("hudStyle", bare)
+end
+
 local function placeLayout()
-	local view, where, cash, column, rank, panel = cluster, location, money, actions, rankBar, score
-	if not view or not where or not cash or not column or not rank or not panel then
+	local view, where, cash, panel = cluster, location, money, score
+	if not view or not where or not cash or not panel then
 		return
 	end
 	-- zones from HudLayout: the lower-centre band stays clear for the car;
@@ -135,11 +163,48 @@ local function placeLayout()
 			HudLayout.apply(frame, zone, size.X, size.Y)
 		end
 	end
+	local ring = ringGauge
+	if ring then
+		ring.frame.AnchorPoint, ring.frame.Position = view.frame.AnchorPoint, view.frame.Position
+	end
 	panel.frame.Position = UDim2.new(0.5, 0, 0, if touch then HudLayout.TOUCH_STRIP_TOP else HudLayout.SCORE_TOP)
-	where.frame.Visible = not touch
-	column.frame.Visible = not touch
-	rank.frame.Visible = not touch
-	panel.frame.Visible = not touch or HighwayController.getRun() ~= nil
+	panel.frame.Visible = not (touch or style.clean) or HighwayController.getRun() ~= nil
+	applyStyle()
+end
+
+-- Forgets what the texts show and marks the redline: after taking the wheel,
+-- and when the ring gauge appears.
+local function resetGauges()
+	for key, value in shown :: any do
+		if type(value) == "number" then
+			(shown :: any)[key] = -1
+		elseif type(value) == "string" then
+			(shown :: any)[key] = ""
+		end
+	end
+	local view, ring = cluster, ringGauge
+	local state = VehicleController.getState()
+	if view and state then
+		local maxRpm = math.max(state.redline * 1.12, 1)
+		view.rpm.setZone(state.redline / maxRpm, Color.Redline)
+		HudViews.setTicks(view, maxRpm)
+		if ring then
+			ring.rpm.setZone(state.redline / maxRpm, Color.Redline)
+		end
+	end
+end
+
+local function setStyle(clean: boolean)
+	local view = cluster
+	if clean == style.clean or not view then
+		return
+	end
+	style.clean = clean
+	if clean and not ringGauge then
+		ringGauge = HudViews.ringGauge(view.frame.Parent :: Instance)
+		resetGauges()
+	end
+	placeLayout()
 end
 
 -- "default" (reference layout) or "touch" (speedometer under the minimap).
@@ -224,7 +289,13 @@ local function updateArc()
 	local maxRpm = math.max(state.redline * 1.12, 1)
 	local fraction = math.clamp(state.rpm / maxRpm, 0, 1)
 	local nearRedline = state.rpm >= state.redline * 0.94
-	view.rpm.set(fraction, if nearRedline then Color.Redline else Color.Text)
+	local lit = if nearRedline then Color.Redline else Color.Text
+	local ring = ringGauge
+	if style.clean and ring then
+		ring.rpm.set(fraction, lit)
+	else
+		view.rpm.set(fraction, lit)
+	end
 end
 
 local function updateKeys()
@@ -300,8 +371,17 @@ local function updatePatrol()
 		end
 	end
 	local gainOn = os.clock() < shift.gainUntil
-	-- phones: only while a run is on, and for the line that says how it ended
-	panel.frame.Visible = layoutMode ~= "touch" or run ~= nil or os.clock() < shift.runTextUntil
+	-- phones and the clean style: only while a run (or a pursuit) is on, and
+	-- for the line that says how it ended
+	local short = run ~= nil or os.clock() < shift.runTextUntil
+	panel.frame.Visible = short or (layoutMode ~= "touch" and (not style.clean or hud ~= nil))
+	local busy = short or hud ~= nil or DispatchController.getActive() ~= nil
+	if busy ~= style.busy then
+		style.busy = busy
+		if style.clean then
+			applyStyle()
+		end
+	end
 	if gainOn ~= shown.gainShown then
 		shown.gainShown = gainOn
 		panel.gain.Visible = gainOn
@@ -310,7 +390,7 @@ local function updatePatrol()
 end
 
 local function updateText()
-	local view = cluster
+	local view, ring = cluster, ringGauge
 	local state = VehicleController.getState()
 	if not view or not state then
 		return
@@ -320,20 +400,32 @@ local function updateText()
 	if speed ~= shown.speed then
 		shown.speed = speed
 		view.speed.Text = tostring(speed)
+		if ring then
+			ring.speed.Text = view.speed.Text
+		end
 	end
 	if speedUnit ~= shown.unit then
 		shown.unit = speedUnit
 		view.unit.Text = Format.unitLabel(speedUnit)
+		if ring then
+			ring.unit.Text = view.unit.Text
+		end
 	end
 	local gear = Format.gear(state.gear)
 	if gear ~= shown.gear then
 		shown.gear = gear
 		view.gear.Text = gear
+		if ring then
+			ring.gear.Text = gear
+		end
 	end
 	local nearRedline = state.transmission == "manual" and state.rpm >= state.redline * 0.94
 	if nearRedline ~= shown.nearRedline then
 		shown.nearRedline = nearRedline
 		view.gear.TextColor3 = if nearRedline then Color.Redline else Color.Text
+		if ring then
+			ring.gear.TextColor3 = view.gear.TextColor3
+		end
 	end
 	local transmission = if state.transmission == "manual" then "M" else "A"
 	if transmission ~= shown.transmission then
@@ -428,6 +520,7 @@ end
 
 -- Profile changed: queue the rank / credits rewrite and show what rose.
 local function onProfile(profile: any)
+	setStyle(ProfileController.getSetting("hudStyle") == "clean")
 	shift.profileDirty = true
 	local credits, xp = profile.credits :: number, profile.xp :: number
 	if shift.lastXp >= 0 then
@@ -448,13 +541,7 @@ local function onProfile(profile: any)
 end
 
 local function onEntered(_model: Model, _vehicleId: string)
-	for key, value in shown :: any do
-		if type(value) == "number" then
-			(shown :: any)[key] = -1
-		elseif type(value) == "string" then
-			(shown :: any)[key] = ""
-		end
-	end
+	resetGauges()
 	if location then
 		HudLocation.reset(location)
 	end
@@ -465,13 +552,6 @@ local function onEntered(_model: Model, _vehicleId: string)
 	local profile = ProfileController.get()
 	shift.xp = if profile then profile.xp else -1
 	shift.profileDirty = true
-	local view = cluster
-	local state = VehicleController.getState()
-	if view and state then
-		local maxRpm = math.max(state.redline * 1.12, 1)
-		view.rpm.setZone(state.redline / maxRpm, Color.Redline)
-		HudViews.setTicks(view, maxRpm)
-	end
 	applyVisibility()
 	HudController.refresh()
 end
@@ -524,6 +604,8 @@ function HudController.Start(_self: any)
 	ProfileController.SettingChanged:Connect(function(key: string)
 		if key == "speedUnit" then
 			textTimer, locationTimer = math.huge, math.huge
+		elseif key == "hudStyle" then
+			setStyle(ProfileController.getSetting("hudStyle") == "clean")
 		end
 	end)
 	RunService.PreRender:Connect(HudController.step)

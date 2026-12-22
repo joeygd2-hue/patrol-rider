@@ -532,6 +532,7 @@ return function(t)
 				"sky",
 				"graphicsLow",
 				"graphicsChosen",
+				"hudStyle",
 				"hudScale",
 			}
 			local defaults = Schema.defaults()
