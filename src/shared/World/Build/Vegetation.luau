@@ -15,7 +15,7 @@
 	    three broadleaf and two conifer shapes, stretched to the tree's height
 	    and turned, and a bush beside some trees of the near clumps;
 	  * nothing on roads (+ a clear zone), city blocks, the river or tunnel
-	    hills; trees keep `minGap` apart. Deterministic for the plan seed.
+	    hills; trees keep `minGap` apart, `grove.most` to a square. Deterministic for the plan seed.
 
 		Vegetation.decor(plan, emit)   -- Decor generator
 		Vegetation.blocked(plan)       -- the exclusion grid (tests)
@@ -184,8 +184,15 @@ function Vegetation.decor(plan: Plan, emit: Emit)
 	local shapes = Rng.new(plan.seed * 17 + 4243)
 	local blocked = Vegetation.blocked(plan)
 	local trees: { [number]: { Vector3 } } = {} -- 16-stud cells -> tree positions (spacing check)
+	local groves: { [number]: number } = {} -- V.grove squares -> trees in them
+	local function grove(p: Vector3): number
+		return key(math.floor(p.X / V.grove.size), math.floor(p.Z / V.grove.size))
+	end
 	local function free(p: Vector3): boolean
 		if p.X < plan.min.X + 20 or p.X > plan.max.X - 20 or p.Z < plan.min.Z + 20 or p.Z > plan.max.Z - 20 then
+			return false
+		end
+		if (groves[grove(p)] or 0) >= V.grove.most then
 			return false
 		end
 		local cx, cz = math.floor(p.X / CELL), math.floor(p.Z / CELL)
@@ -235,6 +242,7 @@ function Vegetation.decor(plan: Plan, emit: Emit)
 						local cell = key(math.floor(at.X / CELL), math.floor(at.Z / CELL))
 						trees[cell] = trees[cell] or {}
 						table.insert(trees[cell], at)
+						groves[grove(at)] = (groves[grove(at)] or 0) + 1
 						if rng:Chance(V.coniferChance) then
 							local h = conifer(emit, rng, at, far)
 							modelled(emit, shapes, at, far, TREES.conifer, h)

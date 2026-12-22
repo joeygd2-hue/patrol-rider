@@ -163,7 +163,7 @@ function CityPlan.generate(seed: number): Plan
 			start
 		)
 	end
-	poi("staging", "Parking", WorldConfig.Staging.name, plan.spawns[1].cframe)
+	poi("staging", "Parking", WorldConfig.Staging.name, Staging.exit(assert(Staging.find(plan))))
 
 	-- Headquarters, civic landmarks --------------------------------------
 	local hq = CityPlan.Hq

@@ -280,6 +280,17 @@ local looks: { [string]: Look } = {
 		glow = Color3.fromRGB(255, 140, 40),
 		transparency = 0.15,
 	},
+	-- motor pool yard: mast lenses and the tubes in the car park
+	YardLens = {
+		color = Color3.fromRGB(120, 120, 116),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(255, 226, 150),
+	},
+	ParkLens = {
+		color = Color3.fromRGB(150, 152, 156),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(196, 206, 226),
+	},
 	-- outfitting bay (Workshop): lit day and night
 	BayNeon = { color = Color3.fromRGB(240, 244, 255), material = Enum.Material.Neon },
 	BayBlue = { color = Color3.fromRGB(50, 120, 255), material = Enum.Material.Neon },

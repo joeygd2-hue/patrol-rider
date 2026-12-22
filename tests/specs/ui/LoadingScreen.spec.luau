@@ -59,7 +59,7 @@ return function(t)
 		end
 		local start = plan.spawns[1].cframe.Position
 		expect(plan.spawns[1].kind).toBe("Staging")
-		expect(math.abs(start.X - loop[1] * 10)).toBeLessThan(WorldConfig.Staging.length)
+		expect(math.abs(start.X - loop[1] * 10)).toBeLessThan(WorldConfig.Staging.width)
 	end)
 
 	t.it("builds a full-screen page with name, tip, percent and status without a blank frame", function()

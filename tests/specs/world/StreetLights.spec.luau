@@ -87,4 +87,29 @@ return function(t)
 		expect(head:FindFirstChild("LightArm").Size.Z).toBeNear(5, 1e-3)
 		expect(head:FindFirstChild("LampHousing").CanCollide).toBe(false)
 	end)
+
+	t.it("switches the yard's wide lights with the lamps, and leaves their carrier invisible", function()
+		local env = t.newEnv({ side = "client" })
+		local Lamps = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/Environment/Lamps")
+		local roblox = env.roblox
+		local eye = roblox.Vector3.new(0, 8, 0)
+		local head = roblox.Instance.new("Part")
+		head.Name = "WashLight"
+		head.Transparency = 1
+		head.CFrame = roblox.CFrame.new(5, 46, 0)
+		head:SetAttribute("Lamp", "wash")
+		local light = roblox.Instance.new("SurfaceLight")
+		light.Enabled = false
+		light.Parent = head
+		head.Parent = env.workspace
+		Lamps.track(head)
+		expect(Lamps.all()[1].light).toBe(light)
+		Lamps.setNight(true)
+		Lamps.cull(eye, false)
+		expect(light.Enabled).toBe(true)
+		expect(head.Transparency).toBe(1)
+		Lamps.setNight(false)
+		Lamps.cull(eye, false)
+		expect(light.Enabled).toBe(false)
+	end)
 end

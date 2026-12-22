@@ -214,10 +214,10 @@ return function(t)
 			end
 			local pad = CFrame.new(block.center) * CFrame.Angles(0, block.rotation, 0)
 			local size = env.require("ReplicatedStorage/Shared/Config/WorldConfig").Staging
-			size = Vector3.new(size.length, 0, size.depth)
+			size = Vector3.new(size.width, 0, size.depth)
 			for i, a in roots do
 				expect(a.CFrame.LookVector:Dot(first.LookVector)).toBeGreaterThan(0.999)
-				-- on the paved pad of the staging area
+				-- on the lot of the motor pool yard
 				local spot = pad:PointToObjectSpace(a.CFrame.Position)
 				expect(math.abs(spot.X) < size.X / 2 and math.abs(spot.Z) < size.Z / 2).toBe(true)
 				for j = i + 1, #roots do

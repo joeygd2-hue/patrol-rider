@@ -8,9 +8,8 @@
 	  HQ (west):     headquarters building (lit glass lobby, facade window
 	                 grid on the upper floors, blue crown band with the
 	                 department sign, entrance canopy with floods, roof helipad
-	                 and beacon), the drive-in outfitting bay (open door,
-	                 ceiling light grid, two lifts, cyan neon floor ring around
-	                 the car spot, one GarageTerminal), a forecourt with
+	                 and beacon), a closed fleet hall (the working bay is in
+	                 the motor pool yard, World/Build/Garage), a forecourt with
 	                 parking bays, flagpoles, tall thin LED lot lights, a
 	                 driveway from the avenue, and the gateway arch over the
 	                 avenue.
@@ -22,7 +21,7 @@
 	Props are left to client dressing: Attachments tagged
 	`WorldConfig.Hub.slotTag` with attribute Slot = "ParkedCar" | "Turntable"
 	| "BayCar" | "Leaderboard" | "Kiosk" | "Board" (see Hub.slots). Nothing
-	here glows by day except the bay interior: outdoor neon uses the CatsEye
+	here glows by day: outdoor neon uses the CatsEye
 	night looks (WorldConfig.NightLooks hub*), floods are SignFlood
 	SpotLights, lot lamps follow the StreetLight lens contract (culled).
 ]]
@@ -31,7 +30,7 @@ local Facades = require(script.Parent.Facades)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
-local Structures = require(script.Parent.Structures)
+local SiteKit = require(script.Parent.SiteKit)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -41,76 +40,16 @@ type Block = PlanTypes.Block
 local C = WorldConfig.Colors
 local H = WorldConfig.Hub
 local ROAD_Y = WorldConfig.RoadY
-local LOOKS = WorldConfig.NightLooks
+
+local put, nightNeon, slot, flood = SiteKit.put, SiteKit.nightNeon, SiteKit.slot, SiteKit.flood
 
 local Hub = {}
 
 -- Slot kinds the client dressing may fill (attachment attribute "Slot").
 Hub.slots = { "ParkedCar", "Turntable", "BayCar", "Leaderboard", "Kiosk", "Board" }
 
-type Opts = {
-	collide: boolean?,
-	shadow: boolean?,
-	transparency: number?,
-	reflectance: number?,
-	shape: Enum.PartType?,
-	className: string?,
-	category: string?,
-}
-
 local function frameOf(block: Block): CFrame
 	return CFrame.new(block.center.X, ROAD_Y, block.center.Z) * CFrame.Angles(0, block.rotation, 0)
-end
-
-local function put(
-	kit: Kit,
-	name: string,
-	cframe: CFrame,
-	size: Vector3,
-	color: Color3,
-	material: Enum.Material,
-	opts: Opts?
-): BasePart
-	local o: Opts = opts or {}
-	local p = kit:part(o.category or "Sites", {
-		size = size,
-		cframe = cframe,
-		color = color,
-		material = material,
-		collide = o.collide,
-		shadow = if o.shadow ~= nil then o.shadow else size.Y > 4,
-		transparency = o.transparency,
-		reflectance = o.reflectance,
-		shape = o.shape,
-		className = o.className,
-		name = name,
-	})
-	return p
-end
-
--- Painted (day) / Neon (night) part through the CatsEye night-look hook.
-local function nightNeon(kit: Kit, name: string, cframe: CFrame, size: Vector3, look: string): BasePart
-	local p = put(kit, name, cframe, size, LOOKS[look].day, Enum.Material.SmoothPlastic, { shadow = false })
-	p:SetAttribute("CatsEye", look)
-	p:AddTag(WorldConfig.Tags.CatsEye)
-	return p
-end
-
--- A switched-off SpotLight on a small housing aimed at `target`, lit at
--- night by EnvironmentController (SignFlood).
-local function flood(kit: Kit, at: Vector3, target: Vector3)
-	local housing =
-		put(kit, "Flood", CFrame.lookAt(at, target), Vector3.new(1.4, 1, 1), C.LampHousing, Enum.Material.Metal)
-	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Front
-	light.Angle = H.floodAngle
-	light.Range = H.floodRange
-	light.Brightness = H.floodBrightness
-	light.Color = H.interiorLight
-	light.Shadows = false
-	light.Enabled = false
-	light.Parent = housing
-	housing:AddTag(WorldConfig.Tags.SignFlood)
 end
 
 -- Tall thin LED lot light: pole, short arm, housing and a StreetLight lens
@@ -169,53 +108,6 @@ local function lotLight(kit: Kit, foot: Vector3, toward: Vector3)
 	head:SetAttribute("Lamp", "led")
 	head:SetAttribute("RoadY", ROAD_Y)
 	head:AddTag(GameConfig.Tags.StreetLight)
-end
-
--- An Attachment slot for client dressing, parented to `anchor`.
-local function slot(anchor: BasePart, kind: string, name: string, world: CFrame)
-	local attachment = Instance.new("Attachment")
-	attachment.Name = name
-	attachment.CFrame = anchor.CFrame:ToObjectSpace(world)
-	attachment:SetAttribute("Slot", kind)
-	attachment.Parent = anchor
-	attachment:AddTag(H.slotTag)
-end
-
-local function terminal(kit: Kit, at: CFrame)
-	local kiosk = put(
-		kit,
-		"GarageTerminal",
-		at * CFrame.new(0, 2.5, 0),
-		Vector3.new(3, 5, 2),
-		Color3.fromRGB(60, 64, 72),
-		Enum.Material.Metal,
-		{ collide = true }
-	)
-	kiosk:AddTag(GameConfig.Tags.GarageTerminal)
-	put(
-		kit,
-		"Screen",
-		at * CFrame.new(0, 4, -1.05),
-		Vector3.new(2.4, 1.6, 0.1),
-		Color3.fromRGB(90, 170, 255),
-		Enum.Material.Neon,
-		{ shadow = false }
-	)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "GaragePrompt"
-	prompt.ActionText = "Open Motor Pool"
-	prompt.ObjectText = "Garage Terminal"
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 12
-	prompt.RequiresLineOfSight = false
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	prompt.ClickablePrompt = true
-	prompt.Exclusivity = Enum.ProximityPromptExclusivity.OneGlobally
-	prompt.Style = Enum.ProximityPromptStyle.Default
-	prompt.UIOffset = Vector2.new(0, 0)
-	prompt.Enabled = true
-	prompt.Parent = kiosk
 end
 
 -- A flat ring (neon rim around a disc) lying on the ground at `centre`.
@@ -321,201 +213,49 @@ local function paint(kit: Kit, cframe: CFrame, size: Vector3)
 	line:AddTag(WorldConfig.Tags.RoadMarking)
 end
 
--- The drive-in outfitting bay (west block, north end). `at(x, y, z)` is the
--- block frame; the door faces the avenue (local -Z).
-local function outfittingBay(kit: Kit, at: (number, number, number) -> CFrame, anchor: BasePart)
-	local B = H.bay
-	local cx, front, back, width, height = B.x, B.front, B.back, B.width, B.height
-	local depth = back - front
-	local cz = (front + back) / 2
-	local wall = B.wall
-	local floorColor = B.floorColor
+-- The fleet hall north of the headquarters: a closed store with three roll
+-- doors (the working bay is at the motor pool yard, World/Build/Garage).
+local function fleetHall(kit: Kit, at: (number, number, number) -> CFrame)
+	local F = H.fleetHall
+	local cz = (F.front + F.back) / 2
 	put(
 		kit,
-		"BayFloor",
-		at(cx, 0.2, cz),
-		Vector3.new(width - 4, 0.4, depth - 4),
-		floorColor,
-		Enum.Material.SmoothPlastic,
-		{ collide = true, reflectance = 0.06, shadow = false }
-	)
-	put(
-		kit,
-		"BayWall",
-		at(cx, height / 2, back - 1),
-		Vector3.new(width, height, 2),
-		wall,
-		Enum.Material.CorrodedMetal,
+		"FleetHall",
+		at(F.x, F.height / 2, cz),
+		Vector3.new(F.width, F.height, F.back - F.front),
+		F.wall,
+		Enum.Material.Metal,
 		{ collide = true }
 	)
-	for _, side in { -1, 1 } do
+	put(
+		kit,
+		"FleetHallRoof",
+		at(F.x, F.height + 0.75, cz),
+		Vector3.new(F.width + 4, 1.5, F.back - F.front + 4),
+		H.trim,
+		Enum.Material.Metal,
+		{ collide = true }
+	)
+	for index = -1, 1 do
 		put(
 			kit,
-			"BayWall",
-			at(cx + side * (width / 2 - 1), height / 2, cz),
-			Vector3.new(2, height, depth),
-			wall,
-			Enum.Material.CorrodedMetal,
-			{ collide = true }
-		)
-		-- door piers either side of the 60-stud door
-		put(
-			kit,
-			"BayWall",
-			at(cx + side * (width / 2 - 17.5), height / 2, front + 1),
-			Vector3.new(35, height, 2),
-			wall,
-			Enum.Material.CorrodedMetal,
-			{ collide = true }
+			"FleetHallDoor",
+			at(F.x + index * 40, 8, F.front - 0.2),
+			Vector3.new(30, 16, 0.6),
+			H.trim,
+			Enum.Material.DiamondPlate
 		)
 	end
-	put(
-		kit,
-		"BayHeader",
-		at(cx, 22, front + 1),
-		Vector3.new(60, 12, 2),
-		H.trim,
-		Enum.Material.Metal,
-		{ collide = true }
-	)
-	local roof = put(
-		kit,
-		"BayRoof",
-		at(cx, height + 0.75, cz),
-		Vector3.new(width + 4, 1.5, depth + 4),
-		H.trim,
-		Enum.Material.Metal,
-		{ collide = true }
-	)
-	-- garage reverb inside the bay: the roof (upward probe) and an invisible
-	-- box round the interior (camera inside it)
-	local zone = put(
-		kit,
-		"BayAudioZone",
-		at(cx, height / 2, cz),
-		Vector3.new(width, height, depth),
-		H.trim,
-		Enum.Material.SmoothPlastic,
-		{ collide = false, transparency = 1, shadow = false }
-	)
-	Structures.reverbZone({ roof, zone }, "garage")
 	local sign = put(
 		kit,
-		"BaySign",
-		at(cx, 22, front - 0.2),
-		Vector3.new(48, 7, 0.6),
+		"FleetHallSign",
+		at(F.x, 22, F.front - 0.2),
+		Vector3.new(48, 6, 0.6),
 		H.blue,
 		Enum.Material.SmoothPlastic,
 		{ shadow = false }
 	)
-	kit:text(sign, Enum.NormalId.Front, "MOTOR POOL", Color3.new(1, 1, 1))
-	-- ceiling light grid (interior lighting, on day and night); the client's
-	-- Dressing/Workshop hangs trusses, more lines and the fittings around it
-	for index = 0, 4 do
-		local lamp = put(
-			kit,
-			"BayCeilingLight",
-			at(cx - 50 + index * 25, B.gridHeight, cz),
-			Vector3.new(0.5, 0.3, depth - 12),
-			H.interiorLight,
-			Enum.Material.Neon,
-			{ shadow = false }
-		)
-		if index % 2 == 0 then
-			local light = Instance.new("SurfaceLight")
-			light.Face = Enum.NormalId.Bottom
-			light.Angle = B.lampAngle
-			light.Range = B.lampRange
-			light.Brightness = B.lampBrightness
-			light.Color = H.interiorLight
-			light.Shadows = false
-			light.Enabled = true
-			light.Parent = lamp
-		end
-	end
-	for index = 0, 3 do
-		put(
-			kit,
-			"BayCeilingLight",
-			at(cx, B.gridHeight - 0.2, front + 20 + index * 30),
-			Vector3.new(width - 12, 0.3, 0.5),
-			H.interiorLight,
-			Enum.Material.Neon,
-			{ shadow = false }
-		)
-	end
-	-- car spot: thin cyan lines round a tinted band, floor inside (lit day and night)
-	local spot = at(cx, B.floor, B.ringZ)
-	local tint = B.ringColor
-	for index, disc in
-		{
-			{ radius = 17, color = tint, material = Enum.Material.Neon },
-			{ radius = 16.6, color = floorColor:Lerp(tint, 0.42), material = Enum.Material.SmoothPlastic },
-			{ radius = 13.9, color = tint, material = Enum.Material.Neon },
-			{ radius = 13.7, color = floorColor, material = Enum.Material.SmoothPlastic },
-		}
-	do
-		put(
-			kit,
-			"NeonRing",
-			spot * CFrame.new(0, 0.08 + index * 0.02, 0) * CFrame.Angles(0, 0, math.pi / 2),
-			Vector3.new(0.2, disc.radius * 2, disc.radius * 2),
-			disc.color,
-			disc.material,
-			{ shadow = false, reflectance = if index % 2 == 0 then 0.06 else 0, shape = Enum.PartType.Cylinder }
-		)
-	end
-	slot(anchor, "BayCar", "BayCar", spot * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.pi, 0))
-	-- two-post lifts either side
-	for _, side in { -1, 1 } do
-		local x = cx + side * B.liftX
-		for _, dz in { -B.liftHalf, B.liftHalf } do
-			put(
-				kit,
-				"LiftPost",
-				at(x, 7.4, B.ringZ + dz),
-				Vector3.new(1.6, 14, 1.6),
-				Color3.fromRGB(220, 222, 226),
-				Enum.Material.Metal,
-				{ collide = true }
-			)
-		end
-		put(
-			kit,
-			"LiftBeam",
-			at(x, 14.6, B.ringZ),
-			Vector3.new(1.4, 1, B.liftHalf * 2 + 2),
-			Color3.fromRGB(220, 222, 226),
-			Enum.Material.Metal
-		)
-	end
-	-- tool cabinets along the back wall and the interior title
-	for index = -1, 1 do
-		put(
-			kit,
-			"ToolCabinet",
-			at(cx + index * 30, 3.4, back - 4),
-			Vector3.new(14, 6, 3),
-			Color3.fromRGB(180, 40, 40),
-			Enum.Material.Metal,
-			{ collide = true }
-		)
-	end
-	local title = put(
-		kit,
-		"BayTitle",
-		at(cx, 17, back - 2.2),
-		Vector3.new(70, 8, 0.4),
-		Color3.fromRGB(24, 26, 30),
-		Enum.Material.SmoothPlastic,
-		{ shadow = false }
-	)
-	kit:text(title, Enum.NormalId.Front, "OUTFITTING BAY", Color3.fromRGB(120, 230, 255))
-	terminal(kit, at(cx + 26, 0.4, cz + 14))
-	-- guide lines from the forecourt into the bay (neon at night only)
-	for _, dx in { -14, 14 } do
-		nightNeon(kit, "FloorLine", at(cx + dx, 0.12, front - 25), Vector3.new(0.6, 0.2, 50), "hubBlue")
-	end
+	kit:text(sign, Enum.NormalId.Front, "FLEET STORE", Color3.new(1, 1, 1))
 end
 
 -- Headquarters building (west block, middle and south): returns the
@@ -724,7 +464,7 @@ local function headquarters(kit: Kit, at: (number, number, number) -> CFrame, bl
 	return at(ccx, 0, (glassLine + canopyFront) / 2)
 end
 
--- West block: headquarters, outfitting bay, forecourt, gateway arch.
+-- West block: headquarters, fleet hall, forecourt, gateway arch.
 function Hub.buildMain(kit: Kit, block: Block)
 	local base = frameOf(block)
 	local function at(x: number, y: number, z: number): CFrame
@@ -732,7 +472,7 @@ function Hub.buildMain(kit: Kit, block: Block)
 	end
 	local sx, sz = block.size.X, block.size.Z
 	local anchor = apron(kit, base, Vector3.new(sx, 0, sz))
-	outfittingBay(kit, at, anchor)
+	fleetHall(kit, at)
 	headquarters(kit, at, block)
 	-- forecourt parking: one row of bays along the front of the building
 	local bayWidth, bayDepth = 12, 22
@@ -776,7 +516,7 @@ function Hub.buildMain(kit: Kit, block: Block)
 	end
 	slot(anchor, "Kiosk", "Kiosk", at(-30, 0.2, -sz / 2 + 40))
 	slot(anchor, "Board", "Board", at(200, 0.2, -sz / 2 + 40))
-	-- driveway from the avenue into the bay forecourt
+	-- driveway from the avenue to the fleet hall
 	local bayDoor = at(-165, 0, 0).Position
 	driveway(kit, bayDoor.Z, 60, -1)
 	Hub.gateway(kit)
@@ -935,7 +675,7 @@ function Hub.buildFleet(kit: Kit, block: Block)
 			{ collide = true }
 		)
 	end
-	terminal(kit, at(150, 0, -sz / 2 + 22))
+	SiteKit.terminal(kit, at(150, 0, -sz / 2 + 22))
 	-- painted fleet bays: two rows back to back, the back row under a carport
 	local bayWidth, bayDepth = 12, 22
 	local rowA, rowB = 4 + bayDepth / 2, 4 + bayDepth * 1.5

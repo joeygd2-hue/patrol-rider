@@ -2,7 +2,9 @@
 --[[
 	RoadKitConfig — how the modelled road furniture (pack `kit_road`, made by
 	assets/blender/roadkit/) and the trees (pack `kit_trees`, made by
-	assets/blender/treekit/trees.py) stand along the Beltway.
+	assets/blender/treekit/trees.py) stand along the Beltway, and those of the
+	motor pool yard (World/Dressing/StagingYard; its long rows are pack
+	`kit_yard`, made by assets/blender/yardkit/yard.py).
 
 	The server builds plain blocks: they collide, stream in and are what you
 	see far away or when the experience does not allow meshes. The client puts
@@ -30,7 +32,7 @@ export type Look = {
 
 local RoadKitConfig = {}
 
-RoadKitConfig.packs = { "kit_road", "kit_trees" }
+RoadKitConfig.packs = { "kit_road", "kit_trees", "kit_yard" }
 RoadKitConfig.length = 25 -- studs a piece is long; runs are cut into whole pieces, stretched to fit
 RoadKitConfig.overlap = 0.05 -- studs each piece reaches into the next one
 
@@ -57,6 +59,38 @@ local looks: { [string]: Look } = {
 	DeckPierShaft = { material = Enum.Material.Concrete, color = Color3.fromRGB(216, 212, 200), shadow = false },
 	DeckPierBase = { material = Enum.Material.Concrete, color = Color3.fromRGB(216, 212, 200), shadow = false },
 }
+-- The motor pool yard. Lens colours of YardLampLens and CarParkTubes come from
+-- DressingConfig.Looks (YardLens, ParkLens): they are dark by day.
+--   metal glares white in headlights -> SmoothPlastic instead of Metal
+do
+	local white = Color3.new(1, 1, 1)
+	local pale = Color3.fromRGB(216, 212, 200)
+	local function yard(name: string, material: Enum.Material, shadow: boolean, color: Color3?)
+		looks[name] = { material = material, color = color or white, shadow = shadow }
+	end
+	yard("KerbRow", Enum.Material.Concrete, false, pale)
+	yard("StallRow", Enum.Material.SmoothPlastic, false, Color3.fromRGB(180, 180, 180))
+	yard("YardLamp", Enum.Material.Metal, false)
+	yard("YardLampLens", Enum.Material.SmoothPlastic, false)
+	yard("GateArch", Enum.Material.Metal, true)
+	yard("Cladding", Enum.Material.Metal, false)
+	yard("BayPortal", Enum.Material.Metal, false)
+	yard("BayPortalLens", Enum.Material.Neon, false, Color3.fromRGB(255, 236, 204))
+	yard("TwoPostLift", Enum.Material.Metal, false)
+	yard("Bollard", Enum.Material.SmoothPlastic, false)
+	yard("DisplayPlinth", Enum.Material.SmoothPlastic, false, Color3.fromRGB(176, 176, 172))
+	yard("CarCover", Enum.Material.Fabric, true)
+	yard("Storefront", Enum.Material.Metal, false)
+	yard("CarParkFront", Enum.Material.Concrete, false)
+	yard("CarParkTubes", Enum.Material.SmoothPlastic, false)
+	looks.StorefrontLens = {
+		material = Enum.Material.Glass,
+		color = Color3.fromRGB(190, 214, 226),
+		shadow = false,
+		transparency = 0.6,
+	}
+end
+
 -- Trees: the crown is drawn at every distance, "<name>Leaf" only near the
 -- camera. Tints multiply the painted colours; the last two are for trees far
 -- from the road (darker and bluer).

@@ -28,7 +28,7 @@ local function nearRiver(x: number): boolean
 end
 
 -- 4-stud cells under paving that the grass band could cover: ramps and
--- rest-area lanes near the ground, the staging pad, both `PAVED_MARGIN` studs
+-- rest-area lanes near the ground, the front of the motor pool yard, both `PAVED_MARGIN` studs
 -- wider (a voxel beside the edge still bends the grass surface upward), and the
 -- Beltway itself where it widens. `near` holds the 64-stud cells within reach
 -- of any of them, so most of the loop needs no closer look.
@@ -87,8 +87,12 @@ function Ground.paved(plan: Plan): ({ [number]: boolean }, { [number]: boolean }
 	for _, block in plan.blocks do
 		if block.kind == "Staging" then
 			local along = Vector3.new(math.cos(block.rotation), 0, -math.sin(block.rotation))
+			-- only the side by the road: the band reaches no further into the yard
+			local deep = math.min(block.size.Z, VEG.vergeWidth + 40)
+			local toRoad = Vector3.new(-math.sin(block.rotation), 0, -math.cos(block.rotation))
+			local middle = block.center + toRoad * (block.size.Z - deep) / 2
 			local half = along * block.size.X / 2
-			strip(block.center - half, block.center + half, block.size.Z / 2 + PAVED_MARGIN, PAVED_MARGIN)
+			strip(middle - half, middle + half, deep / 2 + PAVED_MARGIN, PAVED_MARGIN)
 		end
 	end
 	return cells, near

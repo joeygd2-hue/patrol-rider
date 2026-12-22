@@ -20,6 +20,7 @@ local DressingConfig = require(script.Parent.Parent.Parent.Config.DressingConfig
 local Geometry = require(script.Parent.Parent.Plan.Geometry)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
+local YardConfig = require(script.Parent.Parent.Parent.Config.YardConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Plan = PlanTypes.Plan
@@ -354,6 +355,28 @@ local function build(plan: Plan): Layout
 				end
 			end
 			s += if placed or name == "none" then width + gap else 40
+		end
+	end
+	-- buildings of their own round the motor pool yard
+	for _, block in plan.blocks do
+		if block.kind ~= "Staging" then
+			continue
+		end
+		local own = Rng.new(plan.seed * 17 + 5) -- the rest of the corridor stays as it is
+		local base = CFrame.new(block.center.X, 0, block.center.Z) * CFrame.Angles(0, block.rotation, 0)
+		for _, entry in YardConfig.backdrop do
+			local name, along, deep = entry[1] :: string, entry[2] :: number, entry[3] :: number
+			local kind = CFG.kinds[name]
+			local width = math.floor((kind.width[1] + kind.width[2]) / 2)
+			local depth = math.floor((kind.depth[1] + kind.depth[2]) / 2)
+			tryLot(
+				name,
+				base * CFrame.new(along, 0, deep - block.size.Z / 2 + depth / 2),
+				Vector3.new(math.min(width, 84), 0, depth),
+				own:NextInteger(kind.floors[1], kind.floors[2]),
+				own:NextInteger(1, 2 ^ 30),
+				1
+			)
 		end
 	end
 	for index = 1, 2 do

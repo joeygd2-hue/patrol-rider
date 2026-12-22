@@ -664,7 +664,9 @@ return function(t)
 				local roadY = head:GetAttribute("RoadY")
 				expect(roadY).toBeType("number")
 				local height = head.CFrame.Position.Y - roadY
-				expect(height).toBeBetween(10, 40)
+				-- the motor pool yard stands under tall masts
+				local yard = head:GetAttribute("Lamp") == "mast" or head:GetAttribute("Lamp") == "wash"
+				expect(height).toBeBetween(10, if yard then 62 else 40)
 			end
 		end)
 
@@ -735,7 +737,7 @@ return function(t)
 			local lights = CollectionService:GetTagged(w.GameConfig.Tags.StreetLight)
 			expect(#lights).toBeGreaterThan(300)
 			for _, head in lights do
-				local spot = head:FindFirstChildOfClass("SpotLight")
+				local spot = head:FindFirstChildOfClass("SpotLight") or head:FindFirstChildOfClass("SurfaceLight")
 				expect(spot).toBeTruthy()
 				expect(spot.Enabled).toBe(false)
 			end
@@ -752,7 +754,7 @@ return function(t)
 				local kind = head:GetAttribute("Lamp")
 				expect(LIGHTS.kinds[kind]).toBeTruthy()
 				kinds[kind] = (kinds[kind] or 0) + 1
-				local spot = head:FindFirstChildOfClass("SpotLight")
+				local spot = head:FindFirstChildOfClass(if kind == "wash" then "SurfaceLight" else "SpotLight")
 				local look = LIGHTS.kinds[kind]
 				expect(spot.Angle).toBe(look.angle)
 				expect(spot.Range).toBe(look.range)
@@ -778,7 +780,8 @@ return function(t)
 				end
 			end
 			expect(own).toBeLessThan(20)
-			expect(arms + own).toBe(kinds.sodium + kinds.led + kinds.highway + kinds.yard)
+			expect(arms + own).toBe(kinds.sodium + kinds.led + kinds.highway)
+			expect(kinds.mast + kinds.wash).toBeLessOrEqual(40) -- the yard is no more than one screen of lights
 		end)
 
 		t.it(
@@ -917,7 +920,7 @@ return function(t)
 				local CollectionService = w.env.game:GetService("CollectionService")
 				local Enum = w.env.roblox.Enum
 				local terminals = CollectionService:GetTagged(w.GameConfig.Tags.GarageTerminal)
-				expect(#terminals).toBe(2)
+				expect(#terminals).toBe(3) -- fleet lot, the working bay, beside the yard's spawn
 				for _, terminal in terminals do
 					local prompt = terminal:FindFirstChildOfClass("ProximityPrompt")
 					expect(prompt).toBeTruthy()
@@ -950,6 +953,7 @@ return function(t)
 					-- only the bay interior, the kiosk screens and the bay ring glow by day
 					if part.Material == Enum.Material.Neon then
 						local interior = part.Name == "BayCeilingLight"
+							or part.Name == "CeilingStrip"
 							or part.Name == "Screen"
 							or part.Name == "NeonRing"
 						expect(interior).toBe(true)

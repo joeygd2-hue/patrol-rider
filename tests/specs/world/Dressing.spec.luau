@@ -296,7 +296,7 @@ return function(t)
 					math.abs(room.X) <= B.width / 2 - 2
 					and room.Y >= 0
 					and room.Y <= B.height
-					and room.Z >= B.front - B.ringZ
+					and room.Z >= B.front - B.ringZ + 1 -- (the front itself is the yard's)
 					and room.Z <= B.back - B.ringZ - 2
 				then
 					inBay += 1
