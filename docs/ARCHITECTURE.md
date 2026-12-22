@@ -141,7 +141,7 @@ Only the owner edits a file. Cross-owner needs go through the interfaces in §6.
 | Vehicle art — **art** | `Vehicle/VehicleBuilder`, `Vehicle/CivilianBuilder`, `Vehicle/Lightbar`, `Config/Customization`, `Config/CivilianVehicles`, `Config/LightPatterns`, `Config/Sirens`, `Config/AudioManifest` | — | `EmergencyLightsController`, `CarMeshController` |
 | Traffic — **gameplay** | `Config/TrafficConfig`, `Traffic/TrafficModel`, `Traffic/TrafficCodec` | `TrafficService` | `TrafficController` |
 | Radar — **gameplay** | `Config/RadarConfig`, `Radar/RadarMath` | `RadarService` | `RadarController` |
-| Dispatch & incidents — **gameplay** | `Config/Incidents`, `Config/DispatchLexicon`, `Dispatch/DispatchComposer`, `Pursuit/PursuitLogic` | `IncidentService`, `DispatchService` | `DispatchController`, `PursuitController` |
+| Dispatch & incidents — **gameplay** | `Config/Incidents`, `Config/DispatchLexicon`, `Config/SuspectConfig`, `Dispatch/DispatchComposer`, `Pursuit/PursuitLogic`, `Pursuit/SuspectDriver` | `IncidentService`, `DispatchService` | `DispatchController`, `PursuitController`, `SuspectEffectsController` |
 | Modes, squads, tutorial — **gameplay** | `Config/Activities`, `Activity/*` | `ActivityService`, `SquadService`, `TutorialService` | `ActivityController`, `SquadController`, `TutorialController` |
 | Data & economy — **backend** | `Config/Economy`, `Config/Ranks`, `Config/Achievements`, `Config/DailyChallenges`, `Config/Monetization`, `Progression/*` | `DataService`, `EconomyService`, `GarageService`, `SettingsService`, `ProgressService`, `MonetizationService`, `AnalyticsService`, `LeaderboardService` | `ProfileController` |
 | UI & audio — **ui** | — | — | `UI/*`, `HudController`, `MenuController`, `GarageUiController`, `RadarUiController`, `DispatchUiController`, `PursuitUiController`, `MinimapController`, `NotificationController`, `SettingsUiController`, `TouchControlsController`, `AudioController`, `VehicleAudioController`, `RadioController` |
@@ -291,7 +291,10 @@ TrafficService.getPose(id: number): (CFrame?, Vector3?)
 TrafficService.getCarsNear(position: Vector3, radius: number): { ServerCar }
 TrafficService.spawnSuspect(params: SuspectParams): number?     -- returns car id
 TrafficService.setFleeing(id: number, fleeing: boolean, profile: FleeProfile?)
-TrafficService.setSpeedFactor(id: number, factor: number)       -- pursuit: resolve steps, pulse, strip
+TrafficService.setTopSpeed(id: number, maxSpeed: number)         -- pursuit: resolve steps, moves, pulse, strip; keeps route and move
+TrafficService.maneuver(id: number, spec: TrafficTypes.Maneuver): boolean -- one move of a suspect (brake, cut, juke, swipe, exit, run, slip)
+TrafficService.getRoad(id: number): Road?                        -- what the suspect can do from here (free sides, exit ahead)
+TrafficService.setSpeedFactor(id: number, factor: number)       -- scales any car's own top speed (pursuits do not use it)
 TrafficService.pullOver(id: number)                              -- signal, move to shoulder, stop
 TrafficService.release(id: number)                               -- back to normal traffic or despawn
 TrafficService.CarRemoved: Signal<number>

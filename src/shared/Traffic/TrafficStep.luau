@@ -8,25 +8,66 @@
 local TrafficConfig = require(script.Parent.Parent.Config.TrafficConfig)
 local TrafficLaneChange = require(script.Parent.TrafficLaneChange)
 local TrafficLeaders = require(script.Parent.TrafficLeaders)
+local TrafficManeuver = require(script.Parent.TrafficManeuver)
 local TrafficRouting = require(script.Parent.TrafficRouting)
 
 local MODEL = TrafficConfig.Model
 local EMERGENCY = TrafficConfig.Emergency
+local FLEE = TrafficConfig.Flee
 
 local TrafficStep = {}
 
 local fleeX: { number } = {}
 local fleeZ: { number } = {}
 local fleeSlot: { number } = {}
+local fleeReach: { number } = {} -- studs ahead of the suspect where traffic holds its lane
+
+-- A car that wants to pull over from an inner lane: drivers on its right who
+-- are beside or behind it drop back until it is across. Without this a police
+-- car behind the group slows everybody to one speed and nobody ever gets in.
+local function letItOver(M: any, i: number)
+	if M.lanes[M.laneId[i]].right == nil then
+		return
+	end
+	local px, py, pz, dx, dz = M.posX[i], M.posY[i], M.posZ[i], M.dirX[i], M.dirZ[i]
+	for _, k in M.slots do
+		if k ~= i and M.pullState[k] == 0 and not M.fleeing[k] then
+			local ox, oz = M.posX[k] - px, M.posZ[k] - pz
+			local along = ox * dx + oz * dz
+			local side = oz * dx - ox * dz
+			if
+				along > -EMERGENCY.GiveWayBehind
+				and along < EMERGENCY.GiveWayAhead
+				and side > 4
+				and side < EMERGENCY.GiveWaySide
+				and math.abs(M.posY[k] - py) < 12
+			then
+				M.giveWay[k] = 0.8
+			end
+		end
+	end
+end
 
 local function awareness(M: any, dt: number)
 	local slots = M.slots
+	for k = 1, #slots do
+		local i = slots[k]
+		if M.giveWay[i] > 0 then
+			M.giveWay[i] = math.max(0, M.giveWay[i] - dt)
+		end
+	end
+	for k = 1, #slots do
+		if M.pullState[slots[k]] == 1 then
+			letItOver(M, slots[k])
+		end
+	end
 	local fleeCount = 0
 	for k = 1, #slots do
 		local i = slots[k]
 		if M.fleeing[i] then
 			fleeCount += 1
 			fleeX[fleeCount], fleeZ[fleeCount], fleeSlot[fleeCount] = M.posX[i], M.posZ[i], i
+			fleeReach[fleeCount] = EMERGENCY.FleeAwareness + M.speed[i] * EMERGENCY.FleeHoldTime
 		end
 	end
 	local aware2 = EMERGENCY.FleeAwareness * EMERGENCY.FleeAwareness
@@ -41,8 +82,14 @@ local function awareness(M: any, dt: number)
 			for f = 1, fleeCount do
 				if fleeSlot[f] ~= i then
 					local dx, dz = fleeX[f] - px, fleeZ[f] - pz
-					if dx * dx + dz * dz < aware2 then
+					local d2 = dx * dx + dz * dz
+					if d2 < aware2 then
 						M.fleeNear[i] = 1.0
+					elseif d2 < fleeReach[f] * fleeReach[f] then
+						local slot = fleeSlot[f]
+						if dx * M.dirX[slot] + dz * M.dirZ[slot] < 0 then
+							M.lcCooldown[i] = math.max(M.lcCooldown[i], 0.5) -- it comes up from behind: stay put
+						end
 					end
 				end
 			end
@@ -100,7 +147,9 @@ local function shoulderOk(M: any, i: number): boolean
 	if lane.right ~= nil or lane.connector or not M.info.highwayStyle[laneId] then
 		return false
 	end
-	if M.len[laneId] - M.s[i] > 150 then
+	-- a fast car has to start back into its lane earlier
+	local notice = if M.fleeing[i] then math.max(150, M.speed[i] * FLEE.ShoulderNotice) else 150
+	if M.len[laneId] - M.s[i] > notice then
 		return true
 	end
 	local nextLane = M.plan1[i]
@@ -124,6 +173,9 @@ local function situationalV0(M: any, i: number, dt: number): number
 	end
 	if M.fleeNear[i] > 0 then
 		v0 *= EMERGENCY.FleeSpeedFactor
+	end
+	if M.giveWay[i] > 0 then
+		v0 *= EMERGENCY.GiveWayFactor
 	end
 	local edge = lane.right == nil and not lane.connector
 	local mode = M.emergencyMode[i]
@@ -149,7 +201,9 @@ local function situationalV0(M: any, i: number, dt: number): number
 				v0 = math.min(v0, lane.speedLimit * 0.55)
 			end
 		else
-			v0 = math.min(v0, lane.speedLimit * 0.85)
+			local blocked = M.fromLane[i] == 0 and M.lcCooldown[i] <= 0
+			local share = if blocked then EMERGENCY.BlockedFactor else EMERGENCY.CrossFactor
+			v0 = math.min(v0, lane.speedLimit * share)
 		end
 	end
 	if M.crashed[i] then
@@ -161,20 +215,35 @@ end
 -- Leaving the shoulder: is the lane clear around car i (cars already in it,
 -- which cannot see a car this far out)?
 local function laneClearForMerge(M: any, i: number): boolean
-	local bucket = M.buckets[M.laneId[i]]
 	local entry = M.myEntry[i]
-	if not bucket or entry == 0 then
+	if entry == 0 then
 		return true
 	end
-	local myS = M.eS[entry]
+	local laneId = M.laneId[i]
 	local len = M.length[i]
-	for _, e in bucket do
-		if M.eRef[e] ~= i and math.abs(M.eLat[e]) < 4 then
-			local ds = M.eS[e] - myS
-			local behind = len + 20 + M.eSpeed[e] * 1.2
-			if ds > -behind and ds < len + 10 then
-				return false
+	local speed = M.speed[i]
+	local origin = -M.eS[entry] -- from the car to the start of `laneId`
+	-- this section and the next one
+	for _ = 1, 2 do
+		local bucket = M.buckets[laneId]
+		if bucket then
+			for _, e in bucket do
+				if M.eRef[e] ~= i and math.abs(M.eLat[e]) < 4 then
+					local ds = origin + M.eS[e]
+					local behind = len + 20 + M.eSpeed[e] * 1.2
+					-- room to slow down behind a car in front that is slower
+					local closing = math.max(0, speed - M.eSpeed[e])
+					local ahead = len + 10 + closing * 0.4 + closing * closing / (2 * FLEE.Decel)
+					if ds > -behind and ds < ahead then
+						return false
+					end
+				end
 			end
+		end
+		origin += M.len[laneId]
+		laneId = M.plan1[i]
+		if laneId == 0 then
+			break
 		end
 	end
 	return true
@@ -201,6 +270,52 @@ local function laneBusyAhead(M: any, i: number, distance: number): boolean
 	return false
 end
 
+-- May a suspect run along the shoulder? Not when somebody stands on it.
+local function shoulderFree(M: any, i: number): boolean
+	local entry = M.myEntry[i]
+	if entry == 0 then
+		return false
+	end
+	local speed = M.speed[i]
+	local reach = 60 + speed * 1.2 + speed * speed / (2 * FLEE.Decel)
+	local laneId = M.laneId[i]
+	local origin = -M.eS[entry]
+	for step = 1, 3 do
+		local bucket = M.buckets[laneId]
+		if bucket then
+			for _, e in bucket do
+				local ds = origin + M.eS[e]
+				if M.eRef[e] ~= i and M.eLat[e] > 5 and ds > -M.length[i] and ds < reach then
+					return false
+				end
+			end
+		end
+		origin += M.len[laneId]
+		laneId = if step == 1 then M.plan1[i] else M.plan2[i]
+		if laneId == 0 or origin > reach then
+			break
+		end
+	end
+	return true
+end
+
+-- Does a car at the kerb stand right next to car i?
+local function besideKerbCar(M: any, i: number): boolean
+	local bucket = M.buckets[M.laneId[i]]
+	local entry = M.myEntry[i]
+	if not bucket or entry == 0 then
+		return false
+	end
+	for _, e in bucket do
+		if M.eRef[e] ~= i and M.eLat[e] > M.lateral[i] + 1 and M.eLat[e] >= 1.5 then
+			if math.abs(M.eS[e] - M.eS[entry]) < (M.length[i] + M.eLen[e]) * 0.5 + 3 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function laneTarget(M: any, i: number): number
 	local laneId = M.laneId[i]
 	local lane = M.lanes[laneId]
@@ -218,14 +333,15 @@ local function laneTarget(M: any, i: number): number
 		return M.lateral[i]
 	end
 	local shoulderLook = if M.lateral[i] > 6 then 450 else 220 -- hysteresis once on the shoulder
-	if M.fleeing[i] and shoulderOk(M, i) and laneBusyAhead(M, i, shoulderLook) then
+	if M.fleeing[i] and shoulderOk(M, i) and laneBusyAhead(M, i, shoulderLook) and shoulderFree(M, i) then
 		return MODEL.ShoulderOffset -- suspects use the shoulder to pass
-	end
-	if M.emergencyMode[i] == 2 and edge then
-		return MODEL.KerbOffset
 	end
 	if M.nudging[i] then
 		return MODEL.NudgeOffset
+	end
+	if M.emergencyMode[i] == 2 and edge then
+		-- not into a car that stands at the kerb already
+		return if besideKerbCar(M, i) then math.min(M.lateral[i], 0) else MODEL.KerbOffset
 	end
 	local override = M.override[i]
 	local weave = M.P[M.pers[i]].weave
@@ -241,10 +357,14 @@ end
 local function targetLateral(M: any, i: number): number
 	local target = laneTarget(M, i)
 	local lateral = M.lateral[i]
+	M.headingBack[i] = false
 	if M.fromLane[i] == 0 and math.abs(lateral) > 6 and math.abs(target) < math.abs(lateral) - 1 then
-		if not laneClearForMerge(M, i) then
+		-- a suspect whose shoulder is ending cannot wait for a gap: it brakes
+		-- behind the car in its lane (TrafficLeaders sees where it is headed)
+		if not laneClearForMerge(M, i) and (not M.fleeing[i] or shoulderOk(M, i)) then
 			return lateral
 		end
+		M.headingBack[i] = M.fleeing[i]
 	end
 	return target
 end
@@ -379,9 +499,12 @@ function TrafficStep.run(M: any, dt: number, now: number)
 	-- lane changes (positions are current; changes update the buckets)
 	for k = 1, #slots do
 		local i = slots[k]
+		if M.maneuver[i] then
+			TrafficManeuver.step(M, i, dt)
+		end
 		M.lcTimer[i] -= dt
 		if M.lcTimer[i] <= 0 then
-			M.lcTimer[i] += MODEL.LaneChangeCheck
+			M.lcTimer[i] += if M.fleeing[i] then FLEE.Check else MODEL.LaneChangeCheck
 			TrafficLaneChange.evaluate(M, i)
 		end
 	end
@@ -394,6 +517,10 @@ function TrafficStep.run(M: any, dt: number, now: number)
 		local acc, maxAdvance = TrafficLeaders.compute(M, i, v0)
 		if M.crashed[i] then
 			acc = math.min(acc, -MODEL.CrashDecel)
+		end
+		local maneuver = M.maneuver[i]
+		if maneuver then
+			acc = TrafficManeuver.accel(M, i, acc)
 		end
 		local v = M.speed[i]
 		local newV = v + acc * dt
@@ -432,7 +559,14 @@ function TrafficStep.run(M: any, dt: number, now: number)
 		local rate = if M.fromLane[i] ~= 0
 			then M.lcRate[i]
 			elseif M.pullState[i] ~= 0 then MODEL.PullOverLateralRate
+			elseif M.fleeing[i] and (target > 6 or lateral > 6) then FLEE.ShoulderRate
 			else MODEL.LateralRate
+		if maneuver then
+			local wanted, wantedRate = TrafficManeuver.lateral(M, i)
+			if wanted then
+				target, rate = wanted, wantedRate
+			end
+		end
 		local delta = target - lateral
 		local stepSize = rate * dt
 		if delta > stepSize then

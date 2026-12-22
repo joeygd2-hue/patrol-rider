@@ -337,6 +337,23 @@ return function(t)
 			steps(1)
 			expect(model.desiredSpeed(slot)).toBeLessOrEqual(150 + 1e-6)
 
+			-- a new top speed alone keeps the route and a move under way
+			TrafficService.setFleeing(id, true, { maxSpeed = 150, aggression = 1, routeBias = "highway" })
+			steps(1)
+			expect(TrafficService.maneuver(id, { kind = "run", seconds = 3, side = 0, power = 30 })).toBe(true)
+			TrafficService.setTopSpeed(id, 170)
+			steps(3)
+			expect(model.override[slot].maxSpeed).toBe(170)
+			expect(model.override[slot].routeBias).toBe("highway")
+			expect(car.override).toBe(model.override[slot])
+			expect(model.maneuver[slot]).toBeTruthy()
+			local road = TrafficService.getRoad(id)
+			expect(type(road.exitCuts)).toBe("number")
+			-- unknown cars are ignored
+			TrafficService.setTopSpeed(999999, 100)
+			expect(TrafficService.maneuver(999999, { kind = "run", seconds = 1, side = 0 })).toBe(false)
+			expect(TrafficService.getRoad(999999)).toBeNil()
+
 			-- pull over: indicator, shoulder, stop, hazards
 			TrafficService.pullOver(id)
 			local sawIndicator = false

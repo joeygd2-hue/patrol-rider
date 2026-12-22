@@ -22,6 +22,7 @@
 local Units = require(script.Parent.Parent.Core.Units)
 local TrafficTypes = require(script.Parent.Parent.Traffic.TrafficTypes)
 local PursuitConfig = require(script.Parent.PursuitConfig)
+local SuspectConfig = require(script.Parent.SuspectConfig)
 
 export type Pay = { credits: number, xp: number }
 
@@ -351,10 +352,16 @@ end
 
 -- Driving override for a fleeing suspect at a pursuit level. `topSpeed` is
 -- Incidents.fleeTopSpeed(...); Resolve steps and gadgets scale it afterwards
--- through TrafficService.setSpeedFactor.
-function Incidents.fleeProfile(def: IncidentDef, level: number, topSpeed: number): TrafficTypes.DrivingOverride
+-- through TrafficService.setTopSpeed.
+function Incidents.fleeProfile(
+	def: IncidentDef,
+	level: number,
+	topSpeed: number,
+	difficulty: number?
+): TrafficTypes.DrivingOverride
 	local levels = PursuitConfig.Levels
 	local index = math.clamp(math.floor(level), 1, #levels.times)
+	local skill = math.clamp(math.floor(difficulty or 1), 1, #SuspectConfig.Accel)
 	local bias = levels.routeBias[index]
 	local override: TrafficTypes.DrivingOverride = {
 		-- far above any lane limit: the cap below is what counts
@@ -368,6 +375,8 @@ function Incidents.fleeProfile(def: IncidentDef, level: number, topSpeed: number
 			elseif bias == "highway" then "highway"
 			elseif bias == "streets" then "streets"
 			else "any",
+		accel = SuspectConfig.Accel[skill],
+		changeTime = SuspectConfig.ChangeTime[skill],
 	}
 	return override
 end

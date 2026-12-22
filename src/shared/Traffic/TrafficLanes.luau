@@ -17,6 +17,7 @@
 	  exitLane / mergeLane   deceleration and acceleration lanes
 	  divergeLane/Ahead      the next exit branch along the rightmost lane
 	  spawnable              lanes the service may spawn ambient cars on
+	  bend                   radius of each lane's tightest bend, studs
 ]]
 
 local TrafficConfig = require(script.Parent.Parent.Config.TrafficConfig)
@@ -51,6 +52,7 @@ export type LaneInfo = {
 	divergeLane: { number }, -- 0 when none within range
 	divergeAhead: { number }, -- distance from the lane start to that branch point
 	spawnable: { boolean },
+	bend: { number },
 	maxLength: number,
 }
 
@@ -158,6 +160,27 @@ local function anyClose(a: { Vector3 }, b: { Vector3 }, threshold: number): bool
 	return false
 end
 
+local BEND_WINDOW = 10 -- samples (30 studs) a bend is measured over
+
+-- Radius of the tightest bend of a polyline (math.huge when straight).
+local function tightestBend(points: { Vector3 }): number
+	local pts, dist = samples(points)
+	local window = math.min(BEND_WINDOW, (#pts - 1) // 2)
+	if window < 1 then
+		return math.huge
+	end
+	local best = math.huge
+	for index = 1 + window, #pts - window do
+		local a, b, c = pts[index - window], pts[index], pts[index + window]
+		local ax, az, bx, bz = b.X - a.X, b.Z - a.Z, c.X - b.X, c.Z - b.Z
+		local turn = math.abs(math.atan2(ax * bz - az * bx, ax * bx + az * bz))
+		if turn > 0.01 then
+			best = math.min(best, (dist[index + window] - dist[index - window]) * 0.5 / turn)
+		end
+	end
+	return best
+end
+
 -- Builds the LaneInfo for a graph. Pure; ~0.1-0.3 s on the full city.
 function TrafficLanes.build(graph: any): LaneInfo
 	local lanes = graph.plan.lanes
@@ -180,6 +203,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 	local mergeLane: { boolean } = {}
 	local rightmost: { number } = {}
 	local spawnable: { boolean } = {}
+	local bend: { number } = {}
 	local maxLength = 0
 	for id, lane in lanes do
 		local yielding = lane.control == "yield" or lane.control == "stop" or lane.turn == "merge"
@@ -213,6 +237,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 			and graph:length(id) >= 60
 			and not exitLane[id]
 			and not mergeLane[id]
+		bend[id] = tightestBend(lane.points)
 		maxLength = math.max(maxLength, graph:length(id))
 	end
 
@@ -375,6 +400,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 		divergeLane = divergeLane,
 		divergeAhead = divergeAhead,
 		spawnable = spawnable,
+		bend = bend,
 		maxLength = maxLength,
 	}
 end

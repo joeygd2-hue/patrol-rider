@@ -29,6 +29,8 @@
 		update                       -- time for a direction / speed radio update
 		stop_complied  stop_ready(officer)  stop_fled  stop_done(officer, label)  stop_abandoned
 		cancelled
+		move(label, value = side)  move_beaten(officer, label)  move_won(label)  slip(value = side)
+		swiped(officer)              -- the suspect hit the officer: nobody's fault
 	asset values: ai_unit_enroute ai_unit air_enroute air air_hold air_reacquire
 		roadblock_set roadblock_hit strip_set strip_hit
 
@@ -43,6 +45,7 @@ local PursuitAssets = require(script.Parent.PursuitAssets)
 local PursuitPressure = require(script.Parent.PursuitPressure)
 local PursuitTypes = require(script.Parent.PursuitTypes)
 local PursuitVisual = require(script.Parent.PursuitVisual)
+local SuspectDriver = require(script.Parent.SuspectDriver)
 
 type State = PursuitTypes.State
 type Officer = PursuitTypes.Officer
@@ -55,6 +58,7 @@ export type Params = {
 	topSpeed: number, -- flee top speed, studs/s
 	rng: Rng.Rng,
 	stopFleeChance: number?, -- chance a complying driver changes their mind
+	style: string?, -- the suspect's temperament (SuspectDriver.pickStyle)
 	config: PursuitTypes.Config?,
 }
 
@@ -66,6 +70,16 @@ export type InitiateOptions = {
 }
 
 local PursuitLogic = {}
+
+local NO_ROAD: PursuitTypes.Road = {
+	highway = true,
+	left = false,
+	right = false,
+	leftClear = false,
+	rightClear = false,
+	exitIn = nil,
+	exitCuts = 0,
+}
 
 --------------------------------------------------------------------------
 -- Construction and membership
@@ -87,6 +101,9 @@ function PursuitLogic.new(params: Params): State
 		pursuitTime = 0,
 		suspectSpeed = 0,
 		resolve = config.Resolve.max,
+		lowest = config.Resolve.max,
+		worn = 0,
+		apart = 0,
 		stepIndex = 0,
 		speedFactor = 1,
 		arrestOpen = false,
@@ -102,6 +119,7 @@ function PursuitLogic.new(params: Params): State
 		escalate = false,
 		assets = PursuitAssets.new(),
 		effects = { cutLeft = 0, cutFactor = 1, slowLeft = 0, slowFactor = 1, lasting = 1 },
+		driver = SuspectDriver.new(params.style or "runner"),
 		visual = "solid",
 		graceLeft = 0,
 		searchLeft = 0,
@@ -452,6 +470,12 @@ function PursuitLogic.contact(state: State, officerId: number, kind: string): { 
 		return events
 	end
 	local config = state.config
+	local driver = state.driver
+	if kind == "suspect" and driver.move == "swipe" and driver.stage ~= "tell" then
+		-- the suspect came over: that costs the officer nothing
+		table.insert(events, { kind = "swiped", officer = officerId })
+		return events
+	end
 	if kind == "world" then
 		officer.worldHits += 1
 		officer.cleanScore = math.max(0, officer.cleanScore - config.Clean.worldPenalty)
@@ -561,6 +585,7 @@ local function stepOfficerTimers(state: State, dt: number, events: { Event })
 					officer.pulseCooldownTotal = pulse.cooldown
 					officer.contribution += pulse.chunk
 					state.resolve = math.max(0, state.resolve - pulse.chunk)
+					state.worn += pulse.chunk
 					state.effects.cutLeft = pulse.cutSeconds
 					state.effects.cutFactor = pulse.cutFactor
 					table.insert(events, { kind = "pulse_hit", officer = officerId })
@@ -630,10 +655,13 @@ local function stepPressure(state: State, dt: number, events: { Event })
 
 	local total = PursuitPressure.team(config, entries)
 	state.teamPressure = total
+	state.lowest = math.min(state.lowest, state.resolve)
+	state.apart = if total > 0 then 0 else state.apart + dt
+	local opening = SuspectDriver.pressureFactor(state.driver)
 	if state.visual == "search" then
 		state.resolve = math.min(config.Resolve.max, state.resolve + config.Resolve.regenPerSecond * dt)
 	elseif total > 0 then
-		local rate = config.Resolve.drainByDifficulty[state.difficulty]
+		local rate = config.Resolve.drainByDifficulty[state.difficulty] * opening
 		local floor = config.Assets.resolveFloor * config.Resolve.max
 		for _, entry in entries do
 			local drain = rate * entry.share * dt
@@ -650,6 +678,12 @@ local function stepPressure(state: State, dt: number, events: { Event })
 				-- on its own it is a dispatch asset: it cannot finish the job
 				state.resolve = math.max(state.resolve - drain, math.min(state.resolve, floor))
 			end
+		end
+	elseif state.apart > config.Resolve.apartAfter and state.dartLeft <= 0 then
+		-- left alone it recovers; a tracker on the car does not let it
+		local ceiling = math.min(config.Resolve.max - state.worn, state.lowest + config.Resolve.apartMax)
+		if state.resolve < ceiling then
+			state.resolve = math.min(ceiling, state.resolve + config.Resolve.apartPerSecond * dt)
 		end
 	end
 end
@@ -774,6 +808,7 @@ local function stepPursuit(state: State, dt: number, suspect: Suspect, events: {
 	end
 
 	stepPressure(state, dt, events)
+	SuspectDriver.step(state, dt, suspect.speed, suspect.road or NO_ROAD, events)
 	updateResolveStep(state, events)
 
 	if stepArrest(state, dt, suspect, events) then
@@ -788,6 +823,7 @@ local function stepPursuit(state: State, dt: number, suspect: Suspect, events: {
 				officer.pulseLock = 0
 			end
 		end
+		SuspectDriver.reset(state)
 		table.insert(events, { kind = "stopping" })
 		setPhase(state, "Stopping", events)
 	elseif state.visual == "solid" then
@@ -911,6 +947,7 @@ function PursuitLogic.hud(state: State, officerId: number, incidentId: number): 
 	end
 
 	local searching = state.mode == "pursuit" and state.visual == "search"
+	local move = if PursuitLogic.isFleeing(state) then SuspectDriver.current(state.driver) else nil
 	local hud: Types.PursuitHud = {
 		incidentId = incidentId,
 		phase = state.phase,
@@ -939,6 +976,10 @@ function PursuitLogic.hud(state: State, officerId: number, incidentId: number): 
 		pulseLock = if officer.pulseState == "locking" then officer.pulseLock / pulse.lockSeconds else nil,
 		dartReady = not officer.dartUsed,
 		dartTimer = state.dartLeft,
+		driver = if state.mode == "pursuit" then SuspectDriver.label(state.driver) else nil,
+		move = move,
+		moveSide = if move then state.driver.side else nil,
+		moveNow = move ~= nil and state.driver.stage ~= "tell",
 		canSecure = canSecure,
 		secureProgress = math.clamp(state.confirm / config.Arrest.confirmSeconds, 0, 1),
 	}

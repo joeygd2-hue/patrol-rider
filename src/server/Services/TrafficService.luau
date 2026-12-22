@@ -404,6 +404,28 @@ function TrafficService.setFleeing(id: number, fleeing: boolean, override: Traff
 	car.pulledOver = m.pullState[slot] == 2
 end
 
+-- Changes only the top speed of a fleeing car: its route and a manoeuvre
+-- under way are kept.
+function TrafficService.setTopSpeed(id: number, topSpeed: number)
+	local slot = slotOf[id]
+	if slot then
+		cars[id].override = getModel().setTopSpeed(slot, topSpeed)
+	end
+end
+
+-- Starts an evasive manoeuvre of a fleeing car (TrafficManeuver). False when
+-- the traffic around it does not allow it.
+function TrafficService.maneuver(id: number, spec: TrafficTypes.Maneuver): boolean
+	local slot = slotOf[id]
+	return slot ~= nil and getModel().begin(slot, spec)
+end
+
+-- What the driver of a car sees around it: open lanes and the next exit.
+function TrafficService.getRoad(id: number): TrafficTypes.Road?
+	local slot = slotOf[id]
+	return if slot then getModel().road(slot) else nil
+end
+
 -- Scales the car's current top speed: a fleeing car's maxSpeed, otherwise
 -- its personality's desired speed. 1 = normal (pursuit resolve, gadgets).
 function TrafficService.setSpeedFactor(id: number, factor: number)
