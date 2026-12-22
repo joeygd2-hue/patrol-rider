@@ -26,7 +26,7 @@ local ENTRIES: { Sheet.Entry } = {
 			wheelbase = 2857,
 			trackFront = 1617,
 			trackRear = 1605,
-			tyre = 338,
+			tyre = 339,
 			tyreWidth = 280,
 			clearance = 120,
 		}),
