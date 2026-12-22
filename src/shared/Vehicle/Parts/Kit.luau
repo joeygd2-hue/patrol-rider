@@ -14,6 +14,7 @@
 ]]
 
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
+local Motion = require(script.Parent.Motion)
 
 export type Kit = {
 	root: BasePart,
@@ -30,6 +31,7 @@ export type PartOptions = {
 	shadow: boolean?,
 	weldTo: BasePart?, -- defaults to the kit root
 	optional: string?, -- "accessory" | "detail": removed and rebuilt by applyLoadout
+	pivot: CFrame?, -- build space: joined by a Motion weld turning about its X axis
 }
 
 local Kit = {}
@@ -104,7 +106,11 @@ function Kit.part(
 	end
 	part.Parent = parent
 	if not kit.display then
-		Kit.weld(part, (options and options.weldTo) or kit.root)
+		if options and options.pivot then
+			Motion.join(part, kit.root, kit.origin * options.pivot)
+		else
+			Kit.weld(part, (options and options.weldTo) or kit.root)
+		end
 	end
 	return part
 end

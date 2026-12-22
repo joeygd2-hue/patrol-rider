@@ -22,7 +22,8 @@
 	Attributes written here: BodySource ("parts" | "mesh"), Display,
 	LightbarMount (CFrame, chassis space), LightPattern, LightScheme,
 	LightbarKind, SirenSet, HornSound, DashTheme, Setup, TireSmoke,
-	AmbientColor. Gameplay attributes (GameConfig.VehicleAttributes) are the
+	AmbientColor, CarId (catalog id), Loadout (Looks.encode, written last:
+	CarMeshController colours the client's mesh car from it). Gameplay attributes (GameConfig.VehicleAttributes) are the
 	server's business.
 ]]
 
@@ -41,6 +42,7 @@ local Labels = require(script.Parent.Parts.Labels)
 local Accessories = require(script.Parent.Parts.Accessories)
 local MeshBody = require(script.Parent.Parts.MeshBody)
 local Lightbar = require(script.Parent.Lightbar)
+local Colouring = require(script.Parent.Styles.Colouring)
 local Looks = require(script.Parent.Styles.Looks)
 
 type VehicleDef = VehicleCatalog.VehicleDef
@@ -52,6 +54,7 @@ local VehicleBuilder = {}
 
 VehicleBuilder.INSTANCE_BUDGET = 220
 VehicleBuilder.ROOT_PRIORITY = 127
+VehicleBuilder.MODEL_TAG = "VehicleModel" -- CollectionService tag on every built car
 
 -- Optional details, most valuable first (names from Exterior/Interior.details).
 VehicleBuilder.DETAIL_ORDER = {
@@ -77,7 +80,6 @@ VehicleBuilder.DETAIL_ORDER = {
 }
 
 local Names = GameConfig.VehicleParts
-local BLACK = Color3.fromRGB(22, 23, 26)
 local log = Log.scope("VehicleBuilder")
 local warned: { [string]: boolean } = {}
 
@@ -220,6 +222,9 @@ function VehicleBuilder.build(def: VehicleDef, loadout: Types.Loadout, options: 
 	model:SetAttribute("BodySource", source)
 	model:SetAttribute("Display", display)
 	model:SetAttribute("LightbarMount", mount)
+	-- CarMeshController finds every built car (deployed or display) by this tag
+	model:SetAttribute("CarId", def.id)
+	model:AddTag(VehicleBuilder.MODEL_TAG)
 
 	VehicleBuilder.applyLoadout(model, def, loadout)
 	return model
@@ -250,60 +255,6 @@ local function addDetails(model: Model, kit: Kit.Kit, body: Instance, g: Geometr
 		if cost <= free and (detail.when == nil or detail.when(g)) then
 			detail.build(kit, body, g)
 			free -= cost
-		end
-	end
-end
-
-local function colorPart(part: BasePart, look: Looks.Look)
-	local skin = part:GetAttribute("Skin")
-	if skin == "paint" then
-		local panel = part:GetAttribute("Panel") :: string? or "body"
-		local source = look.livery[panel] or "primary"
-		part.Color = if source == "secondary" then look.secondary elseif source == "black" then BLACK else look.paint
-		part.Material = Looks.material(look.paintMaterial, Enum.Material.SmoothPlastic)
-		part.Reflectance = look.paintReflectance
-	elseif skin == "glass" then
-		part.Color = look.glass
-		part.Transparency = look.glassTransparency
-	elseif skin == "rim" then
-		part.Color = look.rim
-		part.Material = Looks.material(look.rimMaterial, Enum.Material.Metal)
-		part.Reflectance = look.rimReflectance
-		local tire = part.Parent and part.Parent:FindFirstChild("Tire")
-		if tire and tire:IsA("BasePart") then
-			local d = tire.Size.Y * look.rimRatio
-			part.Size = Vector3.new(part.Size.X, d, d)
-		end
-	elseif skin == "tire" then
-		part.Color = look.tire
-	elseif skin == "seat" then
-		part.Color = look.seat
-		part.Material = Looks.material(look.seatMaterial, Enum.Material.Leather)
-	elseif skin == "dash" then
-		part.Color = look.dash
-	elseif skin == "interior" then
-		part.Color = look.interior
-	elseif skin == "wheel" then
-		part.Color = look.wheel
-	elseif skin == "ambient" then
-		part.Color = look.ambient
-	end
-end
-
-local function colorPlates(model: Model, look: Looks.Look)
-	for _, name in { "PlateFront", "PlateRear" } do
-		local carrier = model:FindFirstChild(name, true)
-		local gui = carrier
-			and (if carrier:IsA("SurfaceGui") then carrier else carrier:FindFirstChildOfClass("SurfaceGui"))
-		local label = gui and gui:FindFirstChild("Text")
-		if label and label:IsA("TextLabel") then
-			label.TextColor3 = look.plateInk
-			if label.BackgroundTransparency < 1 then
-				label.BackgroundColor3 = look.plate
-			end
-		end
-		if carrier and carrier:IsA("BasePart") then
-			carrier.Color = look.plate
 		end
 	end
 end
@@ -341,12 +292,8 @@ function VehicleBuilder.applyLoadout(model: Model, def: VehicleDef, loadout: Typ
 		addDetails(model, kit, body, g, display)
 	end
 
-	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			colorPart(descendant, look)
-		end
-	end
-	colorPlates(model, look)
+	Colouring.all(model, look)
+	Colouring.plates(model, look)
 
 	model:SetAttribute("LightbarKind", look.lightbar)
 	model:SetAttribute("LightScheme", look.scheme)
@@ -357,6 +304,8 @@ function VehicleBuilder.applyLoadout(model: Model, def: VehicleDef, loadout: Typ
 	model:SetAttribute("Setup", look.setup)
 	model:SetAttribute("TireSmoke", look.tireSmoke)
 	model:SetAttribute("AmbientColor", look.ambient)
+	-- last: clients rebuild their mesh car's loadout when this changes
+	model:SetAttribute("Loadout", Looks.encode(loadout))
 end
 
 -- Sets the text of a named text carrier ("PlateFront", "PlateRear",
