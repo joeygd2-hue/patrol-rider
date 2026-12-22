@@ -78,6 +78,7 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 
 Cabin options for police cars: `layout='police'` (equipment console, computer on a mount), `partition=<z>` (cage behind the front seats), `lever='column'`,
 `style='classic'` (saloon dash with round dials), `wheel_style='classic'`, `bright=`, `bolster=`, `upper=`, `lower=`.
+Dials hidden from the driver (`eye` view)? `cluster_at=(up, back)` moves them, `hood_rise` lifts the hood of the classic dash, `hood_out` (58) is its overhang; a high eye point needs a short one.
 `dash=<function(cabin) -> parts>` in the car file gives a car its own dashboard and keeps everything else (`sentinel_pi`); `bulkhead=True` closes the gap below the parcel shelf
 (needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
 

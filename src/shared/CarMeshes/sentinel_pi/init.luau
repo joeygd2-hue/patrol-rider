@@ -25,7 +25,7 @@ return {
 		{ name = "Body_trunk", verts = 267, tris = 398, flags = 2, chunks = { "D22" } },
 		{ name = "PlateFront", verts = 4, tris = 2, flags = 0, chunks = { "D23" } },
 		{ name = "PlateRear", verts = 4, tris = 2, flags = 0, chunks = { "D24" } },
-		{ name = "Interior", verts = 14171, tris = 11502, flags = 1, chunks = { "D25", "D26", "D27" } },
+		{ name = "Interior", verts = 14177, tris = 11502, flags = 1, chunks = { "D25", "D26", "D27" } },
 		{ name = "ClusterScreen", verts = 4, tris = 2, flags = 0, chunks = { "D28" } },
 		{ name = "DashScreen", verts = 4, tris = 2, flags = 0, chunks = { "D29" } },
 		{ name = "SteeringWheel", verts = 1728, tris = 1486, flags = 1, chunks = { "D30" } },
