@@ -8,6 +8,11 @@
 		RADAR AND RADIO  radar theme, radar tones, auto-lock threshold,
 		           dispatcher voice, radio subtitles
 
+	One plain list (UI/SettingsDefs, in that order) with section jump tabs
+	over it; the focused row (hover, gamepad selection, any press) is
+	explained in the side panel: what it does, its value now, the default,
+	how to change it on this device, and RESET TO DEFAULT.
+
 	Changes go through ProfileController.setSetting (validated with the same
 	SettingsSchema as the server, applied at once, sent as one coalesced
 	UpdateSettings patch); incoming snapshots redraw the rows. HUD scale is
@@ -26,14 +31,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local DispatchLexicon = require(Shared.Config.DispatchLexicon)
 local SettingsSchema = require(Shared.Progression.SettingsSchema)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
 local Layout = require(UI.Layout)
+local Theme = require(UI.Theme)
 local MenuViews = require(UI.MenuViews)
-local RadarViews = require(UI.RadarViews)
+local SettingsDefs = require(UI.SettingsDefs)
 local SettingsRows = require(UI.SettingsRows)
 
 local AudioController = require(script.Parent.AudioController)
@@ -42,110 +47,10 @@ local ProfileController = require(script.Parent.ProfileController)
 
 local SettingsUiController = { Priority = 86 }
 
-export type Def = {
-	key: string,
-	kind: "slider" | "choice" | "toggle",
-	label: string,
-	section: number,
-	min: number?,
-	max: number?,
-	step: number?,
-	values: { any }?,
-	names: { string }?,
-	percent: boolean?,
-	prefix: string?,
-}
+export type Def = SettingsDefs.Def
 
-local function voices(): ({ string }, { string })
-	local ids, names = {}, {}
-	for _, voice in DispatchLexicon.voices do
-		table.insert(ids, voice.id)
-		table.insert(names, string.upper(voice.name))
-	end
-	return ids, names
-end
-local voiceIds, voiceNames = voices()
-
-local function volume(key: string, label: string): Def
-	return { key = key, kind = "slider", label = label, section = 1, min = 0, max = 1, step = 0.05, percent = true }
-end
-
-SettingsUiController.SECTIONS = { "AUDIO", "DRIVING", "DISPLAY", "RADAR AND RADIO" }
-
-SettingsUiController.DEFS = {
-	volume("masterVolume", "Master volume"),
-	volume("engineVolume", "Engine"),
-	volume("sirenVolume", "Sirens"),
-	volume("radioVolume", "Radio"),
-	volume("ambientVolume", "Ambient"),
-	volume("uiVolume", "Interface"),
-	{
-		key = "transmission",
-		kind = "choice",
-		label = "Transmission",
-		section = 2,
-		values = { "auto", "manual" },
-		names = { "AUTOMATIC", "MANUAL" },
-	},
-	{ key = "steeringAssist", kind = "toggle", label = "Steering assist", section = 2 },
-	{
-		key = "cameraMode",
-		kind = "choice",
-		label = "Camera",
-		section = 2,
-		values = { "chase", "hood", "cockpit", "cinematic" },
-		names = { "CHASE", "HOOD", "COCKPIT", "CINEMATIC" },
-	},
-	{ key = "cameraShake", kind = "toggle", label = "Camera shake", section = 2 },
-	{
-		key = "speedUnit",
-		kind = "choice",
-		label = "Speed unit",
-		section = 3,
-		values = { "mph", "kph" },
-		names = { "MPH", "KM/H" },
-	},
-	{
-		key = "hudScale",
-		kind = "slider",
-		label = "HUD scale",
-		section = 3,
-		min = Layout.HUD_SCALE_MIN,
-		max = Layout.HUD_SCALE_MAX,
-		step = 0.05,
-		percent = true,
-	},
-	{ key = "reducedFlashing", kind = "toggle", label = "Reduced flashing", section = 3 },
-	{ key = "graphicsLow", kind = "toggle", label = "Low graphics", section = 3 },
-	{
-		key = "radarTheme",
-		kind = "choice",
-		label = "Radar theme",
-		section = 4,
-		values = RadarViews.THEME_ORDER,
-		names = { "AMBER", "CRIMSON", "EMERALD", "ICE" },
-	},
-	{ key = "radarAudio", kind = "toggle", label = "Radar tones", section = 4 },
-	{
-		key = "radarThreshold",
-		kind = "slider",
-		label = "Auto-lock over limit",
-		section = 4,
-		min = 1,
-		max = 60,
-		step = 1,
-		prefix = "+",
-	},
-	{
-		key = "dispatcher",
-		kind = "choice",
-		label = "Dispatcher voice",
-		section = 4,
-		values = voiceIds,
-		names = voiceNames,
-	},
-	{ key = "subtitles", kind = "toggle", label = "Radio subtitles", section = 4 },
-} :: { Def }
+SettingsUiController.SECTIONS = SettingsDefs.SECTIONS
+SettingsUiController.DEFS = SettingsDefs.DEFS
 
 local gui: ScreenGui? = nil
 local shell: MenuViews.Shell? = nil
@@ -155,15 +60,12 @@ local onCloseCallback: (() -> ())? = nil
 local localHudScale = 1
 local dragging: { def: Def, track: TextButton }? = nil
 local firstControl: GuiObject? = nil
+local list: ScrollingFrame? = nil
+local explain: SettingsRows.Explain? = nil
+local sectionTabs: { TextButton } = {}
+local focused: string? = nil
 
-local function defFor(key: string): Def?
-	for _, def in SettingsUiController.DEFS do
-		if def.key == key then
-			return def
-		end
-	end
-	return nil
-end
+local defFor = SettingsDefs.get
 
 -- Current value of a setting as the screen shows it.
 function SettingsUiController.value(key: string): any
@@ -174,26 +76,114 @@ function SettingsUiController.value(key: string): any
 	return ProfileController.getSetting(key)
 end
 
+-- The schema default of a setting (HUD scale: 1).
+function SettingsUiController.default(key: string): any
+	local spec = SettingsSchema.specs[key]
+	if spec then
+		return spec.default
+	end
+	return if key == "hudScale" then 1 else nil
+end
+
+local function hintFor(def: Def): string
+	local device = InputController.getDevice()
+	if device == "gamepad" then
+		return if def.kind == "toggle" then "PRESS A TO SWITCH" else "D-PAD LEFT / RIGHT TO CHANGE"
+	elseif device == "touch" then
+		return if def.kind == "slider" then "TAP - / + OR DRAG THE BAR" else "TAP TO CHANGE"
+	end
+	return if def.kind == "slider" then "CLICK - / + OR DRAG THE BAR" else "CLICK TO CHANGE"
+end
+
+local function renderExplain()
+	local panel = explain
+	local def = if focused then defFor(focused) else nil
+	if not panel or not def then
+		return
+	end
+	panel.section.Text = SettingsUiController.SECTIONS[def.section]
+	panel.title.Text = string.upper(def.label)
+	panel.body.Text = def.help
+	panel.current.Text = SettingsDefs.text(def, SettingsUiController.value(def.key))
+	panel.default.Text = SettingsDefs.text(def, SettingsUiController.default(def.key))
+	panel.hint.Text = hintFor(def)
+end
+
+-- Focuses a row: marks it and explains it in the side panel.
+function SettingsUiController.focus(key: string)
+	if not defFor(key) then
+		return
+	end
+	if focused ~= key then
+		local old = if focused then controls[focused] else nil
+		if old then
+			SettingsRows.focus(old.frame, false)
+		end
+		focused = key
+		SettingsRows.focus(controls[key].frame, true)
+	end
+	renderExplain()
+end
+
+-- The focused setting (tests).
+function SettingsUiController.getFocused(): string?
+	return focused
+end
+
 local function render(def: Def)
 	local control = controls[def.key]
 	if not control then
 		return
 	end
 	local value = SettingsUiController.value(def.key)
+	local text = SettingsDefs.text(def, value)
 	if def.kind == "slider" then
 		local min, max = def.min or 0, def.max or 1
 		local number = if type(value) == "number" then value else min
-		local text = if def.percent
-			then string.format("%d%%", math.floor(number * 100 + 0.5))
-			else (def.prefix or "") .. tostring(math.floor(number + 0.5))
 		control.set((number - min) / (max - min), text)
 	elseif def.kind == "choice" then
-		local values = def.values :: { any }
-		local index = table.find(values, value) or 1
-		local names = def.names
-		control.set(if names then names[index] else tostring(values[index]))
+		control.set(text)
 	else
 		control.set(value == true)
+	end
+	if def.key == focused then
+		renderExplain()
+	end
+end
+
+-- Scroll offset of the heading of `section` in the list (rows have fixed
+-- heights, so this needs no AbsolutePosition). Pure.
+function SettingsUiController.sectionOffset(section: number): number
+	local y = 0
+	local seen: { [number]: boolean } = {}
+	for _, def in SettingsUiController.DEFS do
+		if not seen[def.section] then
+			seen[def.section] = true
+			if def.section == section then
+				return y
+			end
+			y += SettingsRows.HEADING_HEIGHT + SettingsRows.GAP
+		end
+		y += SettingsRows.ROW_HEIGHT + SettingsRows.GAP
+	end
+	return y
+end
+
+-- Scrolls the list to a section and focuses its first row.
+function SettingsUiController.jump(section: number)
+	local scroller = list
+	if scroller then
+		scroller.CanvasPosition = Vector2.new(0, SettingsUiController.sectionOffset(section))
+	end
+	for index, tab in sectionTabs do
+		local on = index == section
+		tab.BackgroundColor3 = if on then Theme.Color.ProgressDeep else Theme.Color.Panel
+	end
+	for _, def in SettingsUiController.DEFS do
+		if def.section == section then
+			SettingsUiController.focus(def.key)
+			break
+		end
 	end
 end
 
@@ -269,6 +259,7 @@ function SettingsUiController.open(onClose: (() -> ())?)
 	isOpen = true
 	screen.Enabled = true
 	SettingsUiController.refresh()
+	SettingsUiController.focus(focused or SettingsUiController.DEFS[1].key)
 	if InputController.getDevice() == "gamepad" then
 		GuiService.SelectedObject = firstControl
 	end
@@ -294,39 +285,39 @@ function SettingsUiController.Init(_self: any)
 	local page = MenuViews.screenShell(root, "Settings", "SETTINGS")
 	page.frame.Visible = true
 	shell = page
-	local columns: { ScrollingFrame } = {}
-	for index = 1, 2 do
-		local column = Components.make("ScrollingFrame", {
-			Name = "Column" .. index,
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Position = UDim2.new((index - 1) * 0.5, if index == 2 then 12 else 0, 0, 0),
-			Size = UDim2.new(0.5, -12, 1, 0),
-			CanvasSize = UDim2.fromScale(0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
-			ScrollingDirection = Enum.ScrollingDirection.Y,
-			ScrollBarThickness = 4,
-			Parent = page.content,
-		})
-		Components.list(column, { Padding = UDim.new(0, 6) })
-		columns[index] = column
-	end
+	sectionTabs = SettingsRows.tabs(page.content, SettingsUiController.SECTIONS)
+	local top = SettingsRows.TAB_HEIGHT + 12
+	local scroller = Components.make("ScrollingFrame", {
+		Name = "List",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, top),
+		Size = UDim2.new(SettingsRows.LIST_SHARE, -12, 1, -top),
+		CanvasSize = UDim2.fromScale(0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = Theme.Color.Outline,
+		Parent = page.content,
+	})
+	Components.list(scroller, { Padding = UDim.new(0, SettingsRows.GAP) })
+	list = scroller
+	explain = SettingsRows.explain(page.content)
 	local headed: { [number]: boolean } = {}
 	for order, def in SettingsUiController.DEFS do
-		local column = columns[if def.section <= 2 then 1 else 2]
 		if not headed[def.section] then
 			headed[def.section] = true
-			SettingsRows.heading(column, SettingsUiController.SECTIONS[def.section], order * 2 - 1)
+			SettingsRows.heading(scroller, SettingsUiController.SECTIONS[def.section], order * 2 - 1)
 		end
 		local control: any
 		if def.kind == "slider" then
-			control = SettingsRows.slider(column, def.key, def.label, order * 2)
+			control = SettingsRows.slider(scroller, def.key, def.label, order * 2)
 			firstControl = firstControl or control.minus
 		elseif def.kind == "choice" then
-			control = SettingsRows.choice(column, def.key, def.label, order * 2)
+			control = SettingsRows.choice(scroller, def.key, def.label, order * 2)
 			firstControl = firstControl or control.previous
 		else
-			control = SettingsRows.toggle(column, def.key, def.label, order * 2)
+			control = SettingsRows.toggle(scroller, def.key, def.label, order * 2)
 			firstControl = firstControl or control.button
 		end
 		controls[def.key] = control
@@ -342,8 +333,32 @@ function SettingsUiController.Start(_self: any)
 			callback()
 		end
 	end)
+	for index, tab in sectionTabs do
+		tab.Activated:Connect(function()
+			SettingsUiController.jump(index)
+			AudioController.playUi("click")
+		end)
+	end
+	local panel = explain :: SettingsRows.Explain
+	panel.reset.Activated:Connect(function()
+		local key = focused
+		if key then
+			SettingsUiController.change(key, SettingsUiController.default(key))
+			AudioController.playUi("click")
+		end
+	end)
 	for _, def in SettingsUiController.DEFS do
 		local control = controls[def.key]
+		local function focusRow()
+			SettingsUiController.focus(def.key)
+		end
+		control.frame.MouseEnter:Connect(focusRow)
+		for _, child in control.frame:GetChildren() do
+			if child:IsA("GuiButton") then
+				child.SelectionGained:Connect(focusRow)
+				child.Activated:Connect(focusRow)
+			end
+		end
 		if def.kind == "slider" then
 			control.minus.Activated:Connect(function()
 				stepSlider(def, -1)
@@ -410,6 +425,7 @@ function SettingsUiController.Start(_self: any)
 			SettingsUiController.refresh()
 		end
 	end)
+	InputController.DeviceChanged:Connect(renderExplain)
 	SettingsUiController.refresh()
 end
 
