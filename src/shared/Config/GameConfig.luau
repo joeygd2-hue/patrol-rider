@@ -105,9 +105,12 @@ GameConfig.Debug.AutoDeploy = GameConfig.Debug.SkipMenu
 -- clients, street lights and windows included; DebugWeather (string, one of
 -- WorldConfig.Weather.states) pins the weather, "rain" fully wet at once.
 -- Remove the attribute to hand control back to the normal cycle.
+-- DebugFreeCamera (boolean) stops the driving camera from writing
+-- CurrentCamera, so a capture tool can place it anywhere while seated.
 GameConfig.DebugAttributes = {
 	Clock = "DebugClock",
 	Weather = "DebugWeather",
+	FreeCamera = "DebugFreeCamera",
 }
 
 -- Set by the server on ReplicatedStorage (string) when a service failed to

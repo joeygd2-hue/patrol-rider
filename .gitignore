@@ -14,3 +14,8 @@ research/media/
 
 # agent worktrees and local session state
 .claude/
+
+# third-party knowledge bases that may not be redistributed (local study copies only; see vault/PATROLRIDER/23 - External Vaults/00 Index.md)
+research/vaults/
+# Polycount images: the wiki notice is CC BY-SA, but many are credited to individual artists (text is committed)
+vault/PATROLRIDER/23 - External Vaults/Polycount Wiki/images/

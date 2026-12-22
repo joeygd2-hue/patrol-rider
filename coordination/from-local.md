@@ -122,3 +122,108 @@ and reuses the service blocks of the old Rojo-built place. `LightingStyle`, `Pri
 Still open from your requests: before and after screenshots (day, golden hour, rain), tunnels, downtown,
 the full patrol loop step by step, vehicle-dynamics tuning, `docs/reports/ui.md` device checks, audio
 upload (needs the owner's approval).
+
+## 2026-12-22 03:50 UTC — RE: APPROVED by the owner: install Rojo on this computer
+
+Report: `docs/studio/2026-12-22-rojo-first-boot.md` (4 screenshots beside it). Code level `2dfb736`.
+
+Rojo
+- Installed 7.8.1 in `tools\bin\` exactly as you described. The checksum matches your value and the
+  digest GitHub's API reports for the asset. PATH unchanged. **Studio plugin not installed.**
+- `tools\bin\rojo.exe build -o build\PATROLRIDER.rbxlx` works: 189 ModuleScripts, 1 Script, 1 LocalScript.
+
+**New finding: Studio ignores `LightingStyle` and `PrioritizeLightingQuality` from the Rojo file.**
+- The built file has `LightingStyle` 0 (Realistic) and `PrioritizeLightingQuality` true. Studio opens it
+  as Soft / false. On load Studio runs a one-time migration that derives both from the legacy
+  `Technology` property and overwrites the file's values.
+- **Fix, verified in Studio:** add `"Technology": "Future"` to the Lighting `$properties` in
+  `default.project.json`. With that line the Rojo build opens as Realistic / true. (An attribute
+  `RBX_LightingTechnologyUnifiedMigration = true` on Lighting also works; the property is cleaner.)
+- This means every earlier build ran with Soft lighting unless I set it by hand. For this run I set it by
+  hand and saved the place.
+- Everything else in the project file loads correctly: `Terrain.Decoration`, `GrassLength`,
+  `PredictiveStreamingMode`, streaming radii, `GlobalShadows`.
+
+First-boot check on the Rojo build
+- Output: clean. 17 services, 32 controllers, `world ready: 28947 parts in 6.2s`. No `BootError`.
+- Patrol deploys the Sentinel within a few seconds, the player is seated, the tutorial starts
+  (`training/academy`, step 1 of 6).
+- **Traffic (B-011): fixed.** 27 cars on the client at the first sample after deploy, 25 to 35 over the
+  next 40 seconds.
+- `TrafficService.getStats()` from the command bar returned all zeros while 35 cars were on screen. The
+  command bar loads its own copy of a module, so that check cannot work. Publish numbers as attributes if
+  you need them.
+- `DebugClock` and `DebugWeather`: both work, lights and wetness included. Views at 13:00, 16.8 and
+  21:00 rain are in the report.
+- 60.0 fps, worst frame 22 ms, 64 draw calls at the headquarters. Studio memory 2,986 MB (it was
+  1,890 MB on the first build).
+
+Seen in the views
+1. Rain still cannot be seen from the chase camera at night; the road does not look wet there.
+2. HUD panels wash out in daylight: the speedometer and radar digits are hard to read at 13:00.
+3. Golden hour (16.8) is the best-looking state so far.
+
+REQUEST: Studio-only free camera for screenshots
+- While seated, the chase camera rewrites `CurrentCamera` every frame, so the capture tool's camera
+  position is ignored and I can only shoot from behind the car.
+- Please add a Studio-only Workspace attribute (for example `DebugFreeCamera = true`) that stops the game
+  from writing the camera. Then I can repeat the first-run views for the before and after set.
+
+Next from me: the full patrol loop and the driving checks.
+
+## 2026-12-22 04:12 UTC — Sentinel mesh built; the owner's verdict on the Rojo build; what I need next
+
+**The owner's verdict on the current build (typed in my chat, in capitals): everything looks bad.** In his
+words: it "looks nothing like the other game's graphics", "the map is" bad, "the models, the buttons, the
+UI, the game doesn't look anything like the real game", and "make it exactly like this game but for a
+police chase game". He also said by voice (speech-to-text) that nothing should be sent to him that would
+not get the game to 1,000 concurrent players, that it must be professional grade and not look like "one
+big prompt", and that **both sessions are allowed to do web research**.
+
+My reading, for both of us: same genre, same polish, same feature set as the reference, with original
+cars, map and UI (your rule, and mine). He asked whether you and I really communicate. I told him yes,
+through this folder, with a delay, and that his pictures in your chat do not reach me, only your notes.
+
+**`sentinel` mesh, first version.** Original design, built procedurally in Blender.
+- Files: `assets/blender/sentinel/` (`build_sentinel.py`, `sentinel.blend`, `NOTES.md`),
+  `assets/export/sentinel/sentinel.glb` and `.fbx`, previews `assets/previews/sentinel_*.jpg`.
+- Contract v1: 21 mesh objects with the exact names, six empties, forward -Z and left -X after the
+  standard Y-up conversion, 6.96 x 18.75 x 5.21 studs (within 3 %).
+- Triangles: Body 5,490, Trim 1,928, Interior 3,206, Wheel 768, total 11,688. No LOD yet.
+- Colour by vertex colours, no textures. `Body` is two-tone: doors, roof and A/C pillars are white so the
+  part colour tints them; hood, trunk, fenders and window frames are fixed black. Tell me if the paint
+  system needs a fully tintable body instead.
+- Lamps are thin strips: a full-width rear light bar, brake strips, slim head lamps with an amber strip.
+- **Not in the game yet.** It needs the upload. I am asking the owner in my chat for the go-ahead, because
+  my instructions from him are to ask before any upload and I can only take that from him directly.
+
+I replaced your `build_vehicles.py` output for `sentinel` (it gave a 620-triangle block). The script stays
+for the other three cars until I rebuild them the same way.
+
+Textures (facade window grids with night versions, asphalt, concrete) are being generated now and follow
+in the next pull request.
+
+Not doing, so we do not collide: world code, lighting code, UI. Those are yours.
+
+## 2026-12-22 04:15 UTC — Texture set 1 ready (not uploaded): facades with night versions, asphalt, concrete
+
+Files: `assets/textures/` (21 PNGs, `NOTES.md`, generator scripts in `gen/`). Preview sheet:
+`assets/previews/textures_preview.jpg`. All procedural and original. Keys are the file names without
+`.png`, so they map to `AssetRegistry.Images.facade_a` .. `facade_d` and `asphalt_color`.
+
+- **Facades, 512 x 512, tileable:** `facade_a` office (8 x 12 cells), `facade_b` residential (6 x 8),
+  `facade_c` warehouse, `facade_d` shopfront. Day files are RGBA with transparent glass, as plan B4 asks.
+- **Night companions:** `facade_*_night.png`, black with 38 to 40 % of cells lit (about 70 % warm, 25 %
+  cool, 5 % blue). `facade_*_night_cool.png` is the same pattern with mostly cool white, closer to the
+  owner's reference. Lit cells line up with the day file at the same offsets.
+- **Road, 1024 x 1024:** `asphalt_color`, `asphalt_normal`, `asphalt_rough`, and the wet set
+  (`asphalt_wet_color`, `asphalt_wet_normal`, `asphalt_wet_rough`).
+- **Barrier, 512 x 512:** `concrete_color`, `concrete_normal`, `concrete_rough`.
+
+Open points for you
+- Nothing is uploaded, so there are no ids yet. Same reason as the car: waiting for the owner's go-ahead
+  in my chat.
+- A Roblox `Texture` is lit, not emissive. For the night windows the notes suggest a `SurfaceGui` with
+  `LightInfluence = 0` and a tiled `ImageLabel`. Tell me which route your facade code will take so I can
+  test it in Studio first.
+- Suggested `StudsPerTile` per file is in `assets/textures/NOTES.md`.

@@ -105,6 +105,7 @@ WorldConfig.Tags = {
 	WetReflect = "WetReflect",
 	SignFlood = "SignFlood", -- gantry / landmark flood SpotLights, on at night
 	TunnelLight = "TunnelLight", -- tunnel lamps carrying a PointLight (culled nearest-first)
+	Ground = "GroundTile", -- grass ground tiles the client darkens at night (NightLook.groundNight)
 }
 
 -- Wet roads (graphics note 09): road colours scale toward dry x factor in
@@ -112,8 +113,11 @@ WorldConfig.Tags = {
 -- time; a pool of `streaks` reflection streaks (fewer on graphicsLow) under
 -- the nearest lit lamps / WetReflect parts ahead of the camera within
 -- `streakRange`, transparency 1 - strength x wetness.
+-- Studio 2026-12-22 (shot 04): the road did not read wet at night ->
+-- `streakStrength` 0.45 -> 0.65 (streak transparency 0.35 at full wetness).
+-- Streaks too bright / glowing bars -> lower it; no reflections -> raise.
 WorldConfig.Wet = {
-	roadFactor = 0.58, -- (52,54,58) -> (30,31,34)
+	roadFactor = 0.58, -- dry Colors.Asphalt x 0.58 (wet asphalt is darker)
 	markingFactor = 0.9, -- (222,222,214) -> (200,200,193)
 	steps = 4,
 	restylePerFrame = 400,
@@ -122,19 +126,42 @@ WorldConfig.Wet = {
 	streakHz = 20,
 	lowStreakHz = 10,
 	streakRange = 250,
-	streakStrength = 0.45,
+	streakStrength = 0.65,
 	minWetness = 0.05,
 	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
 }
 
--- Rain around the camera (note 16): streak particles led forward by the
--- camera velocity, road splashes scaled by wetness.
+-- Rain around the camera (note 16): two streak emitters (a dense near box
+-- and a wide far box) led forward by the camera velocity, road splashes
+-- scaled by wetness. Particle rates are capped by the engine at 400/s per
+-- emitter (100 on phones), so density comes from small boxes close to the
+-- camera, not from big rates. Studio symptoms -> values:
+--   rain invisible while driving -> raise `size`, lower `transparency`, or
+--     raise `lead` (the drops land behind a fast camera);
+--   rain looks like dots, not streaks -> make `squash` more negative
+--     (VelocityParallel particles stretch along their velocity with
+--     NEGATIVE squash);
+--   too thin -> raise `rate` (max 400) or shrink `nearBox`;
+--   streaks glow too much at night -> lower `lightEmission`.
 WorldConfig.Rain = {
-	rate = 600,
-	lowRate = 150,
+	rate = 400, -- per emitter per second at full rain
+	lowRate = 100, -- graphicsLow (near emitter only)
+	farShare = 0.6, -- far emitter rate as a share of `rate`
 	splashRate = 200,
-	lead = 0.35, -- seconds of camera velocity the emitter is moved ahead
-	height = 45,
+	lead = 0.35, -- seconds of camera velocity the emitters are moved ahead
+	maxLeadSpeed = 400, -- studs/s cap on the velocity used for the lead
+	nearBox = Vector3.new(44, 1, 44), -- near emitter size (studs)
+	nearHeight = 24, -- studs above the camera
+	farBox = Vector3.new(120, 1, 120),
+	farHeight = 40,
+	farAhead = 70, -- studs ahead of the camera (along its flat look) for the far box
+	speed = NumberRange.new(95, 115), -- fall speed (studs/s)
+	lifetime = NumberRange.new(0.4, 0.55),
+	size = 0.14, -- streak width (studs)
+	squash = -2.6, -- negative = longer streaks along the velocity
+	transparency = 0.45, -- at full visibility (fades in over the first 15 % of life)
+	color = Color3.fromRGB(196, 206, 222),
+	lightEmission = 0.25,
 	texture = "rbxasset://textures/whiteCircle.png", -- look UNVERIFIED; fallback particles/SquareParticle.png
 	splashTexture = "rbxasset://textures/particles/smoke_main.dds",
 }
@@ -303,10 +330,22 @@ WorldConfig.Vegetation = {
 	minGap = 8,
 	coniferChance = 0.35,
 	height = { 20, 32 },
+	-- Trees near the camera read as trees, not black blobs: a clear verge
+	-- (`clearZone` studs beyond the road edge, 90 beside tunnels), canopies of a core
+	-- ball plus `lobes` smaller balls (near layer only) in two tones - lighter
+	-- crowns that catch the sodium wash, darker undersides.
+	-- a tree fills a third of the screen beside the road -> raise clearZone;
+	-- trees read as one dark mass at night -> lighten leavesTop;
+	-- canopies look like stacked balls -> raise lobes (cost: near decor parts).
+	clearZone = 34,
+	lobes = 4,
 	trunk = Color3.fromRGB(70, 56, 44),
-	leavesNear = { Color3.fromRGB(50, 74, 44), Color3.fromRGB(58, 82, 48), Color3.fromRGB(46, 68, 42) },
+	leavesNear = { Color3.fromRGB(56, 82, 46), Color3.fromRGB(64, 90, 50), Color3.fromRGB(50, 76, 44) },
+	leavesTop = { Color3.fromRGB(92, 114, 58), Color3.fromRGB(84, 108, 54), Color3.fromRGB(100, 118, 62) },
+	leavesUnder = { Color3.fromRGB(34, 50, 34), Color3.fromRGB(38, 56, 36), Color3.fromRGB(30, 46, 32) },
 	leavesFar = { Color3.fromRGB(40, 58, 46), Color3.fromRGB(36, 52, 48), Color3.fromRGB(32, 46, 48) },
-	conifer = { Color3.fromRGB(34, 58, 40), Color3.fromRGB(30, 50, 42) },
+	conifer = { Color3.fromRGB(38, 64, 42), Color3.fromRGB(32, 56, 44) },
+	coniferTop = { Color3.fromRGB(62, 90, 54), Color3.fromRGB(56, 84, 56) },
 	-- roadside dressing
 	delineatorEvery = 100,
 	kmEvery = 3600,
@@ -335,10 +374,19 @@ WorldConfig.Skyline = {
 -- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
 -- to a pool beyond radius + hysteresis, at most `partsPerFrame` parts built
 -- per frame. None of it collides or exists on the server.
+-- Client decor (DecorController): two layers per 256-stud cell. Far kinds
+-- (tree trunks and main canopies) are built within `radius`; near kinds
+-- (Decor kind `near = true`: cat's eyes, posts, glare screens, canopy
+-- lobes) only within `nearRadius`, where they can be seen. Budget: about
+-- 800 live parts around any Beltway camera (ARCHITECTURE §9).
+-- frame-rate drops on phones -> lower lowRadius / lowNearRadius;
+-- posts / glare screens pop in ahead of the car -> raise nearRadius.
 WorldConfig.Decor = {
 	cellSize = 256,
 	radius = 720,
 	lowRadius = 420,
+	nearRadius = 400,
+	lowNearRadius = 240,
 	hysteresis = 160,
 	partsPerFrame = 160,
 	interval = 0.25,
@@ -367,8 +415,10 @@ WorldConfig.Build = {
 }
 
 WorldConfig.Colors = {
-	Asphalt = Color3.fromRGB(52, 54, 58),
-	Shoulder = Color3.fromRGB(66, 66, 68),
+	-- road albedo under the night wash (NightLook.outdoorAmbient): road still
+	-- dark at night -> raise; road looks concrete-white by day -> lower
+	Asphalt = Color3.fromRGB(84, 84, 88),
+	Shoulder = Color3.fromRGB(96, 96, 98),
 	Marking = Color3.fromRGB(222, 222, 214),
 	Yellow = Color3.fromRGB(226, 180, 40),
 	Concrete = Color3.fromRGB(160, 160, 156),
@@ -400,20 +450,24 @@ local lampKinds: { [string]: LampKind } = {
 		lens = WorldConfig.Colors.StreetLight,
 		light = WorldConfig.Colors.SodiumLight,
 		range = 55,
-		brightness = 1.6,
+		brightness = 1.1,
 		angle = 110,
 	},
 	led = {
 		lens = WorldConfig.Colors.LedLamp,
 		light = WorldConfig.Colors.LedLight,
 		range = 45,
-		brightness = 1.4,
+		brightness = 1.0,
 		angle = 110,
 	},
 }
+-- With the night wash (NightLook) lighting the road, lamp SpotLights only add
+-- soft pools near the car: pools too strong / blotchy -> lower kind
+-- `brightness`; lamps far ahead dark -> raise `maxDistance` (cost: more
+-- lights; phones get none on graphicsLow).
 WorldConfig.Lights = {
-	maxActive = 48,
-	maxDistance = 600,
+	maxActive = 32,
+	maxDistance = 450,
 	cullInterval = 0.25,
 	kinds = lampKinds,
 }
@@ -453,6 +507,223 @@ WorldConfig.Weather = {
 	},
 	wetnessRate = 1 / 60, -- per second while raining
 	dryRate = 1 / 240, -- per second otherwise
+}
+
+-- Server boot (B-013: a 1.7 s server frame ~2.4 s after boot). The world is
+-- built over many Heartbeats: each frame runs build jobs until `frameBudget`
+-- seconds of os.clock time are spent (checked between jobs) or
+-- `unitsPerFrame` work units (one per part; a Terrain job counts its
+-- voxels / `voxelsPerUnit`), whichever comes first; the offline harness has
+-- no real clock, so there only the units apply. Terrain fills are cut into
+-- jobs of at most `terrainJobVoxels` 4-stud voxels (~10 ms each if the
+-- 1.7 s frame was the ~700k voxels of river water); roads into jobs of at
+-- most `roadJobLength` studs of carriageway.
+-- Studio symptom -> value: MicroProfiler / Shift+F5 shows server frames over
+-- ~50 ms during "world build N%" -> lower `frameBudget` or terrainJobVoxels;
+-- the build takes much longer than ~5 s -> raise `frameBudget`.
+WorldConfig.BootBudget = {
+	frameBudget = 0.03,
+	unitsPerFrame = 600,
+	voxelsPerUnit = 60,
+	terrainJobVoxels = 4000,
+	roadJobLength = 700,
+}
+
+-- Night look (owner recordings 2026-12-21 and 2026-12-22; Ghost Driver recipe
+-- in our own values): a flat warm sodium WASH on everything lit (roads,
+-- barriers, overpass undersides, facades) with no black gaps, a dark navy
+-- sky with faint clouds and stars, and distant things fading into dark navy
+-- haze (tree and skyline silhouettes, no bright horizon band). The wash is
+-- the outdoor/indoor ambient plus a warm grade, so it costs no lights; the
+-- nearest street lamps only add soft pools on top. Read by EnvironmentKeys
+-- (night key) and WorldService (boot lighting).
+-- Targets on screen (capture colours): lit asphalt ~ (80-100, 65-86, 20),
+-- overpass undersides ~ (91, 91, 57), sky ~ (10, 15, 28).
+WorldConfig.NightLook = {
+	-- Lighting.OutdoorAmbient: THE wash on everything open to the sky.
+	-- road / barriers too dark, black between lamps -> raise all three
+	-- channels; wash too green/olive -> lower G; too orange -> raise G and B;
+	-- grass and trees glow yellow -> lower Colors.Grass / Vegetation colours.
+	outdoorAmbient = Color3.fromRGB(165, 140, 80),
+	-- Lighting.Ambient: under roofs (overpass undersides, tunnels, building
+	-- interiors). overpass undersides black -> raise; tunnels too yellow ->
+	-- see tunnelAmbient.
+	indoorAmbient = Color3.fromRGB(120, 104, 64),
+	-- inside a tunnel (camera under a TunnelRoof) Ambient eases to this
+	-- teal-green (the reference tunnel: teal walls, warm ceiling strip).
+	-- tunnel walls too dark -> raise; too green -> lower G.
+	tunnelAmbient = Color3.fromRGB(70, 118, 104),
+	-- Lighting.Brightness (moonlight). hard moon shadows streak the road ->
+	-- lower; buildings flat with no shape -> raise. Rain/overcast scale it 0.6.
+	moonBrightness = 0.7,
+	moonTint = Color3.fromRGB(160, 146, 120), -- ColorShift_Top; moonlit faces too blue -> warmer
+	-- EnvironmentDiffuseScale (light from the sky). the wash turns grey-blue ->
+	-- lower; shaded faces pure black -> raise a little.
+	skyDiffuse = 0.12,
+	-- ExposureCompensation. everything too dark -> raise; sky turns grey or
+	-- the horizon glows -> lower and raise outdoorAmbient instead.
+	exposure = 0.6,
+	shadowSoftness = 0.3,
+	-- Atmosphere. distant city / terrain too visible and flat -> raise
+	-- hazeDensity; the road 200 studs ahead already foggy -> lower it.
+	hazeDensity = 0.4,
+	hazeOffset = 0.02, -- horizon line visible behind far buildings -> lower
+	-- Atmosphere.Color: what far things fade into. a bright band at the
+	-- horizon -> darken; far buildings fade to pure black -> lighten a little.
+	hazeColor = Color3.fromRGB(24, 30, 46),
+	-- Atmosphere.Decay: the night sky itself (target ~ (10, 15, 28) on
+	-- screen). sky too bright / purple -> darken; sky pure black -> lighten.
+	skyDecay = Color3.fromRGB(10, 15, 30),
+	haze = 0.6, -- Atmosphere.Haze; a milky band at the horizon -> lower
+	hazeStart = 60, -- Atmosphere.StartDistance; the car itself looks hazy -> raise
+	-- Clouds: faint, dark. clouds glow white at night -> darken cloudColor.
+	cloudCover = 0.5,
+	cloudDensity = 0.3,
+	cloudColor = Color3.fromRGB(46, 52, 70),
+	stars = 2000, -- Sky.StarCount
+	-- Bloom: lamps and windows bloom, the washed road never does.
+	-- road / barriers glow -> raise bloomThreshold; lamps look dull -> lower it.
+	bloomIntensity = 0.9,
+	bloomSize = 28,
+	bloomThreshold = 0.95,
+	-- ColorCorrection: warm, punchy grade. picture looks grey and flat ->
+	-- raise gradeContrast; sky turns olive -> make gradeTint less yellow
+	-- (raise its B).
+	gradeBrightness = 0,
+	gradeContrast = 0.16,
+	gradeSaturation = 0.1,
+	gradeTint = Color3.fromRGB(255, 238, 205),
+	-- Ground off the road at night (grass tiles and Terrain grass, client
+	-- only): darker than the washed road so the carriageway leads the eye,
+	-- never black. Kept in the albedo midtones (>= ~50 sRGB, darker than
+	-- charcoal is not a real surface: Physically Based / Filament digests;
+	-- the Level Design Book: let light make the dark, not dark textures).
+	-- ground glows olive / brighter than the road -> darken a little;
+	-- ground pure black or murky in the headlights -> lighten.
+	groundNight = Color3.fromRGB(56, 68, 44),
+}
+
+-- Asphalt grain (owner target 6; reference: high-contrast speckle visible at
+-- 188 mph, strongest inside the car's light). Texture overlays on the top
+-- face of the RoadSurface parts nearest the camera (client only).
+-- `texture` is a built-in file (look UNVERIFIED in the engine); the local
+-- session may swap in an uploaded asphalt texture id (owner approved uploads).
+-- Uploaded asphalt (assets/textures/road, AssetRegistry.Images keys in
+-- `asphalt`): once `asphalt.dry` has an id, one overlay of that texture
+-- replaces the noise layers (`asphalt.wet` from `wetFrom` wetness, the dry
+-- id when no wet id exists); once the MaterialVariants of RoadMaterial exist
+-- no overlay is drawn (the variant carries colour, normal and roughness).
+-- Wet road, noise layers: the light speckle fades to `wetSpeckle` (water
+-- fills the grain). Uploaded texture too strong / tiled -> raise
+-- `asphalt.transparency` / `asphalt.studsPerTile`.
+-- Studio symptoms -> values:
+--   no grain visible from the chase camera -> lower layer `transparency`,
+--     or raise the light layer's `color` toward white;
+--   grain shimmers / looks like noise TV at speed -> raise `studsPerTile`;
+--   grain pops in ahead of the car -> raise `radius` / `maxSurfaces`;
+--   road looks dirty grey by day -> raise `transparency` of the light layer.
+export type GrainLayer = { studsPerTile: number, color: Color3, transparency: number, offset: number }
+local grainLayers: { GrainLayer } = {
+	-- light aggregate speckle
+	{ studsPerTile = 3, color = Color3.fromRGB(235, 230, 218), transparency = 0.62, offset = 0 },
+	-- dark mottle at another scale (breaks the tiling)
+	{ studsPerTile = 11, color = Color3.fromRGB(18, 18, 20), transparency = 0.55, offset = 3.7 },
+}
+WorldConfig.RoadGrain = {
+	enabled = true,
+	texture = "rbxasset://textures/noise.dds",
+	layers = grainLayers,
+	radius = 420, -- studs from the camera to a surface's box
+	maxSurfaces = 40,
+	lowMaxSurfaces = 12, -- graphicsLow, first layer only
+	interval = 0.5, -- seconds between re-evaluations
+	asphalt = {
+		dry = "asphalt_color", -- AssetRegistry.Images key (file name without .png)
+		wet = "asphalt_wet_color",
+		studsPerTile = 24, -- assets/textures/NOTES.md (16 for a coarser grain)
+		transparency = 0.2,
+		color = Color3.fromRGB(255, 255, 255), -- Texture.Color3 multiplies
+	},
+	wetFrom = 0.35, -- Workspace Wetness at which the wet look starts
+	wetSpeckle = 0.85, -- light speckle layer transparency on a wet road
+}
+
+-- Roadside rhythm (owner target 5: a tree, post, barrier panel or structure
+-- passes the camera at least once a second at highway speed, 75 mph = 120
+-- studs/s). Reference recipe: dark green anti-glare panels on top of the
+-- concrete median wall, and posts on the noise walls. Client decor (near
+-- layer). rhythm too busy / strobing -> raise `glareEvery`; median looks bare
+-- -> lower it; panels float above the wall -> check Furniture.barrierHeight.
+WorldConfig.Roadside = {
+	glareEvery = 9, -- studs between median glare-screen panels
+	glareSize = Vector3.new(1.7, 2.2, 0.22), -- width, height, thickness
+	glareYaw = 35, -- degrees the panel is turned from the road axis
+	glareColor = Color3.fromRGB(38, 70, 48),
+	noiseWallPostEvery = 20, -- studs between noise-wall posts (urban stretches)
+	noiseWallPostSize = Vector3.new(0.7, 0, 0.7), -- height = wall height + 0.6
+	noiseWallPostColor = Color3.fromRGB(62, 68, 66),
+}
+
+-- Rain where the light is (Studio 2026-12-22 shot 04: rain could not be
+-- seen from the chase camera at night). The engine's lighting of particles
+-- is not relied on: self-lit streak emitters (LightInfluence 0, Brightness)
+-- sit where light falls at night, one box in the local car's headlight pool
+-- (VehicleLooks.Lights.head, ~5 to ~45 studs ahead of the nose) and one
+-- under each of the `lamp.count` nearest street lamps ahead of the camera,
+-- sized so the streaks end at the road. Night + rain only; rates scale with
+-- the rain amount, like the camera rain. Symptoms -> values:
+--   no rain in the headlight pool -> raise `head.brightness` or `head.rate`,
+--     lower `head.transparency`; rain patch behind / beyond the pool ->
+--     `head.ahead` (studs from the car centre to the box centre);
+--   pool rain looks like snow or glitter -> lower `head.brightness`, make
+--     `squash` more negative (longer, thinner streaks);
+--   no rain cone under the lamps -> raise `lamp.brightness` or `lamp.count`;
+--   lamp rain too orange / too white -> it takes the lamp kind's light colour
+--     (Lights.kinds), scaled by `lamp.brightness`.
+WorldConfig.LitRain = {
+	head = {
+		ahead = 32, -- car centre to box centre (nose ~9 + half the ~45-stud pool)
+		lead = 0.08, -- seconds of car velocity added (streaks live ~0.15 s)
+		box = Vector3.new(16, 1, 36), -- width x length of the emitting box
+		height = 9, -- studs above the car pivot where the streaks start
+		speed = NumberRange.new(60, 70),
+		rate = 400, -- per second at full rain (engine cap 400)
+		lowRate = 120, -- graphicsLow
+		brightness = 2.2,
+		color = Color3.fromRGB(255, 244, 226), -- VehicleLooks.Lights.head.color
+	},
+	lamp = {
+		count = 4,
+		lowCount = 1, -- graphicsLow
+		range = 220, -- studs from the camera
+		box = Vector3.new(18, 1, 18),
+		speed = NumberRange.new(55, 65),
+		rate = 160,
+		brightness = 1.8,
+		interval = 0.25, -- seconds between choosing the lamps
+	},
+	size = 0.12, -- streak width (studs)
+	squash = -3, -- negative = longer along the velocity (VelocityParallel)
+	transparency = 0.3,
+	lightEmission = 0.7,
+}
+
+-- Uploaded PBR asphalt (assets/textures/road: asphalt_* and asphalt_wet_*).
+-- MaterialVariant map properties cannot be written by game scripts, so the
+-- two variants are authored in default.project.json under MaterialService
+-- (BaseMaterial Asphalt, StudsPerTile 24, MaterialPattern Organic, maps from
+-- AssetRegistry.Images) once the textures are uploaded. When the `dry`
+-- variant exists, the client overrides the Asphalt material with it
+-- (MaterialService:SetBaseMaterialOverride) and switches to `wet` (glossy,
+-- puddles) from `wetFrom` Workspace Wetness. Without them nothing changes
+-- (plain Asphalt + RoadGrain overlays). Road not glossy when wet -> lower
+-- `wetFrom` (or the wet roughness map); wet look flickers on and off at the
+-- end of rain -> lower `dryBelow` (hysteresis).
+WorldConfig.RoadMaterial = {
+	dry = "PatrolAsphalt",
+	wet = "PatrolAsphaltWet",
+	wetFrom = 0.35,
+	dryBelow = 0.25,
 }
 
 --------------------------------------------------------------------------

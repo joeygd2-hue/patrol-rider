@@ -145,6 +145,7 @@ FOLDERS = [
     "11 - Multiplayer", "12 - Game Modes", "13 - UI and UX", "14 - Audio", "15 - Monetization",
     "16 - Technical Architecture", "17 - MCP and Skills", "18 - Testing", "19 - Bugs",
     "20 - Release Planning", "21 - Development Logs", "22 - Graphics Library",
+    "23 - External Vaults",
 ]
 
 STATIC = {
@@ -159,6 +160,7 @@ Working title PATROLRIDER (first-page Roblox search found no experience with thi
 - Research: [[01-reference-games]] · [[02-gta-police-mods]] · [[03-video-research]] · [[04-repository-audit]] · [[05-roblox-platform-docs]]
 - Testing: `docs/TESTING.md`, `tests/README.md`
 - Graphics library (30 expert notes on high-end Roblox visuals): [[00 - Index]] in `22 - Graphics Library`, plan in `docs/VISUAL_UPGRADE_PLAN.md`
+- External vaults (downloaded expert knowledge bases: Roblox vaults, Polycount, Blender and Godot manuals, PBR references; licences and digests): [[00 Index]] in `23 - External Vaults`
 - Status board: [[Feature Status]]
 - Log: [[Development Log]]
 

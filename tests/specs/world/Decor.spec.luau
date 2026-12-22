@@ -129,6 +129,83 @@ return function(t)
 		end)
 	end)
 
+	t.describe("roadside rhythm", function()
+		t.it(
+			"passes a post, panel or delineator at least once a second at 75 mph on every Beltway carriageway",
+			function()
+				local g = generated()
+				local Roads = g.env.require("ReplicatedStorage/Shared/World/Build/Roads")
+				local Units = g.env.require("ReplicatedStorage/Shared/Core/Units")
+				local HW = g.WorldConfig.Highway
+				local RHYTHM = { GlareScreen = true, GuardrailPost = true, Delineator = true, NoiseWallPost = true }
+				local maxGap = Units.fromMph(75) -- studs passed in one second
+				local size = g.set.cellSize
+				local worst, roads, glare = 0, 0, 0
+				for _, road in g.plan.roads do
+					if road.class ~= "Highway" or road.tunnel or road.lanesPerDirection ~= HW.lanes then
+						continue
+					end
+					roads += 1
+					local half = road.width / 2
+					local stations = {}
+					local travelled = 0
+					for _, run in Roads.runs(road.points, 0.6) do
+						local a, b = run.a, run.b
+						local delta = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+						local length = delta.Magnitude
+						if length < 1e-6 then
+							continue
+						end
+						local direction = delta / length
+						local seen = {}
+						local lowX, highX = math.min(a.X, b.X) - half - 20, math.max(a.X, b.X) + half + 20
+						local lowZ, highZ = math.min(a.Z, b.Z) - half - 20, math.max(a.Z, b.Z) + half + 20
+						for cx = math.floor(lowX / size), math.floor(highX / size) do
+							for cz = math.floor(lowZ / size), math.floor(highZ / size) do
+								local cell = g.set.cells[g.Decor.key(cx, cz)]
+								if cell and not seen[cell] then
+									seen[cell] = true
+									for _, item in cell.items do
+										if RHYTHM[item.kind] then
+											local p = item.cframe.Position
+											local offset = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
+											local along = offset:Dot(direction)
+											local lateral = (offset - direction * along).Magnitude
+											if along >= 0 and along <= length and lateral <= half + 8 then
+												table.insert(stations, travelled + along)
+												if item.kind == "GlareScreen" then
+													glare += 1
+												end
+											end
+										end
+									end
+								end
+							end
+						end
+						travelled += length
+					end
+					table.sort(stations)
+					expect(#stations).toBeGreaterThan(0)
+					for index = 2, #stations do
+						worst = math.max(worst, stations[index] - stations[index - 1])
+					end
+				end
+				print(
+					string.format(
+						"roadside rhythm: %d carriageways, worst gap %.1f studs (%.2f s at 75 mph), %d glare panels counted",
+						roads,
+						worst,
+						worst / maxGap,
+						glare
+					)
+				)
+				expect(roads).toBeGreaterThan(2)
+				expect(glare).toBeGreaterThan(1000)
+				expect(worst).toBeLessOrEqual(maxGap)
+			end
+		)
+	end)
+
 	t.describe("client cost", function()
 		t.it("keeps the decor near any Beltway camera position within a few thousand parts", function()
 			local g = generated()
@@ -140,12 +217,16 @@ return function(t)
 					for index = 1, #lane.points, 8 do
 						local origin = lane.points[index]
 						local flat = Vector3.new(origin.X, 0, origin.Z)
+						-- far layer within radius, near layer within nearRadius (DecorController)
 						local count = 0
 						for cx = math.floor((origin.X - CONFIG.radius) / size), math.floor((origin.X + CONFIG.radius) / size) do
 							for cz = math.floor((origin.Z - CONFIG.radius) / size), math.floor((origin.Z + CONFIG.radius) / size) do
 								local cell = g.set.cells[g.Decor.key(cx, cz)]
-								if cell and (cell.centre - flat).Magnitude <= CONFIG.radius then
+								local distance = if cell then (cell.centre - flat).Magnitude else math.huge
+								if distance <= CONFIG.nearRadius then
 									count += #cell.items
+								elseif distance <= CONFIG.radius then
+									count += cell.farCount
 								end
 							end
 						end
@@ -163,7 +244,19 @@ return function(t)
 					samples
 				)
 			)
-			expect(worst).toBeLessThan(3000)
+			-- ARCHITECTURE §9: client decor about 800 parts near the camera
+			expect(worst).toBeLessOrEqual(900)
+			expect(total / samples).toBeLessOrEqual(800)
+		end)
+
+		t.it("orders every cell's items far layer first, near layer after", function()
+			local g = generated()
+			for _, cell in g.set.cells do
+				for index, item in cell.items do
+					local near = g.Decor.KINDS[item.kind].near == true
+					expect(near).toBe(index > cell.farCount)
+				end
+			end
 		end)
 	end)
 
@@ -277,8 +370,15 @@ return function(t)
 			-- stand on the Beltway at the first cat's eye
 			local origin
 			for _, cell in set.cells do
-				origin = cell.items[1].cframe.Position
-				break
+				for _, item in cell.items do
+					if item.kind == "CatsEye" then
+						origin = item.cframe.Position
+						break
+					end
+				end
+				if origin then
+					break
+				end
 			end
 			local camera = env.workspace.CurrentCamera
 			camera.CFrame = CFrame.new(origin + Vector3.new(0, 6, 0))
@@ -294,13 +394,15 @@ return function(t)
 			local stats = Controller.getStats()
 			expect(stats.queued).toBe(0)
 			expect(stats.placed).toBeGreaterThan(0)
-			-- every built part is near; every item well inside the radius is built
+			-- every built part is near; every item well inside its layer's radius is built
 			local near = 0
 			local flat = Vector3.new(origin.X, 0, origin.Z)
+			local Decor = env.require("ReplicatedStorage/Shared/World/Build/Decor")
 			for _, cell in set.cells do
 				for _, item in cell.items do
 					local p = item.cframe.Position
-					if (Vector3.new(p.X, 0, p.Z) - flat).Magnitude < CONFIG.radius - set.cellSize then
+					local reach = if Decor.KINDS[item.kind].near then CONFIG.nearRadius else CONFIG.radius
+					if (Vector3.new(p.X, 0, p.Z) - flat).Magnitude < reach - set.cellSize then
 						near += 1
 					end
 				end
@@ -316,7 +418,6 @@ return function(t)
 				expect(part.CanQuery).toBe(false)
 				expect(part.CanTouch).toBe(false)
 			end
-			local Decor = env.require("ReplicatedStorage/Shared/World/Build/Decor")
 			local kinds = {}
 			for _, part in parts do
 				kinds[part.Name] = (kinds[part.Name] or 0) + 1
@@ -332,7 +433,16 @@ return function(t)
 				expect(part.CastShadow).toBe(kind.shadow == true)
 			end
 			expect(kinds.CatsEye).toBeGreaterThan(0)
-			expect(kinds.GuardrailPost).toBeGreaterThan(0)
+			expect((kinds.GuardrailPost or 0) + (kinds.GlareScreen or 0)).toBeGreaterThan(0)
+			-- near-layer parts only within the near radius
+			for _, part in parts do
+				if Decor.KINDS[part.Name].near then
+					local p = part.CFrame.Position
+					expect((Vector3.new(p.X, 0, p.Z) - flat).Magnitude).toBeLessThan(
+						CONFIG.nearRadius + CONFIG.hysteresis + set.cellSize * 0.75
+					)
+				end
+			end
 			print(
 				string.format(
 					"decor near the camera: %d parts in %d cells after %d frames",
@@ -380,7 +490,7 @@ return function(t)
 			local set = Controller.getSet()
 			local origin
 			for _, cell in set.cells do
-				origin = cell.items[1].cframe.Position
+				origin = cell.items[#cell.items].cframe.Position
 				break
 			end
 			env.workspace.CurrentCamera.CFrame = CFrame.new(origin)

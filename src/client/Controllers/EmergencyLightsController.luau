@@ -10,13 +10,17 @@
 	(Config/LightPatterns, set from the `LightPattern` attribute) at
 	workspace:GetServerTimeNow() plus a per-vehicle phase, so every client
 	shows the same flash. Light modules switch between Neon + OnColor and
-	their dark lens; at most two PointLights per vehicle spill colour onto the
-	road (with a glow sprite each at night), only for the nearest vehicles and
-	never with reduced flashing.
+	their dark lens; Vehicle/SpillLights adds short-range PointLights (two on
+	the player's own car, one on others, a glow sprite each at night) that
+	flash on nearby surfaces, only for the nearest vehicles and never with
+	reduced flashing.
 	Head, tail, brake and reverse lamps follow the car's velocity (and the
 	local driver's brake input); hazards and headlamp wig-wag come from the
-	pattern. Streaming-safe: models may appear, change (applyLoadout) or
-	vanish at any time; per-vehicle state lives in a Trove.
+	pattern. At night Vehicle/RoadLights adds the white pool ahead and the
+	red pool behind: the full set on the player's own car, a cheaper one on
+	the nearest few others. Look values: Config/VehicleLooks. Streaming-safe:
+	models may appear, change (applyLoadout) or vanish at any time;
+	per-vehicle state lives in a Trove.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -28,6 +32,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local LightPatterns = require(Shared.Config.LightPatterns)
 local Trove = require(Shared.Core.Trove)
+local Units = require(Shared.Core.Units)
+local VehicleLooks = require(Shared.Config.VehicleLooks)
+local RoadLights = require(Shared.Vehicle.RoadLights)
+local SpillLights = require(Shared.Vehicle.SpillLights)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
 
@@ -37,11 +45,8 @@ EmergencyLightsController.EMERGENCY_TAG = "EmergencyLights"
 EmergencyLightsController.NEAR = 350 -- studs: full-rate updates
 EmergencyLightsController.FAR = 900 -- studs: beyond this lights are left dark
 EmergencyLightsController.FAR_INTERVAL = 4 -- frames between updates past NEAR
-EmergencyLightsController.MAX_LIT_VEHICLES = 6 -- vehicles that get spill lights
-EmergencyLightsController.SPILL_RANGE = 24
-EmergencyLightsController.SPILL_BRIGHTNESS = 3
-EmergencyLightsController.GLOW_SIZE = 3 -- studs, night glow sprites
-EmergencyLightsController.BRAKE_DECEL = 14 -- studs/s^2 of deceleration that lights the brakes
+EmergencyLightsController.MAX_LIT_VEHICLES = VehicleLooks.Spill.maxLitVehicles -- vehicles that get spill lights
+EmergencyLightsController.BRAKE_DECEL = RoadLights.BRAKE_DECEL
 -- Set by tests (or a settings screen) to force reduced flashing on/off.
 EmergencyLightsController.reducedOverride = nil :: boolean?
 
@@ -64,8 +69,9 @@ type Tracked = {
 	modules: { Module }?,
 	lamps: { Lamp }?,
 	state: { [BasePart]: number }, -- 0 off, 1 on (L colour), 2 on (alt colour)
-	spill: { PointLight }?,
-	glow: { BillboardGui }?,
+	spill: SpillLights.Spill?,
+	road: RoadLights.Rig?,
+	isLocal: boolean,
 	phase: number,
 	lastSpeed: number,
 	frame: number,
@@ -75,47 +81,11 @@ type Tracked = {
 local tracked: { [Model]: Tracked } = {}
 local frameCount = 0
 
-export type LampInput = {
-	speed: number, -- signed forward speed, studs/s
-	accel: number, -- forward acceleration, studs/s^2
-	night: boolean,
-	brakeInput: number?, -- local driver's brake pedal 0..1
-	frame: { [string]: boolean },
-	stage: number,
-}
-
-export type LampState = {
-	headL: boolean,
-	headR: boolean,
-	tail: boolean,
-	brake: boolean,
-	reverse: boolean,
-	indicatorL: boolean,
-	indicatorR: boolean,
-}
+export type LampInput = RoadLights.LampInput
+export type LampState = RoadLights.LampState
 
 -- Which road lamps are lit. Pure; never yields.
-function EmergencyLightsController.lampStates(input: LampInput): LampState
-	local moving = math.abs(input.speed) > 1
-	local head = input.night or moving
-	local frame = input.frame
-	local headL, headR = head, head
-	if input.stage >= 3 and (frame.HL or frame.HR) then
-		-- headlamp wig-wag
-		headL, headR = frame.HL == true, frame.HR == true
-	end
-	local decelerating = moving
-		and input.accel * (if input.speed > 0 then 1 else -1) < -EmergencyLightsController.BRAKE_DECEL
-	return {
-		headL = headL,
-		headR = headR,
-		tail = head,
-		brake = (input.brakeInput or 0) > 0.1 or decelerating,
-		reverse = input.speed < -0.5,
-		indicatorL = frame.IL == true,
-		indicatorR = frame.IR == true,
-	}
-end
+EmergencyLightsController.lampStates = RoadLights.lampStates
 
 local function material(name: any, fallback: Enum.Material): Enum.Material
 	if type(name) == "string" then
@@ -195,41 +165,27 @@ end
 
 local function destroySpill(entry: Tracked)
 	if entry.spill then
-		for _, light in entry.spill do
-			light:Destroy()
-		end
+		SpillLights.destroy(entry.spill)
 		entry.spill = nil
 	end
-	if entry.glow then
-		for _, sprite in entry.glow do
-			sprite:Destroy()
-		end
-		entry.glow = nil
+end
+
+-- Builds, swaps or removes the road lights for `tier` (nil: none).
+local function setRoad(entry: Tracked, tier: string?)
+	local road = entry.road
+	if road and road.tier == tier then
+		return
+	end
+	if road then
+		RoadLights.destroy(road)
+		entry.road = nil
+	end
+	if tier then
+		entry.road = RoadLights.build(entry.model, tier)
 	end
 end
 
--- Night glow sprite on a light module (graphics library note 19): a
--- built-in soft dot, self-lit, sized in studs; bloom does the rest.
-local function newGlow(host: BasePart): BillboardGui
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Glow"
-	gui.Size = UDim2.fromScale(EmergencyLightsController.GLOW_SIZE, EmergencyLightsController.GLOW_SIZE)
-	gui.LightInfluence = 0
-	gui.AlwaysOnTop = false
-	gui.MaxDistance = 1500
-	gui.Enabled = false
-	local image = Instance.new("ImageLabel")
-	image.Name = "Dot"
-	image.Size = UDim2.fromScale(1, 1)
-	image.BackgroundTransparency = 1
-	image.Image = "rbxasset://textures/glow.png"
-	image.ImageTransparency = 0.25
-	image.Parent = gui
-	gui.Parent = host
-	return gui
-end
-
-local function ensureSpill(entry: Tracked): { PointLight }?
+local function ensureSpill(entry: Tracked): SpillLights.Spill?
 	if entry.spill then
 		return entry.spill
 	end
@@ -246,25 +202,11 @@ local function ensureSpill(entry: Tracked): { PointLight }?
 			end
 		end
 	end
-	if #hosts == 0 then
-		return nil
-	end
-	local lights: { PointLight } = {}
-	local glows: { BillboardGui } = {}
-	for _, host in hosts do
-		table.insert(glows, newGlow(host))
-		local light = Instance.new("PointLight")
-		light.Name = "SpillLight"
-		light.Range = EmergencyLightsController.SPILL_RANGE
-		light.Brightness = EmergencyLightsController.SPILL_BRIGHTNESS
-		light.Shadows = false
-		light.Enabled = false
-		light.Parent = host
-		table.insert(lights, light)
-	end
-	entry.spill = lights
-	entry.glow = glows
-	return lights
+	local count = VehicleLooks.Spill.lights[if entry.isLocal then "local" else "remote"] or 1
+	entry.spill = SpillLights.build(hosts, count, function(host: BasePart): number
+		return RoadLights.heightAboveRoad(entry.model, host.CFrame.Position)
+	end)
+	return entry.spill
 end
 
 local function reduced(): boolean
@@ -322,24 +264,7 @@ function EmergencyLightsController.updateVehicle(
 	if lit and stage > 0 and not isReduced then
 		local spill = ensureSpill(entry)
 		if spill then
-			spill[1].Enabled = anyL or (#spill == 1 and anyR)
-			spill[1].Color = if anyL then colorL else colorR
-			if spill[2] then
-				spill[2].Enabled = anyR
-				spill[2].Color = colorR
-			end
-			local glow = entry.glow
-			if glow then
-				local night = isNight()
-				for i, sprite in glow do
-					local light = spill[i]
-					sprite.Enabled = night and light ~= nil and light.Enabled
-					local dot = sprite:FindFirstChild("Dot")
-					if dot and dot:IsA("ImageLabel") and light then
-						dot.ImageColor3 = light.Color
-					end
-				end
-			end
+			SpillLights.apply(spill, anyL, colorL, anyR, colorR, isNight())
 		end
 	else
 		destroySpill(entry)
@@ -382,6 +307,9 @@ function EmergencyLightsController.updateVehicle(
 		end
 		setPart(entry, lamp.part, if on then 1 else 0, lamp.on, lamp.on, lamp.off, lamp.offMaterial)
 	end
+	if entry.road then
+		RoadLights.apply(entry.road, lamps.tail, lamps.brake, Units.toMph(speed))
+	end
 end
 
 local function untrack(instance: Instance)
@@ -389,6 +317,7 @@ local function untrack(instance: Instance)
 	if entry then
 		tracked[instance :: Model] = nil
 		destroySpill(entry)
+		setRoad(entry, nil)
 		entry.trove:Clean()
 	end
 end
@@ -407,7 +336,8 @@ local function track(instance: Instance, emergency: boolean)
 		lamps = nil,
 		state = {},
 		spill = nil,
-		glow = nil,
+		road = nil,
+		isLocal = false,
 		phase = LightPatterns.phaseFor(key),
 		lastSpeed = 0,
 		frame = 0,
@@ -418,6 +348,7 @@ local function track(instance: Instance, emergency: boolean)
 	local function dirty(d: Instance)
 		if d:IsA("BasePart") and (d:GetAttribute("Group") ~= nil or d:GetAttribute("LampKind") ~= nil) then
 			destroySpill(entry)
+			setRoad(entry, nil) -- lamp positions may have moved: rebuilt next frame
 			entry.modules = nil
 		end
 	end
@@ -452,12 +383,31 @@ function EmergencyLightsController.update(now: number, dt: number)
 			return a.distance < b.distance
 		end
 	)
+	local night = isNight()
+	local low = ProfileController.getSetting("graphicsLow") == true
+	local lights = VehicleLooks.Lights
+	local remoteLit = 0
 	for rank, item in order do
 		local entry = item.entry
 		if item.distance > EmergencyLightsController.FAR then
 			destroySpill(entry)
+			setRoad(entry, nil)
 			continue
 		end
+		local isLocal = entry.model == localModel
+		if isLocal ~= entry.isLocal then
+			entry.isLocal = isLocal
+			destroySpill(entry) -- the own car gets more spill lights
+		end
+		-- road lights at night: the own car, then the nearest few others
+		local tier: string? = nil
+		if night and isLocal then
+			tier = if low then "localLow" else "local"
+		elseif night and remoteLit < lights.remoteMax and item.distance <= lights.remoteDistance then
+			remoteLit += 1
+			tier = "remote"
+		end
+		setRoad(entry, tier)
 		entry.frame += 1
 		local near = item.distance <= EmergencyLightsController.NEAR
 		if near or entry.frame % EmergencyLightsController.FAR_INTERVAL == 0 then

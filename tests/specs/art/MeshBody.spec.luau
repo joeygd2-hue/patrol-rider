@@ -61,6 +61,9 @@ return function(t)
 		if body then
 			part(model, "Trim", Vector3.new(W - 1, 1, L - 1), Vector3.new(0, 1.5, 0))
 		end
+		for _, name in opts.panels or {} do
+			part(model, name, Vector3.new(W, 1, 4), Vector3.new(0, 2.5, 0))
+		end
 		part(model, "Glass", Vector3.new(W - 1, 1.6, 6), Vector3.new(0, Ht - 1, 0))
 		part(model, "Interior", Vector3.new(W - 1.5, 1, 5), Vector3.new(0, 2.5, 0))
 		if not opts.noWheel then
@@ -204,24 +207,45 @@ return function(t)
 			expect(table.concat(problems, "; ")).toBe("")
 		end)
 
-		t.it("recolours Body for paint, seats the driver at SeatDriver and mounts the lightbar", function()
-			deliver(template())
-			local model = build()
-			local Looks = env.require("ReplicatedStorage/Shared/Vehicle/Styles/Looks")
-			expect(model.Body.Body.Color).toEqual(Looks.DEFAULT.paint)
-			local chassis = model.PrimaryPart
-			local chassisY = SPEC.rideHeight + (SPEC.height - SPEC.rideHeight) / 2
-			local seat = chassis.CFrame:PointToObjectSpace(model.DriveSeat.CFrame.Position)
-			expect(seat.X).toBeNear(-1.4, 1e-3)
-			expect(seat.Y + chassisY).toBeNear(1.5, 1e-3)
-			expect(#model.Lightbar:GetChildren()).toBeGreaterThan(0)
-			local mount = model:GetAttribute("LightbarMount")
-			expect(mount.Position.Y + chassisY).toBeNear(SPEC.height, 1e-3)
-			expect(mount.Position.Z).toBeNear(-0.4, 1e-3)
-			local Labels = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Labels")
-			expect(Labels.getText(model, "PlateFront")).toBe("MHP 77")
-			expect(Labels.getText(model, "UnitNumber")).toBe("9")
-		end)
+		t.it(
+			"recolours Body for paint, seats the driver at SeatDriver (head box permitting) and mounts the lightbar",
+			function()
+				deliver(template())
+				local model = build()
+				local Looks = env.require("ReplicatedStorage/Shared/Vehicle/Styles/Looks")
+				expect(model.Body.Body.Color).toEqual(Looks.DEFAULT.paint)
+				local chassis = model.PrimaryPart
+				local chassisY = SPEC.rideHeight + (SPEC.height - SPEC.rideHeight) / 2
+				local seat = chassis.CFrame:PointToObjectSpace(model.DriveSeat.CFrame.Position)
+				expect(seat.X).toBeNear(-1.4, 1e-3)
+				-- the SeatDriver empty (1.7 -> seat centre 1.5) unless the seated R15
+				-- head box (Config/VehicleLooks.Occupant) needs the seat lower
+				local Geometry = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry")
+				local g = Geometry.layout(SPEC)
+				expect(seat.Y + chassisY).toBeNear(math.min(1.5, g.seatPartTop - 0.2), 1e-3)
+				expect(seat.Y + chassisY).toBeLessThan(1.5) -- this low sedan needs it lower
+				expect(#model.Lightbar:GetChildren()).toBeGreaterThan(0)
+				local mount = model:GetAttribute("LightbarMount")
+				expect(mount.Position.Y + chassisY).toBeNear(SPEC.height, 1e-3)
+				expect(mount.Position.Z).toBeNear(-0.4, 1e-3)
+				local Labels = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Labels")
+				expect(Labels.getText(model, "PlateFront")).toBe("MHP 77")
+				expect(Labels.getText(model, "UnitNumber")).toBe("9")
+			end
+		)
+	end)
+
+	t.it("livery panels: Body_door / Body_roof take the livery colour, Body the paint", function()
+		deliver(template({ panels = { "Body_door", "Body_roof" } }))
+		local def = H.def("test_sedan", SPEC)
+		local loadout = Customization.defaultLoadout(def)
+		loadout.livery = "livery_heritage" -- doors and roof in the secondary colour
+		local model = VehicleBuilder.build(def, loadout, { plate = "MHP 77", unit = "9" })
+		expect(model:GetAttribute("BodySource")).toBe("mesh")
+		local secondary = Color3.fromRGB(200, 180, 140)
+		expect(model.Body.Body_door.Color).toEqual(secondary)
+		expect(model.Body.Body_roof.Color).toEqual(secondary)
+		expect(model.Body.Body.Color).never.toEqual(secondary)
 	end)
 
 	t.describe("validation failures fall back to the part-built body", function()
@@ -232,6 +256,7 @@ return function(t)
 			{ "wrong size", { lengthScale = 1.1 }, "length" },
 			{ "forward is not -Z", { reversed = true }, "forward" },
 			{ "too many parts", { extraParts = 20 }, "visual parts" },
+			{ "unknown paint panel", { panels = { "Body_wing" } }, "Body_wing" },
 		}
 		for _, case in cases do
 			t.it(case[1], function()

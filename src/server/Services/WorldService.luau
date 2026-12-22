@@ -5,9 +5,11 @@
 
 	  * Init: registers collision groups, creates Workspace.World and
 	    Workspace.Vehicles, configures Lighting (sky, atmosphere, post effects).
-	  * Start: builds the world in chunks (WorldConfig.Build.partsPerStep parts
-	    per Heartbeat) with progress logging, then fires Ready. The
-	    headquarters SpawnLocation and the ground are built first.
+	  * Start: plans the build, runs one budgeted step, then builds the rest
+	    in chunks on later Heartbeats (per frame at most WorldConfig.BootBudget.unitsPerFrame work units
+	    or BootBudget.frameBudget seconds, B-013) with progress logging, then
+	    fires Ready. The headquarters SpawnLocation and the ground are built
+	    first.
 	  * Every Heartbeat (throttled to 1 Hz): Lighting.ClockTime and the
 	    Workspace attributes ClockTime, Weather and Wetness.
 ]]
@@ -255,7 +257,10 @@ function WorldService.Start(_self: any)
 	local reportedFailures = 0
 	local connection: RBXScriptConnection? = nil
 	local function step()
-		local finished = current:step(WorldConfig.Build.partsPerStep)
+		-- one frame of world work: a part/terrain budget, and a time budget
+		-- measured on the server clock (B-013)
+		local deadline = os.clock() + WorldConfig.BootBudget.frameBudget
+		local finished = current:step(WorldConfig.BootBudget.unitsPerFrame, deadline)
 		while reportedFailures < #current.failures do
 			reportedFailures += 1
 			local failure = current.failures[reportedFailures]
@@ -278,6 +283,8 @@ function WorldService.Start(_self: any)
 			WorldService.Ready:Fire()
 		end
 	end
+	-- one budgeted step in the boot frame (skyline, headquarters spawn, ground
+	-- tiles), the rest on later Heartbeats (B-013)
 	step()
 	if not ready then
 		connection = RunService.Heartbeat:Connect(step)

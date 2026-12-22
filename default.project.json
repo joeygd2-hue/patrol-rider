@@ -19,6 +19,9 @@
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
+      "$properties": {
+        "CameraMaxZoomDistance": 32
+      },
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
         "Client": {
@@ -49,6 +52,7 @@
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
+        "Technology": "Future",
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true,
         "GlobalShadows": true

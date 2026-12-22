@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Decor — small decoration that never collides (cat's eyes, guardrail posts,
-	trees, delineators), generated deterministically from the plan on every
+	trees, delineators, median glare screens, noise-wall posts), generated
+	deterministically from the plan on every
 	client and grouped into square cells so DecorController can build only
 	the cells near the camera. The server never builds any of it, which keeps
 	the replicated world under its part budget.
@@ -31,11 +32,23 @@ export type Kind = {
 	tag: string?,
 	attribute: string?,
 	values: { string }?, -- attribute value by variant
+	near: boolean?, -- near layer: built only within Decor.nearRadius of the camera
 }
 
 export type Item = { kind: string, cframe: CFrame, size: Vector3, variant: number }
 
-export type Cell = { key: number, cx: number, cz: number, centre: Vector3, items: { Item }, distance: number }
+-- `items` holds the far-layer items first, then the near-layer ones
+-- (`farCount` = number of far items); `want` is scratch for DecorController.
+export type Cell = {
+	key: number,
+	cx: number,
+	cz: number,
+	centre: Vector3,
+	items: { Item },
+	farCount: number,
+	distance: number,
+	want: number,
+}
 
 export type DecorSet = {
 	cellSize: number,
@@ -52,24 +65,43 @@ local CATS = WorldConfig.CatsEyes
 
 local F = WorldConfig.Furniture
 local V = WorldConfig.Vegetation
+local SIDE = WorldConfig.Roadside
+
+-- lobe colours by variant: 1-3 lit crowns, 4-6 shaded undersides
+local LOBE_COLORS: { Color3 } = table.clone(V.leavesTop)
+for _, color in V.leavesUnder do
+	table.insert(LOBE_COLORS, color)
+end
+-- conifer tips by variant 1-2
+local CONIFER_TOP: { Color3 } = V.coniferTop
 
 local KINDS: { [string]: Kind } = {
 	GuardrailPost = {
 		material = Enum.Material.Metal,
 		colors = { F.lipColor },
+		near = true,
 	},
 	TreeTrunk = { material = Enum.Material.Wood, colors = { V.trunk } },
 	Canopy = { material = Enum.Material.LeafyGrass, colors = V.leavesNear, shape = Enum.PartType.Ball, shadow = true },
+	-- smaller balls around a near canopy: lit crowns and shaded undersides
+	CanopyLobe = {
+		material = Enum.Material.LeafyGrass,
+		colors = LOBE_COLORS,
+		shape = Enum.PartType.Ball,
+		near = true,
+	},
 	CanopyFar = { material = Enum.Material.LeafyGrass, colors = V.leavesFar, shape = Enum.PartType.Ball },
 	Conifer = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball, shadow = true },
+	ConiferTip = { material = Enum.Material.Grass, colors = CONIFER_TOP, shape = Enum.PartType.Ball, near = true },
 	ConiferFar = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball },
-	Delineator = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(226, 226, 220) } },
+	Delineator = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(226, 226, 220) }, near = true },
 	DelineatorCap = { -- reflector: glows like an amber cat's eye at night
 		material = Enum.Material.SmoothPlastic,
 		colors = { CATS.amber.day },
 		tag = WorldConfig.Tags.CatsEye,
 		attribute = "CatsEye",
 		values = { "amber" },
+		near = true,
 	},
 	CatsEye = {
 		material = Enum.Material.SmoothPlastic,
@@ -77,7 +109,12 @@ local KINDS: { [string]: Kind } = {
 		tag = WorldConfig.Tags.CatsEye,
 		attribute = "CatsEye",
 		values = { "white", "amber" },
+		near = true,
 	},
+	-- anti-glare panels on the median wall (roadside rhythm)
+	GlareScreen = { material = Enum.Material.SmoothPlastic, colors = { SIDE.glareColor }, near = true },
+	-- steel posts on the road face of the noise walls
+	NoiseWallPost = { material = Enum.Material.Metal, colors = { SIDE.noiseWallPostColor }, near = true },
 }
 Decor.KINDS = KINDS
 
@@ -116,7 +153,9 @@ function Decor.build(plan: Plan): DecorSet
 				cz = cz,
 				centre = Vector3.new((cx + 0.5) * cellSize, 0, (cz + 0.5) * cellSize),
 				items = {},
+				farCount = 0,
 				distance = 0,
+				want = 0,
 			}
 			set.cells[key] = cell
 		end
@@ -126,6 +165,19 @@ function Decor.build(plan: Plan): DecorSet
 	end
 	for _, generator in generators do
 		generator(plan, emit)
+	end
+	-- far-layer items first (stable: emission order kept within each layer)
+	for _, cell in set.cells do
+		local far: { Item } = {}
+		local near: { Item } = {}
+		for _, item in cell.items do
+			table.insert(if KINDS[item.kind].near then near else far, item)
+		end
+		cell.farCount = #far
+		for _, item in near do
+			table.insert(far, item)
+		end
+		cell.items = far
 	end
 	return set
 end

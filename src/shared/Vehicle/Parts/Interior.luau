@@ -44,7 +44,8 @@ function Interior.points(g: Layout): Points
 	local dashFront = g.wsBase + (g.wsTop - g.wsBase) * math.min(0.35 / g.gh, 0.9)
 	local wheelZ = g.seatZ - 1.75
 	local dashBack = math.max(math.min(dashFront + 1.0, wheelZ - 0.15), dashFront + 0.4)
-	local wheelY = math.min(g.seatTop + 1.3, g.belt + 0.25)
+	-- in front of the seated driver's chest (VehicleLooks.Occupant), at most just above the sill
+	local wheelY = math.min(g.seatTop + 1.9, g.belt + 0.25)
 	return { dashFront = dashFront, dashBack = dashBack, dashTop = dashTop, wheelY = wheelY, wheelZ = wheelZ }
 end
 
