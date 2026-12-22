@@ -13,6 +13,7 @@
 ]]
 
 local PursuitTypes = require(script.Parent.PursuitTypes)
+local SuspectDriver = require(script.Parent.SuspectDriver)
 
 type State = PursuitTypes.State
 type Event = PursuitTypes.Event
@@ -62,6 +63,7 @@ end
 local function takeChunk(state: State, chunk: number)
 	local floor = state.config.Assets.resolveFloor * state.config.Resolve.max
 	state.resolve = math.max(state.resolve - chunk, math.min(state.resolve, floor))
+	state.worn += chunk
 end
 
 local function slow(state: State, factor: number, seconds: number)
@@ -187,7 +189,15 @@ function PursuitAssets.speedFactor(state: State): number
 	if effects.slowLeft > 0 then
 		factor *= effects.slowFactor
 	end
-	return factor * effects.lasting
+	local held = effects.lasting
+	if effects.cutLeft > 0 then
+		held *= effects.cutFactor
+	end
+	if effects.slowLeft > 0 then
+		held *= effects.slowFactor
+	end
+	-- a suspect flooring it reaches the flee top speed at most
+	return SuspectDriver.speedFactor(state, factor * effects.lasting, held)
 end
 
 return PursuitAssets

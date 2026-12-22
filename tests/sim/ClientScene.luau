@@ -19,6 +19,13 @@ function ClientScene.new(t: any, options: { [string]: any }?)
 	local env = t.newEnv({ side = "client" })
 	local roblox = env.roblox
 	local Vector3, Enum = roblox.Vector3, roblox.Enum
+	if not opts.shippedMeshes then
+		-- the same scene whichever cars already have a mesh pack
+		local packs = env.find("ReplicatedStorage/Shared"):FindFirstChild("CarMeshes")
+		if packs then
+			packs:ClearAllChildren()
+		end
+	end
 	local player = env.addPlayer("Driver", 900)
 
 	-- the server would have created the remotes before the client runs

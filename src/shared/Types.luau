@@ -13,13 +13,13 @@ local Types = {}
 -- Vehicles
 --------------------------------------------------------------------------
 
-export type Tier = number -- 1 Rookie, 2 Patrol, 3 Highway, 4 Specialized, 5 Elite
+export type Tier = number -- 1 Cadet, 2 Patrol, 3 Highway, 4 Interceptor, 5 Elite, 6 Exotic, 7 Legend
 
 -- Slot id -> option id, e.g. { paint = "paint_white", rims = "rims_steel" }.
 -- Valid slots and options live in Config/Customization.
 export type Loadout = { [string]: string }
 
-export type BodyStyle = "sedan" | "compact" | "suv" | "muscle" | "sport" | "gt" | "super"
+export type BodyStyle = "sedan" | "compact" | "suv" | "muscle" | "sport" | "gt" | "super" | "wagon" | "pickup"
 
 -- Dimensions the vehicle builder needs (studs). The chassis collider, the
 -- wheel anchors and the visual body are all derived from these.
@@ -80,6 +80,27 @@ export type OwnedVehicle = {
 	plate: string,
 	odometer: number, -- studs driven
 	pursuits: number,
+	parts: { [string]: number }, -- highest tuning stage owned per category (Config/Tuning)
+	tuning: { [string]: number }, -- fitted stage per category
+	style: { [string]: string }, -- free-form options (Config/VehicleStyle)
+	builds: { SavedBuild },
+}
+
+-- Everything a build holds; `vehicleId` is the car it was made on.
+export type BuildData = {
+	vehicleId: string,
+	loadout: Loadout,
+	tuning: { [string]: number },
+	style: { [string]: string },
+}
+
+export type SavedBuild = BuildData & { name: string }
+
+-- A build someone else can load: by share code or from a player's car.
+export type PublicBuild = BuildData & {
+	name: string,
+	author: string,
+	source: string, -- "code:7K3MQ2ZD" | "player:<userId>", sent back to ApplyBuild
 }
 
 export type Settings = {
@@ -299,6 +320,10 @@ export type PursuitHud = {
 	dartTimer: number?, -- seconds the tracker dart still holds
 	canSecure: boolean?, -- "secure" (pursuit) or warning/citation (stop) is available
 	secureProgress: number?, -- 0..1 standstill confirm
+	driver: string?, -- the suspect's temperament (SuspectConfig labels)
+	move: string?, -- evasive move announced or under way ("slip": it lost control)
+	moveSide: number?, -- -1 left, 1 right, 0 neither
+	moveNow: boolean?, -- false while it is only announced
 	-- recent toasts, deduplicated by seq: { seq, label, credits, xp }
 	toasts: { { seq: number, label: string, credits: number, xp: number } }?,
 }

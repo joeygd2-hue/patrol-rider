@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CivilianBuilder = require(Shared.Vehicle.CivilianBuilder)
+local CivilianVehicles = require(Shared.Config.CivilianVehicles)
 local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
 local Rng = require(Shared.Core.Rng)
@@ -188,8 +189,8 @@ local function addCar(
 	if not id then
 		return nil
 	end
-	local body = options.body or rng:NextInteger(1, math.max(1, CivilianBuilder.bodyCount))
-	local color = options.color or rng:NextInteger(1, math.max(1, CivilianBuilder.colorCount))
+	local body = options.body or CivilianVehicles.pickBody(rng:NextNumber())
+	local color = options.color or CivilianVehicles.pickColor(rng:NextNumber())
 	local look = CivilianBuilder.describe(body, color)
 	local slot = m.add({ laneId = laneId, s = s, personality = options.personality, length = look.length })
 	if not slot then
@@ -402,6 +403,28 @@ function TrafficService.setFleeing(id: number, fleeing: boolean, override: Traff
 	m.setFleeing(slot, fleeing)
 	car.fleeing = fleeing
 	car.pulledOver = m.pullState[slot] == 2
+end
+
+-- Changes only the top speed of a fleeing car: its route and a manoeuvre
+-- under way are kept.
+function TrafficService.setTopSpeed(id: number, topSpeed: number)
+	local slot = slotOf[id]
+	if slot then
+		cars[id].override = getModel().setTopSpeed(slot, topSpeed)
+	end
+end
+
+-- Starts an evasive manoeuvre of a fleeing car (TrafficManeuver). False when
+-- the traffic around it does not allow it.
+function TrafficService.maneuver(id: number, spec: TrafficTypes.Maneuver): boolean
+	local slot = slotOf[id]
+	return slot ~= nil and getModel().begin(slot, spec)
+end
+
+-- What the driver of a car sees around it: open lanes and the next exit.
+function TrafficService.getRoad(id: number): TrafficTypes.Road?
+	local slot = slotOf[id]
+	return if slot then getModel().road(slot) else nil
 end
 
 -- Scales the car's current top speed: a fleeing car's maxSpeed, otherwise

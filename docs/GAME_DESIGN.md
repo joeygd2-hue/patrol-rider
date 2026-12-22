@@ -72,6 +72,30 @@ Two server-owned bars:
   inside the box-in radius; pauses if the suspect accelerates away. Full bar → 2.5 s standstill confirm →
   ARRESTED sting (short slow-motion, light sweep, CODE 4 stamp).
 
+**Suspects fight back.** Holding a gap is not enough. Every few seconds the suspect makes a move, and the HUD
+announces it about half a second to a second before (amber, then red while it happens):
+
+| Move | On the HUD | What the officer does |
+|---|---|---|
+| Run | FLOORING IT | full throttle, use the slipstream |
+| Brake check | BRAKE CHECK | lift off early, do not hit it |
+| Cut | CUTTING LEFT / RIGHT | go with it, look for traffic in that lane |
+| Fake | FAKE LEFT / RIGHT | hold the lane, it comes back |
+| Ram | RAMMING LEFT / RIGHT | drop back or move away |
+| Exit dive | TAKING THE EXIT | get across in time or lose it |
+
+An officer who is still in position afterwards has **beaten** the move: Resolve drops, Focus fills, a small
+bonus (`STAYED ON`). Being shaken off gives the suspect a little Resolve back. A suspect that is beaten often
+or nearly finished makes a mistake (`LOST CONTROL · CLOSE IN`): for four seconds pressure counts 1.75 times.
+
+Six kinds of driver, named on the HUD, each with favourite moves: Runner, Weaver, Brawler, Ghost, Rookie,
+Ace. Rookies turn up at low difficulty, Aces from difficulty 3. With everyone more than 140 studs back the
+suspect floors it to get away for good; out of sight it slows down and hides in traffic or leaves the highway.
+
+Aim: nearly every pursuit is won at difficulty 1; from difficulty 3 a beginner loses about one in three and
+needs two to four minutes for the rest, while an expert still loses about one in ten. That is what simulated
+officers measure (`docs/reports/pursuit.md`); real players have to confirm it.
+
 **Contact policy:** hitting the suspect or civilians never drains Resolve or fills Arrest Progress. It
 cancels the Clean Pursuit bonus, resets the Precision combo and reduces the payout.
 

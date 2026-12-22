@@ -7,6 +7,8 @@
 		Resolve      the suspect's remaining resolve (shared by every unit)
 		gap meter    visual contact: solid (green -> amber with distance), grace
 		             (amber, LOSING SUSPECT + seconds) and search (red, SEARCHING)
+		move         what the suspect is about to do (amber), is doing (red), or
+		             that it lost control (green: close in)
 		Arrest ring  opens when Resolve is low enough; fills while boxed in
 		secure       standstill confirm prompt (pursuit) or warning / citation (stop)
 		gadgets      Pulse Disabler and Tracker Dart with cooldown rings (tap or key)
@@ -63,6 +65,7 @@ local comboUntil = 0
 local rewardUntil = 0
 local rewardToken = 0
 local lastVisual = "solid"
+local lastMove = ""
 local stopPulse: (() -> ())? = nil
 
 local AIR_TEXT: { [string]: string } = {
@@ -70,6 +73,17 @@ local AIR_TEXT: { [string]: string } = {
 	overhead = "AIR OVERHEAD",
 	holding = "AIR HOLDING",
 	searching = "AIR SEARCHING",
+}
+
+-- Call-outs of the suspect's moves. %s is the side.
+local MOVE_TEXT: { [string]: string } = {
+	run = "FLOORING IT",
+	brake = "BRAKE CHECK",
+	cut = "CUTTING %s",
+	juke = "FAKE %s",
+	swipe = "RAMMING %s",
+	exit = "TAKING THE EXIT",
+	slip = "LOST CONTROL  ·  CLOSE IN",
 }
 
 local GRADE_COLOR: { [string]: Color3 } = { S = Color.Gold, A = Color.Success, B = Color.Accent, C = Color.TextDim }
@@ -229,6 +243,41 @@ local function updateBars(hud: Types.PursuitHud)
 	end
 end
 
+-- The call-out for this HUD state and its colour, or nil. Pure.
+function PursuitUiController.moveCall(hud: Types.PursuitHud): (string?, Color3)
+	local template = hud.move and MOVE_TEXT[hud.move]
+	if not template or hud.mode == "stop" or (hud.visual or "solid") ~= "solid" then
+		return nil, Color.Warning
+	end
+	local side = hud.moveSide or 0
+	local text = string.gsub(template, "%%s", if side < 0 then "LEFT" else "RIGHT")
+	if hud.move ~= "slip" and side ~= 0 then
+		text = if side < 0 then "<<  " .. text else text .. "  >>"
+	end
+	if hud.move == "slip" then
+		return text, Color.Success
+	end
+	return text, if hud.moveNow then Color.Pursuit else Color.Warning
+end
+
+local function updateMove(hud: Types.PursuitHud, view: PursuitViews.Panel)
+	local text, color = PursuitUiController.moveCall(hud)
+	setVisible(view.move, text ~= nil)
+	if text then
+		setText(view.moveLabel, text)
+		view.move.BackgroundColor3 = color
+	end
+	local move = if text and hud.move then hud.move else ""
+	if move ~= lastMove then
+		lastMove = move
+		if move == "slip" then
+			AudioController.playUi("combo")
+		elseif move ~= "" then
+			AudioController.playUi("warning")
+		end
+	end
+end
+
 local function updateText(hud: Types.PursuitHud)
 	local view = panel
 	if not view then
@@ -250,6 +299,8 @@ local function updateText(hud: Types.PursuitHud)
 	local count = hud.unitsInContact
 	view.units.set(string.format("%d IN CONTACT", count), if count > 0 then Color.Success else Color.TextDim)
 	setText(view.resolveValue, Format.percent(hud.resolve))
+	setText(view.resolveLabel, if hud.driver then hud.driver .. "  ·  RESOLVE" else "SUSPECT RESOLVE")
+	updateMove(hud, view)
 
 	local visual = hud.visual or "solid"
 	setText(
@@ -290,7 +341,8 @@ local function updateText(hud: Types.PursuitHud)
 		end
 		lastVisual = visual
 	end
-	view.frame.Size = UDim2.fromOffset(PursuitViews.WIDTH, if warning ~= "" then 128 else 104)
+	local height = if view.move.Visible then 132 elseif warning ~= "" then 128 else 104
+	view.frame.Size = UDim2.fromOffset(PursuitViews.WIDTH, height)
 
 	-- secure prompt / stop conclusion
 	local prompt = secure
@@ -392,6 +444,7 @@ function PursuitUiController.refresh()
 			stopPulse = nil
 		end
 		lastVisual = "solid"
+		lastMove = ""
 		return
 	end
 	hideReward()

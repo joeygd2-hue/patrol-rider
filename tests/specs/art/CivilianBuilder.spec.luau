@@ -88,8 +88,8 @@ return function(t)
 	end
 
 	t.describe("body types", function()
-		t.it("offers 9-10 bodies and a 12-colour palette", function()
-			expect(CivilianBuilder.bodyCount).toBeBetween(9, 10)
+		t.it("offers 15 bodies and a 12-colour palette", function()
+			expect(CivilianBuilder.bodyCount).toBe(15)
 			expect(CivilianBuilder.colorCount).toBe(12)
 		end)
 

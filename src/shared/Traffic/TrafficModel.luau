@@ -31,6 +31,7 @@ local Rng = require(script.Parent.Parent.Core.Rng)
 local TrafficConfig = require(script.Parent.Parent.Config.TrafficConfig)
 local TrafficLanes = require(script.Parent.TrafficLanes)
 local TrafficLeaders = require(script.Parent.TrafficLeaders)
+local TrafficManeuver = require(script.Parent.TrafficManeuver)
 local TrafficRouting = require(script.Parent.TrafficRouting)
 local TrafficStep = require(script.Parent.TrafficStep)
 local TrafficTypes = require(script.Parent.TrafficTypes)
@@ -91,6 +92,7 @@ export type Model = {
 	pullState: { number }, -- 0 none, 1 pulling over, 2 stopped on the shoulder
 	override: { TrafficTypes.DrivingOverride | false },
 	speedScale: { number },
+	maneuver: { any },
 	emergencyMode: { number }, -- 0 none, 1 highway: move right and slow, 2 street: kerb and stop
 	stats: Stats,
 	headlights: boolean,
@@ -102,6 +104,9 @@ export type Model = {
 	addObstacle: (laneId: number, s: number, lateral: number, speed: number, stage: number, length: number?) -> (),
 	clearObstacles: () -> (),
 	setOverride: (slot: number, override: TrafficTypes.DrivingOverride?) -> (),
+	setTopSpeed: (slot: number, topSpeed: number) -> TrafficTypes.DrivingOverride,
+	begin: (slot: number, spec: TrafficTypes.Maneuver) -> boolean,
+	road: (slot: number) -> TrafficTypes.Road,
 	setFleeing: (slot: number, fleeing: boolean) -> (),
 	setSpeedScale: (slot: number, factor: number) -> (),
 	pullOver: (slot: number) -> (),
@@ -217,6 +222,7 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		"emergencyMode",
 		"emergencyTimer",
 		"fleeNear",
+		"giveWay",
 		"nudgeTimer",
 		"pullState",
 		"speedScale",
@@ -227,7 +233,16 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		"myEntry",
 		"ghostEntry",
 	}
-	local boolFields = { "active", "fleeing", "crashed", "wantsExit", "kerbBlocked", "nudging", "resHold" }
+	local boolFields = {
+		"active",
+		"fleeing",
+		"crashed",
+		"wantsExit",
+		"kerbBlocked",
+		"nudging",
+		"headingBack", -- a suspect steering from the shoulder into its lane
+		"resHold",
+	}
 	for _, name in numberFields do
 		local array: { number } = {}
 		for slot = 1, capacity do
@@ -248,6 +263,11 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		M.speedScale[slot] = 1
 	end
 	M.override = override
+	local maneuver: { any } = {} -- evasive move under way (TrafficManeuver)
+	for slot = 1, capacity do
+		maneuver[slot] = false
+	end
+	M.maneuver = maneuver
 
 	local slots: { number } = {}
 	local slotIndex: { number } = {}
@@ -329,15 +349,15 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		usedCount = 0
 		entryCount = 0
 		local laneId, sArr, lateral, speed, length = M.laneId, M.s, M.lateral, M.speed, M.length
-		local fromLane, lcSide = M.fromLane, M.lcSide
+		local fromLane = M.fromLane
 		for k = 1, #slots do
 			local i = slots[k]
 			M.myEntry[i] = M.addEntry(i, laneId[i], sArr[i], lateral[i], speed[i], length[i])
 			local from = fromLane[i]
 			if from ~= 0 then
 				local ghostS = graph:mapToNeighbour(laneId[i], sArr[i], from)
-				local width = (lanes[from].width + lanes[laneId[i]].width) * 0.5
-				M.ghostEntry[i] = M.addEntry(i, from, ghostS, lateral[i] + lcSide[i] * width, speed[i], length[i])
+				local gap = TrafficLanes.sideGap(graph, from, ghostS, laneId[i], sArr[i])
+				M.ghostEntry[i] = M.addEntry(i, from, ghostS, lateral[i] + gap, speed[i], length[i])
 			else
 				M.ghostEntry[i] = 0
 			end
@@ -419,6 +439,7 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		M.v0Offset[slot] = if offsetMax then rng:Range(personality.speedOffset, offsetMax) else personality.speedOffset
 		M.speedScale[slot] = 1
 		M.override[slot] = false
+		M.maneuver[slot] = false
 		M.fleeing[slot] = false
 		M.crashed[slot] = false
 		M.pullState[slot] = 0
@@ -431,9 +452,10 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		M.resHold[slot] = false
 		M.exitTarget[slot] = 0
 		M.wantsExit[slot] = false
-		M.emergencyMode[slot], M.emergencyTimer[slot], M.fleeNear[slot] = 0, 0, 0
+		M.emergencyMode[slot], M.emergencyTimer[slot], M.fleeNear[slot], M.giveWay[slot] = 0, 0, 0, 0
 		M.nudgeTimer[slot] = 0
 		M.nudging[slot] = false
+		M.headingBack[slot] = false
 		M.kerbBlocked[slot] = false
 		M.weavePhase[slot] = rng:Range(0, math.pi * 2)
 		M.wanderPhase[slot] = rng:Range(0, math.pi * 2)
@@ -495,8 +517,26 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		M.exitTarget[slot] = 0 -- routing preferences changed: decide exits again
 	end
 
+	-- Changes only the top speed of the override: its route stays decided.
+	function M.setTopSpeed(slot: number, value: number)
+		local current = M.override[slot]
+		local copy: TrafficTypes.DrivingOverride = if current then table.clone(current) else {}
+		copy.maxSpeed = value
+		M.override[slot] = copy
+		return copy
+	end
+
+	function M.begin(slot: number, spec: TrafficTypes.Maneuver): boolean
+		return TrafficManeuver.begin(M, slot, spec)
+	end
+
+	function M.road(slot: number): TrafficTypes.Road
+		return TrafficManeuver.road(M, slot)
+	end
+
 	function M.setFleeing(slot: number, value: boolean)
 		M.fleeing[slot] = value
+		M.maneuver[slot] = false
 		if value and M.pullState[slot] ~= 0 then
 			-- a stopped driver who bolts: hazards off, indicate and pull back in
 			M.pullState[slot] = 0
@@ -512,6 +552,7 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 
 	function M.pullOver(slot: number)
 		M.fleeing[slot] = false
+		M.maneuver[slot] = false
 		if M.pullState[slot] == 0 then
 			M.pullState[slot] = 1
 		end
@@ -524,6 +565,7 @@ function TrafficModel.new(graph: any, options: { seed: number?, capacity: number
 		M.pullState[slot] = 0
 		M.fleeing[slot] = false
 		M.override[slot] = false
+		M.maneuver[slot] = false
 		M.speedScale[slot] = 1
 		M.plan1[slot], M.plan2[slot], M.plan3[slot] = 0, 0, 0
 	end

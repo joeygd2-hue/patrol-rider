@@ -419,14 +419,16 @@ return function(t)
 			local Catalog = ui.module("Config/VehicleCatalog")
 			local manifest = {}
 			local EngineAudio = ui.module("Config/EngineAudio")
-			local refs = { idle = 800, low = 1700, mid = 3100, high = 5300, off_low = 1950, off_high = 4200 }
+			local refs =
+				{ idle = 800, low = 1700, mid = 3100, high = 5300, top = 7200, off_low = 1950, off_high = 4200 }
 			for _, def in Catalog.all() do
-				local profile = EngineAudio.resolve(def.id, def.audio)
+				local _, profile = EngineAudio.resolve(def.id, def.audio)
 				for layer, ref in refs do
-					manifest["engine_" .. profile .. "_" .. layer] =
+					manifest[EngineAudio.soundId(profile.bank, layer)] =
 						{ asset = 900, bus = "engine", loop = true, baseVolume = 0.85, refRpm = ref }
 				end
 			end
+			manifest.turbo_whistle = { asset = 903, bus = "engine", loop = true, baseVolume = 0.5 }
 			manifest.exhaust_pop_1 = { asset = 902, bus = "engine", loop = false, baseVolume = 0.8 }
 			for _, id in
 				{
@@ -502,6 +504,27 @@ return function(t)
 			expect(ui.env.errors()).toEqual({})
 		end)
 
+		t.it("borrows the nearest engine bank while a car's own is not uploaded", function()
+			local ui = UiEnv.new(t, { drive = "sentinel", controllers = CONTROLLERS })
+			ui.profile()
+			local EngineVoice =
+				ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/Audio/EngineVoice")
+			local Audio = ui.controller("AudioController")
+			local manifest = {}
+			for _, layer in { "idle", "low", "mid", "high", "top", "off_low", "off_high" } do
+				manifest["engine_v8_" .. layer] =
+					{ asset = 900, bus = "engine", loop = true, baseVolume = 0.85, refRpm = 2000 }
+			end
+			Audio.setManifest(manifest)
+			local voice = EngineVoice.new("fury", "v8_muscle", 750, 6500, 250)
+			expect(voice.profileId).toBe("v8_super")
+			expect(voice.bank).toBe("v8")
+			EngineVoice.destroy(voice)
+			Audio.setManifest({})
+			expect(EngineVoice.new("fury", "v8_muscle", 750, 6500, 250)).toBeNil()
+			expect(audioRoot(ui):FindFirstChild("EngineIn")).toBeNil()
+		end)
+
 		t.it("plays the local engine 2D and remote cars 3D, swaps siren tones and ducks for the air horn", function()
 			local ui = UiEnv.new(t, { drive = "sentinel", controllers = CONTROLLERS })
 			ui.profile()
@@ -514,16 +537,21 @@ return function(t)
 			expect(localVoice).toBeTruthy()
 			local engine = localVoice.engine
 			expect(engine).toBeTruthy()
-			expect(#engine.handles).toBe(6)
-			expect(engine.profileId).toBe("v6_sedan")
+			expect(#engine.handles).toBe(7)
+			expect(engine.profileId).toBe("v8_sedan")
+			expect(engine.bank).toBe("v8")
 			expect(ui.controller("AudioController").getScene()).toBe("drive")
-			-- 2D: layers -> EngineIn -> load low-pass -> limiter tremolo -> engine bus
+			-- 2D: layers -> EngineIn -> overdrive -> tone -> load low-pass -> limiter tremolo -> engine bus
 			local root = audioRoot(ui)
 			local first = engine.handles[1].player
 			expect(first.Parent).toBe(root)
 			expect(wiresFrom(root, first)[1].TargetInstance.Name).toBe("EngineIn")
 			local input = root:FindFirstChild("EngineIn")
-			local load = wiresFrom(root, input)[1].TargetInstance
+			local drive = wiresFrom(root, input)[1].TargetInstance
+			expect(drive.ClassName).toBe("AudioDistortion")
+			local tone = wiresFrom(root, drive)[1].TargetInstance
+			expect(tone.ClassName).toBe("AudioEqualizer")
+			local load = wiresFrom(root, tone)[1].TargetInstance
 			expect(load.ClassName).toBe("AudioFilter")
 			local tremolo = wiresFrom(root, load)[1].TargetInstance
 			expect(tremolo.ClassName).toBe("AudioTremolo")
@@ -547,13 +575,32 @@ return function(t)
 				return engine.handles[index].player.Volume
 			end
 			expect(volumeOf(4)).toBeGreaterThan(volumeOf(1)) -- high band over idle
-			expect(volumeOf(4)).toBeGreaterThan(volumeOf(6)) -- on-throttle over overrun
+			expect(volumeOf(4)).toBeGreaterThan(volumeOf(7)) -- on-throttle over overrun
 			expect(engine.handles[4].player.PlaybackSpeed).toBeNear(5300 / 5300, 0.02)
-			expect(load.Frequency).toBeGreaterThan(10000) -- open under load
+			local stockHz = load.Frequency
+			expect(stockHz).toBeGreaterThan(3000) -- open under load
 			pin.throttle = 0
 			ui.env.advance(1 / 60, 60)
-			expect(volumeOf(6)).toBeGreaterThan(volumeOf(4)) -- overrun loop off throttle
-			expect(load.Frequency).toBeLessThan(5000) -- muffled on the overrun
+			expect(volumeOf(7)).toBeGreaterThan(volumeOf(4)) -- overrun loop off throttle
+			expect(load.Frequency).toBeLessThan(stockHz * 0.6) -- muffled on the overrun
+			-- the garage fits an exhaust and a turbo (attributes written by the server)
+			pin.throttle = 1
+			ui.env.advance(1 / 60, 60)
+			local stockVolume, stockDrive, stockHigh = volumeOf(4), drive.Level, tone.HighGain - tone.MidGain
+			expect(engine.inductionHandle).toBeNil()
+			ui.scene.model:SetAttribute("Tune_exhaust", 4)
+			ui.scene.model:SetAttribute("Tune_turbo", 2)
+			ui.env.advance(1 / 60, 60)
+			expect(volumeOf(4)).toBeGreaterThan(stockVolume * 1.5) -- louder
+			expect(drive.Level).toBeGreaterThan(stockDrive + 0.2) -- more overdrive
+			expect(tone.HighGain - tone.MidGain).toBeGreaterThan(stockHigh + 5) -- brighter
+			expect(load.Frequency).toBeGreaterThan(stockHz * 2)
+			expect(engine.inductionHandle).toBeTruthy()
+			ui.scene.model:SetAttribute("Tune_exhaust", nil)
+			ui.scene.model:SetAttribute("Tune_turbo", nil)
+			ui.env.advance(1 / 60, 60)
+			expect(volumeOf(4)).toBeNear(stockVolume, stockVolume * 0.05)
+			expect(engine.inductionHandle).toBeNil()
 			-- limiter: tremolo engaged at the redline with the throttle down
 			local state = realState()
 			pin.rpm = state.redline * 1.02
@@ -571,8 +618,9 @@ return function(t)
 			expect(voice).toBeTruthy()
 			local chassis = remote.PrimaryPart
 			expect(countClass(chassis, "AudioEmitter")).toBe(1) -- one engine emitter for every layer
-			expect(#voice.engine.handles).toBe(6)
-			expect(voice.engine.profileId).toBe("v8_sedan")
+			expect(#voice.engine.handles).toBe(7)
+			expect(voice.engine.profileId).toBe("v8_muscle")
+			expect(chassis:FindFirstChild("Air_engine").ClassName).toBe("AudioFilter")
 			remote:SetAttribute("LightStage", 3)
 			remote:SetAttribute("SirenTone", "wail")
 			ui.env.advance(1 / 30, 2)

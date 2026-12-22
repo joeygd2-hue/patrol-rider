@@ -56,7 +56,13 @@ local ProfileTemplate = {}
 --   1  walking skeleton (in memory only; summed `top_speed`)
 --   2  first persisted schema: plates, receipts, products, boards, sessions,
 --      daily.lastDutyDay; `top_speed` is a maximum
-ProfileTemplate.VERSION = 2
+--   3  garage: parts, tuning, style and saved builds per vehicle
+ProfileTemplate.VERSION = 3
+
+-- Saved builds a vehicle record can hold (how many a player may use:
+-- MonetizationService.garageSlots).
+ProfileTemplate.MAX_BUILDS = 12
+ProfileTemplate.MAX_BUILD_NAME = 20
 
 -- Default settings. Every call returns a fresh table.
 function ProfileTemplate.defaultSettings(): Types.Settings
@@ -65,7 +71,16 @@ end
 
 -- An untouched vehicle record.
 function ProfileTemplate.newVehicle(): Types.OwnedVehicle
-	return { loadout = {}, plate = "", odometer = 0, pursuits = 0 }
+	return {
+		loadout = {},
+		plate = "",
+		odometer = 0,
+		pursuits = 0,
+		parts = {},
+		tuning = {},
+		style = {},
+		builds = {},
+	}
 end
 
 -- A brand-new profile owning the free starter vehicles. `now` is a unix time

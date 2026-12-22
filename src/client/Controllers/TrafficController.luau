@@ -13,7 +13,8 @@
 	    assigned to the nearest cars (distance culling, low-graphics cap),
 	    anchored and moved in bulk (workspace:BulkMoveTo) with their
 	    AssemblyLinearVelocity set so the local car collides plausibly. Lamps
-	    are driven only when the model has the named parts.
+	    are driven only when the model has the named parts. Near cars whose
+	    body type has a mesh pack swap to it (CarMesh/TrafficMeshes).
 	  * Detects overlap with the local vehicle and reports ReportContact.
 
 	API (docs/ARCHITECTURE.md §6.3): getCar, getCars, CarAdded, CarRemoved.
@@ -33,6 +34,7 @@ local TrafficCodec = require(Shared.Traffic.TrafficCodec)
 local TrafficConfig = require(Shared.Config.TrafficConfig)
 local Types = require(Shared.Types)
 local WorldData = require(Shared.World.WorldData)
+local TrafficMeshes = require(script.Parent.Parent.CarMesh.TrafficMeshes)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
 
@@ -48,6 +50,9 @@ type Render = {
 	root: BasePart?,
 	lamps: { [string]: { BasePart } },
 	lampState: { [string]: boolean },
+	simple: TrafficMeshes.Variant, -- the part-built car
+	mesh: TrafficMeshes.Variant?, -- its mesh version, made when first needed
+	isMesh: boolean, -- parts/offsets/lamps are the mesh version's
 }
 
 type State = {
@@ -178,9 +183,45 @@ local function acquire(info: Types.TrafficCarInfo): Render
 		root = model.PrimaryPart,
 		lamps = lamps,
 		lampState = {},
+		simple = { parts = parts, offsets = offsets, lamps = lamps },
+		mesh = nil,
+		isMesh = false,
 	}
 	model.Parent = getFolder()
 	return created
+end
+
+-- Swaps a car between its simple and its mesh version by distance. The
+-- collider stays in both; only its look is switched off.
+local function setDetail(render: Render, info: Types.TrafficCarInfo, distance: number, low: boolean)
+	local wanted = TrafficMeshes.wanted(info.body, distance, render.isMesh, low)
+	local root = render.root
+	if wanted == render.isMesh or not root then
+		return
+	end
+	if wanted and not render.mesh then
+		local offset = render.model:GetPivot():ToObjectSpace(root.CFrame)
+		render.mesh = TrafficMeshes.variant(info.body, info.color, info.plate, root, offset)
+	end
+	local nextVersion = if wanted then render.mesh else render.simple
+	if not nextVersion then
+		return
+	end
+	for _, part in render.parts do
+		if part ~= root then
+			part.Parent = nil
+		end
+	end
+	for _, part in nextVersion.parts do
+		if part ~= root then
+			part.Parent = render.model
+		end
+	end
+	root.LocalTransparencyModifier = if wanted then 1 else 0
+	root.CastShadow = not wanted
+	render.isMesh = wanted
+	render.parts, render.offsets, render.lamps = nextVersion.parts, nextVersion.offsets, nextVersion.lamps
+	render.lampState = {}
 end
 
 local function releaseRender(state: State)
@@ -367,7 +408,8 @@ local function focusPosition(): Vector3?
 end
 
 local function cull(focus: Vector3)
-	local cap = if ProfileController.getSetting("graphicsLow") == true then CLIENT.MaxModelsLow else CLIENT.MaxModels
+	local low = ProfileController.getSetting("graphicsLow") == true
+	local cap = if low then CLIENT.MaxModelsLow else CLIENT.MaxModels
 	local radius2 = CLIENT.RenderRadius * CLIENT.RenderRadius
 	local candidates: { { id: number, d: number } } = {}
 	for id, state in states do
@@ -382,22 +424,24 @@ local function cull(focus: Vector3)
 	table.sort(candidates, function(a: { id: number, d: number }, b: { id: number, d: number }): boolean
 		return a.d < b.d
 	end)
-	local keep: { [number]: boolean } = {}
+	local keep: { [number]: number } = {} -- car id -> distance
 	for index = 1, math.min(cap, #candidates) do
-		keep[candidates[index].id] = true
+		keep[candidates[index].id] = candidates[index].d
 	end
 	for id, state in states do
 		if not keep[id] then
 			releaseRender(state)
 		end
 	end
-	for id in keep do
+	for id, distance in keep do
 		local state = states[id]
-		if not state.render then
-			local render = acquire(state.view.info)
+		local render = state.render
+		if not render then
+			render = acquire(state.view.info)
 			state.render = render
-			state.view.model = render.model
+			state.view.model = (render :: Render).model
 		end
+		setDetail(render :: Render, state.view.info, distance, low)
 	end
 end
 

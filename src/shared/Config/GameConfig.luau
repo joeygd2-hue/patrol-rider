@@ -47,8 +47,10 @@ GameConfig.VehicleAttributes = {
 	LightStage = "LightStage", -- 0 off, 1 rear/cruise, 2 code 2 (lights), 3 code 3 (lights + siren)
 	SirenTone = "SirenTone", -- Config/Sirens tone id, "off" when silent
 	Horn = "Horn", -- boolean
+	TurnSignal = "TurnSignal", -- "off" "left" "right" "hazard" (Vehicle/TurnSignal)
 	Plate = "Plate",
 	Callsign = "Callsign",
+	OdometerMiles = "OdometerMiles", -- miles this car has been driven, to 0.01 (Vehicle/Odometer)
 }
 
 -- Names inside a player vehicle Model (built by Shared/Vehicle/VehicleBuilder).

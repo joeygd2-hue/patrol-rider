@@ -13,16 +13,24 @@ tools/check.sh test world                                    # the world specs
 
 - **Meridian Beltway**: a divided loop, 4 lanes per direction (14-stud lanes), 16-stud median with a concrete
   barrier, 8-stud right shoulder. It is a rounded rectangle 12,800 × 9,600 studs with corner radii of
-  1,600–1,800 studs. The clockwise (inner) carriageway exits to the city side.
-  - Centre-line length is **41,924 studs** (11.7 km), from the config geometry. Measured lane-1 chains are
-    41,832 studs (inner) and 42,021 studs (outer).
-  - Straights are 6,200–9,500 studs long. Limits: 75 mph on straights, 70 mph in the sweepers, 65 mph in the
+  2,000–2,200 studs (1,600–1,800 until 2026-12-22; widened for cars above 240 mph). The clockwise (inner) carriageway exits to the city side.
+  - Centre-line length is **41,238 studs** (11.5 km), from the config geometry. Measured lane-1 chains are
+    41,145 studs (inner) and 41,334 studs (outer).
+  - Straights are 5,400–8,700 studs long. Limits: 75 mph on straights, 70 mph in the sweepers, 65 mph in the
     tunnels.
   - **Bridges**: Meridian River Bridge (north) and Harbor Bridge (south). Each rises 24 studs over 700-stud
     ramps (3.4 %) and is elevated across the river.
-  - **Tunnels**: Eastridge (NE sweeper) and Hollow Hill (SE sweeper). Each is 1,000 studs long, with warm
+  - **Tunnels**: Eastridge (NE sweeper) and Hollow Hill (SE sweeper). Each is 1,000 studs long, with one closed
+    tube per carriageway since 2026-12-22: dark green ribbed walls on both sides, a nearly black ceiling, a dashed line of cream
+    lamps along each wall (owner's video at 2:12; `WorldConfig.Tunnel`). Before: with warm
     lamps every 60 studs and a rock mass on top.
-  - **Crests**: two gentle crests of 8 and 10 studs on the east side.
+  - **Crests**: two gentle crests of 7.5 and 9 studs on the east side.
+- **Roadside city** (2026-12-22, `World/Build/Corridor`, `World/Dressing/CorridorKit`): 544 buildings in rows on
+  both sides of the Beltway and five raised roads (`CorridorConfig`). Built on each client near the camera, never
+  replicated. See "Roadside city" below.
+- **Outfitting bay** (2026-12-22): the server builds the shell (`World/Build/Hub`: floor, walls, roof, lamps with three
+  SurfaceLights that are always on, ring, lift posts), each client the fittings (`World/Dressing/Workshop`: 239 pieces that
+  shape the room, 257 more that graphicsLow leaves out). Both read `WorldConfig.Hub.bay`.
 - **Six diamond interchanges** (Exits 1–6: Meridian Ave north/south, Lakeshore Ave north/south, Central Blvd
   east/west):
   - The cross road passes over the Beltway on a 22-stud **overpass**. Its terminals sit 520 studs inside and
@@ -75,9 +83,9 @@ Replicated parts by category, **before → after** track A (`tools/world/report.
 | Barriers | 485 | 970 | F-shape approximation: grime base + stem, 2.9 tall |
 | Guardrails | 388 | 781 | W-beam rail + lower lip (posts are client decor), 5 noise walls |
 | Bridges | 484 | 653 | fascia, hammerhead caps, two landmark arches with hangers and up-lights |
-| TunnelLights | 66 | 728 | two sodium lines every 12 studs (6 in the entrance zones) |
+| TunnelLights | 66 | 728 | two dashed lines of cream lamps, every 12 studs (6 in the entrance zones) |
 | Signs | 304 | 513 | gantry border plates, exit tabs, floods; 155 chevrons |
-| Tunnels | 144 | 240 | tile band, chamfer, dark `TunnelRoof` |
+| Tunnels | 144 | 318 | walls on both sides, chamfer, dark `TunnelRoof`; the ribs are client decor |
 | Skyline | — | 187 | persistent: 60 tallest towers' massing + beacons, cranes, 16 hills |
 | TrafficLights / Sidewalks / Sites / Ground | 276 / 220 / 97 / 70 | same | — |
 | **Total** | **16,117** | **28,947** | SurfaceGuis (not parts): 146 → 313 |
@@ -88,6 +96,36 @@ Delineator 702 · DelineatorCap 702.
 
 Block kinds: House 934, Commercial 180, Tower 156 (146 above 120 studs carry a beacon), Warehouse 85,
 Civic 37, Port 26, special sites 12.
+
+The table above is from the first build. On 2026-12-22 the builder makes 29,847 replicated parts (budget
+30,000), so everything new goes into the client's dressing.
+
+## Roadside city
+
+Measured offline (`tests/specs/world/Corridor.spec.luau`); not yet seen in Studio.
+
+| Item | Value |
+|---|---|
+| Buildings | 544: tower 72, stepped tower 48, old flats 108, office 90, car park 18, second row 208 |
+| Raised roads | 5: two cross the Beltway on the north and west straight, one on the south, two run beside it |
+| Beltway samples with a building within 330 studs on the right | 96 % |
+| Parts in range (radius 2,400) | worst 962, mean 441; `graphicsLow` (radius 1,150) worst 557 |
+| Window panels drawn by `FacadeController` | 1,506 |
+| Walls and pillars a car can hit | 1,197 |
+| Layout / all dressing, once per client | about 0.1 s / 1.0 s in the harness, in steps |
+
+- To change what stands where: `CorridorConfig.zones` (stretches of the loop, `s` = studs clockwise from the west end
+  of the north straight) and `CorridorConfig.kinds`. Raised roads: `CorridorConfig.decks`.
+- To look at it without Studio: `lune run tools/world/scene.luau scene.csv night x,z ...`, then
+  `tools/world/look.py scene.csv out.jpg --eye=x,y,z --at=x,y,z --car` (Blender's Python; `--mesh` adds a car).
+
+| Look for in Studio | If wrong, adjust |
+|---|---|
+| Buildings pop in while driving at 200 mph | `DressingConfig.radius.skyline` |
+| Frame time beside the towers | `DressingConfig.radius.skyline`, then `CorridorConfig.setback` / `gap` |
+| Windows too bright, or all of one colour | `NightLooks`, `Facades.dimTransparency` in `WorldConfig` |
+| Light flickers on far windows | `Facades.styles.strips` and `flats`: fewer rows |
+| Car catches on a raised road's pillar base | `CorridorConfig.Deck` pillar size |
 
 ## Visual systems (track A of `docs/VISUAL_UPGRADE_PLAN.md`)
 
@@ -189,7 +227,7 @@ Bridge from the west bank; (6) HQ apron at blue hour.
 | (1) Trees/verge (A7) | dark clumps framing the road, bluer far away, animated grass near | too sparse → `Vegetation.clumpSpacing`/`denseChance`; too green → `leavesNear`/`grassColor` |
 | (1) Rain + wet (A5) | streaks lit by lamps, darker road, orange streaks under lamps pointing at the camera | streaks too faint → `Wet.streakStrength`; road too dark → `Wet.roadFactor`; rain stars/blobs → `Rain.texture` fallback `rbxasset://textures/particles/SquareParticle.png` |
 | (2) Under overpass | darker (Ambient), no lamp pole through the deck | pole inside deck → report (overpass exclusion radius in `StreetFurniture.overpassCells`) |
-| (3) Tunnel (A8) | strong orange cast, near-continuous lamp streaks, tiles reflect, +0.3 exposure fades in/out | stays blue → night `ambient` lower; too dim → `Tunnel.lightBrightness` / `maxLights`; adaptation too slow → `exposureBlend` |
+| (3) Tunnel (A8) | dark green ribbed walls, black ceiling, two dashed cream lamp lines, +0.3 exposure fades in/out | walls black → `Tunnel.tileColor` / `ribColor` up; too dim → `Tunnel.lightBrightness` / `maxLights`; ribs flicker → `ribEvery` up |
 | (4) Downtown (A4) | towers with floor rhythm, lit window grids 25–55 % at 21 h, red beacons blinking 1 Hz, shop neon tubes on dark boards | too few lit → `Windows.lit`; bands too busy → `Buildings.bandFloors` |
 | (5) Bridge (A8) | fascia line, hammerhead piers, blue/orange arch lit from below at night, dark water | water too bright → `Water.night`; arch too heavy → `Bridge.archHeight` |
 | (6) Blue hour (A1) | violet sky, warm windows, lenses already lit | lamps late → `Time.DuskClock` |

@@ -2,11 +2,14 @@
 --[[
 	VehicleAudioController — engines, sirens, horns, tyres and wind.
 
-		engine   Audio/EngineVoice: six loops per profile (idle, low, mid,
-		         high, off_low, off_high), cross-faded by rpm and load and
-		         pitched by rpm / refRpm (Audio/EngineModel, Config/EngineAudio),
-		         with shift cuts, bark, rev limiter, overrun pops and turbo /
-		         supercharger layers. The local car plays 2D from DriveState
+		engine   Audio/EngineVoice: seven loops per engine bank, cut from
+		         recordings (idle, low, mid, high, top, off_low, off_high),
+		         cross-faded by rpm and load and pitched by rpm / refRpm
+		         (Audio/EngineModel, Config/EngineAudio), with shift cuts,
+		         bark, rev limiter, overrun pops, launch bangs and turbo /
+		         supercharger layers. The garage stages in the model
+		         attributes Tune_exhaust / Tune_turbo / Tune_engine (0..4,
+		         written by the server) make it louder and raspier. The local car plays 2D from DriveState
 		         every frame; other players' cars play 3D on one emitter at
 		         their chassis, rpm and throttle guessed from replicated speed
 		siren    from the SirenTone / LightStage attributes and the car's SirenSet
@@ -64,6 +67,7 @@ type Voice = {
 	isLocal: boolean,
 	def: VehicleCatalog.VehicleDef?,
 	engine: EngineVoice.Voice?,
+	stages: { exhaust: number, turbo: number, engine: number },
 	sirenGroup: AudioController.EmitterGroup?,
 	siren: Handle?,
 	sirenKey: string,
@@ -183,6 +187,20 @@ local function destroyVoice(voice: Voice)
 	voices[voice.model] = nil
 end
 
+-- Reads the garage stages of a car into `stages`; true when one changed.
+local function readStages(model: Model, stages: { [string]: number }): boolean
+	local changed = false
+	for name, old in stages do
+		local value = model:GetAttribute("Tune_" .. name)
+		local stage = if type(value) == "number" then value else 0
+		if stage ~= old then
+			stages[name] = stage
+			changed = true
+		end
+	end
+	return changed
+end
+
 local function createVoice(model: Model, isLocal: boolean): Voice?
 	local root = model.PrimaryPart
 	if not root then
@@ -197,6 +215,7 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 		isLocal = isLocal,
 		def = def,
 		engine = nil,
+		stages = { exhaust = 0, turbo = 0, engine = 0 },
 		sirenGroup = nil,
 		siren = nil,
 		sirenKey = "",
@@ -212,7 +231,9 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 	}
 	if def then
 		local idle, redline, top = engineOf(def)
-		voice.engine = EngineVoice.new(id, def.audio, idle, redline, top, if isLocal then nil else root)
+		readStages(model, voice.stages :: any)
+		voice.engine =
+			EngineVoice.new(id, def.audio, idle, redline, top, if isLocal then nil else root, voice.stages :: any)
 	end
 	if isLocal then
 		voice.effects = CarEffects.new()
@@ -309,7 +330,13 @@ local function updateRemote(voice: Voice, dt: number)
 	if engine then
 		EngineVoice.setAudible(engine, voice.distance <= AudioMix.EMITTER_BOUNDS.engine[2])
 		EngineVoice.setSpeed(engine, velocity.Magnitude, dt)
-		EngineVoice.step(engine, dt, voice.doppler)
+		local air = AudioMix.AIR
+		EngineVoice.step(
+			engine,
+			dt,
+			voice.doppler,
+			AudioMath.distanceLowpass(voice.distance, air.near, air.far, air.nearHz, air.farHz)
+		)
 	end
 end
 
@@ -430,6 +457,9 @@ function VehicleAudioController.step(dt: number)
 	updateScene()
 	VehicleAudioController.refresh()
 	for _, voice in voices do
+		if voice.engine and readStages(voice.model, voice.stages :: any) then
+			EngineVoice.setStages(voice.engine, voice.stages :: any) -- bought or changed in the garage
+		end
 		if not voice.isLocal then
 			updateRemote(voice, elapsed)
 		end

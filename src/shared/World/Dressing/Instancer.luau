@@ -9,6 +9,11 @@
 		inst:release(built)                     -- back to the pool
 		Instancer.applyLook(part, look, lit)    -- Neon glow on / off
 		Instancer.itemCost(item)                -- instances an item creates
+		inst:detail(origin, radius, limit)      -- mesh cars near the player
+
+	Parked cars are part-built. `Instancer.meshCar` (set by the client,
+	CarMesh/ParkedMeshes) makes the mesh version of a template; `detail` swaps
+	the nearest cars to it and back again.
 
 	Parts are anchored, never touchable or queryable, and collide only when
 	the item says so (parked cars collide through their Body part when the
@@ -20,6 +25,7 @@ local CivilianVehicles = require(script.Parent.Parent.Parent.Config.CivilianVehi
 local DressingConfig = require(script.Parent.Parent.Parent.Config.DressingConfig)
 local Pieces = require(script.Parent.Pieces)
 local Signage = require(script.Parent.Signage)
+local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Item = Pieces.Item
 type Look = DressingConfig.Look
@@ -42,6 +48,8 @@ export type Built = {
 	beam: Beam?,
 	lamps: { Lamp }?, -- car hazard / police lamps the controller blinks
 	carKey: string?,
+	facade: boolean?, -- a tagged window grid (untagged on release)
+	meshed: boolean?, -- a parked car showing its mesh version
 }
 
 export type Instancer = {
@@ -50,10 +58,13 @@ export type Instancer = {
 	build: (self: Instancer, item: Item, night: boolean) -> Built,
 	release: (self: Instancer, built: Built) -> (),
 	pooled: (self: Instancer) -> number,
+	detail: (self: Instancer, origin: Vector3, radius: number, limit: number) -> number,
 }
 
 local Instancer = {}
 Instancer.__index = Instancer
+-- Mesh version of a parked car's template, nil while there is none (yet).
+Instancer.meshCar = nil :: ((plain: Model, spec: Pieces.CarSpec) -> Model?)?
 
 local LOOKS = DressingConfig.Looks
 local PARKED = DressingConfig.parked
@@ -64,11 +75,14 @@ local AMBER = Color3.fromRGB(255, 160, 30)
 local templates: { [string]: Model } = {}
 local templateCost: { [string]: number } = {}
 
+local function keyOf(spec: Pieces.CarSpec): string
+	return `{spec.body}:{spec.color}:{if spec.police then "p" else ""}`
+end
+
 -- Instances an item creates when built (part or car, gui, beam, fire).
 function Instancer.itemCost(item: Item): number
 	if item.car then
-		local key = `{item.car.body}:{item.car.color}:{if item.car.police then "p" else ""}`
-		return templateCost[key] or CAR_COST
+		return templateCost[keyOf(item.car)] or CAR_COST
 	end
 	local cost = 1
 	if item.gui then
@@ -129,7 +143,7 @@ end
 
 -- A new instancer parenting built instances to `parent`.
 function Instancer.new(parent: Instance): Instancer
-	local self = setmetatable({ parent = parent, alive = 0, _parts = {}, _cars = {} }, Instancer)
+	local self = setmetatable({ parent = parent, alive = 0, _parts = {}, _cars = {}, _parked = {} }, Instancer)
 	return (self :: any) :: Instancer
 end
 
@@ -209,24 +223,52 @@ local function carLamps(model: Model, spec: Pieces.CarSpec): { Lamp }?
 	return if #lamps > 0 then lamps else nil
 end
 
+-- Shows a parked car: a pooled or new copy of the template `key`.
+local function showCar(self: any, built: Built, key: string, template: () -> Model)
+	local item = built.item
+	local pool = self._cars[key]
+	local model: Model = if pool and #pool > 0 then (table.remove(pool) :: any) :: Model else template():Clone()
+	model:PivotTo(item.cframe)
+	local body = model:FindFirstChild("Body")
+	if body and body:IsA("BasePart") then
+		body.CanCollide = item.collide == true
+	end
+	model.Parent = self.parent
+	built.instance = model
+	built.count = templateCost[key] or CAR_COST
+	built.carKey = key
+	built.lamps = carLamps(model, item.car :: Pieces.CarSpec)
+	self.alive += built.count
+end
+
+local function hideCar(self: any, built: Built)
+	self.alive -= built.count
+	local model = built.instance :: Model
+	for _, lamp in built.lamps or {} do
+		lamp.part.Color = lamp.off
+		lamp.part.Material = lamp.offMaterial
+	end
+	model.Parent = nil
+	local key = built.carKey :: string
+	local pool = self._cars[key]
+	if not pool then
+		pool = {}
+		self._cars[key] = pool
+	end
+	table.insert(pool, model)
+end
+
 -- Builds one item under the parent; returns its Built record. Never yields.
 function Instancer.build(self: any, item: Item, night: boolean): Built
 	local car = item.car
 	if car then
-		local key = `{car.body}:{car.color}:{if car.police then "p" else ""}`
-		local pool = self._cars[key]
-		local model: Model = if pool and #pool > 0
-			then (table.remove(pool) :: any) :: Model
-			else carTemplate(key, car):Clone()
-		model:PivotTo(item.cframe)
-		local body = model:FindFirstChild("Body")
-		if body and body:IsA("BasePart") then
-			body.CanCollide = item.collide == true
-		end
-		model.Parent = self.parent
-		local count = templateCost[key] or CAR_COST
-		self.alive += count
-		return { item = item, instance = model, count = count, carKey = key, lamps = carLamps(model, car) }
+		local key = keyOf(car)
+		local built: Built = { item = item, instance = nil :: any, count = 0, meshed = false }
+		showCar(self, built, key, function()
+			return carTemplate(key, car)
+		end)
+		self._parked[built] = true
+		return built
 	end
 	local look = LOOKS[item.look] or LOOKS.Concrete
 	local part: Part = table.remove(self._parts) or newPart()
@@ -235,6 +277,9 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 	part.Size = item.size
 	part.CFrame = item.cframe
 	Instancer.applyLook(part, look, night)
+	if item.tint then
+		part.Color = item.tint
+	end
 	part.Transparency = look.transparency or 0
 	part.Reflectance = look.reflectance or 0
 	local collide = item.collide == true
@@ -262,6 +307,19 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 		fire.Parent = part
 		built.count += 1
 	end
+	local facade = item.facade
+	if facade then
+		-- the same contract as the server's tower panels (World/Build/Facades)
+		part:SetAttribute("Cols", facade.cols)
+		part:SetAttribute("Rows", facade.rows)
+		part:SetAttribute("Seed", facade.seed)
+		part:SetAttribute("Style", facade.style)
+		part:SetAttribute("Frame", facade.frame)
+		part:SetAttribute("CatsEye", facade.look)
+		part:AddTag(WorldConfig.Facades.tag)
+		part:AddTag(WorldConfig.Tags.CatsEye)
+		built.facade = true
+	end
 	part.Parent = self.parent
 	self.alive += built.count
 	return built
@@ -276,22 +334,74 @@ function Instancer.release(self: any, built: Built)
 			part:ClearAllChildren()
 		end
 		part.Parent = nil
+		if built.facade then
+			part:RemoveTag(WorldConfig.Facades.tag)
+			part:RemoveTag(WorldConfig.Tags.CatsEye)
+			part:SetAttribute("CatsEye", nil)
+		end
 		table.insert(self._parts, part)
 		return
 	end
-	local model = built.instance :: Model
-	for _, lamp in built.lamps or {} do
-		lamp.part.Color = lamp.off
-		lamp.part.Material = lamp.offMaterial
+	self.alive += built.count -- hideCar takes it off
+	hideCar(self, built)
+	self._parked[built] = nil
+end
+
+-- Template of a car's mesh version, nil while the client has none.
+local function meshTemplate(spec: Pieces.CarSpec, key: string): Model?
+	local hook = Instancer.meshCar
+	if not templates[key] and hook then
+		local model = hook(carTemplate(keyOf(spec), spec), spec)
+		if model then
+			templates[key] = model
+			templateCost[key] = #model:GetDescendants() + 1
+		end
 	end
-	model.Parent = nil
-	local key = built.carKey :: string
-	local pool = self._cars[key]
-	if not pool then
-		pool = {}
-		self._cars[key] = pool
+	return templates[key]
+end
+
+-- The `limit` nearest parked cars within `radius` of `origin` show their mesh
+-- version, all others the simple one. Returns how many are meshes.
+function Instancer.detail(self: any, origin: Vector3, radius: number, limit: number): number
+	if not Instancer.meshCar then
+		return 0
 	end
-	table.insert(pool, model)
+	local near: { { built: Built, distance: number } } = {}
+	for built: Built in self._parked do
+		local distance = (built.item.cframe.Position - origin).Magnitude
+		if distance < radius * (if built.meshed then 1.15 else 1) then
+			-- a mesh car gives way only to a clearly nearer one
+			table.insert(near, { built = built, distance = if built.meshed then distance * 0.85 else distance })
+		elseif built.meshed then
+			hideCar(self, built)
+			showCar(self, built, keyOf(built.item.car :: any), function()
+				return carTemplate(keyOf(built.item.car :: any), built.item.car :: any)
+			end)
+			built.meshed = false
+		end
+	end
+	table.sort(near, function(a: any, b: any): boolean
+		return a.distance < b.distance
+	end)
+	local shown = 0
+	for index, entry in near do
+		local built = entry.built
+		local spec = built.item.car :: Pieces.CarSpec
+		local key = keyOf(spec) .. ":mesh"
+		local template = if index <= limit then meshTemplate(spec, key) else nil
+		if (template ~= nil) ~= (built.meshed == true) then
+			hideCar(self, built)
+			local plain = keyOf(spec)
+			showCar(self, built, if template then key else plain, function()
+				return template or carTemplate(plain, spec)
+			end)
+			built.meshed = template ~= nil
+		end
+		if template then
+			shown += 1
+		end
+	end
+	return shown
 end
 
 -- Parts and cars waiting in the pools.

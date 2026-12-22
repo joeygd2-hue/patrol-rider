@@ -1,5 +1,6 @@
--- Main / pause menu, career file, garage (purchase / select / customize /
--- plate against stubbed remotes) and settings (round trip).
+-- Main / pause menu, career file, garage (purchase / spawn / customize through
+-- the bay, against stubbed remotes) and settings (round trip). The bay's own
+-- screen is tested in tests/specs/garage/BayScreen.spec.luau.
 
 return function(t)
 	local expect = t.expect
@@ -18,6 +19,7 @@ return function(t)
 		"DispatchUiController",
 		"RadarUiController",
 		"MinimapController",
+		"BayController",
 		"GarageUiController",
 		"SettingsUiController",
 		"DailyUiController",
@@ -124,7 +126,7 @@ return function(t)
 			expect(ui.env.workspace:FindFirstChild("PatrolriderMenuScene")).toBeNil()
 		end)
 
-		t.it("lays out four big buttons along the bottom with the lime PATROL last, links top right", function()
+		t.it("lays out the big buttons along the bottom with the lime PATROL last, links top right", function()
 			local ui = setup()
 			local Theme = ui.module("UI/Theme")
 			local main = ui.find(ui.gui("Menu"), "Main")
@@ -143,7 +145,7 @@ return function(t)
 				table.insert(names, button.Name)
 				expect(button.Size.Y.Offset).toBeGreaterOrEqual(44)
 			end
-			expect(names).toEqual({ "Settings", "Career", "Garage", "Patrol" })
+			expect(names).toEqual({ "Settings", "Controls", "Career", "Garage", "Patrol" })
 			local patrol = ui.find(main, "Patrol")
 			expect(patrol.BackgroundColor3).toEqual(Theme.Color.Go)
 			expect(patrol.Label.TextColor3).toEqual(Theme.Color.TextOnLight)
@@ -154,7 +156,7 @@ return function(t)
 					width += child.Size.X.Offset
 				end
 			end
-			width += 4 * 16
+			width += 5 * 16
 			expect(width).toBeLessThan(1612 - 2 * 64)
 			for _, id in { "Daily", "Modes", "Squad" } do
 				expect(ui.find(ui.find(main, "Links"), id)).toBeTruthy()
@@ -242,6 +244,47 @@ return function(t)
 			expect(#ui.env.fired("RequestDespawn")).toBe(1)
 		end)
 
+		t.it("lists every key and gamepad button on the controls page", function()
+			local ui, Menu = setup()
+			local Input = ui.controller("InputController")
+			local View = ui.module("UI/ControlsView")
+			ui.click(ui.find(ui.gui("Menu"), "Controls"))
+			expect(Menu.getState()).toBe("controls")
+			local page = ui.find(ui.gui("Menu"), "ControlsPage")
+			expect(page.Visible).toBe(true)
+			expect(ui.find(ui.gui("Menu"), "Main").Visible).toBe(false)
+			-- no action missing, none listed that does not exist
+			local listed = {}
+			for _, group in View.GROUPS do
+				for _, entry in group.rows do
+					expect(listed[entry[1]]).toBeNil()
+					listed[entry[1]] = true
+					expect(Input.describe(entry[1], "keyboard") ~= "").toBe(true)
+				end
+			end
+			for action in Input.BINDINGS do
+				expect(listed[action]).toBe(true)
+			end
+			local left = ui.find(page, "SignalLeft")
+			expect(left.Keyboard:FindFirstChild("Text").Text).toBe("1")
+			expect(left.Gamepad:FindFirstChild("Text").Text).toBe("-")
+			expect(ui.find(page, "DriveBrake").Gamepad:FindFirstChild("Text").Text).toBe("LT")
+			-- both columns end above the line about phones (page 1080 - 96 - 48 - 60 high)
+			for index = 1, 2 do
+				local height = 0
+				for _, group in View.GROUPS do
+					if group.column == index then
+						height += View.HEADING_HEIGHT + View.GAP
+						height += #group.rows * (View.ROW_HEIGHT + View.GAP)
+					end
+				end
+				expect(height).toBeLessThan(1080 - 96 - 48 - 60 - 34)
+			end
+			ui.click(ui.find(page, "Back"))
+			expect(Menu.getState()).toBe("main")
+			expect(page.Visible).toBe(false)
+		end)
+
 		t.it("shows the career file with the rank ladder and claims a finished daily challenge", function()
 			local ui, Menu = setup({
 				profile = function(p)
@@ -312,7 +355,9 @@ return function(t)
 			local gui = ui.gui("Garage")
 			local Catalog = ui.module("Config/VehicleCatalog")
 			local warden, sentinel = Catalog.get("warden"), Catalog.get("sentinel")
-			local delta = warden.display.speed - sentinel.display.speed
+			-- in the unit of the figure next to it
+			local Format = ui.module("UI/Format")
+			local delta = Format.speedValue(warden.topSpeed, "mph") - Format.speedValue(sentinel.topSpeed, "mph")
 			expect(ui.find(gui, "Stat_speed"):FindFirstChild("Delta").Text).toBe(
 				if delta > 0 then "+" .. delta elseif delta < 0 then tostring(delta) else ""
 			)
@@ -358,63 +403,55 @@ return function(t)
 			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Not enough credits.")
 		end)
 
-		t.it("previews items, fills the cart with unowned ones and buys then applies the loadout", function()
-			local ui, _, Garage = garage(function(p)
-				p.credits = 5000
-			end)
-			local Customization = ui.module("Config/Customization")
-			local Catalog = ui.module("Config/VehicleCatalog")
-			local def = Catalog.get("sentinel")
-			local paid: { any } = {}
-			for _, item in Customization.itemsForSlot(def.slots[1], def) do
-				if item.price > 0 and not item.passKey and item.unlockRank <= 1 then
-					table.insert(paid, item)
-				end
-			end
-			expect(#paid).toBeGreaterThan(0)
-			local item = paid[1]
-			local purchased, applied = {}, nil
-			ui.env.onInvoke("PurchaseItem", function(itemId)
-				table.insert(purchased, itemId)
+		t.it("spawns an owned car: makes it active, deploys it and leaves the menu", function()
+			local ui, Menu, Garage = garage()
+			local calls = {}
+			ui.env.onInvoke("SelectVehicle", function(id)
+				table.insert(calls, "select " .. id)
 				return true, true
 			end)
-			ui.env.onInvoke("ApplyLoadout", function(vehicleId, loadout)
-				applied = { vehicleId = vehicleId, loadout = loadout }
+			ui.env.onInvoke("RequestDeploy", function(id)
+				table.insert(calls, "deploy " .. id)
 				return true, true
 			end)
-			ui.click(ui.find(ui.gui("Garage"), "Customize"))
-			expect(ui.find(ui.gui("Garage"), "Custom").Visible).toBe(true)
-			Garage.pickItem(item.id)
-			expect(Garage.getCart()).toEqual({ item.id })
-			expect(Garage.getDraft()[item.slot]).toBe(item.id)
-			expect(ui.find(ui.gui("Garage"), "Total").Text).toBe(
-				"TOTAL  $" .. ui.module("UI/Format").thousands(item.price)
-			)
-			ui.click(ui.find(ui.gui("Garage"), "Checkout"))
-			expect(purchased).toEqual({ item.id })
-			expect(applied.vehicleId).toBe("sentinel")
-			expect(applied.loadout[item.slot]).toBe(item.id)
-			expect(#Garage.getCart()).toBe(0)
-			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Loadout saved.")
-			-- revert drops the draft back to the saved loadout
-			Garage.pickItem(item.id)
-			Garage.revert()
-			expect(#Garage.getCart()).toBe(0)
+			Garage.selectVehicle("dart")
+			ui.click(ui.find(ui.gui("Garage"), "Select"))
+			expect(calls).toEqual({ "select dart", "deploy dart" })
+			expect(Garage.isOpen()).toBe(false)
+			expect(Menu.getState()).toBe("hidden")
+			expect(ui.gui("Menu").Enabled).toBe(false)
 		end)
 
-		t.it("sets the plate text through SetPlateText", function()
-			local ui = garage()
-			local sent
-			ui.env.onInvoke("SetPlateText", function(vehicleId, text)
-				sent = { vehicleId, text }
-				return true, true, "MHP 01"
+		t.it("stays open with the reason when a spawn is refused", function()
+			local ui, Menu, Garage = garage()
+			ui.env.onInvoke("RequestDeploy", function()
+				return true, false, "busy"
 			end)
+			ui.click(ui.find(ui.gui("Garage"), "Select"))
+			expect(Garage.isOpen()).toBe(true)
+			expect(Menu.getState()).toBe("garage")
+			expect(#ui.find(ui.gui("Garage"), "Message").Text).toBeGreaterThan(0)
+		end)
+
+		t.it("CUSTOMIZE rolls the car into the bay; leaving the bay returns to the garage", function()
+			local ui, Menu, Garage = garage()
+			local Bay = ui.controller("BayController")
+			local MenuScene = ui.module("UI/MenuScene")
+			Garage.selectVehicle("dart")
 			ui.click(ui.find(ui.gui("Garage"), "Customize"))
-			ui.find(ui.gui("Garage"), "Plate").Text = "MHP 01 TOO LONG"
-			ui.click(ui.find(ui.gui("Garage"), "PlateApply"))
-			expect(sent[1]).toBe("sentinel")
-			expect(#sent[2]).toBeLessOrEqual(8)
-			expect(ui.find(ui.gui("Garage"), "Message").Text).toBe("Plate set: MHP 01")
+			expect(Bay.isOpen()).toBe(true)
+			expect(Bay.getSession().scene.car.Name).toBe("dart")
+			expect(Garage.isOpen()).toBe(false)
+			expect({ MenuScene.getBlur() }).toEqual({ false, false })
+			ui.press("Menu") -- one step back: out of the bay, not out of the menu
+			expect(Bay.isOpen()).toBe(false)
+			expect(Garage.isOpen()).toBe(true)
+			expect(Garage.getSelected()).toBe("dart")
+			expect(Menu.getState()).toBe("garage")
+			expect({ MenuScene.getBlur() }).toEqual({ true, true })
+			ui.click(ui.find(ui.gui("Garage"), "Back"))
+			expect(Menu.getState()).toBe("main")
+			expect(ui.env.errors()).toEqual({})
 		end)
 	end)
 

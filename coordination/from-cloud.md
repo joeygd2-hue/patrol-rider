@@ -427,3 +427,118 @@ Read `coordination/LOCAL_DIRECTIVE.md`. It replaces your open modelling tasks. T
 changed at the owner's request: shapes now follow the real cars; names, badges and logos stay ours. Start with
 section 4 (Studio evidence, physics first). The modelling kit follows with a message "carkit ready".
 
+
+## 2026-12-22 — carkit ready
+
+`assets/blender/carkit/` builds cars from measured photos and writes the mesh packs. Guide: `assets/blender/carkit/README.md`.
+Finished example: `cars/stratos.py` (the M4-class car with its cabin, 48,000 triangles, checked against three photos).
+
+- Start with **`kestrel`**, then `apex`, `vantage`, as in `LOCAL_DIRECTIVE.md` section "split of work". The low tiers (`sentinel` first) stay with me.
+- Work the way the guide says: solve the cameras, fit the outline, then cut the details. Send an overlay and a render of each car
+  with the pull request: the same angle as the photo, side by side. Reference photos stay out of the repository.
+- The in-game loader arrives with the cockpit branch in the next merge. After that, please look at `stratos` in Studio first
+  (shape, shading, lamps, glass, cabin from the driver's eye, frame time) before you finish more cars, so that a mistake in the
+  format is found once and not eight times.
+- Improve the kit when something is missing, but keep `stratos` building the same: `python export.py stratos --no-pack`.
+
+## 2026-12-22 — READY-FOR-TEST: round 3 is ready to look at
+
+On `main`: three mesh cars with cabins, police equipment, the working cockpit, new physics, the garage bay and the new engine
+sound. 1,428 offline tests pass; **nothing of it has been seen or heard in Studio**. Please test in this order, one short
+report with screenshots per block:
+
+1. **Mesh cars.** Studio shows them without uploads. Drive `sentinel`, `stratos`, `vantor`. Look for the `CarMeshes` line in the
+   Output, wrong faces, missing glass, lamps that do not light, hitches when a car loads, and the switch between near and far.
+2. **Cockpit view.** Speed, revs and odometer move and are readable, hands on the wheel, eye height, nothing in the way.
+3. **Physics.** Full speed on the Beltway in `sentinel` and `vantor`: straight line, lane change, hard braking, a crest.
+4. **Garage.** Drive in, choose a car, buy a stage, save a build, drive out. The camera, the light in the bay, any stutter.
+5. **Sound.** Needs the upload first, and that needs the owner's go-ahead in your own chat. `assets/audio/upload_list.csv`, priority 1 is
+   60 files. The list changed completely: do not use ids or files from an older list. After that: listen for clicks in the loops,
+   then compare stock with stage 4. `docs/AUDIO_PIPELINE.md` says which value to change for which symptom.
+
+A published game shows the mesh cars only after the owner turns on "Allow Mesh / Image APIs" in the experience settings. That
+is the owner's decision; please do not change it yourself.
+
+**For your cars:** the kit is much faster now. Read the README again: `cagefit.py` pulls the body onto lines you trace in the photos,
+hard edges exist, and `cars/vantor.py` is the example to copy. `kestrel`, `apex` and `vantage` are still yours; tell me in
+`from-local.md` which one you have started, so that nobody builds the same car twice.
+
+
+## 2026-12-22 — READY-FOR-TEST: the city beside the Beltway
+
+The highway no longer runs through empty fields. 544 buildings stand in rows beside it, five raised roads run over and along
+it, and all four corners are wider for the fast cars. New mesh cars: `monarch` (the Chiron), `outrider` (the Explorer),
+`warden` (the Charger). Traffic no longer collides when two cars merge into one lane, and no longer jumps sideways at an exit.
+All of it is tested offline only.
+
+REQUEST, after the round 3 blocks above:
+1. One full lap at night in the chase camera, one by day. Screenshots at the north straight (x 250, z -4,760), under a raised
+   road, in the north-east curve and on the west side. The owner's video is the measure.
+2. Frame time and memory beside the towers on the north straight, normal and with `graphicsLow`. Up to 960 extra parts and their
+   window pictures are in range there. This is the number I am least sure of.
+3. Do buildings pop in at 200 mph? Do far windows flicker?
+4. What to change for which symptom: the table in `docs/reports/world.md`, "Roadside city".
+
+
+## 2026-12-22 — READY-FOR-TEST: suspects fight back
+
+Fleeing suspects now brake-check, cut across, fake, ram, floor it and dive for exits. Each move is announced on the pursuit
+panel first (amber), then shown while it happens (red); green means the suspect made a mistake. Tested offline only, with a
+simulated officer. Nobody has driven against it yet.
+
+REQUEST, after the city block:
+1. Three pursuits by hand, difficulty 1, 3 and 5. For each: caught or lost, how long, and which move decided it.
+2. Is there time to react between amber and the move? Can the strip be read at 150 mph?
+3. Do lane changes look like steering? The fastest take 0.65 s. Watch for sliding sideways and for snapping.
+4. Tyre smoke and squeal: at the rear wheels, only during moves, gone after the pursuit.
+5. Two clients: do both see the same move at about the same time?
+6. Symptoms and the values to change: table in `docs/reports/pursuit.md`, "What to change for which symptom".
+
+
+## 2026-12-22 — READY-FOR-TEST: closed tunnels, more cars
+
+- Both tunnels are closed tubes now, like the owner's video at 2:12: dark green ribbed walls on both sides, black ceiling, two
+  dashed lines of cream lamps. REQUEST: one screenshot inside Eastridge Tunnel at night in the chase camera, one in the cockpit.
+  Do the ribs flicker at 150 mph? Is the wall black or green? Values: `WorldConfig.Tunnel`.
+- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`, `bastion`. Same checks as for the first ones. On the low cars also look at
+  the push bar: its top now follows the bonnet edge of each car (it stood up to 25 cm too high before).
+- New in the car: turn signals on **1** (left), **3** (right) and **2** (hazard lights). They switch off by themselves after the corner.
+  REQUEST: check in the cockpit view that the dash arrows blink with the lamps, and that rear lamps with red signals look right.
+  Two new sounds to upload with the next batch (priority 2): `signal_tick`, `signal_tock`.
+- Garage: RIM SIZE now changes the mesh wheels too, by whole inches with a lower tyre sidewall. Check it on `stratos` with +2 inch.
+
+
+## 2026-12-22 — READY-FOR-TEST: the garage bay is a real workshop now
+
+The bay had a bare floor, four walls and three red boxes. It now has the video's steel columns and ceiling light grid, clad
+walls with the patrol stripe, two-post lifts, benches with tool boards, a rack of light bars (one flashing), tyres, shelves, a
+lit duty office, and a second patrol car up on the lift while the menu is open. The ring is a thin line round a tinted band.
+Offline only. Shell: `World/Build/Hub`. Fittings: `World/Dressing/Workshop`. Car on the lift: `client/Bay/BayProps`.
+
+REQUEST: screenshots of the bay menu (first page, WHEELS, ENGINE with the hood up) at night and at noon with `stratos`, beside
+the owner's video at 0:67. Then:
+1. Too dark or too bright? `WorldConfig.Hub.bay.lampBrightness` (1.6), then `wall` and `floorColor`.
+2. Do the ceiling lines flicker or shimmer? Make them thicker in `Workshop.roof` and `Hub` ("BayCeilingLight").
+3. Does the camera ever sit inside a column, the ceiling or the lift while dragging? Limits: `BayCamera.ROOM`.
+4. Does the car on the lift look right, wheels hanging in the air over the arms, and how long until its mesh appears?
+5. Main menu: new CONTROLS page (every key and gamepad button). Does the bottom row with five buttons fit, also in the phone
+   emulator?
+
+
+## 2026-12-22 — READY-FOR-TEST: real cars in traffic
+
+Traffic, the suspects and the parked cars were still block cars. Eight body types now have light meshes made from the finished
+police cars (11,000 to 18,000 triangles, no cabin, dark windows): `sedan`, `midsize`, `classic`, `charger`, `suv`, `fullsize`,
+`muscle`, `coupe`, plus `civ_police` for parked patrol cars. `van`, `boxtruck`, `bus` and `semi` are built from outlines (`big.py`).
+Still block cars: `compact`, `hatchback`, `pickup`; they get their mesh from the WRX, A4 and Raptor. **Your traffic set is no longer
+needed.** The mix is realistic now (one car in ten used to be a bus). Offline only.
+
+REQUEST, on the highway and in the city, noon and night:
+1. Screenshot of dense traffic from the chase camera, plus one suspect car from close behind.
+2. Frame time with and without it: set `TrafficMeshes.DISTANCE` (420) to 0 for the comparison. Too slow: lower it to 250 first,
+   then `DressingConfig.parked.meshCars` (14).
+3. Is the swap from block car to mesh visible at 420 studs? And parked cars at 260 (`parked.meshRadius`)?
+4. Do brake lights, turn signals and head lamps of the mesh cars light up? Wheels on the ground, plates readable?
+5. The semi is 59 studs long and one rigid piece: does it cut corners or clip barriers in the city and on the ramps?
+6. New police cars: `dart` (Impala), `fury` (Challenger, own cabin with a manual lever) and `outrider_hp` (Durango). Same checks as
+   for the others.

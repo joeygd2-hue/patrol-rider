@@ -16,6 +16,7 @@
 		modes/squad  ActivityUiController's Modes page and SquadUiController's
 		             Squad page (owner: modes)
 		career file  rank ladder, service record, daily orders with CLAIM
+		controls     every key and gamepad button (UI/ControlsView)
 		             (ClaimDaily), commendations
 
 	While any menu page is open the driving HUD, dispatch column, radar and
@@ -25,7 +26,7 @@
 
 		MenuController.open(state?)    -- "main" | "pause"
 		MenuController.close()
-		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "garage" | "settings" | "modes" | "squad"
+		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "controls" | "garage" | "settings" | "modes" | "squad"
 		MenuController.deploy()        -- Patrol
 ]]
 
@@ -46,6 +47,7 @@ local WorldData = require(Shared.World.WorldData)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local CareerView = require(UI.CareerView)
 local Components = require(UI.Components)
+local ControlsView = require(UI.ControlsView)
 local Format = require(UI.Format)
 local MenuScene = require(UI.MenuScene)
 local MenuViews = require(UI.MenuViews)
@@ -54,6 +56,7 @@ local Theme = require(UI.Theme)
 local ActivityUiController = require(script.Parent.ActivityUiController)
 local AudioController = require(script.Parent.AudioController)
 local DispatchUiController = require(script.Parent.DispatchUiController)
+local BayController = require(script.Parent.BayController)
 local DailyUiController = require(script.Parent.DailyUiController)
 local GarageUiController = require(script.Parent.GarageUiController)
 local HudController = require(script.Parent.HudController)
@@ -77,6 +80,7 @@ local backdropGui: ScreenGui? = nil
 local main: MenuViews.Main? = nil
 local career: MenuViews.Shell? = nil
 local careerView: CareerView.View? = nil
+local controlsPage: MenuViews.Shell? = nil
 local state = "hidden"
 local deploying = false
 local cameraBound = false
@@ -148,15 +152,16 @@ local function showScene()
 	if not def or not owned then
 		return
 	end
-	local key = id .. "|" .. owned.plate .. "|" .. tostring(owned.loadout)
+	local key = id .. "|" .. owned.plate .. "|" .. tostring(owned.loadout) .. tostring(owned.style)
 	if key == sceneTried and MenuScene.getCar() then
 		return
 	end
 	sceneTried = key
-	MenuScene.show(def, owned.loadout, owned.plate, headquarters())
+	MenuScene.show(def, owned.loadout, owned.plate, headquarters(), owned.style)
 end
 
-local PAGES = { career = true, garage = true, settings = true, modes = true, squad = true, daily = true }
+local PAGES =
+	{ career = true, controls = true, garage = true, settings = true, modes = true, squad = true, daily = true }
 
 local function renderCamera(dt: number)
 	local camera = workspace.CurrentCamera
@@ -288,11 +293,18 @@ local function apply()
 	end
 	local visible = state ~= "hidden"
 	screen.Enabled = visible
-	backdrop.Enabled = state == "main" or state == "pause" or state == "career" or state == "daily"
+	backdrop.Enabled = state == "main"
+		or state == "pause"
+		or state == "career"
+		or state == "controls"
+		or state == "daily"
 	view.frame.Visible = state == "main" or state == "pause"
 	local page = career
 	if page then
 		page.frame.Visible = state == "career"
+	end
+	if controlsPage then
+		controlsPage.frame.Visible = state == "controls"
 	end
 	setGameplayHidden(visible)
 	setCamera(visible and not driving())
@@ -344,6 +356,13 @@ local function openCareer()
 	selectButton(if page then page.back else nil)
 end
 
+local function openControls()
+	state = "controls"
+	apply()
+	local page = controlsPage
+	selectButton(if page then page.back else nil)
+end
+
 local function openDaily()
 	state = "daily"
 	apply()
@@ -353,7 +372,12 @@ end
 local function openGarage()
 	state = "garage"
 	apply()
-	GarageUiController.open(backToMenu)
+	GarageUiController.open(backToMenu, function()
+		-- a car was spawned from the garage: straight onto the road
+		state = "hidden"
+		MenuScene.clear()
+		apply()
+	end)
 end
 
 local function openSettings()
@@ -457,6 +481,9 @@ function MenuController.Init(_self: any)
 	local page = MenuViews.screenShell(root, "CareerPage", "CAREER FILE")
 	career = page
 	careerView = CareerView.build(page.content)
+	local keys = MenuViews.screenShell(root, "ControlsPage", "CONTROLS")
+	controlsPage = keys
+	ControlsView.build(keys.content, InputController.describe)
 end
 
 function MenuController.Start(_self: any)
@@ -477,6 +504,9 @@ function MenuController.Start(_self: any)
 	end)
 	local page = career :: MenuViews.Shell
 	page.back.Activated:Connect(backToMenu)
+	local keys = controlsPage :: MenuViews.Shell
+	keys.back.Activated:Connect(backToMenu)
+	view.buttons.Controls.Activated:Connect(openControls)
 	local cv = careerView :: CareerView.View
 	for index, row in cv.daily do
 		row.claim.Activated:Connect(function()
@@ -490,6 +520,9 @@ function MenuController.Start(_self: any)
 	InputController.Action:Connect(function(actionId: string, pressed: boolean)
 		if not pressed or actionId ~= "Menu" then
 			return
+		elseif BayController.isOpen() then
+			BayController.back()
+			return
 		end
 		if state == "hidden" then
 			if driving() then
@@ -499,6 +532,7 @@ function MenuController.Start(_self: any)
 			MenuController.close()
 		elseif
 			state == "career"
+			or state == "controls"
 			or state == "garage"
 			or state == "settings"
 			or state == "modes"
@@ -518,8 +552,8 @@ function MenuController.Start(_self: any)
 		if device == "gamepad" and GuiService.SelectedObject == nil then
 			if state == "main" or state == "pause" then
 				selectButton(firstButton())
-			elseif state == "career" then
-				local shellPage = career
+			elseif state == "career" or state == "controls" then
+				local shellPage = if state == "career" then career else controlsPage
 				selectButton(if shellPage then shellPage.back else nil)
 			end
 		end

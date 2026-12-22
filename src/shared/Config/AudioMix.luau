@@ -41,7 +41,7 @@ AudioMix.LEVEL_DB = {
 	master = 3,
 	engine = 0,
 	effects = -3,
-	siren = -7,
+	siren = -6,
 	radio = -2,
 	ambient = -7,
 	music = -3, -- with the default 0.8 musicVolume
@@ -184,7 +184,7 @@ AudioMix.REVERB = {
 AudioMix.REVERB_FADE = 3
 
 -- Speed sounds of the player's own car (effects bus). Speeds in studs/s.
---   wind    level = (speed / refSpeed)^exponent. "Wind too early / too
+--   wind    level = (speed / refSpeed)^exponent; 320 studs/s = 200 mph. "Wind too early / too
 --           loud at cruise" -> raise exponent; "no sense of speed" -> lower
 --           refSpeed. In a tunnel it drops by `tunnel` (share, 0..1).
 --   roar    tyre roar on dry road: floor + curve, louder in tunnels by
@@ -198,7 +198,7 @@ AudioMix.REVERB_FADE = 3
 --           above minJolt plays a suspension thump, full volume at fullJolt.
 --   impact  VehicleController.Impact speed picks light / medium / heavy.
 AudioMix.ROAD = {
-	wind = { sound = "wind", refSpeed = 240, exponent = 1.6, pitchLow = 0.75, pitchHigh = 1.3, tunnel = 0.5 },
+	wind = { sound = "wind", refSpeed = 300, exponent = 1.7, pitchLow = 0.7, pitchHigh = 1.4, tunnel = 0.5 },
 	roar = {
 		sound = "road_rumble",
 		refSpeed = 200,

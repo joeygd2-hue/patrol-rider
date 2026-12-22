@@ -1,8 +1,9 @@
 """Sound recipes. Each function returns a mono float array at dsp.SR.
 
-Loops (sirens, engines, tyres, road, wind, ambience, static, lock tone,
-horns) are exactly periodic; one-shots end in silence. Everything is
-original synthesis: oscillators, shaped noise and damped resonances.
+Loops (sirens, road, wind, ambience, static, lock tone,
+horns) are exactly periodic; one-shots end in silence. Everything here is
+original synthesis: oscillators, shaped noise and damped resonances (engines,
+backfires and tyre squeal are recordings: engineloops.py, recorded.py).
 """
 
 import numpy as np
@@ -14,13 +15,17 @@ from dsp import SR
 # Sirens (electronic siren driver into a horn speaker)
 # --------------------------------------------------------------------------
 
-SPEAKER = dsp.chain(dsp.bandpass(380, 5200, 2), dsp.peak(1500, 0.8, 5), dsp.peak(3100, 0.5, 2))
+SPEAKER = dsp.chain(dsp.bandpass(380, 7500, 2), dsp.peak(1500, 0.8, 4), dsp.peak(3200, 0.7, 6))
 
 
 def _siren_wave(phase: np.ndarray, hardness: float) -> np.ndarray:
-    """Square-ish siren driver: saturated sine plus a little 2nd harmonic."""
-    w = np.tanh(hardness * np.sin(phase)) / np.tanh(hardness)
-    return w + 0.12 * np.sin(2 * phase + 0.4)
+    """Siren amplifier driven into its horn speaker: clipped harder on one side,
+    which gives the even harmonics (2nd, 4th, 6th) that five recordings of US
+    police sirens show and a symmetric clipper lacks. Levels are set for a
+    speaker close by; the recordings are of passing cars (2nd -18 to -28 dB, 3rd
+    -21 to -29 dB, 4th -28 to -50 dB below the fundamental)."""
+    w = np.tanh(hardness * (np.sin(phase) + 0.22))
+    return w - np.mean(w)
 
 
 def _sweep_curve(n: int, period_s: float, lo: float, hi: float, rise: float, curve: float) -> np.ndarray:
@@ -48,12 +53,18 @@ HILO = (725, 975, 1.1, 3)  # low Hz, high Hz, cycle s, cycles per loop
 
 
 def siren(name: str, kind: str) -> np.ndarray:
+    x = _siren(name, kind)
+    # start the loop where the waveform is flattest: codec error at the seam is then harmless
+    return np.roll(x, -int(np.argmin(np.abs(x - np.roll(x, 1)) + np.abs(np.roll(x, -1) - x))))
+
+
+def _siren(name: str, kind: str) -> np.ndarray:
     r = dsp.rng(name)
     if kind in SIREN_PATTERNS:
         period, lo, hi, rise, curve, count = SIREN_PATTERNS[kind]
         n = int(round(SR * period * count))
         f = _sweep_curve(n, period, lo, hi, rise, curve)
-        hardness = {"wail": 2.2, "yelp": 2.4, "phaser": 2.8}[kind]
+        hardness = {"wail": 2.6, "yelp": 2.9, "phaser": 3.2}[kind]
         x = _siren_wave(dsp.periodic_phase(f), hardness)
     elif kind == "hilo":
         lo, hi, cycle, count = HILO
@@ -110,33 +121,6 @@ def horn(name: str, notes, bright: float, length: float) -> np.ndarray:
 # --------------------------------------------------------------------------
 
 
-def tire_squeal(name: str) -> np.ndarray:
-    """Tyre squeal: rubber stick-slip. Three partials near 900, 1350 and
-    2100 Hz whose pitch wanders quickly and independently (the contact patch
-    never locks to one mode), each fading in and out, over a hissy scrub
-    band. Runtime pitch follows slip, volume follows slip x grip."""
-    r = dsp.rng(name)
-    n = int(SR * 3.0)
-    scrub = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(600, 5000, 3), dsp.peak(1600, 0.4, 8)))
-    scrub /= np.std(scrub)
-    tonal = np.zeros(n)
-    for f0, amp in ((900, 0.8), (1350, 1.0), (2100, 0.55)):
-        wobble = 1 + 0.035 * dsp.slow_mod(n, r, 9) + 0.01 * dsp.slow_mod(n, r, 40)
-        ph = dsp.periodic_phase(f0 * wobble)
-        voice = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.7) + 0.12 * np.sin(3 * ph)
-        gate = np.clip(0.55 + 0.6 * dsp.slow_mod(n, r, 3), 0, 1) ** 1.5
-        tonal += amp * voice * gate
-    tonal /= np.std(tonal) + 1e-12
-    return 0.55 * scrub + tonal
-
-
-def tire_skid(name: str) -> np.ndarray:
-    r = dsp.rng(name)
-    n = int(SR * 3.0)
-    x = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(160, 1400, 2), dsp.peak(420, 0.6, 6)))
-    return x * (1 + 0.35 * dsp.slow_mod(n, r, 18))
-
-
 def road(name: str) -> np.ndarray:
     """Tyre roar on dry asphalt: road-texture rumble (40-300 Hz, rough,
     slowly varying with the surface), the tread's air-pumping band around
@@ -175,13 +159,20 @@ def road_wet(name: str) -> np.ndarray:
 
 
 def wind(name: str) -> np.ndarray:
+    """Air over the car at speed: a broad roar around the pillars and mirrors, a
+    low buffeting that beats irregularly 6 to 14 times a second, and a tearing
+    hiss on the gusts. Runtime: volume and pitch follow speed."""
     r = dsp.rng(name)
     n = int(SR * 8.0)
-    x = dsp.shape(dsp.pink(n, r), dsp.chain(dsp.bandpass(180, 2600, 2), dsp.peak(700, 1.0, 3)))
-    x /= np.std(x)
-    gust = 1 + 0.35 * dsp.slow_mod(n, r, 0.8)
-    whistle = 0.06 * dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(1800, 2600, 4)))
-    return x * gust + whistle / (np.std(whistle) + 1e-12) * 0.2
+    roar = dsp.shape(dsp.pink(n, r), dsp.chain(dsp.bandpass(160, 3200, 2), dsp.peak(620, 1.0, 4)))
+    roar /= np.std(roar)
+    buffet = dsp.shape(dsp.brown(n, r), dsp.chain(dsp.highpass(35, 2), dsp.lowpass(170, 2)))
+    buffet /= np.std(buffet)
+    beat = np.clip(0.5 + 0.9 * dsp.slow_mod(n, r, 14), 0, 1.6)
+    hiss = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(2200, 8500, 2), dsp.peak(3600, 0.7, 4)))
+    hiss /= np.std(hiss)
+    gust = 1 + 0.4 * dsp.slow_mod(n, r, 0.8) + 0.15 * dsp.slow_mod(n, r, 9)
+    return roar * gust + 0.55 * buffet * beat + 0.22 * hiss * np.maximum(gust, 0.3) ** 2
 
 
 def suspension_thump(name: str, f: float) -> np.ndarray:
@@ -194,23 +185,31 @@ def suspension_thump(name: str, f: float) -> np.ndarray:
 
 
 def impact(name: str, size: float) -> np.ndarray:
-    """Collision: crunch noise, metal resonances, low body thump. size 0..1."""
+    """Collision, size 0..1: a hard crack, sheet metal folding (a few crunches
+    in quick succession), panel resonances, a body thump and debris."""
     r = dsp.rng(name)
-    n = int(SR * (0.5 + 0.9 * size))
+    n = int(SR * (0.55 + 1.1 * size))
     t = np.arange(n) / SR
-    crunch = dsp.shape(r.standard_normal(n), dsp.bandpass(300, 6000, 2)) * dsp.env_exp(n, 0.03 + 0.08 * size, 0.0005)
+    crack = dsp.shape(r.standard_normal(n), dsp.bandpass(900, 9000, 2)) * dsp.env_exp(n, 0.006 + 0.006 * size, 0.0003)
+    crunch = np.zeros(n)
+    at = 0.0
+    for k in range(int(2 + 6 * size)):  # folds follow each other faster than the ear counts them
+        m = int(SR * (0.05 + 0.09 * size))
+        fold = dsp.shape(r.standard_normal(m), dsp.bandpass(250, 5000, 2)) * dsp.env_exp(m, 0.018 + 0.03 * size, 0.001)
+        dsp.place(crunch, fold, int(at * SR), 0.85**k * r.uniform(0.6, 1.0), wrap=False)
+        at += r.uniform(0.012, 0.045)
     metal = np.zeros(n)
-    for _ in range(6):
-        f = r.uniform(400, 2600)
-        metal += r.uniform(0.2, 0.6) * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t / r.uniform(0.04, 0.2 + 0.3 * size))
-    thump = np.sin(2 * np.pi * (55 + 30 * (1 - size)) * t) * dsp.env_exp(n, 0.08 + 0.1 * size, 0.002)
+    for _ in range(9):
+        f = r.uniform(320, 3400)
+        metal += r.uniform(0.2, 0.6) * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t / r.uniform(0.04, 0.16 + 0.25 * size))
+    thump = np.sin(2 * np.pi * (48 + 34 * (1 - size)) * t * (1 - 0.15 * t)) * dsp.env_exp(n, 0.1 + 0.14 * size, 0.002)
     debris = np.zeros(n)
-    for _ in range(int(3 + 10 * size)):
-        at = int(r.uniform(0.04, 0.4 + 0.4 * size) * SR)
-        bit = r.standard_normal(300) * np.exp(-np.arange(300) / 40)
-        dsp.place(debris, bit, at, r.uniform(0.05, 0.25), wrap=False)
-    x = crunch + 0.5 * metal + (0.6 + 0.6 * size) * thump + debris
-    return dsp.fade(dsp.drive(x, 1.5 + size), 0, 60)
+    for _ in range(int(3 + 26 * size)):
+        when = int(r.uniform(0.05, 0.4 + 0.7 * size) * SR)
+        bit = r.standard_normal(260) * np.exp(-np.arange(260) / r.uniform(12, 45))
+        dsp.place(debris, bit, when, r.uniform(0.04, 0.24), wrap=False)
+    x = 1.1 * crack + 1.2 * crunch + 0.4 * metal + (0.8 + 0.9 * size) * thump + debris
+    return dsp.fade(dsp.drive(x, 2.0 + 1.6 * size), 0, 60)
 
 
 # --------------------------------------------------------------------------
@@ -245,6 +244,19 @@ def click(name: str, f: float = 2200, ms: float = 25) -> np.ndarray:
     t = np.arange(n) / SR
     x = np.sin(2 * np.pi * f * t) * dsp.env_exp(n, 0.004, 0.0003) + 0.3 * r.standard_normal(n) * dsp.env_exp(n, 0.0015, 0.0001)
     return dsp.fade(x, 0, 5)
+
+
+def relay(name: str, pitch: float = 1.0) -> np.ndarray:
+    """Small relay behind the dash: a dry contact click, then the plastic housing ringing for a moment."""
+    r = dsp.rng(name)
+    n = int(SR * 0.07)
+    t = np.arange(n) / SR
+    x = 0.55 * r.standard_normal(n) * dsp.env_exp(n, 0.0009, 0.0001)
+    for f, gain, decay in ((3150, 0.8, 0.0035), (1870, 0.7, 0.006), (940, 0.55, 0.010), (430, 0.35, 0.014)):
+        x += gain * np.sin(2 * np.pi * f * pitch * t + r.uniform(0, 6.28)) * dsp.env_exp(n, decay, 0.0003)
+    k = int(SR * 0.0065)   # the contact bounces once
+    x[k:] += 0.3 * x[:-k]
+    return dsp.fade(x, 0, 8)
 
 
 def beeps(name: str, notes, gap: float = 0.03, harmonics=((1, 1.0), (3, 0.08)), filt=None) -> np.ndarray:

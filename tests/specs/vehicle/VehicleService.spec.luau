@@ -78,6 +78,50 @@ return function(t)
 			end)).toBe("nonfinite")
 		end)
 
+		-- What the server sees of a client at `speed`: the true position,
+		-- except that replication stalls (position and velocity stay as they
+		-- were) for `stall` seconds every `every` seconds. 60 s at 10 Hz.
+		local function stalls(speed: number, stall: number, every: number): string?
+			local track = V.newTrack()
+			local config = V.config(speed)
+			for i = 0, 600 do
+				local now = i * 0.1
+				local phase = now % every
+				local seen = if phase < stall then now - phase else now
+				local reason = V.check(track, config, now, 0, 5, -speed * seen, 0, 0, -speed, 0)
+				if reason then
+					return reason
+				end
+			end
+			return nil
+		end
+
+		t.it("does not mistake replication stalls at very high speed for teleports", function()
+			-- before 2026-12-22 a 0.3 s stall every second reset an honest car at
+			-- 400 studs/s; the travel the stall held back is now credited
+			for _, speed in { 250, 330, 420, 470 } do
+				for _, stall in { 0.2, 0.3, 0.5, 0.9 } do
+					expect(stalls(speed, stall, 1.1)).toBeNil()
+				end
+			end
+		end)
+
+		t.it("credits a stall once: repeated jumps ahead of the reported speed still trip", function()
+			local jump = 0
+			expect(drive(200, 10, function(i, s)
+				if i > 0 and i % 3 == 0 then
+					jump += 160 -- 160 extra studs every 0.3 s = 530 studs/s too fast
+				end
+				s.z -= jump
+			end)).toBe("teleport")
+			-- a parked car that claims a speed cannot save up more than a second of travel
+			local track, config = V.newTrack(), V.config(TOP)
+			for i = 0, 100 do
+				expect(V.check(track, config, i * 0.1, 0, 5, 0, 0, 0, -TOP, 0)).toBeNil()
+			end
+			expect(V.check(track, config, 10.1, 0, 5, -2000, 0, 0, -TOP, 0)).toBe("teleport")
+		end)
+
 		t.it("trips on impossible repeated acceleration", function()
 			local speed = 0
 			expect(drive(0, 5, function(_, s)
@@ -221,6 +265,13 @@ return function(t)
 			expect(Service.getEmergency(player)).toBe(2) -- unknown tone rejected
 			env.fireRemote("SetHorn", player, true)
 			expect(model:GetAttribute(GameConfig.VehicleAttributes.Horn)).toBe(true)
+			expect(model:GetAttribute(GameConfig.VehicleAttributes.TurnSignal)).toBe("off")
+			env.fireRemote("SetTurnSignal", player, "left")
+			expect(model:GetAttribute(GameConfig.VehicleAttributes.TurnSignal)).toBe("left")
+			for _, bad in { "both", 1, true } do
+				env.fireRemote("SetTurnSignal", player, bad)
+				expect(model:GetAttribute(GameConfig.VehicleAttributes.TurnSignal)).toBe("left")
+			end
 		end)
 
 		t.it("recovers onto the nearest lane, upright and at rest", function()

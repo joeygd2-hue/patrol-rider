@@ -53,8 +53,9 @@ local DressingConfig = {}
 --   "frame drops when entering downtown"            -> lower radius.medium
 --   "billboards appear late at highway speed"       -> raise radius.large
 DressingConfig.cellSize = 256
-DressingConfig.radius = { small = 280, medium = 560, large = 1150 }
-DressingConfig.lowRadius = { small = 160, medium = 320, large = 700 }
+--   "towers beside the Beltway appear late"          -> raise radius.skyline
+DressingConfig.radius = { small = 280, medium = 560, large = 1150, skyline = 2400 }
+DressingConfig.lowRadius = { small = 160, medium = 320, large = 700, skyline = 1150 }
 DressingConfig.hysteresis = 140 -- extra distance before a built cell is released
 DressingConfig.refreshInterval = 0.3 -- seconds between re-plans of the cells to build
 -- Instances created per frame (a parked car counts all its parts).
@@ -82,6 +83,8 @@ DressingConfig.animHz = 30 -- animation updates per second (cost: one PivotTo pe
 --   "spec fails: too many instances near X" -> lower kits.chance / parked.occupancy
 DressingConfig.budget = {
 	cellInstances = 800, -- small + medium + large items around any camera on a road
+	skylineInstances = 1100, -- buildings and raised roads beside the Beltway in range
+	lowSkylineInstances = 700,
 	landmarkInstances = 320, -- far + near pieces of every landmark in range
 	lights = 16, -- lights alive at once (the pool size; nearest carriers win)
 	lowLights = 4,
@@ -157,6 +160,16 @@ local looks: { [string]: Look } = {
 	Black = { color = Color3.fromRGB(22, 22, 25), material = Enum.Material.SmoothPlastic },
 	Rubber = { color = Color3.fromRGB(28, 28, 30), material = Enum.Material.Rubber },
 	Seats = { color = Color3.fromRGB(54, 66, 96), material = Enum.Material.SmoothPlastic },
+	-- buildings and raised roads beside the Beltway (CorridorKit; `tint` varies the wall)
+	--   "raised roads look black from below" -> lighten DeckConcrete
+	--   "car parks glow too hard"            -> darken SodiumDim's glow
+	DeckConcrete = { color = Color3.fromRGB(158, 154, 144), material = Enum.Material.Concrete },
+	FacadePanel = { color = Color3.fromRGB(56, 66, 78), material = Enum.Material.SmoothPlastic },
+	SodiumDim = {
+		color = Color3.fromRGB(54, 52, 48),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(150, 104, 52),
+	},
 	Invisible = { color = Color3.new(0, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 1 },
 	-- painted equipment
 	SafetyOrange = { color = Color3.fromRGB(230, 110, 30), material = Enum.Material.SmoothPlastic },
@@ -266,6 +279,26 @@ local looks: { [string]: Look } = {
 		glow = Color3.fromRGB(255, 140, 40),
 		transparency = 0.15,
 	},
+	-- outfitting bay (Workshop): lit day and night
+	BayNeon = { color = Color3.fromRGB(240, 244, 255), material = Enum.Material.Neon },
+	BayBlue = { color = Color3.fromRGB(50, 120, 255), material = Enum.Material.Neon },
+	BayWarm = { color = Color3.fromRGB(255, 214, 150), material = Enum.Material.Neon },
+	OfficeWall = { color = Color3.fromRGB(150, 124, 88), material = Enum.Material.Neon },
+	OfficeGlass = { color = Color3.fromRGB(150, 170, 186), material = Enum.Material.Glass, transparency = 0.65 },
+	BayLensRed = {
+		color = Color3.fromRGB(120, 16, 18),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(255, 40, 40),
+	},
+	BayLensBlue = {
+		color = Color3.fromRGB(18, 34, 130),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(50, 90, 255),
+	},
+	CladdingRib = { color = Color3.fromRGB(116, 125, 141), material = Enum.Material.Metal },
+	ToolRed = { color = Color3.fromRGB(168, 26, 30), material = Enum.Material.SmoothPlastic },
+	Chrome = { color = Color3.fromRGB(196, 200, 206), material = Enum.Material.Metal, reflectance = 0.2 },
+	FloorJoint = { color = Color3.fromRGB(70, 72, 78), material = Enum.Material.SmoothPlastic },
 	-- surfaces of billboard panels (the SurfaceGui covers the face)
 	Panel = { color = Color3.fromRGB(30, 32, 36), material = Enum.Material.SmoothPlastic },
 }
@@ -607,13 +640,19 @@ DressingConfig.pylons = { height = 30, panel = Vector3.new(10, 7, 1.2), chance =
 --   "parking lots look empty" -> raise parked.occupancy
 --   "too many cars, frame drops downtown" -> lower parked.occupancy or radius.medium
 DressingConfig.parked = {
-	bodies = { "sedan", "compact", "hatchback", "suv", "coupe", "pickup", "van" }, -- fit a 9 x 19 stall
+	bodies = { "sedan", "midsize", "charger", "suv", "coupe", "muscle", "compact", "hatchback", "van" }, -- fit a 9 x 19 stall
 	stallWidth = 9.5,
 	stallDepth = 19,
 	occupancy = 0.55,
 	driveway = 0.45, -- share of houses with a car on a pad beside them
 	collide = true, -- parked cars block the player (their Body part only)
 	stripPlates = true, -- drop the plate SurfaceGui (saves 2 instances per car)
+	-- the nearest cars show their mesh version (about 15,000 triangles each)
+	meshRadius = 260,
+	meshCars = 14,
+	lowMeshRadius = 110, -- with low graphics
+	lowMeshCars = 4,
+	detailInterval = 0.4, -- seconds between two passes
 }
 
 -- Roadside life -----------------------------------------------------------

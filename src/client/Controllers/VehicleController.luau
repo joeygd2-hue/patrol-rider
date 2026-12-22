@@ -6,8 +6,9 @@
 	OwnerUserId attribute is the local player, and stops when it leaves the
 	seat or the model goes away. While driving, once per rendered frame:
 
-	  PreSimulation   four wheel sphere casts (excluding the vehicle and all
-	                  characters) -> ChassisSim.step -> world-space VectorForce
+	  PreSimulation   the road under and ahead of the four wheels (ChassisProbe;
+	                  casts exclude the vehicle and all characters) ->
+	                  ChassisSim.step -> world-space VectorForce
 	                  and Torque on a centre-of-mass attachment, held by the
 	                  engine through its 240 Hz physics steps
 	  PostSimulation  read back the velocity, fire Impact on a velocity
@@ -25,8 +26,10 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChassisBridge = require(Shared.Vehicle.ChassisBridge)
+local ChassisProbe = require(Shared.Vehicle.ChassisProbe)
 local ChassisSim = require(Shared.Vehicle.ChassisSim)
 local ChassisSpec = require(Shared.Vehicle.ChassisSpec)
+local ChassisTuning = require(Shared.Vehicle.ChassisTuning)
 local ChassisTypes = require(Shared.Vehicle.ChassisTypes)
 local GameConfig = require(Shared.Config.GameConfig)
 local Log = require(Shared.Core.Log)
@@ -64,14 +67,14 @@ type Session = {
 	seat: VehicleSeat,
 	humanoid: Humanoid,
 	vehicleId: string,
-	spec: ChassisTypes.ChassisSpec,
+	stock: ChassisTypes.ChassisSpec, -- as in the catalog, on this model's wheels
+	spec: ChassisTypes.ChassisSpec, -- with the fitted performance parts
+	refit: boolean, -- parts changed: rebuild `spec` before the next step
 	state: ChassisTypes.ChassisState,
 	input: ChassisTypes.ChassisInput,
 	body: ChassisTypes.BodyState,
 	contacts: { ChassisTypes.WheelContact },
-	castLocal: { Vector3 },
-	castLength: number,
-	radius: { number },
+	cast: ChassisProbe.Cast,
 	mounts: { Weld? },
 	anchors: { Vector3 },
 	force: VectorForce,
@@ -174,7 +177,6 @@ end
 
 local function preSimulation(s: Session, dt: number)
 	local root = s.root
-	local cframe = root.CFrame
 	s.clock += dt
 	s.filterTimer -= dt
 	if s.filterTimer <= 0 then
@@ -187,16 +189,16 @@ local function preSimulation(s: Session, dt: number)
 		s.mass = readMass(root)
 	end
 
+	if s.refit then
+		s.refit = false
+		s.spec = ChassisTuning.apply(s.stock, s.model)
+	end
+
 	local gravity = workspace.Gravity
 	local velocity = root.AssemblyLinearVelocity
-	ChassisBridge.writeBody(s.body, cframe, velocity, root.AssemblyAngularVelocity, s.mass, root.Size, gravity)
+	ChassisBridge.writeBody(s.body, root.CFrame, velocity, root.AssemblyAngularVelocity, s.mass, root.Size, gravity)
 
-	local down = -cframe.UpVector * s.castLength
-	for index = 1, 4 do
-		local origin = cframe * s.castLocal[index]
-		local result = workspace:Spherecast(origin, s.radius[index], down, s.params)
-		ChassisBridge.writeContact(s.contacts[index], result, s.castLength)
-	end
+	ChassisProbe.update(s.spec, s.body, s.contacts, dt, s.cast)
 
 	local drive = InputController.getDrive()
 	local input = s.input
@@ -265,11 +267,11 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 
 	-- Wheel anchors as built (Mount.C0, chassis space); a body whose wheels
 	-- are not where the catalog dimensions put them gets matching geometry.
-	local spec = def.chassis
+	local stock = def.chassis
 	local wheels = model:FindFirstChild(Parts.Wheels)
 	local mounts: { Weld? } = {}
 	local anchors: { Vector3 } = {}
-	local g = spec.geometry
+	local g = stock.geometry
 	for index, name in ChassisTypes.WHEEL_NAMES do
 		local fallback = Vector3.new(g.wheelX[index], g.wheelY[index], g.wheelZ[index])
 		local wheel = wheels and wheels:FindFirstChild(name)
@@ -287,11 +289,13 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 		expected[index] = Vector3.new(g.wheelX[index], g.wheelY[index], g.wheelZ[index])
 	end
 	if ChassisBridge.anchorsDiffer(anchors, expected, 0.05) then
-		spec = ChassisSpec.withGeometry(
-			spec,
+		stock = ChassisSpec.withGeometry(
+			stock,
 			ChassisSpec.geometryFromHubs(ChassisBridge.hubsFromAnchors(anchors), g.radius[1])
 		)
 	end
+
+	local spec = ChassisTuning.apply(stock, model)
 
 	local trove = Trove.new()
 	local attachment = Instance.new("Attachment")
@@ -319,11 +323,6 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 	params.IgnoreWater = true
 	params.RespectCanCollide = true
 
-	local castLocal: { Vector3 } = {}
-	for index = 1, 4 do
-		castLocal[index] = ChassisBridge.castLocal(spec, index)
-	end
-
 	local state = ChassisSim.newState(spec)
 	local s: Session = {
 		model = model,
@@ -331,7 +330,9 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 		seat = seat,
 		humanoid = humanoid,
 		vehicleId = vehicleId :: string,
+		stock = stock,
 		spec = spec,
+		refit = false,
 		state = state,
 		input = {
 			throttle = 0,
@@ -345,9 +346,7 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 		},
 		body = ChassisBridge.newBody(),
 		contacts = ChassisBridge.newContacts(),
-		castLocal = castLocal,
-		castLength = spec.geometry.castLength,
-		radius = spec.geometry.radius,
+		cast = ChassisBridge.caster(params),
 		mounts = mounts,
 		anchors = anchors,
 		force = force,
@@ -390,6 +389,11 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 	trove:Add(RunService.PostSimulation:Connect(function(dt: number)
 		if session == s then
 			postSimulation(s, dt)
+		end
+	end))
+	trove:Add(model.AttributeChanged:Connect(function(name: string)
+		if ChassisTuning.isAttribute(name) then
+			s.refit = true -- the server writes one attribute per category: once per frame is enough
 		end
 	end))
 	trove:Add(model.AncestryChanged:Connect(function()

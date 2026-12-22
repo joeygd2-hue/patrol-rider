@@ -12,7 +12,8 @@
 	Config/VehicleLooks.Camera through Vehicle/ChaseCamera (the car is ~35 %
 	of the view width parked, ~14 % at 55 mph, ~9.5 % at 150 mph); the speed
 	that drives them is smoothed by a spring, the FOV by another (Focus boost
-	adds to it). Every smoothed value uses Core/Spring (closed form), so the
+	adds to it). The eye's height follows the car through a spring too, so road
+	seams do not shake the view. Every smoothed value uses Core/Spring (closed form), so the
 	camera behaves identically at 20 and 240 FPS. Impacts shake the view
 	unless the cameraShake setting is off. Per-vehicle feel: framing scales
 	with the body width; the follow stiffness rises with the vehicle tier.
@@ -21,6 +22,9 @@
 	On exit the camera goes back to CameraType Custom on the humanoid with the
 	default field of view. In Studio the Workspace attribute DebugFreeCamera
 	(GameConfig.DebugAttributes) pauses all camera writes for screenshots.
+
+	The cockpit view (eye, head movement, free look, FOV) is
+	Cockpit/CockpitCamera; this file only switches to it.
 ]]
 
 local Players = game:GetService("Players")
@@ -38,13 +42,14 @@ local VehicleLooks = require(Shared.Config.VehicleLooks)
 local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
+local CockpitCamera = require(script.Parent.Parent.Cockpit.CockpitCamera)
 
 local CameraController = { Priority = 40 }
 
 CameraController.MODES = { "chase", "hood", "cockpit", "cinematic" }
 local LOOKS = VehicleLooks.Camera
-CameraController.BASE_FOV = 70 -- on foot and in hood/cockpit at rest
-CameraController.SPEED_FOV = 16 -- hood/cockpit: extra degrees at the governed top speed
+CameraController.BASE_FOV = 70 -- on foot and in hood at rest
+CameraController.SPEED_FOV = 16 -- hood: extra degrees at the governed top speed
 CameraController.BOOST_FOV = LOOKS.boostFov
 local BINDING = "PatrolriderVehicleCamera"
 local IS_STUDIO = RunService:IsStudio()
@@ -57,10 +62,12 @@ local lookBack = false
 local shakeAmount = 0
 local clock = 0
 local bound = false
+local drivenId = ""
 
 -- Per-drive smoothing state.
 local heading = Spring.new(Vector3.new(0, 0, -1), 1.6, 1)
 local chaseMph = Spring.new(0, LOOKS.speedFrequency, 1) -- speed (mph) that drives the chase framing
+local eyeHeight = Spring.new(0, LOOKS.heightFrequency, 1) -- smoothed height of the car, world Y
 local fov = Spring.new(70, LOOKS.fovFrequency, 1)
 local cinematicPoint: Vector3? = nil
 
@@ -101,6 +108,10 @@ end
 -- Selects "chase" | "hood" | "cockpit" | "cinematic"; unknown modes are ignored.
 function CameraController.setMode(newMode: string)
 	if table.find(CameraController.MODES, newMode) then
+		if newMode ~= mode then
+			CockpitCamera.leave()
+			CockpitCamera.reset(drivenId)
+		end
 		mode = newMode
 		cinematicPoint = nil
 	end
@@ -155,11 +166,8 @@ function CameraController.computePose(carFrame: CFrame, speed: number, dt: numbe
 	local fieldOfView = fov:Step(dt)
 	local up = Vector3.yAxis
 
-	if mode == "hood" or mode == "cockpit" then
-		local local_ = if mode == "hood"
-			then Vector3.new(0, feel.lookHeight * 0.55, -feel.length * 0.18)
-			else Vector3.new(-1.1, feel.lookHeight * 0.4, -feel.length * 0.02)
-		local eye = carFrame * local_
+	if mode == "hood" then
+		local eye = carFrame * Vector3.new(0, feel.lookHeight * 0.55, -feel.length * 0.18)
 		local look = if lookBack then -carFrame.LookVector else carFrame.LookVector
 		return CFrame.lookAt(eye, eye + look * 10, carFrame.UpVector), fieldOfView
 	elseif mode == "cinematic" then
@@ -173,9 +181,16 @@ function CameraController.computePose(carFrame: CFrame, speed: number, dt: numbe
 
 	-- chase
 	heading.Target = forward
+	local fast = math.clamp((chaseMph.Value - 60) / 100, 0, 1)
+	heading.Frequency = feel.stiffness * (1 + LOOKS.headingSpeedGain * fast)
+	if math.abs(position.Y - eyeHeight.Value) > LOOKS.heightSnap then
+		eyeHeight:Snap(position.Y)
+	end
+	eyeHeight.Target = position.Y
+	local centre = Vector3.new(position.X, eyeHeight:Step(dt), position.Z)
 	local smoothed = flat(heading:Step(dt), forward)
 	local direction = if lookBack then -forward else smoothed
-	return ChaseCamera.pose(position, feel.centreHeight, direction, framing), fieldOfView
+	return ChaseCamera.pose(centre, feel.centreHeight, direction, framing), fieldOfView
 end
 
 local function render(dt: number)
@@ -191,6 +206,22 @@ local function render(dt: number)
 	end
 	local state = VehicleController.getState()
 	local speed = if state then state.speed else 0
+	if mode == "cockpit" then
+		local view = CockpitCamera.step(
+			root.CFrame,
+			root.AssemblyLinearVelocity,
+			if state then state.steer else 0,
+			lookBack,
+			if VehicleController.isBoosting() then CameraController.BOOST_FOV else 0,
+			ProfileController.getSetting("cameraShake") ~= false,
+			dt
+		)
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.CFrame = view.cframe + shakeOffset(dt) * 0.35
+		cam.FieldOfView = view.fov
+		cam.Focus = view.focus
+		return
+	end
 	local pose, fieldOfView = CameraController.computePose(root.CFrame, speed, dt, VehicleController.isBoosting())
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = pose + shakeOffset(dt)
@@ -200,6 +231,8 @@ end
 
 local function onEntered(model: Model, vehicleId: string)
 	setupFeel(vehicleId)
+	drivenId = vehicleId
+	CockpitCamera.reset(vehicleId)
 	local saved = ProfileController.getSetting("cameraMode")
 	if type(saved) == "string" then
 		CameraController.setMode(saved)
@@ -208,6 +241,7 @@ local function onEntered(model: Model, vehicleId: string)
 	local forward = if root then flat(root.CFrame.LookVector, Vector3.new(0, 0, -1)) else Vector3.new(0, 0, -1)
 	heading:Snap(forward)
 	chaseMph:Snap(0)
+	eyeHeight:Snap(if root then root.CFrame.Position.Y else 0)
 	fov:Snap(ChaseCamera.frame(feel.body, 0).fov)
 	shakeAmount = 0
 	lookBack = false
@@ -223,6 +257,7 @@ local function onEntered(model: Model, vehicleId: string)
 end
 
 local function onExited()
+	CockpitCamera.leave()
 	if bound then
 		bound = false
 		RunService:UnbindFromRenderStep(BINDING)
@@ -244,6 +279,7 @@ end
 function CameraController.Init(_self: any) end
 
 function CameraController.Start(_self: any)
+	CockpitCamera.connect()
 	VehicleController.Entered:Connect(onEntered)
 	VehicleController.Exited:Connect(onExited)
 	VehicleController.Impact:Connect(function(relativeSpeed: number, _position: Vector3)

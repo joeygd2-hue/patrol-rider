@@ -62,6 +62,7 @@ local steerTouch: InputObject? = nil
 local steer = 0
 local buttons: { [string]: TextButton } = {}
 local pressedBy: { [string]: InputObject } = {}
+local hiddenBy: { [string]: boolean } = {}
 
 local function isPress(input: InputObject): boolean
 	local kind = input.UserInputType
@@ -74,7 +75,7 @@ local function applyVisibility()
 		return
 	end
 	local touch = InputController.getDevice() == "touch"
-	local visible = touch and VehicleController.getModel() ~= nil
+	local visible = touch and VehicleController.getModel() ~= nil and next(hiddenBy) == nil
 	if screen.Enabled ~= visible then
 		screen.Enabled = visible
 		if not visible then
@@ -85,6 +86,12 @@ local function applyVisibility()
 	end
 	HudController.setLayout(if touch then "touch" else "default")
 	RadarUiController.setLayout(if touch then "touch" else "default")
+end
+
+-- Hides (or shows again) the controls for `reason` ("bay": the customisation bay).
+function TouchControlsController.setHidden(reason: string, hidden: boolean)
+	hiddenBy[reason] = if hidden then true else nil
+	applyVisibility()
 end
 
 -- Steering value for a touch at screen x over a pad spanning [left, left + width]:

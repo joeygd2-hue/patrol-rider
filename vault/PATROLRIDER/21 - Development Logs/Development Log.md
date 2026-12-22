@@ -37,3 +37,10 @@
 - Verified in Studio by the local session on the build before this round: Rojo boot, traffic on the client (B-011), 60 fps at headquarters. Studio had been opening builds with Soft lighting (B-014, fixed).
 - Found while merging: all players deployed on one spot (B-015, fixed).
 - Outside knowledge: 15 redistributable sources in `23 - External Vaults`.
+
+## 2026-12-22 — Suspects that fight back
+- A fleeing suspect used to drive one steady line. It now has a driver style (six) and makes announced moves: runs, brake checks, cuts, fakes, rams, exit dives. Beating a move takes Resolve; a beaten suspect makes mistakes that open the way to the arrest. Rules in `Config/SuspectConfig`, decisions in `Pursuit/SuspectDriver`, driving in `Traffic/TrafficManeuver`.
+- Suspects overtake with foresight, use the shoulder only when it is free, and brake late. In 50 simulated pursuits (98 minutes): no overlaps with other cars, 19 sudden stops.
+- The HUD calls out the move before it happens; tyre smoke and squeal at the suspect's car.
+- Difficulty measured with a simulated officer (`tools/pursuit/chase.luau`, 480 pursuits): D1 91 to 100 % caught, D5 62 to 87 %. Table in `docs/reports/pursuit.md`. Offline only; how it feels to drive is unknown until someone plays it.
+- The profile's top speed is now the speed held for one second on the server, not a spike.

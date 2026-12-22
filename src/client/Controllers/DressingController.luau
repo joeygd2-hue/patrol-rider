@@ -35,6 +35,7 @@ local Signage = require(Shared.World.Dressing.Signage)
 local Trove = require(Shared.Core.Trove)
 local WorldData = require(Shared.World.WorldData)
 
+local ParkedMeshes = require(script.Parent.Parent.CarMesh.ParkedMeshes)
 local DecorController = require(script.Parent.DecorController)
 local ProfileController = require(script.Parent.ProfileController)
 
@@ -46,7 +47,7 @@ type Unit = {
 	items: { Item },
 	centre: Vector3,
 	reach: number, -- added to the camera distance test (landmark radius)
-	class: "small" | "medium" | "large" | "far" | "near",
+	class: "small" | "medium" | "large" | "skyline" | "far" | "near",
 	landmark: Dressing.Landmark?,
 	distance: number,
 }
@@ -69,13 +70,14 @@ local builder: Dressing.Builder? = nil
 local set: Dressing.DressingSet? = nil
 local inst: Instancer.Instancer? = nil
 local units: { [string]: Unit } = {}
-local landmarkUnits: { Unit } = {}
+local landmarkUnits: { Unit } = {} -- landmarks and Beltway skyline cells (checked every pass)
 local live: { [string]: Live } = {}
 local queue: { Unit } = {}
 local started = false
 local refreshTimer = math.huge
 local lightTimer = math.huge
 local animTimer = 0
+local detailTimer = 0
 local night = false
 local nightOverride: boolean? = nil
 local lastFrameInstances = 0
@@ -128,11 +130,11 @@ local function indexUnits(current: Dressing.DressingSet)
 	table.clear(units)
 	table.clear(landmarkUnits)
 	for key, cell in current.cells do
-		for _, class in { "small", "medium", "large" } do
+		for _, class in { "small", "medium", "large", "skyline" } do
 			local items = (cell :: any)[class] :: { Item }
 			if #items > 0 then
 				local id = `{key}:{class}`
-				units[id] = {
+				local unit: Unit = {
 					id = id,
 					items = items,
 					centre = cell.centre,
@@ -140,6 +142,10 @@ local function indexUnits(current: Dressing.DressingSet)
 					class = class :: any,
 					distance = 0,
 				}
+				units[id] = unit
+				if class == "skyline" then
+					table.insert(landmarkUnits, unit)
+				end
 			end
 		end
 	end
@@ -516,6 +522,16 @@ function DressingController.update(dt: number)
 		refreshTimer = 0
 		refresh(origin)
 	end
+	detailTimer += dt
+	if detailTimer >= CFG.parked.detailInterval and inst then
+		detailTimer = 0
+		local low = isLow()
+		inst:detail(
+			origin,
+			if low then CFG.parked.lowMeshRadius else CFG.parked.meshRadius,
+			if low then CFG.parked.lowMeshCars else CFG.parked.meshCars
+		)
+	end
 	buildSome(if isLow() then CFG.lowInstancesPerFrame else CFG.instancesPerFrame)
 	lightTimer += dt
 	if lightTimer >= CFG.lightInterval then
@@ -616,6 +632,7 @@ function DressingController.Start(_self: any)
 	localFolder.Name = "LocalDressing"
 	localFolder.Parent = workspace
 	inst = Instancer.new(localFolder)
+	Instancer.meshCar = ParkedMeshes.template
 	trove:Add(localFolder)
 	trove:Add(RunService.Heartbeat:Connect(DressingController.update))
 end

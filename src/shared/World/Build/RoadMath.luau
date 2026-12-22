@@ -56,6 +56,55 @@ function RoadMath.runs(points: { Vector3 }, tolerance: number): { Run }
 	return result
 end
 
+--[[
+	How far each run of a road reaches past its two joints, so the outer edges
+	of a horizontal turn close without a gap: half the width × tan(turn / 2),
+	plus JOINT_MARGIN, never more than `limit`. The overlap must stay this
+	small: past the joint a slab keeps its own slope, so every extra stud on a
+	bridge ramp or crest is a lip in the road (3 studs gave 0.05-stud steps
+	that threw fast cars into the air, docs/reports/vehicle-dynamics.md).
+	`before` and `after`: directions of the neighbouring roads at the ends of
+	this one, nil = open end (reaches `limit`, it overlaps a pad or a merge).
+]]
+RoadMath.JOINT_MARGIN = 0.15
+function RoadMath.jointReach(runs: { Run }, half: number, limit: number, before: Vector3?, after: Vector3?): { number }
+	local function reach(from: Vector3?, to: Vector3?): number
+		if from == nil or to == nil then
+			return limit
+		end
+		local turn = math.abs(math.atan2(from.X * to.Z - from.Z * to.X, from.X * to.X + from.Z * to.Z))
+		return math.min(limit, half * math.tan(math.min(turn, 2) / 2) + RoadMath.JOINT_MARGIN)
+	end
+	local result: { number } = {}
+	for index, run in runs do
+		local direction = run.b - run.a
+		local previous = if index > 1 then runs[index - 1].b - runs[index - 1].a else before
+		local following = if index < #runs then runs[index + 1].b - runs[index + 1].a else after
+		result[index] = math.max(reach(previous, direction), reach(direction, following))
+	end
+	return result
+end
+
+-- Directions in which roads of one class arrive at and leave their end points:
+-- arrive[key], leave[key] with key = RoadMath.pointKey(position).
+function RoadMath.endDirections(plan: Plan, class: string): ({ [string]: Vector3 }, { [string]: Vector3 })
+	local arrive: { [string]: Vector3 } = {}
+	local leave: { [string]: Vector3 } = {}
+	for _, road in plan.roads do
+		local points = road.points
+		if road.class == class and #points >= 2 then
+			leave[RoadMath.pointKey(points[1])] = points[2] - points[1]
+			arrive[RoadMath.pointKey(points[#points])] = points[#points] - points[#points - 1]
+		end
+	end
+	return arrive, leave
+end
+
+-- Key of a world position to a tenth of a stud.
+function RoadMath.pointKey(p: Vector3): string
+	return string.format("%d:%d:%d", math.round(p.X * 10), math.round(p.Y * 10), math.round(p.Z * 10))
+end
+
 -- Spatial set of points of lanes of one class (ramps: keep guardrails off
 -- them; highway: keep overpass piers off it).
 function RoadMath.classCells(plan: Plan, class: string): { [number]: boolean }

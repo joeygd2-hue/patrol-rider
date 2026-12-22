@@ -133,6 +133,8 @@ add("finish", "finish_gloss", "Gloss", 0, 1, "common", { paintMaterial = "Smooth
 add("finish", "finish_matte", "Matte", 2500, 3, "uncommon", { paintMaterial = "SmoothPlastic", paintReflectance = 0 })
 add("finish", "finish_metallic", "Metallic", 4000, 5, "rare", { paintMaterial = "Metal", paintReflectance = 0.1 })
 add("finish", "finish_satin", "Satin", 3000, 4, "uncommon", { paintMaterial = "Plastic", paintReflectance = 0.03 })
+add("finish", "finish_pearl", "Pearl", 9000, 6, "epic", { paintMaterial = "SmoothPlastic", paintReflectance = 0.2 })
+add("finish", "finish_chrome", "Chrome", 26000, 9, "legendary", { paintMaterial = "Metal", paintReflectance = 0.6 })
 add("finish", "finish_deep", "Deep Gloss", 0, 1, "epic", { paintMaterial = "Glass", paintReflectance = 0.12 }, "vip")
 
 -- Rims (rimRatio = rim diameter / tyre diameter) ---------------------------

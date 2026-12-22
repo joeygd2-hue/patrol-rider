@@ -9,87 +9,105 @@ been heard in Roblox; the Studio listening checklist is in `docs/AUDIO_PIPELINE.
 
 | id | s | RMS dBFS | peak dBFS | crest dB | LUFS (ungated) | power centroid Hz |
 |---|---|---|---|---|---|---|
-| `siren_wail` | 5.2 | -13.96 | -10.03 | 3.93 | -12.97 | 1163 |
-| `siren_yelp` | 3.84 | -14.04 | -9.1 | 4.94 | -13.07 | 1156 |
-| `siren_phaser` | 3.2 | -14.33 | -7.95 | 6.38 | -13.15 | 1293 |
-| `siren_hilo` | 3.3 | -13.96 | -10.13 | 3.82 | -13.31 | 959 |
-| `siren_mechanical` | 6.0 | -13.96 | -7.48 | 6.48 | -13.08 | 1134 |
-| `siren_rumbler` | 4.4 | -13.94 | -10.82 | 3.13 | -14.49 | 251 |
+| `siren_wail` | 5.2 | -13.96 | -8.86 | 5.1 | -12.79 | 1324 |
+| `siren_yelp` | 3.84 | -14.11 | -8.41 | 5.7 | -12.94 | 1327 |
+| `siren_phaser` | 3.2 | -14.35 | -6.97 | 7.38 | -12.98 | 1481 |
+| `siren_hilo` | 3.3 | -13.96 | -10.21 | 3.75 | -13.19 | 1048 |
+| `siren_mechanical` | 6.0 | -13.96 | -6.53 | 7.43 | -12.78 | 1392 |
+| `siren_rumbler` | 4.4 | -13.94 | -10.39 | 3.55 | -14.48 | 251 |
 | `siren_airhorn` | 1.2 | -13.0 | -5.14 | 7.87 | -12.81 | 691 |
 | `horn_standard` | 1.0 | -14.99 | -7.16 | 7.83 | -14.36 | 1029 |
 | `horn_dual` | 1.0 | -14.99 | -6.4 | 8.59 | -14.2 | 1155 |
 | `horn_deep` | 1.0 | -15.0 | -7.05 | 7.95 | -14.89 | 641 |
 | `horn_short` | 0.231 | -11.12 | -1.59 | 9.52 | -10.18 | 1277 |
-| `engine_i4_compact_idle` | 4.235 | -16.01 | -2.75 | 13.26 | -16.59 | 251 |
-| `engine_i4_compact_low` | 3.025 | -16.0 | -4.19 | 11.81 | -16.43 | 315 |
-| `engine_i4_compact_mid` | 2.982 | -16.02 | -5.97 | 10.05 | -16.42 | 327 |
-| `engine_i4_compact_high` | 3.0 | -16.01 | -8.18 | 7.83 | -16.42 | 307 |
-| `engine_i4_compact_off_low` | 2.981 | -16.06 | -5.26 | 10.8 | -16.47 | 325 |
-| `engine_i4_compact_off_high` | 2.993 | -16.02 | -2.21 | 13.81 | -16.33 | 385 |
-| `engine_v6_sedan_idle` | 4.2 | -15.98 | -3.23 | 12.75 | -16.71 | 182 |
-| `engine_v6_sedan_low` | 3.0 | -15.99 | -6.38 | 9.61 | -16.56 | 221 |
-| `engine_v6_sedan_mid` | 3.01 | -15.99 | -7.99 | 8.0 | -16.57 | 201 |
-| `engine_v6_sedan_high` | 3.0 | -15.98 | -7.68 | 8.3 | -16.25 | 420 |
-| `engine_v6_sedan_off_low` | 2.981 | -16.01 | -7.2 | 8.81 | -16.61 | 208 |
-| `engine_v6_sedan_off_high` | 3.014 | -15.99 | -2.5 | 13.49 | -16.49 | 269 |
-| `engine_v6_turbo_idle` | 4.2 | -15.98 | -3.05 | 12.93 | -16.64 | 211 |
-| `engine_v6_turbo_low` | 3.0 | -16.0 | -4.08 | 11.91 | -16.43 | 300 |
-| `engine_v6_turbo_mid` | 2.995 | -16.0 | -5.75 | 10.25 | -16.44 | 290 |
-| `engine_v6_turbo_high` | 3.0 | -16.02 | -6.85 | 9.17 | -16.2 | 467 |
-| `engine_v6_turbo_off_low` | 2.981 | -16.05 | -2.04 | 14.01 | -16.46 | 325 |
-| `engine_v6_turbo_off_high` | 3.01 | -16.0 | -2.41 | 13.58 | -16.34 | 372 |
-| `engine_v8_suv_idle` | 4.16 | -15.97 | -5.22 | 10.76 | -16.77 | 148 |
-| `engine_v8_suv_low` | 2.971 | -15.99 | -6.55 | 9.44 | -16.57 | 198 |
-| `engine_v8_suv_mid` | 3.005 | -16.02 | -7.26 | 8.76 | -16.45 | 304 |
-| `engine_v8_suv_high` | 3.0 | -16.02 | -8.29 | 7.73 | -16.27 | 433 |
-| `engine_v8_suv_off_low` | 2.981 | -16.02 | -2.29 | 13.74 | -16.56 | 226 |
-| `engine_v8_suv_off_high` | 3.008 | -15.98 | -8.02 | 7.96 | -16.4 | 328 |
-| `engine_v8_sedan_idle` | 4.2 | -15.98 | -3.54 | 12.44 | -16.65 | 193 |
-| `engine_v8_sedan_low` | 3.0 | -15.99 | -7.74 | 8.24 | -16.53 | 226 |
-| `engine_v8_sedan_mid` | 2.982 | -16.02 | -7.54 | 8.47 | -16.36 | 356 |
-| `engine_v8_sedan_high` | 3.0 | -15.99 | -9.65 | 6.34 | -16.2 | 462 |
-| `engine_v8_sedan_off_low` | 2.981 | -16.01 | -1.98 | 14.03 | -16.58 | 216 |
-| `engine_v8_sedan_off_high` | 2.997 | -16.03 | -2.06 | 13.97 | -16.47 | 329 |
-| `engine_v8_muscle_idle` | 4.154 | -15.99 | -3.22 | 12.77 | -16.69 | 197 |
-| `engine_v8_muscle_low` | 3.004 | -15.98 | -7.53 | 8.45 | -16.57 | 201 |
-| `engine_v8_muscle_mid` | 3.011 | -16.07 | -8.0 | 8.07 | -16.38 | 379 |
-| `engine_v8_muscle_high` | 3.0 | -16.02 | -9.7 | 6.32 | -16.29 | 424 |
-| `engine_v8_muscle_off_low` | 2.994 | -16.08 | -1.8 | 14.28 | -16.64 | 242 |
-| `engine_v8_muscle_off_high` | 2.997 | -16.15 | -1.54 | 14.61 | -16.58 | 337 |
-| `engine_v10_super_idle` | 4.2 | -16.02 | -3.78 | 12.24 | -16.33 | 406 |
-| `engine_v10_super_low` | 2.971 | -16.04 | -7.08 | 8.96 | -16.0 | 607 |
-| `engine_v10_super_mid` | 2.999 | -16.01 | -8.32 | 7.69 | -16.07 | 562 |
-| `engine_v10_super_high` | 3.0 | -16.0 | -9.28 | 6.72 | -15.76 | 751 |
-| `engine_v10_super_off_low` | 2.981 | -16.1 | -1.67 | 14.44 | -16.09 | 635 |
-| `engine_v10_super_off_high` | 2.995 | -16.15 | -1.61 | 14.55 | -15.85 | 826 |
-| `engine_v12_exotic_idle` | 4.133 | -16.0 | -5.16 | 10.84 | -16.44 | 307 |
-| `engine_v12_exotic_low` | 2.984 | -15.99 | -7.83 | 8.16 | -16.35 | 341 |
-| `engine_v12_exotic_mid` | 3.009 | -16.0 | -8.01 | 7.99 | -15.81 | 709 |
-| `engine_v12_exotic_high` | 3.0 | -15.99 | -9.34 | 6.66 | -15.43 | 958 |
-| `engine_v12_exotic_off_low` | 2.981 | -16.02 | -1.77 | 14.25 | -16.37 | 376 |
-| `engine_v12_exotic_off_high` | 2.996 | -15.99 | -2.05 | 13.94 | -15.98 | 607 |
-| `engine_v8_hyper_idle` | 4.133 | -16.0 | -3.46 | 12.53 | -16.47 | 304 |
-| `engine_v8_hyper_low` | 2.984 | -16.02 | -5.96 | 10.05 | -16.28 | 412 |
-| `engine_v8_hyper_mid` | 3.002 | -16.01 | -6.99 | 9.01 | -16.27 | 417 |
-| `engine_v8_hyper_high` | 3.0 | -16.01 | -8.47 | 7.54 | -15.96 | 623 |
-| `engine_v8_hyper_off_low` | 2.981 | -16.14 | -1.65 | 14.49 | -16.23 | 535 |
-| `engine_v8_hyper_off_high` | 3.004 | -16.04 | -1.85 | 14.19 | -16.02 | 616 |
-| `exhaust_pop_1` | 0.427 | -23.84 | -1.86 | 21.97 | -23.99 | 762 |
-| `exhaust_pop_2` | 0.427 | -23.84 | -1.59 | 22.25 | -24.05 | 706 |
-| `exhaust_pop_3` | 0.427 | -23.25 | -1.78 | 21.47 | -23.44 | 713 |
+| `engine_v8_idle` | 5.882 | -15.98 | -8.3 | 7.68 | -17.47 | 73 |
+| `engine_v8_low` | 2.771 | -15.98 | -6.48 | 9.5 | -16.62 | 175 |
+| `engine_v8_mid` | 2.684 | -16.0 | -5.43 | 10.57 | -16.53 | 245 |
+| `engine_v8_high` | 2.654 | -15.97 | -4.32 | 11.65 | -16.52 | 257 |
+| `engine_v8_top` | 2.664 | -16.02 | -3.57 | 12.45 | -16.36 | 382 |
+| `engine_v8_off_low` | 2.684 | -15.98 | -6.77 | 9.21 | -16.62 | 175 |
+| `engine_v8_off_high` | 2.645 | -16.0 | -3.56 | 12.44 | -16.62 | 221 |
+| `engine_v8_blown_idle` | 5.855 | -15.97 | -4.13 | 11.83 | -16.9 | 128 |
+| `engine_v8_blown_low` | 2.764 | -15.96 | -5.8 | 10.17 | -16.65 | 164 |
+| `engine_v8_blown_mid` | 2.691 | -16.0 | -5.97 | 10.03 | -16.65 | 234 |
+| `engine_v8_blown_high` | 2.652 | -16.0 | -4.8 | 11.21 | -16.55 | 306 |
+| `engine_v8_blown_top` | 3.471 | -16.02 | -3.78 | 12.23 | -16.21 | 469 |
+| `engine_v8_blown_off_low` | 2.691 | -16.01 | -5.02 | 11.0 | -16.88 | 192 |
+| `engine_v8_blown_off_high` | 2.621 | -16.02 | -5.03 | 10.99 | -16.67 | 245 |
+| `engine_v8_turbo_idle` | 4.8 | -16.0 | -7.64 | 8.35 | -18.03 | 84 |
+| `engine_v8_turbo_low` | 2.77 | -16.01 | -4.76 | 11.25 | -16.72 | 247 |
+| `engine_v8_turbo_mid` | 2.673 | -16.01 | -5.55 | 10.46 | -16.58 | 318 |
+| `engine_v8_turbo_high` | 2.651 | -16.0 | -4.29 | 11.71 | -16.61 | 254 |
+| `engine_v8_turbo_top` | 2.66 | -16.02 | -4.6 | 11.42 | -16.36 | 394 |
+| `engine_v8_turbo_off_low` | 2.72 | -16.0 | -5.41 | 10.6 | -17.02 | 172 |
+| `engine_v8_turbo_off_high` | 2.661 | -16.02 | -3.43 | 12.59 | -16.6 | 245 |
+| `engine_i6_idle` | 5.382 | -16.01 | -4.67 | 11.34 | -16.84 | 291 |
+| `engine_i6_low` | 2.71 | -15.97 | -8.32 | 7.65 | -16.89 | 92 |
+| `engine_i6_mid` | 2.607 | -15.99 | -6.35 | 9.64 | -16.5 | 284 |
+| `engine_i6_high` | 2.646 | -16.03 | -4.85 | 11.17 | -15.91 | 842 |
+| `engine_i6_top` | 2.674 | -16.09 | -3.93 | 12.17 | -14.94 | 1615 |
+| `engine_i6_off_low` | 2.731 | -16.02 | -4.59 | 11.43 | -17.29 | 389 |
+| `engine_i6_off_high` | 2.673 | -16.09 | -3.16 | 12.93 | -15.51 | 1279 |
+| `engine_v6_idle` | 3.941 | -16.02 | -7.17 | 8.85 | -18.09 | 124 |
+| `engine_v6_low` | 2.371 | -16.0 | -7.45 | 8.56 | -16.52 | 261 |
+| `engine_v6_mid` | 2.625 | -15.99 | -7.64 | 8.35 | -16.31 | 376 |
+| `engine_v6_high` | 2.667 | -15.98 | -5.29 | 10.68 | -16.51 | 260 |
+| `engine_v6_top` | 2.662 | -16.0 | -6.06 | 9.94 | -16.39 | 367 |
+| `engine_v6_off_low` | 2.69 | -16.0 | -8.1 | 7.89 | -16.48 | 269 |
+| `engine_v6_off_high` | 2.662 | -16.02 | -7.36 | 8.67 | -16.01 | 573 |
+| `engine_f6_idle` | 4.898 | -16.0 | -6.5 | 9.5 | -16.77 | 243 |
+| `engine_f6_low` | 2.373 | -16.04 | -4.53 | 11.51 | -16.25 | 509 |
+| `engine_f6_mid` | 2.721 | -16.06 | -5.19 | 10.87 | -16.13 | 611 |
+| `engine_f6_high` | 2.604 | -16.06 | -3.6 | 12.47 | -16.03 | 688 |
+| `engine_f6_top` | 2.666 | -16.05 | -4.27 | 11.77 | -15.78 | 841 |
+| `engine_f6_off_low` | 2.574 | -16.03 | -5.87 | 10.16 | -16.65 | 365 |
+| `engine_f6_off_high` | 2.658 | -16.07 | -3.67 | 12.4 | -16.08 | 675 |
+| `engine_f4_idle` | 5.319 | -15.99 | -5.61 | 10.37 | -17.03 | 95 |
+| `engine_f4_low` | 2.709 | -16.0 | -3.96 | 12.04 | -16.66 | 161 |
+| `engine_f4_mid` | 2.707 | -16.02 | -4.3 | 11.72 | -16.5 | 270 |
+| `engine_f4_high` | 2.687 | -16.07 | -4.75 | 11.32 | -15.92 | 648 |
+| `engine_f4_top` | 2.67 | -16.09 | -5.46 | 10.63 | -15.56 | 880 |
+| `engine_f4_off_low` | 2.782 | -15.98 | -6.29 | 9.69 | -16.76 | 114 |
+| `engine_f4_off_high` | 2.672 | -16.09 | -5.47 | 10.62 | -15.48 | 916 |
+| `engine_v10_idle` | 2.693 | -16.02 | -4.43 | 11.59 | -16.96 | 183 |
+| `engine_v10_low` | 4.184 | -16.02 | -6.01 | 10.01 | -16.55 | 254 |
+| `engine_v10_mid` | 2.716 | -15.99 | -6.23 | 9.76 | -16.44 | 289 |
+| `engine_v10_high` | 2.611 | -15.97 | -5.32 | 10.65 | -15.93 | 600 |
+| `engine_v10_top` | 2.663 | -15.99 | -5.68 | 10.31 | -15.76 | 685 |
+| `engine_v10_off_low` | 2.666 | -15.99 | -5.52 | 10.47 | -16.5 | 278 |
+| `engine_v10_off_high` | 2.509 | -16.0 | -2.77 | 13.23 | -16.38 | 357 |
+| `engine_v12_idle` | 4.397 | -16.04 | -3.88 | 12.16 | -15.96 | 735 |
+| `engine_v12_low` | 3.735 | -16.08 | -3.7 | 12.38 | -15.57 | 1034 |
+| `engine_v12_mid` | 3.723 | -16.07 | -3.83 | 12.23 | -15.49 | 1232 |
+| `engine_v12_high` | 2.654 | -16.04 | -4.19 | 11.85 | -15.51 | 1195 |
+| `engine_v12_top` | 2.673 | -16.11 | -4.09 | 12.02 | -14.82 | 1803 |
+| `engine_v12_off_low` | 2.694 | -16.09 | -3.78 | 12.31 | -15.39 | 1220 |
+| `engine_v12_off_high` | 2.669 | -16.12 | -3.22 | 12.9 | -14.98 | 1759 |
+| `engine_w16_idle` | 4.8 | -15.98 | -6.82 | 9.15 | -18.66 | 97 |
+| `engine_w16_low` | 2.306 | -16.01 | -4.69 | 11.32 | -16.84 | 244 |
+| `engine_w16_mid` | 2.683 | -16.0 | -6.47 | 9.54 | -16.67 | 313 |
+| `engine_w16_high` | 2.67 | -16.03 | -3.7 | 12.33 | -16.71 | 224 |
+| `engine_w16_top` | 2.667 | -16.02 | -4.47 | 11.55 | -16.34 | 400 |
+| `engine_w16_off_low` | 2.567 | -16.02 | -5.22 | 10.8 | -17.07 | 175 |
+| `engine_w16_off_high` | 2.695 | -16.02 | -4.44 | 11.58 | -16.61 | 245 |
+| `exhaust_pop_1` | 0.345 | -23.45 | -1.98 | 21.47 | -23.38 | 615 |
+| `exhaust_pop_2` | 0.344 | -21.1 | -1.95 | 19.16 | -21.79 | 295 |
+| `exhaust_pop_3` | 0.357 | -21.24 | -2.04 | 19.2 | -20.31 | 1499 |
+| `exhaust_bang_1` | 0.501 | -18.73 | -1.94 | 16.79 | -19.33 | 285 |
+| `exhaust_bang_2` | 0.463 | -19.32 | -1.96 | 17.36 | -19.74 | 408 |
 | `turbo_whistle` | 2.0 | -20.13 | -9.43 | 10.69 | -17.25 | 4336 |
 | `turbo_blowoff` | 0.677 | -20.47 | -1.49 | 18.98 | -17.68 | 5116 |
 | `supercharger_whine` | 2.0 | -19.99 | -11.11 | 8.88 | -18.89 | 1454 |
-| `tire_squeal` | 3.0 | -18.07 | -5.07 | 13.0 | -16.46 | 1738 |
-| `tire_skid` | 3.0 | -19.15 | -6.59 | 12.56 | -18.75 | 832 |
+| `tire_squeal` | 4.075 | -18.05 | -5.84 | 12.2 | -17.42 | 919 |
+| `tire_skid` | 4.08 | -19.0 | -8.69 | 10.31 | -19.16 | 494 |
 | `road_rumble` | 6.0 | -19.13 | -6.33 | 12.8 | -19.68 | 505 |
 | `road_wet` | 5.0 | -20.22 | -3.67 | 16.55 | -17.81 | 5052 |
-| `wind` | 8.0 | -21.2 | -7.84 | 13.36 | -20.56 | 985 |
+| `wind` | 8.0 | -21.19 | -7.04 | 14.15 | -20.66 | 1123 |
 | `susp_thump_1` | 0.427 | -17.32 | -1.97 | 15.36 | -18.52 | 76 |
 | `susp_thump_2` | 0.427 | -17.52 | -2.16 | 15.36 | -18.35 | 101 |
-| `impact_light` | 0.662 | -18.06 | -1.06 | 17.01 | -17.22 | 1444 |
-| `impact_medium` | 0.977 | -18.39 | -0.84 | 17.55 | -17.87 | 1218 |
-| `impact_heavy` | 1.43 | -16.34 | -0.6 | 15.75 | -16.78 | 804 |
+| `impact_light` | 0.768 | -18.45 | -1.75 | 16.7 | -18.2 | 975 |
+| `impact_medium` | 1.13 | -14.93 | -0.78 | 14.16 | -15.23 | 670 |
+| `impact_heavy` | 1.68 | -13.35 | -0.58 | 12.77 | -15.06 | 365 |
 | `radio_static` | 4.0 | -24.22 | -9.69 | 14.54 | -22.44 | 2028 |
 | `radio_squelch` | 0.271 | -22.79 | -1.6 | 21.19 | -21.04 | 2004 |
 | `radio_click` | 0.049 | -19.89 | -2.13 | 17.76 | -17.95 | 2219 |
@@ -126,83 +144,102 @@ been heard in Roblox; the Studio listening checklist is in `docs/AUDIO_PIPELINE.
 
 ## Engine loops
 
-Line spacing = strongest periodicity of the band-limited loop (autocorrelation); it equals the
-engine-cycle rate (rpm / 120) when the bank asymmetry / per-cylinder character makes the
-half orders audible (V8 burble), and the firing rate when the engine is even (V12 silk).
+Cut from recordings (`assets/audio/SOURCES.md`); how close each loop is to its recording, and how far the
+former synthetic loops were, is in `docs/reports/audio-engines.md`. Line spacing = strongest periodicity of
+the band-limited loop (autocorrelation).
 
-| profile | layer | ref rpm | cycle Hz | firing Hz | line spacing Hz | power centroid Hz | lope Hz | lope depth dB |
-|---|---|---|---|---|---|---|---|---|
-| i4_compact | idle | 850.0 | 7.08 | 28.33 | 14.22 | 251 | 0.714 | 1.74 |
-| i4_compact | low | 1785.0 | 14.87 | 59.5 | 19.84 | 315 |  |  |
-| i4_compact | mid | 3139.0 | 26.16 | 104.63 | 34.89 | 327 |  |  |
-| i4_compact | high | 5520.0 | 46.0 | 184.0 | 92.07 | 307 |  |  |
-| i4_compact | off_low | 2052.8 | 17.11 | 68.43 | 17.11 | 325 |  |  |
-| i4_compact | off_high | 4370.7 | 36.42 | 145.69 | 36.42 | 385 |  |  |
-| v6_sedan | idle | 800.0 | 6.67 | 40.0 | 39.98 | 182 | 0.714 | 1.33 |
-| v6_sedan | low | 1680.0 | 14.0 | 84.0 | 21.0 | 221 |  |  |
-| v6_sedan | mid | 2909.8 | 24.25 | 145.49 | 36.39 | 201 |  |  |
-| v6_sedan | high | 5040.0 | 42.0 | 252.0 | 42.0 | 420 |  |  |
-| v6_sedan | off_low | 1932.0 | 16.1 | 96.6 | 16.1 | 208 |  |  |
-| v6_sedan | off_high | 4021.1 | 33.51 | 201.05 | 40.2 | 269 |  |  |
-| v6_turbo | idle | 800.0 | 6.67 | 40.0 | 20.0 | 211 | 0.714 | 1.54 |
-| v6_turbo | low | 1680.0 | 14.0 | 84.0 | 28.0 | 300 |  |  |
-| v6_turbo | mid | 3045.2 | 25.38 | 152.26 | 152.07 | 290 |  |  |
-| v6_turbo | high | 5520.0 | 46.0 | 276.0 | 137.81 | 467 |  |  |
-| v6_turbo | off_low | 1932.0 | 16.1 | 96.6 | 16.1 | 325 |  |  |
-| v6_turbo | off_high | 4305.0 | 35.87 | 215.25 | 214.08 | 372 |  |  |
-| v8_suv | idle | 750.0 | 6.25 | 50.0 | 50.06 | 148 | 0.723 | 3.07 |
-| v8_suv | low | 1575.0 | 13.12 | 105.0 | 105.25 | 198 |  |  |
-| v8_suv | mid | 2795.0 | 23.29 | 186.33 | 23.28 | 304 |  |  |
-| v8_suv | high | 4960.0 | 41.33 | 330.67 | 41.33 | 433 |  |  |
-| v8_suv | off_low | 1811.3 | 15.09 | 120.75 | 120.82 | 226 |  |  |
-| v8_suv | off_high | 3909.5 | 32.58 | 260.63 | 130.47 | 328 |  |  |
-| v8_sedan | idle | 800.0 | 6.67 | 53.33 | 53.52 | 193 | 0.714 | 3.63 |
-| v8_sedan | low | 1680.0 | 14.0 | 112.0 | 14.0 | 226 |  |  |
-| v8_sedan | mid | 2978.3 | 24.82 | 198.55 | 24.82 | 356 |  |  |
-| v8_sedan | high | 5280.0 | 44.0 | 352.0 | 44.01 | 462 |  |  |
-| v8_sedan | off_low | 1932.0 | 16.1 | 128.8 | 16.1 | 216 |  |  |
-| v8_sedan | off_high | 4163.8 | 34.7 | 277.59 | 139.56 | 329 |  |  |
-| v8_muscle | idle | 780.0 | 6.5 | 52.0 | 26.49 | 197 | 0.723 | 10.98 |
-| v8_muscle | low | 1638.0 | 13.65 | 109.2 | 13.65 | 201 |  |  |
-| v8_muscle | mid | 3028.7 | 25.24 | 201.91 | 25.24 | 379 |  |  |
-| v8_muscle | high | 5600.0 | 46.67 | 373.33 | 46.67 | 424 |  |  |
-| v8_muscle | off_low | 1883.7 | 15.7 | 125.58 | 125.28 | 242 |  |  |
-| v8_muscle | off_high | 4324.2 | 36.04 | 288.28 | 133.64 | 337 |  |  |
-| v10_super | idle | 1000.0 | 8.33 | 83.33 | 83.36 | 406 | 0.714 | 2.63 |
-| v10_super | low | 2100.0 | 17.5 | 175.0 | 17.5 | 607 |  |  |
-| v10_super | mid | 3801.1 | 31.68 | 316.76 | 317.27 | 562 |  |  |
-| v10_super | high | 6880.0 | 57.33 | 573.33 | 286.36 | 751 |  |  |
-| v10_super | off_low | 2415.0 | 20.13 | 201.25 | 25.16 | 635 |  |  |
-| v10_super | off_high | 5369.5 | 44.75 | 447.46 | 148.99 | 826 |  |  |
-| v12_exotic | idle | 900.0 | 7.5 | 90.0 | 90.0 | 307 | 0.732 | 1.2 |
-| v12_exotic | low | 1890.0 | 15.75 | 189.0 | 15.75 | 341 |  |  |
-| v12_exotic | mid | 3389.9 | 28.25 | 338.99 | 28.25 | 709 |  |  |
-| v12_exotic | high | 6080.0 | 50.67 | 608.0 | 50.69 | 958 |  |  |
-| v12_exotic | off_low | 2173.5 | 18.11 | 217.35 | 218.32 | 376 |  |  |
-| v12_exotic | off_high | 4766.8 | 39.72 | 476.68 | 238.38 | 607 |  |  |
-| v8_hyper | idle | 900.0 | 7.5 | 60.0 | 60.16 | 304 | 0.732 | 3.12 |
-| v8_hyper | low | 1890.0 | 15.75 | 126.0 | 15.75 | 412 |  |  |
-| v8_hyper | mid | 3477.9 | 28.98 | 231.86 | 38.65 | 417 |  |  |
-| v8_hyper | high | 6400.0 | 53.33 | 426.67 | 53.33 | 623 |  |  |
-| v8_hyper | off_low | 2173.5 | 18.11 | 144.9 | 36.24 | 535 |  |  |
-| v8_hyper | off_high | 4953.8 | 41.28 | 330.25 | 41.29 | 616 |  |  |
+| bank | layer | origin | ref rpm | cycle Hz | firing Hz | line spacing Hz | power centroid Hz | lope Hz | lope depth dB |
+|---|---|---|---|---|---|---|---|---|---|
+| v8 | idle | recording | 714 | 5.95 | 47.6 | 5.95 | 73 | 2.735 | 0.44 |
+| v8 | low | recording | 1750 | 14.58 | 116.67 | 14.57 | 175 |  |  |
+| v8 | mid | recording | 2950 | 24.58 | 196.67 | 24.54 | 245 |  |  |
+| v8 | high | recording | 4500 | 37.5 | 300.0 | 37.47 | 257 |  |  |
+| v8 | top | recording | 6350 | 52.92 | 423.33 | 53.07 | 382 |  |  |
+| v8 | off_low | recording | 2250 | 18.75 | 150.0 | 18.82 | 175 |  |  |
+| v8 | off_high | recording | 4600 | 38.33 | 306.67 | 38.48 | 221 |  |  |
+| v8_blown | idle | stretched | 820 | 6.83 | 54.67 | 52.56 | 128 | 2.051 | 1.13 |
+| v8_blown | low | stretched | 1650 | 13.75 | 110.0 | 13.76 | 164 |  |  |
+| v8_blown | mid | recording | 3350 | 27.92 | 223.33 | 27.89 | 234 |  |  |
+| v8_blown | high | recording | 5000 | 41.67 | 333.33 | 41.6 | 306 |  |  |
+| v8_blown | top | recording | 6500 | 54.17 | 433.33 | 54.18 | 469 |  |  |
+| v8_blown | off_low | stretched | 2600 | 21.67 | 173.33 | 21.64 | 192 |  |  |
+| v8_blown | off_high | recording | 5400 | 45.0 | 360.0 | 44.77 | 245 |  |  |
+| v8_turbo | idle | derived | 950 | 7.92 | 63.33 | 7.92 | 84 | 1.667 | 0.26 |
+| v8_turbo | low | derived | 1900 | 15.83 | 126.67 | 15.81 | 247 |  |  |
+| v8_turbo | mid | derived | 3100 | 25.83 | 206.67 | 25.77 | 318 |  |  |
+| v8_turbo | high | derived | 4700 | 39.17 | 313.33 | 78.33 | 254 |  |  |
+| v8_turbo | top | derived | 6500 | 54.17 | 433.33 | 54.31 | 394 |  |  |
+| v8_turbo | off_low | derived | 2200 | 18.33 | 146.67 | 22.71 | 172 |  |  |
+| v8_turbo | off_high | derived | 4500 | 37.5 | 300.0 | 37.66 | 245 |  |  |
+| i6 | idle | recording | 706 | 5.88 | 35.3 | 17.63 | 291 | 2.991 | 0.62 |
+| i6 | low | recording | 1500 | 12.5 | 75.0 | 37.63 | 92 |  |  |
+| i6 | mid | recording | 3100 | 25.83 | 155.0 | 25.83 | 284 |  |  |
+| i6 | high | recording | 4800 | 40.0 | 240.0 | 40.02 | 842 |  |  |
+| i6 | top | recording | 6700 | 55.83 | 335.0 | 55.89 | 1615 |  |  |
+| i6 | off_low | recording | 3200 | 26.67 | 160.0 | 40.27 | 389 |  |  |
+| i6 | off_high | recording | 5200 | 43.33 | 260.0 | 43.36 | 1279 |  |  |
+| v6 | idle | recording | 760 | 6.33 | 38.0 | 19.03 | 124 | 1.538 | 1.02 |
+| v6 | low | recording | 1650 | 13.75 | 82.5 | 41.25 | 261 |  |  |
+| v6 | mid | recording | 3000 | 25.0 | 150.0 | 24.99 | 376 |  |  |
+| v6 | high | recording | 4500 | 37.5 | 225.0 | 74.87 | 260 |  |  |
+| v6 | top | recording | 6300 | 52.5 | 315.0 | 78.75 | 367 |  |  |
+| v6 | off_low | recording | 2000 | 16.67 | 100.0 | 16.67 | 269 |  |  |
+| v6 | off_high | stretched | 4000 | 33.33 | 200.0 | 33.36 | 573 |  |  |
+| f6 | idle | stretched | 980 | 8.17 | 49.0 | 8.17 | 243 | 2.68 | 0.5 |
+| f6 | low | recording | 1850 | 15.42 | 92.5 | 15.49 | 509 |  |  |
+| f6 | mid | recording | 3200 | 26.67 | 160.0 | 53.71 | 611 |  |  |
+| f6 | high | derived | 4900 | 40.83 | 245.0 | 40.83 | 688 |  |  |
+| f6 | top | derived | 6700 | 55.83 | 335.0 | 55.82 | 841 |  |  |
+| f6 | off_low | recording | 2400 | 20.0 | 120.0 | 20.17 | 365 |  |  |
+| f6 | off_high | derived | 4900 | 40.83 | 245.0 | 40.87 | 675 |  |  |
+| f4 | idle | recording | 722 | 6.02 | 24.07 | 6.02 | 95 | 1.887 | 1.29 |
+| f4 | low | recording | 1850 | 15.42 | 61.67 | 30.82 | 161 |  |  |
+| f4 | mid | recording | 3300 | 27.5 | 110.0 | 27.39 | 270 |  |  |
+| f4 | high | recording | 5000 | 41.67 | 166.67 | 41.64 | 648 |  |  |
+| f4 | top | recording | 6800 | 56.67 | 226.67 | 56.68 | 880 |  |  |
+| f4 | off_low | recording | 1750 | 14.58 | 58.33 | 14.67 | 114 |  |  |
+| f4 | off_high | recording | 4900 | 40.83 | 163.33 | 40.87 | 916 |  |  |
+| v10 | idle | recording | 802 | 6.68 | 66.83 | 6.68 | 183 | 0.377 | 4.4 |
+| v10 | low | recording | 1950 | 16.25 | 162.5 | 16.25 | 254 |  |  |
+| v10 | mid | recording | 3600 | 30.0 | 300.0 | 30.02 | 289 |  |  |
+| v10 | high | recording | 5700 | 47.5 | 475.0 | 47.47 | 600 |  |  |
+| v10 | top | recording | 7300 | 60.83 | 608.33 | 60.83 | 685 |  |  |
+| v10 | off_low | recording | 2700 | 22.5 | 225.0 | 37.5 | 278 |  |  |
+| v10 | off_high | recording | 5600 | 46.67 | 466.67 | 235.83 | 357 |  |  |
+| v12 | idle | recording | 1050 | 8.75 | 105.0 | 26.23 | 735 | 2.989 | 0.75 |
+| v12 | low | recording | 1560 | 13.0 | 156.0 | 38.99 | 1034 |  |  |
+| v12 | mid | recording | 2750 | 22.92 | 275.0 | 22.92 | 1232 |  |  |
+| v12 | high | recording | 4100 | 34.17 | 410.0 | 205.12 | 1195 |  |  |
+| v12 | top | derived | 6900 | 57.5 | 690.0 | 57.57 | 1803 |  |  |
+| v12 | off_low | stretched | 2900 | 24.17 | 290.0 | 48.25 | 1220 |  |  |
+| v12 | off_high | derived | 5400 | 45.0 | 540.0 | 45.05 | 1759 |  |  |
+| w16 | idle | derived | 900 | 7.5 | 120.0 | 7.5 | 97 | 2.292 | 0.85 |
+| w16 | low | derived | 1850 | 15.42 | 246.67 | 15.38 | 244 |  |  |
+| w16 | mid | derived | 3000 | 25.0 | 400.0 | 24.94 | 313 |  |  |
+| w16 | high | derived | 4500 | 37.5 | 600.0 | 37.18 | 224 |  |  |
+| w16 | top | derived | 6200 | 51.67 | 826.67 | 51.76 | 400 |  |  |
+| w16 | off_low | derived | 2200 | 18.33 | 293.33 | 17.28 | 175 |  |  |
+| w16 | off_high | derived | 4300 | 35.83 | 573.33 | 36.03 | 245 |  |  |
 
 ## Mix sheet (offline estimate)
 
 From `tools/audio/mixsheet.py`: file RMS + base volume + runtime volume + bus level + default user
-volume + ducks. Engine profile `v8_sedan`. Limiter MaxLevel -1.0 dBFS,
+volume + ducks. Engine profile `v8_sedan`, stock unless said. Limiter MaxLevel -1.0 dBFS,
 compressor threshold -14.0 dB at 2.5:1.
 
 | scene | sources (dBFS RMS) | sum RMS | coherent peak | engine over next |
 |---|---|---|---|---|
-| idle at a standstill | engine_v8_sedan_idle -27.3, amb_city -40.5 | -27.1 | -13.1 | +13.2 dB |
-| cruise 120 studs/s, part throttle | engine_v8_sedan_mid -19.8, road_rumble -29.8, wind -38.8 | -19.4 | -6.6 | +9.9 dB |
-| full throttle 220 studs/s | engine_v8_sedan_high -15.6, road_rumble -24.7, wind -30.4 | -15.0 | -2.6 | +9.0 dB |
-| pursuit: full throttle + own siren | engine_v8_sedan_high -15.6, siren_wail -22.0, road_rumble -24.7, wind -30.4 | -14.2 | -1.3 | +6.3 dB |
-| wet road 180 studs/s | engine_v8_sedan_high -16.7, road_wet -25.8, road_rumble -30.8, wind -33.2, amb_rain -36.7 | -15.9 | -0.4 | +9.1 dB |
-| cornering hard (squeal) | engine_v8_sedan_mid -17.8, tire_squeal -24.4, road_rumble -28.5, wind -36.6 | -16.6 | -1.5 | +6.6 dB |
-| radio over a pursuit | engine_v8_sedan_high -18.7, siren_wail -26.4, road_rumble -27.8, wind -33.5, radio_static -45.3 | -17.5 | -4.1 | +7.7 dB |
+| idle at a standstill | engine_v8_idle -28.6, amb_city -40.5 | -28.3 | -17.6 | +11.9 dB |
+| cruise 120 studs/s, part throttle | engine_v8_mid -21.1, road_rumble -29.8, wind -42.7 | -20.6 | -6.7 | +8.6 dB |
+| full throttle 220 studs/s | engine_v8_high -17.0, road_rumble -24.7, wind -33.7 | -16.3 | -1.3 | +7.7 dB |
+| full throttle 320 studs/s (200 mph) | engine_v8_top -16.6, road_rumble -24.1, wind -28.2 | -15.6 | 0.4 | +7.5 dB |
+| the same, exhaust and engine stage 4 | engine_v8_top -6.9, road_rumble -24.1, wind -28.2 | -6.8 | 2.5 | +17.2 dB |
+| pursuit, stage 4 + own siren | engine_v8_high -7.2, siren_wail -21.0, road_rumble -24.7, wind -33.7 | -6.9 | 2.5 | +13.8 dB |
+| pursuit: full throttle + own siren | engine_v8_high -17.0, siren_wail -21.0, road_rumble -24.7, wind -33.7 | -15.0 | 0.2 | +4.0 dB |
+| wet road 180 studs/s | engine_v8_high -18.0, road_wet -25.8, road_rumble -30.8, amb_rain -36.7, wind -36.7 | -17.1 | 0.6 | +7.7 dB |
+| cornering hard (squeal) | engine_v8_mid -19.2, tire_squeal -24.4, road_rumble -28.5, wind -40.4 | -17.6 | -1.8 | +5.3 dB |
+| radio over a pursuit | engine_v8_high -20.1, siren_wail -25.4, road_rumble -27.8, wind -36.8, radio_static -45.3 | -18.4 | -2.7 | +5.3 dB |
 | hub on foot | amb_hq -29.5 | -29.5 | -16.4 | - |
-| main menu | music_menu -21.0 | -21.0 | -6.3 | - |
+| main menu | music_menu -20.9 | -20.9 | -6.2 | - |
 
 Rules: all pass.

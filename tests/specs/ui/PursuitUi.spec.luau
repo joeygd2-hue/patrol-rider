@@ -114,6 +114,48 @@ return function(t)
 		expect(ui.find(gui, "Gap").Fill.Size.X.Scale).toBe(0)
 	end)
 
+	t.it("calls out the suspect's moves: announced, under way, and the opening after a mistake", function()
+		local ui, Pursuit, send = setup()
+		local Color = ui.module("UI/Theme").Color
+		local gui = ui.gui("Pursuit")
+		send({ driver = "BRAWLER" })
+		Pursuit.refresh()
+		local strip = ui.find(gui, "Move")
+		expect(strip.Visible).toBe(false)
+		expect(ui.find(gui, "ResolveCaption").Text).toBe("BRAWLER  ·  RESOLVE")
+		local cases = {
+			{ move = "brake", side = 0, text = "BRAKE CHECK" },
+			{ move = "cut", side = -1, text = "<<  CUTTING LEFT" },
+			{ move = "juke", side = 1, text = "FAKE RIGHT  >>" },
+			{ move = "swipe", side = 1, text = "RAMMING RIGHT  >>" },
+			{ move = "exit", side = 1, text = "TAKING THE EXIT  >>" },
+			{ move = "run", side = 0, text = "FLOORING IT" },
+		}
+		for _, case in cases do
+			send({ move = case.move, moveSide = case.side, moveNow = false })
+			Pursuit.refresh()
+			expect(strip.Visible).toBe(true)
+			expect(ui.find(strip, "Text").Text).toBe(case.text)
+			expect(strip.BackgroundColor3).toBe(Color.Warning)
+			send({ move = case.move, moveSide = case.side, moveNow = true })
+			Pursuit.refresh()
+			expect(strip.BackgroundColor3).toBe(Color.Pursuit)
+		end
+		send({ move = "slip", moveSide = 1, moveNow = true })
+		Pursuit.refresh()
+		expect(ui.find(strip, "Text").Text).toBe("LOST CONTROL  ·  CLOSE IN")
+		expect(strip.BackgroundColor3).toBe(Color.Success)
+		-- the strip stays inside the panel, above the gadget buttons
+		local panel, gadgets = ui.find(gui, "Pursuit"), ui.find(gui, "Gadgets")
+		expect(panel.Position.Y.Offset + panel.Size.Y.Offset).toBeLessOrEqual(gadgets.Position.Y.Offset)
+		-- nothing to call out once the suspect is out of sight
+		send({ move = "run", visual = "grace", escapeTimer = 3 })
+		Pursuit.refresh()
+		expect(strip.Visible).toBe(false)
+		expect(ui.find(gui, "Warning").Visible).toBe(true)
+		expect(ui.env.errors()).toEqual({})
+	end)
+
 	t.it("opens the arrest ring and the secure prompt, and sends secure / warning / citation", function()
 		local ui, Pursuit, send = setup()
 		local gui = ui.gui("Pursuit")

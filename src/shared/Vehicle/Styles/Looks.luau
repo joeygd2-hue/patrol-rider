@@ -132,6 +132,29 @@ function Looks.resolve(loadout: Types.Loadout): Look
 	return look :: Look
 end
 
+-- A loadout as one attribute string ("paint=...;tint=...", slots sorted). Pure.
+function Looks.encode(loadout: Types.Loadout): string
+	local pairs_: { string } = {}
+	for slot, itemId in loadout do
+		if type(slot) == "string" and type(itemId) == "string" then
+			table.insert(pairs_, slot .. "=" .. itemId)
+		end
+	end
+	table.sort(pairs_)
+	return table.concat(pairs_, ";")
+end
+
+-- The loadout in an attribute string; {} for anything else. Pure.
+function Looks.decode(text: any): Types.Loadout
+	local loadout: any = {}
+	if type(text) == "string" then
+		for slot, itemId in string.gmatch(text, "([%w_]+)=([%w_%-%.]+)") do
+			loadout[slot] = itemId
+		end
+	end
+	return loadout
+end
+
 -- Enum.Material from a stored name, with a fallback.
 function Looks.material(name: string, fallback: Enum.Material): Enum.Material
 	local ok, value = pcall(function(): any

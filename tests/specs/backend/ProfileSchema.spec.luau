@@ -133,6 +133,40 @@ return function(t)
 			expect(v1.stats.top_speed).toBe(13370)
 		end)
 
+		t.it("migrates version 2 without touching cars, and validates the garage fields", function()
+			local raw = saved({
+				version = 2,
+				vehicles = {
+					sentinel = { loadout = { paint = "paint_black" }, plate = "MHP 7", odometer = 900, pursuits = 1 },
+				},
+			})
+			local result = Schema.load(raw, NOW)
+			expect(result.status).toBe("migrated")
+			local car = result.profile.vehicles.sentinel
+			expect(car.loadout.paint).toBe("paint_black")
+			expect(car.plate).toBe("MHP 7")
+			expect(car.odometer).toBe(900)
+			expect(car.parts).toEqual({})
+			expect(car.tuning).toEqual({})
+			expect(car.style).toEqual({})
+			expect(car.builds).toEqual({})
+
+			raw = saved({})
+			raw.vehicles.sentinel.parts = { engine = 2, turbo = 9 }
+			raw.vehicles.sentinel.tuning = { engine = 4, brakes = 3 }
+			raw.vehicles.sentinel.style = { unit = "417", paint = "<hex>" }
+			raw.vehicles.sentinel.builds = { { name = "<b>", tuning = { engine = 1 } }, "junk" }
+			result = Schema.load(raw, NOW)
+			expect(result.status).toBe("repaired")
+			car = result.profile.vehicles.sentinel
+			expect(car.parts).toEqual({ engine = 2, turbo = 4 })
+			expect(car.tuning).toEqual({ engine = 2 }) -- never more than owned
+			expect(car.style).toEqual({ unit = "417" })
+			expect(#car.builds).toBe(1)
+			expect(car.builds[1].name).toBe("Build 1")
+			expect(car.builds[1].vehicleId).toBe("sentinel")
+		end)
+
 		t.it("refuses data written by a newer schema version", function()
 			local raw = saved({ version = Template.VERSION + 1 })
 			raw.futureField = { anything = true }

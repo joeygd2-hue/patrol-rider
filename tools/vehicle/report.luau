@@ -22,7 +22,9 @@ local function fmt(value: number?, pattern: string): string
 	return if value then string.format(pattern, value) else "—"
 end
 
-print("| Vehicle | Tier | Drive | hp | 0–60 s | 0–100 s | Top mph (gov.) | 60–0 studs (m) | Skidpad g @80 | Lane chg slip ° | Swerve slip ° | Handbrake ° (1.5 s) | 0–60 @30/20 FPS |")
+print(
+	"| Vehicle | Tier | Drive | hp | 0–60 s | 0–100 s | Top mph (gov.) | 60–0 studs (m) | Skidpad g @80 | Lane chg slip ° | Swerve slip ° | Handbrake ° (1.5 s) | 0–60 @30/20 FPS |"
+)
 print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 local stepTime, stepCount = 0, 0
 for _, def in Catalog.all() do
@@ -35,32 +37,34 @@ for _, def in Catalog.all() do
 	local c = VehicleRig.new(env, id, { fps = 60 })
 	local lateral = c:skidpad(80 / MPH)
 	local d = VehicleRig.new(env, id, { fps = 60 })
-	local laneSlip = d:laneChange(100 / MPH, 0.25, 1.6)
+	local laneSlip = d:laneChange(100 / MPH, 0.4, 1.6)
 	local e = VehicleRig.new(env, id, { fps = 30 })
-	local swerveSlip = e:laneChange(100 / MPH, 0.5, 1.6)
+	local swerveSlip = e:laneChange(100 / MPH, 1, 1.6)
 	local f = VehicleRig.new(env, id, { fps = 60 })
 	local handbrake = f:handbrakeTurn(40 / MPH, 1.5)
 	local g30 = VehicleRig.new(env, id, { fps = 30 }):launch(30)
 	local g20 = VehicleRig.new(env, id, { fps = 20 }):launch(30)
-	print(string.format(
-		"| %s | %d | %s | %d | %s | %s | %.1f (%d) | %.1f (%.1f) | %.2f | %.1f | %.1f | %.0f | %s / %s |",
-		def.name,
-		def.tier,
-		def.drivetrain,
-		def.power,
-		fmt(t60, "%.2f"),
-		fmt(t100, "%.2f"),
-		top * MPH,
-		math.floor(def.topSpeed * MPH + 0.5),
-		stop,
-		stop * 0.28,
-		lateral / REAL_G,
-		math.deg(laneSlip),
-		math.deg(swerveSlip),
-		math.deg(handbrake),
-		fmt(g30, "%.2f"),
-		fmt(g20, "%.2f")
-	))
+	print(
+		string.format(
+			"| %s | %d | %s | %d | %s | %s | %.1f (%d) | %.1f (%.1f) | %.2f | %.1f | %.1f | %.0f | %s / %s |",
+			def.name,
+			def.tier,
+			def.drivetrain,
+			def.power,
+			fmt(t60, "%.2f"),
+			fmt(t100, "%.2f"),
+			top * MPH,
+			math.floor(def.topSpeed * MPH + 0.5),
+			stop,
+			stop * 0.28,
+			lateral / REAL_G,
+			math.deg(laneSlip),
+			math.deg(swerveSlip),
+			math.deg(handbrake),
+			fmt(g30, "%.2f"),
+			fmt(g20, "%.2f")
+		)
+	)
 
 	-- chassis step cost at 60 FPS (Lune interpreter, not the Roblox VM)
 	local rig = VehicleRig.new(env, id, { fps = 60 })
@@ -74,4 +78,10 @@ for _, def in Catalog.all() do
 	stepCount += 600
 end
 print()
-print(string.format("ChassisSim.step at 60 FPS (2 sub-steps): %.3f ms average over %d calls (Lune)", stepTime / stepCount * 1000, stepCount))
+print(
+	string.format(
+		"ChassisSim.step at 60 FPS (2 sub-steps): %.3f ms average over %d calls (Lune)",
+		stepTime / stepCount * 1000,
+		stepCount
+	)
+)

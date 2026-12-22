@@ -95,6 +95,9 @@ export type Camera = {
 	boostFov: number,
 	speedFrequency: number,
 	fovFrequency: number,
+	heightFrequency: number,
+	heightSnap: number,
+	headingSpeedGain: number,
 	shareHeight: number,
 }
 
@@ -122,6 +125,7 @@ VehicleLooks.Camera = {
 		{ mph = 100, distance = 31.1, height = 11.3, pitch = 15, fov = 82 },
 		{ mph = 150, distance = 32.0, height = 11.8, pitch = 15, fov = 88 },
 		{ mph = 220, distance = 33.7, height = 12.8, pitch = 15, fov = 90 },
+		{ mph = 280, distance = 35.0, height = 13.3, pitch = 15, fov = 95 },
 	},
 	-- Car width as a share of the view width (reference aspect). Recording 1:
 	-- 35 % parked, 14 % at 55 mph, 9-10 % at 154-163 mph; recording 2
@@ -143,6 +147,14 @@ VehicleLooks.Camera = {
 	-- out on every throttle lift -> lower. Car shrinks too late after a launch -> raise.
 	speedFrequency = 0.9,
 	fovFrequency = 2,
+	-- The eye follows the car's height through this spring (Hz), so seams and
+	-- bumps move the car on the screen, not the whole view. View still shakes
+	-- on bumps -> lower; camera sinks into the road on a ramp -> raise.
+	heightFrequency = 3,
+	heightSnap = 6, -- studs of difference that mean "the car was moved": jump there
+	-- The heading spring gets this much stiffer from 60 to 160 mph: at speed
+	-- the view stays behind the car through a lane change.
+	headingSpeedGain = 0.8,
 	shareHeight = 0.4, -- point on the rear face used for the share maths, fraction of body height
 } :: Camera
 
@@ -176,6 +188,8 @@ export type Lights = {
 		range: number,
 		brightness: number,
 		back: number,
+		highLamp: number,
+		highNarrow: number,
 	},
 	brake: { reach: number, range: number, brightness: number },
 	counts: { [string]: { head: number, tail: number, shadows: boolean } },
@@ -223,6 +237,10 @@ VehicleLooks.Lights = {
 		range = 44,
 		brightness = 4,
 		back = 0.25, -- studs behind the tail lamp face
+		-- lamps of an SUV or pickup hang higher and would paint the next lanes:
+		-- the cone narrows by so many degrees per stud above `highLamp`
+		highLamp = 3.5,
+		highNarrow = 17,
 	},
 	-- Braking: the same tail light, brighter and a little longer. Brake not
 	-- clearly brighter than the tail glow -> raise `brightness`.
