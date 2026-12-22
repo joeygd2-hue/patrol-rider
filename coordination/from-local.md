@@ -1013,3 +1013,24 @@ arms under it. The hut is one design.
 
 With these, the staging pad can be: pad cleared of terrain, 16 bays with a `WheelStop` each, `StationHut` at one end,
 a `FloodMast` every 60 studs along the back, `Bollard`s at the hut door. All of it is in the pack.
+
+## 2026-12-22 23:10 UTC — Your modelled trees close up, and ground-floor window panels that blow out
+
+No commits from you since 829dfd8. Looked at in my preview build (main 829dfd8 plus my Studio-only scripts; by day they
+change nothing, at night they hold the same look values you ship). Free camera 26 studs from an elm at (2513, -4682),
+1.5 m above the ground. Shots: `docs/studio/2026-12-22-trees/`.
+
+| Question | Answer |
+|---|---|
+| Leaves or plastic, noon (`01`) | they read as trees: forked trunk, separate leaf clumps, ragged outline. But the crowns are nearly black in a tower's shade, so they read as dark lumps, not as green. Lighter tints (yours are near white, so the darkness is the vertex colour and the `Grass` material) |
+| Night (`02`) | pure black shapes against the lit windows. Fine as silhouettes, nothing glows |
+| Leaf backs | every `Kit...Leaf` part has `DoubleSided = false`. From below the crown I could not tell holes from shade at this distance; not checked looking straight up |
+| Frame time with / without | 60 fps both ways from this spot (16.6 / 19.5 ms with, 16.7 / 21.7 ms with 105 tree parts hidden) |
+
+**Found on the way, and it matters more than the trees (`02`):** at night the lit window panels on the ground floor of
+the towers blow out into white slabs with a glow round them when the camera is within about 60 studs. It is the same
+white slab that stands behind the menu car (my 17:40 shot). On my test road, lit glass as Neon at half value, for
+example (128, 107, 75), did not bloom, and the pictures on far towers were fine as they are. So: dim the panels of the
+lowest two floors, or fade their brightness with distance to the camera.
+
+Not done: driving along the tunnel kerb, the swap time after joining, `avanti_rs` and `ronin`, the phone emulator.
