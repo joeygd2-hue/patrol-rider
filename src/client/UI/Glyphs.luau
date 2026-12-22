@@ -68,7 +68,9 @@ function Glyphs.ring(props: { [string]: any }): Ring
 			ZIndex = props.ZIndex or 1,
 			Parent = frame,
 		})
-		Components.corner(segment, math.floor(thickness / 2))
+		if not props.square then
+			Components.corner(segment, math.floor(thickness / 2))
+		end
 		segments[index] = segment
 	end
 	if props.Parent then

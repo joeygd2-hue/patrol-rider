@@ -25,6 +25,7 @@ local AssetRegistry = require(Shared.Config.AssetRegistry)
 local WorldConfig = require(Shared.Config.WorldConfig)
 
 local GRAIN = WorldConfig.RoadGrain
+local DAY = WorldConfig.RoadDay
 
 type Surface = { part: BasePart, index: number, layers: { Texture }?, distance: number, mark: number }
 export type Layer = { texture: string, studsPerTile: number, color: Color3, transparency: number, offset: number }
@@ -73,8 +74,14 @@ end
 -- MaterialVariant is in use, else one uploaded-texture layer when its id
 -- exists, else the noise layers (first only on graphicsLow; the light
 -- speckle fades on a wet road). Second result: a key that changes with the
--- look. Pure apart from the AssetRegistry lookup.
-function RoadGrain.layersFor(wetness: number, lowGraphics: boolean, variantActive: boolean): ({ Layer }, string)
+-- look. `day` (0..1, a step of Environment.dayStep) tints the uploaded texture
+-- with the road under it. Pure apart from the AssetRegistry lookup.
+function RoadGrain.layersFor(
+	wetness: number,
+	lowGraphics: boolean,
+	variantActive: boolean,
+	day: number?
+): ({ Layer }, string)
 	if variantActive then
 		return {}, "variant"
 	end
@@ -82,17 +89,20 @@ function RoadGrain.layersFor(wetness: number, lowGraphics: boolean, variantActiv
 	local asphalt = GRAIN.asphalt
 	local dryId = AssetRegistry.get("Images", asphalt.dry)
 	if dryId then
+		local light = day or 0
+		local lift = Vector3.one:Lerp(DAY.road, light)
 		local id = (if wet then AssetRegistry.get("Images", asphalt.wet) else nil) or dryId
 		return {
 			{
 				texture = id,
 				studsPerTile = asphalt.studsPerTile,
-				color = asphalt.color,
-				transparency = asphalt.transparency,
+				-- above 1 on purpose: a tint multiplies the texture
+				color = Color3.new(asphalt.color.R * lift.X, asphalt.color.G * lift.Y, asphalt.color.B * lift.Z),
+				transparency = asphalt.transparency + (DAY.overlay - asphalt.transparency) * light,
 				offset = 0,
 			},
 		},
-			"image:" .. id
+			`image:{id}:{light}`
 	end
 	local count = if lowGraphics then math.min(1, #GRAIN.layers) else #GRAIN.layers
 	local layers: { Layer } = {}
@@ -172,13 +182,20 @@ end
 -- Re-evaluates which surfaces carry grain around `origin`. `wetness` is
 -- the Workspace Wetness; `variantActive` true while RoadMaterial uses the
 -- uploaded MaterialVariant.
-function RoadGrain.update(origin: Vector3, dt: number, lowGraphics: boolean, wetness: number?, variantActive: boolean?)
+function RoadGrain.update(
+	origin: Vector3,
+	dt: number,
+	lowGraphics: boolean,
+	wetness: number?,
+	variantActive: boolean?,
+	day: number?
+)
 	timer += dt
 	if timer < GRAIN.interval then
 		return
 	end
 	timer = 0
-	local layers, key = RoadGrain.layersFor(wetness or 0, lowGraphics, variantActive == true)
+	local layers, key = RoadGrain.layersFor(wetness or 0, lowGraphics, variantActive == true, day)
 	if key ~= styleKey then
 		styleKey = key
 		style = layers

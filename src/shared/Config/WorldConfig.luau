@@ -142,6 +142,20 @@ WorldConfig.Wet = {
 	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
 }
 
+-- The road by day. Colors.Asphalt is tuned for the lamps at night; under the
+-- sun it reads almost black (Studio 2026-12-22, sentinel-in-game/02: 31 of
+-- 255), while the owner's daytime recording shows a light, warm grey (155, 150,
+-- 143). Colours are multiplied by these at full daylight, in `steps` steps in
+-- between; night stays as it is. Road too pale / too dark by day -> lower /
+-- raise `road`; the road close to the car another grey than further on -> the
+-- engine clamps the texture tint: raise `overlay` toward 1.
+WorldConfig.RoadDay = {
+	road = Vector3.new(1.95, 1.88, 1.68),
+	marking = Vector3.new(1.28, 1.28, 1.28),
+	overlay = 0.55, -- transparency of the asphalt texture by day (RoadGrain.asphalt.transparency at night)
+	steps = 8,
+}
+
 -- Rain around the camera (note 16): two streak emitters (a dense near box
 -- and a wide far box) led forward by the camera velocity, road splashes
 -- scaled by wetness. Particle rates are capped by the engine at 400/s per

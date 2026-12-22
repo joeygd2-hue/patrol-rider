@@ -221,7 +221,8 @@ function HudViews.ringGauge(parent: Instance): RingGauge
 		thickness = 6,
 		startAngle = -HudViews.RING_SWEEP / 2,
 		sweep = HudViews.RING_SWEEP,
-		length = 7.2, -- they touch: reads as one line
+		length = 8, -- they touch: reads as one line
+		square = true,
 		color = Color.Text,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),

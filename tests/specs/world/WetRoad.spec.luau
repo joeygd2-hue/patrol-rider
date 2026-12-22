@@ -127,6 +127,54 @@ return function(t)
 			expect(env.errors()).toEqual({})
 		end)
 
+		t.it("lightens the road and its lines with the daylight of the sky shown, night stays", function()
+			local DAY = WorldConfig.RoadDay
+			local road = part("Roads", CFrame.new(0, 0, 0), WorldConfig.Colors.Asphalt)
+			tag(road, WorldConfig.Tags.RoadSurface)
+			local mark = part("LaneDash", CFrame.new(0, 0.1, 0), WorldConfig.Colors.Marking)
+			tag(mark, WorldConfig.Tags.RoadMarking)
+			local daylight = 1
+			Lights.getLighting = function()
+				return { daylight = daylight }
+			end
+			Wet:Start()
+			local function settle()
+				for _ = 1, 3 do
+					Wet.update(1 / 60)
+				end
+			end
+			settle()
+			-- the warm light grey of the owner's recording, not the blue-black of the night
+			local c = road.Color
+			expect(c.R * 255).toBeBetween(105, 120)
+			expect(c.R).toBeGreaterThan(c.B)
+			expect(mark.Color.R / c.R).toBeGreaterThan(1.8) -- the lines still stand out
+			daylight = 0.75 -- the sunset sky
+			settle()
+			expect(road.Color).toEqual(Environment.dayColor(WorldConfig.Colors.Asphalt, DAY.road, 0.75))
+			env.workspace:SetAttribute("Wetness", 1)
+			settle()
+			expect(road.Color.R).toBeNear(
+				WorldConfig.Colors.Asphalt.R * (1 + (DAY.road.X - 1) * 0.75) * WorldConfig.Wet.roadFactor,
+				1e-3
+			)
+			env.workspace:SetAttribute("Wetness", 0)
+			daylight = 0
+			settle()
+			expect(road.Color).toEqual(WorldConfig.Colors.Asphalt)
+			expect(mark.Color).toEqual(WorldConfig.Colors.Marking)
+			-- the texture over the nearest road follows the same steps
+			local RoadGrain = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/Environment/RoadGrain")
+			local night, nightKey = RoadGrain.layersFor(0, false, false, 0)
+			local noon, noonKey = RoadGrain.layersFor(0, false, false, 1)
+			expect(nightKey).never.toBe(noonKey)
+			expect(night[1].color).toEqual(WorldConfig.RoadGrain.asphalt.color)
+			expect(night[1].transparency).toBe(WorldConfig.RoadGrain.asphalt.transparency)
+			expect(noon[1].color.R).toBeNear(DAY.road.X, 1e-6)
+			expect(noon[1].transparency).toBeNear(DAY.overlay, 1e-6)
+			expect(env.errors()).toEqual({})
+		end)
+
 		t.it("lays reflection streaks under the nearest lit lamps ahead, toward the camera", function()
 			env.require("ReplicatedStorage/Shared/Progression/SettingsSchema").specs.sky.default = "live" -- the server's day, not a picked sky
 			-- 60 lamps along +Z every 12 studs, 24 studs above the road (y = 1)

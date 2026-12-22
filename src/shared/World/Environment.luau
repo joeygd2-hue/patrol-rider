@@ -411,6 +411,21 @@ function Environment.wetStep(wetness: number): number
 	return math.floor(math.clamp(wetness, 0, 1) * steps + 0.5) / steps
 end
 
+-- Daylight (0..1) in RoadDay's steps, so roads are recoloured in few passes.
+function Environment.dayStep(daylight: number): number
+	local steps = WorldConfig.RoadDay.steps
+	return math.floor(math.clamp(daylight, 0, 1) * steps + 0.5) / steps
+end
+
+-- Colour of a road or marking at a daylight step: `lift` (RoadDay) at full day.
+function Environment.dayColor(base: Color3, lift: Vector3, step: number): Color3
+	return Color3.new(
+		math.min(base.R * (1 + (lift.X - 1) * step), 1),
+		math.min(base.G * (1 + (lift.Y - 1) * step), 1),
+		math.min(base.B * (1 + (lift.Z - 1) * step), 1)
+	)
+end
+
 -- Colour of a surface whose dry colour is `dry` at a wetness step: blends
 -- toward dry x factor.
 function Environment.wetColor(dry: Color3, factor: number, step: number): Color3
