@@ -503,6 +503,7 @@ return function(t)
 			expect(engine).toBeTruthy()
 			expect(#engine.handles).toBe(6)
 			expect(engine.profileId).toBe("v6_sedan")
+			expect(ui.controller("AudioController").getScene()).toBe("drive")
 			-- 2D: layers -> EngineIn -> load low-pass -> limiter tremolo -> engine bus
 			local root = audioRoot(ui)
 			local first = engine.handles[1].player

@@ -92,6 +92,9 @@ radar_lock,radar/radar_lock.ogg,ui,True,1.0,6123,2,upload,6214f559ef8ac47023e0cc
 radar_alert,radar/radar_alert.ogg,ui,False,0.29,5074,2,upload,feccda27cee6734fb5ae08f6ed40762df86c0d2d77667f1426a160e0207f6a40
 amb_rain,ambient/amb_rain.ogg,ambient,True,8.0,74075,2,upload,db77e1b65c619a377cb9c6e56d8d78560f8908604643d9fc2ae9cbef3960c980
 amb_city,ambient/amb_city.ogg,ambient,True,12.0,102305,2,upload,1ae8e7f241da1970bee3aa57d098ba05550874754eb7123347767cec24ac4bdb
+amb_hq,ambient/amb_hq.ogg,ambient,True,20.0,157387,2,upload,c35cd9d89ec31a7e8e81a963a5fffe13b3524bd37a808a81b9daa8052d6a57c9
+music_menu,music/music_menu.ogg,music,True,25.6,218446,2,upload,ec10cc859a0121a92babc7e3caa70b6ad91106dac8783a72b49f3f6412dce234
+music_loading,music/music_loading.ogg,music,True,12.8,121526,2,upload,30b9e38cbde2d3005d97d5e385e92750b78444eb498db51f4be3c8b3fdf0a04a
 click,ui/click.ogg,ui,False,0.06,4036,2,upload,cd72438b2bdcb89a7c4f33b46f36be2925e44721279ba12c15a61644554d3b42
 hover,ui/hover.ogg,ui,False,0.048,4035,2,upload,6adc9cced6fb2aa3fc26bf84ad5262a613fa07f6fb216a18edac40cbb0e23538
 confirm,ui/confirm.ogg,ui,False,0.25,4818,2,upload,2a5414732f3a60cd281ca9a7fdeba0b5a1d83ce6b46b3e0eddd6f777b76503fb

@@ -6,6 +6,7 @@ base volume, reference RPM (engine loops), file and recipe.
 """
 
 import engines
+import music
 import sounds
 
 # id -> bus, loop flag, baseVolume, refRpm (engine loops), folder, recipe, RMS
@@ -94,6 +95,11 @@ add("radar_alert", "ui", False, 0.7, "radar", lambda n: sounds.beeps(n, [(2000, 
 # Ambience
 add("amb_rain", "ambient", True, 0.5, "ambient", sounds.rain, rms=-22)
 add("amb_city", "ambient", True, 0.4, "ambient", sounds.city, rms=-24)
+add("amb_hq", "ambient", True, 0.9, "ambient", music.amb_hq, rms=-20)
+
+# Music fallbacks (Config/AudioMix.MUSIC; a Creator Store track replaces them when chosen)
+add("music_menu", "music", True, 0.8, "music", music.music_menu, rms=-17)
+add("music_loading", "music", True, 0.6, "music", music.music_loading, rms=-24)
 
 # UI cues (ARCHITECTURE §6.6 ui ids are bare words)
 for kind in ("click", "hover", "confirm", "error", "toast", "reward", "rankup", "purchase", "countdown", "go"):

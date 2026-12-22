@@ -17,6 +17,10 @@
 		speed    local car (Audio/CarEffects): wind, tyre roar, wet-road spray,
 		         squeal and skid from slip, suspension thumps, impacts
 
+	scenes   "hub" on foot / "drive" in a car (AudioController.setScene); while
+	         MenuController shows a page: menu music on foot, the world ducked
+	         ("menu" duck) in a car
+
 	Remote cars get sound within CREATE_RADIUS of the camera (SIREN_RADIUS
 	while their siren sounds) and lose it beyond the drop radius, so instances
 	are created on approach, not per frame. Ids whose asset is still 0 create
@@ -75,6 +79,8 @@ type Voice = {
 }
 
 local voices: { [Model]: Voice } = {}
+local menuState: (() -> string)? = nil
+local lastMenuKey = ""
 local accumulator = 0
 local listenerPos: Vector3? = nil
 local listenerVel = Vector3.zero
@@ -391,6 +397,20 @@ function VehicleAudioController.refresh()
 	end
 end
 
+-- Menu music on foot, a ducked world in a car, while a menu page is open.
+local function updateScene()
+	local state = if menuState then menuState() else "hidden"
+	local open = state ~= "hidden"
+	local driving = VehicleController.getModel() ~= nil
+	local key = (if open then "open" else "closed") .. (if driving then "/drive" else "/foot")
+	if key == lastMenuKey then
+		return
+	end
+	lastMenuKey = key
+	AudioController.setUiScene(if open and not driving then "menu" else nil)
+	AudioController.setDuck("menu", open and driving)
+end
+
 -- Per-frame driver: the local engine every frame, the rest at UPDATE_HZ.
 -- `dt` seconds; does not yield.
 function VehicleAudioController.step(dt: number)
@@ -407,6 +427,7 @@ function VehicleAudioController.step(dt: number)
 	local elapsed = accumulator
 	accumulator = 0
 	updateListener(elapsed)
+	updateScene()
 	VehicleAudioController.refresh()
 	for _, voice in voices do
 		if not voice.isLocal then
@@ -424,6 +445,15 @@ end
 function VehicleAudioController.Init(_self: any) end
 
 function VehicleAudioController.Start(_self: any)
+	-- MenuController requires AudioController, so it is looked up late, not at require time
+	local menuModule = script.Parent:FindFirstChild("MenuController")
+	if menuModule and menuModule:IsA("ModuleScript") then
+		local ok, menu = pcall(require, menuModule)
+		if ok and type(menu) == "table" and type((menu :: any).getState) == "function" then
+			menuState = (menu :: any).getState
+		end
+	end
+	AudioController.setScene(if VehicleController.getModel() then "drive" else "hub")
 	VehicleController.Entered:Connect(function()
 		VehicleAudioController.refresh()
 		AudioController.setScene("drive")

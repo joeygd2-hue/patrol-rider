@@ -1118,6 +1118,42 @@
    "sha256": "1ae8e7f241da1970bee3aa57d098ba05550874754eb7123347767cec24ac4bdb"
   },
   {
+   "id": "amb_hq",
+   "bus": "ambient",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "ambient/amb_hq.ogg",
+   "rms_target": -20,
+   "priority": 2,
+   "samples": 882000,
+   "sha256": "c35cd9d89ec31a7e8e81a963a5fffe13b3524bd37a808a81b9daa8052d6a57c9"
+  },
+  {
+   "id": "music_menu",
+   "bus": "music",
+   "loop": true,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "music/music_menu.ogg",
+   "rms_target": -17,
+   "priority": 2,
+   "samples": 1128960,
+   "sha256": "ec10cc859a0121a92babc7e3caa70b6ad91106dac8783a72b49f3f6412dce234"
+  },
+  {
+   "id": "music_loading",
+   "bus": "music",
+   "loop": true,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "music/music_loading.ogg",
+   "rms_target": -24,
+   "priority": 2,
+   "samples": 564480,
+   "sha256": "30b9e38cbde2d3005d97d5e385e92750b78444eb498db51f4be3c8b3fdf0a04a"
+  },
+  {
    "id": "click",
    "bus": "ui",
    "loop": false,

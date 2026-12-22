@@ -44,7 +44,7 @@ AudioMix.LEVEL_DB = {
 	siren = -7,
 	radio = -2,
 	ambient = -7,
-	music = -9,
+	music = -5,
 	ui = -6,
 } :: { [string]: number }
 
