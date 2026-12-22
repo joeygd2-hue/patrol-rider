@@ -29,7 +29,7 @@ export type LightDef = {
 	brightness: number,
 	angle: number?, -- Spot only
 	face: Enum.NormalId?, -- Spot only: face of the part the cone leaves from
-	drop: number?, -- studs below the part's centre, for a light that shines up at it
+	drop: number?, -- studs below the part's underside, for a light that shines up at it
 }
 
 export type BlinkDef = { hz: number, duty: number, nightOnly: boolean }
@@ -315,7 +315,7 @@ local lights: { [string]: LightDef } = {
 		color = Color3.fromRGB(255, 218, 140),
 		range = 60,
 		brightness = 0.9,
-		drop = 14,
+		drop = 11.5,
 	},
 	--   "stadium pitch too dark at night"     -> raise StadiumFlood.brightness
 	StadiumFlood = {

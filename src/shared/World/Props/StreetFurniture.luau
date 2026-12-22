@@ -132,16 +132,43 @@ local function nearestIntersectionName(plan: Plan, position: Vector3): string?
 	return if best then best.roadNames[1] else nil
 end
 
+export type Gantry = {
+	lane: PlanTypes.Lane, -- the deceleration lane it announces
+	at: Vector3, -- start of that lane
+	direction: Vector3,
+	left: Vector3, -- feet: next to the median, and outside the shoulder
+	right: Vector3,
+}
+
+-- Overhead sign gantries: one where each deceleration lane begins. Pure.
+function StreetFurniture.gantries(plan: Plan): { Gantry }
+	local result: { Gantry } = {}
+	for _, lane in plan.lanes do
+		if lane.class ~= "Ramp" or not lane.left or lane.turn == "merge" then
+			continue
+		end
+		if plan.lanes[lane.left].class ~= "Highway" or #lane.next ~= 1 then
+			continue
+		end
+		local p, q = lane.points[1], lane.points[2]
+		local direction = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Unit
+		local right = flatRight(direction)
+		local loopOffset = HW.medianHalf + (HW.lanes - 0.5) * HW.laneWidth
+		table.insert(result, {
+			lane = lane,
+			at = p,
+			direction = direction,
+			left = p - right * (loopOffset - 1.5),
+			right = p + right * (HW.laneWidth + HW.shoulder + 4),
+		})
+	end
+	return result
+end
+
 local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 	table.insert(jobs, function()
-		-- overhead gantry where each deceleration lane begins
-		for _, lane in plan.lanes do
-			if lane.class ~= "Ramp" or not lane.left or lane.turn == "merge" then
-				continue
-			end
-			if plan.lanes[lane.left].class ~= "Highway" or #lane.next ~= 1 then
-				continue
-			end
+		for _, gantry in StreetFurniture.gantries(plan) do
+			local lane = gantry.lane
 			local ramp = plan.lanes[lane.next[1]]
 			local text: string
 			if string.find(ramp.roadName, "Rest Area") then
@@ -152,16 +179,13 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 				local destination = nearestIntersectionName(plan, last) or HW.name
 				text = `EXIT {exit}\n{string.upper(destination)}\nNEXT RIGHT`
 			end
-			local p, q = lane.points[1], lane.points[2]
-			local direction = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Unit
+			local p, direction = gantry.at, gantry.direction
 			local right = flatRight(direction)
-			local loopOffset = HW.medianHalf + (HW.lanes - 0.5) * HW.laneWidth
-			local leftFoot = p - right * (loopOffset - 1.5)
-			local rightFoot = p + right * (HW.laneWidth + HW.shoulder + 4)
-			local height = 34 -- panel bottom 19 studs over the road (>= 18.6 clearance, note 12)
+			local leftFoot, rightFoot = gantry.left, gantry.right
+			local height = F.gantryHeight
 			for _, foot in { leftFoot, rightFoot } do
 				kit:part("Signs", {
-					size = Vector3.new(1.4, height, 1.4),
+					size = Vector3.new(F.gantryThick, height, F.gantryThick),
 					cframe = CFrame.new(foot + Vector3.new(0, height / 2, 0)),
 					color = C.Metal,
 					material = Enum.Material.Metal,
@@ -172,7 +196,7 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 			local span = (rightFoot - leftFoot).Magnitude
 			local beamMid = (leftFoot + rightFoot) / 2 + Vector3.new(0, height - 1, 0)
 			kit:part("Signs", {
-				size = Vector3.new(span, 2.4, 1.6),
+				size = Vector3.new(span, F.gantryThick, F.gantryThick),
 				cframe = CFrame.lookAt(beamMid, beamMid + direction),
 				color = C.Metal,
 				material = Enum.Material.Metal,

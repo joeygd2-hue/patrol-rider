@@ -15,7 +15,7 @@
 	    restyles them (cat's eyes glow at night) like server-built parts.
 
 	  * once the road kit's meshes are built (pack `kit_road`, CarMesh/
-	    MeshFactory) the cells are laid out again with modelled barriers, rails,
+	    RoadPieces) the cells are laid out again with modelled barriers, rails,
 	    noise walls and lamp poles in place of the plain decoration blocks. The
 	    server's blocks stay inside them as colliders and as the far view.
 
@@ -27,20 +27,18 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Decor = require(Shared.World.Build.Decor)
-local RoadKitConfig = require(Shared.Config.RoadKitConfig)
 local Trove = require(Shared.Core.Trove)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local WorldData = require(Shared.World.WorldData)
 
 local Lamps = require(script.Parent.Environment.Lamps)
-local MeshFactory = require(script.Parent.Parent.CarMesh.MeshFactory)
+local RoadPieces = require(script.Parent.Parent.CarMesh.RoadPieces)
 local ProfileController = require(script.Parent.ProfileController)
 
 type Cell = Decor.Cell
 
 local DecorController = {
 	Priority = 70,
-	MESH_PRIORITY = 3.8, -- right after the player's own car (CarMeshController.PRIORITY)
 }
 
 local CONFIG = WorldConfig.Decor
@@ -51,8 +49,6 @@ local built: { [number]: { BasePart } } = {} -- cell key -> parts placed so far
 local progress: { [number]: number } = {} -- cell key -> next item index
 local queue: { Cell } = {} -- cells to build, farthest first (pop from the end)
 local pool: { BasePart } = {}
-type Clones = { template: MeshPart, offset: Vector3, size: Vector3, pool: { BasePart } }
-local clones: { [string]: Clones } = {} -- road kit piece -> its template and spare clones
 local timer = math.huge
 local placed = 0
 
@@ -71,28 +67,14 @@ local function newPart(): BasePart
 	return part
 end
 
--- A clone of a road kit piece; the item's size is a scale.
-local function placeMesh(item: Decor.Item, source: Clones, parent: Instance): BasePart
-	local part = table.remove(source.pool)
-	if not part then
-		local fresh = source.template:Clone()
-		fresh.Name = item.kind
-		fresh.Anchored = true
-		part = fresh
-	end
-	local found = part :: BasePart
-	found.Size = source.size * item.size
-	found.CFrame = item.cframe * CFrame.new(source.offset * item.size)
-	found.Parent = parent
-	placed += 1
-	return found
-end
-
 local function place(item: Decor.Item, parent: Instance): BasePart
 	local kind = Decor.KINDS[item.kind]
-	local source = if kind.mesh then clones[kind.mesh] else nil
-	if source then
-		return placeMesh(item, source, parent)
+	if kind.mesh then -- a road kit piece; the item's size is a scale
+		local piece = RoadPieces.take(kind.mesh, item.size, item.cframe)
+		piece.Name = item.kind
+		piece.Parent = parent
+		placed += 1
+		return piece
 	end
 	local part = table.remove(pool) or newPart()
 	part.Name = item.kind
@@ -115,13 +97,16 @@ local function place(item: Decor.Item, parent: Instance): BasePart
 end
 
 local function recycle(part: BasePart)
+	local kind = Decor.KINDS[part.Name]
+	if kind.mesh then
+		RoadPieces.give(kind.mesh, part)
+		return
+	end
 	for _, tag in part:GetTags() do
 		part:RemoveTag(tag)
 	end
 	part.Parent = nil
-	local kind = Decor.KINDS[part.Name]
-	local source = if kind and kind.mesh then clones[kind.mesh] else nil
-	table.insert(if source then source.pool else pool, part)
+	table.insert(pool, part)
 end
 
 local function release(key: number)
@@ -236,26 +221,10 @@ function DecorController.update(dt: number)
 end
 
 -- The road kit's meshes are ready: lay every cell out again with them.
-local function useKit(kit: MeshFactory.Set)
+local function useKit()
 	local current = set
 	if not current then
 		return
-	end
-	for _, piece in kit.pieces do
-		if RoadKitConfig.looks[piece.name] and not clones[piece.name] then
-			piece.template.Transparency = RoadKitConfig.looks[piece.name].transparency or 0
-			clones[piece.name] = {
-				template = piece.template,
-				offset = piece.offset,
-				size = piece.template.Size,
-				pool = {},
-			}
-		end
-	end
-	for name in RoadKitConfig.looks do
-		if not clones[name] then
-			return -- an incomplete pack: keep the blocks
-		end
 	end
 	local keys = {}
 	for key in built do
@@ -276,11 +245,7 @@ function DecorController.getStats(): { placed: number, pooled: number, cells: nu
 	for _ in built do
 		cells += 1
 	end
-	local pooled = #pool
-	for _, source in clones do
-		pooled += #source.pool
-	end
-	return { placed = placed, pooled = pooled, cells = cells, queued = #queue }
+	return { placed = placed, pooled = #pool + RoadPieces.pooled(), cells = cells, queued = #queue }
 end
 
 -- The generated decoration set (nil before Start).
@@ -298,7 +263,7 @@ function DecorController.Start(_self: any)
 	folder = localFolder
 	trove:Add(localFolder)
 	trove:Add(RunService.Heartbeat:Connect(DecorController.update))
-	MeshFactory.request(RoadKitConfig.pack, DecorController.MESH_PRIORITY, useKit)
+	RoadPieces.whenReady(useKit)
 end
 
 return DecorController
