@@ -1,0 +1,223 @@
+"""Builder: turns a smooth half body into car parts by cutting outlines into it.
+
+Outlines live in a projection: 'side' (z, y), 'top' (x, z), 'front' / 'rear' (x, y), or a solved photo camera (pixels),
+so a lamp or shut line traced on a photo lands exactly where the photo shows it.
+"""
+import numpy as np
+from surf import Mesh, cut, join, lathe, norm, rot, rounded, sd_line, sd_poly, spline, sweep, wall, weld
+
+BLACK, GLOSS, DARK = (28, 28, 30), (16, 16, 18), (9, 9, 10)
+rgb = lambda c: np.asarray(c, float) / 255
+
+
+class Photo:
+    """A solved reference camera: pixel <-> car millimetres. side = -1 when the photo shows the car's left side."""
+
+    def __init__(self, solved, name, side):
+        self.c, self.pp, self.side, self.name = np.asarray(solved['C'][name], float), solved['pp'][name], side, name
+        from scipy.spatial.transform import Rotation
+        self.R = Rotation.from_rotvec(self.c[1:4]).as_matrix(); self.f = self.c[0] * 1000; self.t = self.c[4:7] * 1000; self.dy = self.c[7] * 100
+
+    def __call__(self, X):
+        X = np.atleast_2d(np.asarray(X, float)).copy(); X[:, 0] *= -self.side  # half model x >= 0, photo world is x-flipped
+        Y = X @ self.R.T + self.t
+        return np.stack([self.pp[0] + self.f * Y[:, 0] / Y[:, 2], self.pp[1] + self.dy - self.f * Y[:, 1] / Y[:, 2]], 1)
+
+    def eye(self):
+        e = -self.R.T @ self.t; e[0] *= -self.side; return e
+
+    def scale(self, at):
+        """Pixels per millimetre at a point."""
+        return self.f / np.linalg.norm(np.asarray(at, float) - self.eye())
+
+    def ray(self, u, v):
+        d = self.R.T @ np.array([(u - self.pp[0]) / self.f, -(v - self.pp[1] - self.dy) / self.f, 1.]); d[0] *= -self.side; return self.eye(), d
+
+    def at(self, u, v, axis, value):
+        e, d = self.ray(u, v); return e + d * (value - e[axis]) / d[axis]
+
+
+AXES = {'side': (2, 1), 'top': (0, 2), 'front': (0, 1), 'rear': (0, 1)}
+
+
+class Builder:
+    def __init__(self, shell):
+        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.cam = {}; self.notes = {}
+
+    # ---- outlines
+    def project(self, view):
+        if callable(view): return view
+        if view in self.cam: return self.cam[view]
+        i, j = AXES[view]; return lambda X: np.atleast_2d(X)[:, [i, j]]
+
+    def region(self, view, poly, grow=0.0):
+        """Field of a closed outline; grow > 0 enlarges it (in the units of the view)."""
+        pr, P = self.project(view), np.asarray(poly, float); return lambda m: sd_poly(pr(m.V), P) - grow
+
+    def line(self, view, pts, width):
+        pr, P = self.project(view), np.asarray(pts, float); return lambda m: sd_line(pr(m.V), P) - width / 2
+
+    @staticmethod
+    def zone(normal=None, least=.2, box=None):
+        """Triangles that face `normal` and lie in box = (x0, x1, y0, y1, z0, z1)."""
+        def f(m):
+            c = m.centers(); ok = np.ones(len(m.F), bool)
+            if normal is not None: ok &= m.N[m.F].mean(1) @ norm(np.asarray(normal, float)) > least
+            if box is not None:
+                for a in range(3): ok &= (c[:, a] > box[2 * a]) & (c[:, a] < box[2 * a + 1])
+            return ok
+        return f
+
+    # ---- parts
+    def put(self, name, *meshes, color=None):
+        for m in meshes:
+            if m is not None and len(m.F):
+                if color is not None: m = m.copy().color(rgb(color))
+                self.parts.setdefault(name, []).append(m)
+
+    def take(self, field, where=None, size=40, target=None, reach=0.0):
+        """Removes a region from the shell (or a part list) and returns (patch, patch edges, rest, rest edges)."""
+        a, b, ea, eb = cut(self.shell if target is None else target, field, size=size, where=where, reach=reach)
+        if target is None: self.shell = b
+        return a, ea, b, eb
+
+    def opening(self, field, where, depth, size=30, wall_part='Trim', wall_color=DARK, lip=0.0, paint_lip=0.0, direction=None):
+        """Hole with a wall going in. Returns the removed surface (at its original place)."""
+        a, ea, b, eb = self.take(field, where, size)
+        if paint_lip:
+            w = wall(b, eb, paint_lip, lip); self.put('Body', w)
+            inner = wall(Mesh(b.V - b.N * paint_lip, b.F, b.N), eb, depth - paint_lip, lip, direction); self.put(wall_part, inner, color=wall_color)
+        else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
+        return a, ea
+
+    def recess(self, field, where, depth, size=40, smooth=True):
+        """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains."""
+        a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
+        if w is not None:
+            k = len(w.V) // 2; d = depth(w.V[:k]); w = Mesh(np.concatenate([w.V[:k], w.V[:k] + (w.V[k:] - w.V[:k]) * d[:, None]]), w.F, w.N); w = w.keep(w.area() > .05)
+        p = Mesh(a.V - a.N * depth(a.V)[:, None], a.F); fresh = np.unique(ea); ok = depth(a.V) < .5; p.N[ok & np.isin(np.arange(len(a.V)), fresh)] = a.N[ok & np.isin(np.arange(len(a.V)), fresh)]
+        self.shell = join(self.shell, p); self.put('Body', w)
+
+    def groove(self, field, where, width=7.0, depth=16.0, size=60):
+        """Shut line around a closed region: the region comes back as its own panel, the shell keeps the rest."""
+        a, ea, _, eb = self.take(lambda m: field(m) + width / 2, where, size)
+        ring, er, rest, es = self.take(lambda m: field(m) - width / 2, where, size)
+        self.put('Trim', ring.inset(depth), wall(a, ea, depth), wall(rest, es, depth), color=DARK); return a
+
+    def seam(self, view, pts, width, where, depth=14.0, size=60, target=None):
+        """Shut line along an open line; width in units of the view (pixels for photos)."""
+        P = np.asarray(pts, float); t = norm(np.gradient(P, axis=0)); n = np.stack([-t[:, 1], t[:, 0]], 1) * width * 12; f = self.line(view, P, width)
+        s = self.shell if target is None else target; i, o, _, _ = cut(s, self.region(view, np.concatenate([P, (P + n)[::-1]])), size=size, where=where); s = weld(join(i, o))
+        if target is None: self.shell = s
+        a, ea, b, eb = self.take(f, where, size, None if target is None else s, reach=width * .4); self.put('Trim', a.inset(depth), wall(b, eb, depth), color=DARK); return b
+
+    def on(self, y, zs, out=0.0, ring=None):
+        """Points of the side of the body at height y for the given z, pushed out by `out` mm (for blades and trims)."""
+        V, N = self.base.V, self.base.N; P = []; ok = N[:, 0] > .15
+        for i, z in enumerate(zs):
+            h = y if np.ndim(y) == 0 else y[i]; d = np.hypot(V[:, 1] - h, V[:, 2] - z) + 1e6 * ~ok; j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); x = (V[j, 0] * w).sum() / w.sum(); P.append((x + (out if np.ndim(out) == 0 else out[i]), h, z))
+        return np.array(P)
+
+    def finish(self):
+        self.put('Body', self.shell); return {k: join(*v) for k, v in self.parts.items()}
+
+
+def chain(edges):
+    """Orders directed edges into polylines of vertex indices."""
+    nxt = {a: b for a, b in edges}; starts = [a for a in nxt if a not in set(nxt.values())] or ([next(iter(nxt))] if nxt else []); out = []
+    for s in starts:
+        c = [s]
+        while c[-1] in nxt and len(c) <= len(nxt): c.append(nxt.pop(c[-1]))
+        out.append(c)
+    return out
+
+
+def bars(patch, axis, rows, profile, slope=0.0, along=0, step=60, shrink=0.0, up=(0, 1, 0)):
+    """Bars lying on a surface patch where coordinate `axis` = row + slope * x: sweeps of a flat profile (depth, height)."""
+    out = []
+    for r in rows:
+        a, _, ea, _ = cut(patch, lambda m, r=r: m.V[:, axis] - r - slope * m.V[:, along])
+        for c in chain(ea):
+            P = a.V[c]
+            if len(P) < 2: continue
+            P = P[np.argsort(P[:, along])]; L = P[-1, along] - P[0, along]
+            if L < 25: continue
+            t = np.linspace(P[0, along] + shrink, P[-1, along] - shrink, max(2, int(L / step) + 1)); P = np.stack([np.interp(t, P[:, along], P[:, i]) for i in range(3)], 1); out.append(sweep(P, profile, up=up))
+    return join(*out)
+
+
+def blade(path, width, thick, up=(0, 1, 0), taper=True):
+    """Flat aero blade along a path: `width` to the outside, `thick` high, ends tapered."""
+    P = np.asarray(path, float); n = len(P); s = np.ones(n)
+    if taper: t = np.linspace(0, 1, n); s = np.clip(np.minimum(t, 1 - t) * 6 + .25, 0, 1)
+    return sweep(P, [(-width / 2, -thick / 2), (width / 2, -thick * .2), (width / 2, thick * .2), (-width / 2, thick / 2)], up=up, scale=s)
+
+
+def mirror(at, size=(205, 118, 150), color=GLOSS, stalk=((-150, -62, -20), (-40, -48, 0))):
+    """Door mirror for x > 0: housing (x wide, y high, z long, rounded nose to the front), glass to the rear, foot."""
+    n, m = 16, 9; V, F = [], []; sx, sy, sz = np.asarray(size, float) / 2
+    for i in range(m):
+        t = i / (m - 1); k = np.sin(np.pi / 2 * min(1, t * 1.25)) ** .62 if t < .8 else 1 - (t - .8) * .25
+        for j in range(n):
+            a = 2 * np.pi * j / n; c, s = np.cos(a), np.sin(a); e = .62
+            V.append((np.sign(c) * abs(c) ** e * sx * k * (1 - .10 * (s < 0) * abs(s)), np.sign(s) * abs(s) ** e * sy * k + 6 * c * k, -sz + 2 * sz * t - 26 * c * t))
+    for i in range(m - 1):
+        for j in range(n): a, b, c, d = i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j; F += [(a, b, c), (a, c, d)]
+    from surf import facet
+    h = Mesh(V, F); h = h if (h.N[:, 0] * h.V[:, 0]).sum() > 0 else h.flipped(); nose = Mesh([(0, 0, -sz)] + V[:n], [(0, (j + 1) % n + 1, j + 1) for j in range(n)]); nose = nose if nose.N[0, 2] < 0 else nose.flipped()
+    ring = np.array(V[-n:]); c = ring.mean(0); g = Mesh([c + (0, 0, -8)] + [tuple(c + (p - c) * .9 + (0, 0, -8)) for p in ring], [(0, j + 1, (j + 1) % n + 1) for j in range(n)]); g = g if g.N[0, 2] > 0 else g.flipped()
+    lip = Mesh(np.concatenate([ring, c + (ring - c) * .9 + (0, 0, -8)]), [f for j in range(n) for f in ((j, (j + 1) % n, n + (j + 1) % n), (j, n + (j + 1) % n, n + j))]); lip = lip if lip.N[:, 2].mean() > 0 else lip.flipped()
+    foot = sweep(spline([(stalk[0]), ((stalk[0][0] + stalk[1][0]) / 2, stalk[0][1] - 6, stalk[1][2] - 5), stalk[1]], 3), [(-32, -9), (32, -9), (32, 9), (-32, 9)])
+    body = join(h, nose, lip, foot).color(rgb(color)); glass = g.color(rgb((120, 134, 150))); return body.moved(at), glass.moved(at)
+
+
+def tyre(radius, width, rim, seg=44, tread=True):
+    """Tyre around x, outer face at x = 0 (car right side), going to negative x."""
+    w, r, s = width, radius, radius - rim
+    p = [(-w * .5, rim - 4), (-w * .02, rim - 2), (w * .015, rim + s * .10), (w * .028, rim + s * .45), (w * .012, rim + s * .80), (-w * .045, r - 5), (-w * .10, r)]
+    if tread:
+        for x in (.36, .64): p += [(-w * (x - .018), r + 1), (-w * (x - .012), r - 7), (-w * (x + .012), r - 7), (-w * (x + .018), r + 1)]
+    p += [(-w * .90, r), (-w * .955, r - 5), (-w * 1.012, rim + s * .8), (-w * 1.028, rim + s * .45), (-w, rim)]
+    m = lathe(p, seg); from surf import facet; return facet(m, 42).color(rgb((21, 21, 23)))
+
+
+def rim_barrel(rim, width, seg=48, lip=9):
+    p = [(4, rim - 1), (6, rim - 4), (5, rim - lip), (-8, rim - lip - 5), (-30, rim - lip - 8), (-width * .55, rim - 32), (-width, rim - 22)]
+    m = lathe(p, seg, inner=True); from surf import facet; return facet(m, 40)
+
+
+def rib(a, b, wa, wb, face, back, bevel=2.5):
+    """Spoke rib between two points (x out, y, z): flat face, slightly tapered sides."""
+    a, b = np.asarray(a, float), np.asarray(b, float); d = norm(b - a); n = norm(np.cross(d, (1, 0, 0))); X = np.array([1., 0, 0]); V = []
+    for p, w in ((a, wa), (b, wb)):
+        for s, x in ((-1.25, -back), (-1, -bevel), (-.72, 0), (.72, 0), (1, -bevel), (1.25, -back)): V.append(p + n * s * w / 2 + X * (x + face))
+    F = []
+    for i in range(5): F += [(i, i + 1, i + 7), (i, i + 7, i + 6)]
+    from surf import facet
+    m = Mesh(V, F); m = m if (np.cross(m.V[7] - m.V[2], m.V[8] - m.V[2]) @ X) * 0 + m.N[2, 0] > 0 else m.flipped(); return facet(m, 25)
+
+
+def mesh_wheel(rim, width, dish=18, n=10, node=(.60, .47), hub=.21, face=(62, 64, 70), edge=None, w=13):
+    """Y-spoke mesh wheel: every rim foot splits into two ribs that meet the neighbours at a node, then run to the hub."""
+    R = rim - 12; out = [rim_barrel(rim, width)]; pt = lambda r, a: np.array([-dish * (1 - (r / R) ** 2) - 3, r * np.cos(a), r * np.sin(a)]); st = 2 * np.pi / n
+    for k in range(n):
+        a = k * st; r1 = node[k % 2] * R; c = a + st / 2
+        for s in (0, 1): out.append(rib(pt(R, a + s * st + (.045 if s == 0 else -.045)), pt(r1, c), w, w * .95, 0, 30))
+        out.append(rib(pt(r1, c), pt(hub * R, c + (st * .18 if k % 2 else -st * .18)), w * 1.1, w * 1.5, 0, 30))
+        r0 = node[(k + 1) % 2] * R
+    h = lathe([(-dish - 34, hub * R * 1.25), (-dish - 8, hub * R * 1.22), (-dish, hub * R * 1.05), (-dish + 1, hub * R * .62), (-dish + 5, hub * R * .58), (-dish + 6, 1)], 30); out.append(h); m = join(*out); m.C = None; return m
+
+
+def multi_spoke(rim, width, dish=22, n=5, pair=.17, hub=.2, w0=30, w1=17, twin=True):
+    """n (double) straight spokes, tapering to the rim."""
+    R = rim - 12; out = [rim_barrel(rim, width)]; pt = lambda r, a: np.array([-dish * (1 - (r / R) ** 1.6) - 3, r * np.cos(a), r * np.sin(a)])
+    for k in range(n):
+        a = k * 2 * np.pi / n
+        for s in ((-1, 1) if twin else (0,)): P = [pt(hub * R, a + s * pair * .9), pt(.6 * R, a + s * pair), pt(R, a + s * pair * 1.25)]; out += [rib(P[0], P[1], w0, (w0 + w1) / 2, 0, 34), rib(P[1], P[2], (w0 + w1) / 2, w1, 0, 34)]
+    out.append(lathe([(-dish - 34, hub * R * 1.45), (-dish - 6, hub * R * 1.42), (-dish, hub * R * 1.2), (-dish + 1, hub * R * .62), (-dish + 6, hub * R * .58), (-dish + 7, 1)], 30)); m = join(*out); m.C = None; return m
+
+
+def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
+    """Drilled-look disc and a caliper behind it (angle in degrees, 0 = rear of the wheel)."""
+    r = rim * disc; d = lathe([(-inset - 30, r), (-inset, r), (-inset, r * .56), (-inset + 16, r * .52), (-inset + 18, 1)], 36); from surf import facet; d = facet(d, 40).color(rgb((150, 151, 155)))
+    q = np.radians(np.linspace(-34, 34, 7)); P = [(-inset - 14, r * .86 * np.sin(t), r * .86 * np.cos(t)) for t in q]; c = sweep(P, [(-r * .20, -34), (r * .17, -34), (r * .17, 30), (r * .10, 40), (-r * .16, 40), (-r * .20, 30)], up=(1, 0, 0)).transform(rot('x', angle)).color(rgb(color)); return d, c
