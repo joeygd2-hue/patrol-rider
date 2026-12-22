@@ -106,29 +106,37 @@ VehicleLooks.Camera = {
 	-- The owner recording's game view (1027 x 680). View shares are quoted at
 	-- this aspect; a 16:9 screen shows the same car a little smaller (x 0.85).
 	referenceAspect = 1027 / 680,
-	-- Linear in mph between keys; held flat past the last key.
+	-- Linear in mph between keys; held flat past the last key. The car sits
+	-- with its rear bumper at ~78 % of the screen height parked and ~60 % at
+	-- speed (recording 2 frames t092, t125), the road behind it filling the
+	-- bottom third (where the tail-light pool lands).
 	-- Car too big / too small on screen at a speed -> raise / lower `distance`
 	-- there (share ~ 1 / (distance - 9.3)). Car too low on screen (plate under
 	-- the radar panel) -> raise `height` or lower `pitch`. Horizon too high
 	-- (sky fills the top half) -> raise `pitch`. Speed feels slow -> widen
 	-- `fov` at the fast keys (keep <= 100: fish-eye past that, note 28).
 	chase = {
-		{ mph = 0, distance = 17.5, height = 7.1, pitch = 15, fov = 70 },
-		{ mph = 30, distance = 22.2, height = 9.8, pitch = 15.5, fov = 73 },
-		{ mph = 55, distance = 27.6, height = 12.8, pitch = 16, fov = 76 },
-		{ mph = 100, distance = 30.1, height = 14.7, pitch = 16.5, fov = 82 },
-		{ mph = 150, distance = 30.9, height = 15.4, pitch = 17, fov = 88 },
-		{ mph = 220, distance = 31.7, height = 16.0, pitch = 17, fov = 92 },
+		{ mph = 0, distance = 17.5, height = 6.8, pitch = 15, fov = 70 },
+		{ mph = 30, distance = 22.4, height = 8.8, pitch = 15, fov = 73 },
+		{ mph = 55, distance = 28.3, height = 10.6, pitch = 15, fov = 76 },
+		{ mph = 100, distance = 31.1, height = 11.3, pitch = 15, fov = 82 },
+		{ mph = 150, distance = 32.0, height = 11.8, pitch = 15, fov = 88 },
+		{ mph = 220, distance = 33.7, height = 12.8, pitch = 15, fov = 90 },
 	},
-	-- Car width as a share of the view width (reference aspect), from the
-	-- owner recording: 35 % parked, 14 % at 55 mph, 9-10 % at top speed.
+	-- Car width as a share of the view width (reference aspect). Recording 1:
+	-- 35 % parked, 14 % at 55 mph, 9-10 % at 154-163 mph; recording 2
+	-- (docs/studio/2026-12-22-owner-recording-2): 9 % at 188 mph in its far
+	-- chase view (its near view, 15-22 % at 145-179 mph, would be a second
+	-- chase mode: needs a cameraMode value in SettingsSchema, not done).
 	targets = {
 		{ mph = 0, share = 0.35, tolerance = 0.03 },
 		{ mph = 55, share = 0.14, tolerance = 0.015 },
 		{ mph = 150, share = 0.095, tolerance = 0.005 },
+		{ mph = 188, share = 0.09, tolerance = 0.006 },
 	},
-	pitchRange = { 15, 20 }, -- degrees, recording: "looks down 15 to 20 degrees"
-	horizonRange = { 0.27, 0.37 }, -- horizon line, fraction of the screen height from the top
+	-- Degrees down. Recording 1 says 15-20, recording 2 says 10-15: 15 suits both.
+	pitchRange = { 15, 20 },
+	horizonRange = { 0.28, 0.37 }, -- horizon line, fraction of the screen height from the top
 	carBottomMax = 0.84, -- rear bumper stays above this line (the radar panel starts at ~0.855)
 	boostFov = 5, -- extra degrees while the Focus boost adds power
 	-- How fast the framing follows a speed change (Hz). Camera pumps in and
