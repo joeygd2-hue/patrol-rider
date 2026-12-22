@@ -11,9 +11,14 @@
 
 	The dash is placed behind the windscreen slope and ahead of the steering
 	wheel; the wheel sits in front of the seated driver.
+
+	`SteeringWheel` is the hub; its spokes and rim are welded to it, so one
+	`Motion` joint turns the whole wheel. `Shifter`, `PedalThrottle` and
+	`PedalBrake` have Motion joints too (posed by CockpitController).
 ]]
 
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Geometry = require(script.Parent.Geometry)
 local Exterior = require(script.Parent.Exterior)
 
@@ -27,7 +32,17 @@ local SEAT = Color3.fromRGB(40, 38, 36)
 local SCREEN = Color3.fromRGB(8, 10, 14)
 local WHEEL = Color3.fromRGB(26, 26, 28)
 local ACCENT = Color3.fromRGB(90, 120, 255)
+local METAL = Color3.fromRGB(120, 122, 128)
 local SMOOTH = Enum.Material.SmoothPlastic
+
+Interior.WHEEL_RADIUS = 0.56
+local WHEEL_TILT = math.rad(-22) -- top away from the driver
+local RIM_SEGMENTS = 8
+local RIM_THICKNESS = 0.1
+local PEDALS = {
+	{ name = "PedalThrottle", x = 0.32, width = 0.18, length = 0.46 },
+	{ name = "PedalBrake", x = -0.02, width = 0.3, length = 0.34 },
+}
 
 export type Points = {
 	dashFront: number,
@@ -62,6 +77,43 @@ local function seatBack(kit: Kit, parent: Instance, g: Layout, name: string, x: 
 		Enum.Material.Leather,
 		{ skin = "seat", optional = optional }
 	)
+end
+
+-- Hub, two spokes and a segmented rim on one Motion joint at the hub.
+local function steeringWheel(kit: Kit, parent: Instance, g: Layout, pts: Points)
+	-- wheel plane is local XY, +Z faces the driver
+	local plane = CFrame.new(g.seatX, pts.wheelY, pts.wheelZ) * CFrame.Angles(WHEEL_TILT, 0, 0)
+	local radius = Interior.WHEEL_RADIUS
+	-- the hub's cylinder axis is X: turn it to face the driver
+	local hub = Kit.part(
+		kit,
+		parent,
+		"SteeringWheel",
+		Vector3.new(0.14, 0.4, 0.4),
+		plane * CFrame.Angles(0, math.pi / 2, 0),
+		WHEEL,
+		SMOOTH,
+		{
+			skin = "wheel",
+			shape = Enum.PartType.Cylinder,
+			shadow = false,
+			pivot = Motion.frame(plane.Position, plane.ZVector),
+		}
+	)
+	hub:SetAttribute("GripRadius", radius)
+	local function piece(name: string, size: Vector3, cf: CFrame)
+		Kit.part(kit, parent, name, size, plane * cf, WHEEL, SMOOTH, { skin = "wheel", shadow = false, weldTo = hub })
+	end
+	piece("SteeringSpoke", Vector3.new(radius * 2, 0.12, 0.05), CFrame.new(0, 0.02, 0))
+	piece("SteeringSpoke", Vector3.new(0.13, radius, 0.05), CFrame.new(0, -radius / 2, 0))
+	local segment = 2 * radius * math.tan(math.pi / RIM_SEGMENTS) + RIM_THICKNESS * 0.4
+	for index = 0, RIM_SEGMENTS - 1 do
+		piece(
+			"SteeringRim",
+			Vector3.new(segment, RIM_THICKNESS, RIM_THICKNESS),
+			CFrame.Angles(0, 0, 2 * math.pi * index / RIM_SEGMENTS) * CFrame.new(0, radius, 0)
+		)
+	end
 end
 
 -- Builds the core interior into `parent` (the Body model). Never yields.
@@ -101,23 +153,11 @@ function Interior.core(kit: Kit, parent: Instance, g: Layout)
 		{ skin = "screen", shadow = false }
 	)
 	terminal:SetAttribute("Face", "Back")
-	-- cylinder axis is X: turn it to face the driver, then tilt the top away
-	Kit.part(
-		kit,
-		parent,
-		"SteeringWheel",
-		Vector3.new(0.12, 1.15, 1.15),
-		CFrame.new(g.seatX, pts.wheelY, pts.wheelZ)
-			* CFrame.Angles(math.rad(-22), 0, 0)
-			* CFrame.Angles(0, math.pi / 2, 0),
-		WHEEL,
-		SMOOTH,
-		{ skin = "wheel", shape = Enum.PartType.Cylinder, shadow = false }
-	)
+	steeringWheel(kit, parent, g, pts)
 	seatBack(kit, parent, g, "SeatBack", g.seatX, nil)
 end
 
-Interior.CORE_PARTS = 5
+Interior.CORE_PARTS = 15
 
 local function detail(
 	kit: Kit,
@@ -157,6 +197,55 @@ Interior.details = {
 				Enum.Material.SmoothPlastic,
 				"dash"
 			)
+		end,
+	},
+	{
+		name = "Shifter",
+		parts = 2,
+		build = function(kit: Kit, parent: Instance, g: Layout)
+			local pts = Interior.points(g)
+			local hinge = CFrame.new(0, g.seatTop + 0.48, math.min(pts.dashBack + 0.7, g.seatZ - 0.4))
+			local lever = Kit.part(
+				kit,
+				parent,
+				"Shifter",
+				Vector3.new(0.07, 0.44, 0.07),
+				hinge * CFrame.new(0, 0.22, 0),
+				METAL,
+				Enum.Material.Metal,
+				{ skin = "chrome", optional = "detail", shadow = false, pivot = hinge }
+			)
+			Kit.part(
+				kit,
+				parent,
+				"ShifterKnob",
+				Vector3.new(0.17, 0.2, 0.2),
+				hinge * CFrame.new(0, 0.46, 0),
+				WHEEL,
+				SMOOTH,
+				{ skin = "wheel", optional = "detail", shadow = false, weldTo = lever }
+			)
+		end,
+	},
+	{
+		name = "Pedals",
+		parts = 2,
+		build = function(kit: Kit, parent: Instance, g: Layout)
+			local pts = Interior.points(g)
+			local z = (pts.dashFront + pts.dashBack) / 2
+			for _, spec in PEDALS do
+				local hinge = CFrame.new(g.seatX + spec.x, g.ride + 0.85, z)
+				Kit.part(
+					kit,
+					parent,
+					spec.name,
+					Vector3.new(spec.width, spec.length, 0.06),
+					hinge * CFrame.new(0, -spec.length / 2, 0),
+					METAL,
+					Enum.Material.Metal,
+					{ skin = "chrome", optional = "detail", shadow = false, pivot = hinge }
+				)
+			end
 		end,
 	},
 	{

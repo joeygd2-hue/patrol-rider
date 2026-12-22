@@ -70,6 +70,8 @@ VehicleBuilder.DETAIL_ORDER = {
 	"Intakes",
 	"Bumpers",
 	"Console",
+	"Shifter",
+	"Pedals",
 	"Exhaust",
 	"BPillars",
 	"DoorCards",
