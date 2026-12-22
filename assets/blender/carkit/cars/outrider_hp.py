@@ -13,9 +13,9 @@ ROWS = [
     [(-600, 780, 335), (-440, 905, 335), (0, 930, 335), (480, 880, 325), (1000, 862, 330), (1700, 885, 335), (2260, 890, 335), (2560, 900, 345), (3043, 940, 370), (3520, 940, 405), (3700, 915, 420), (3850, 878, 430), (3960, 828, 435)],
     [(-600, 800, 430), (-440, 925, 425), (0, 950, 420), (480, 900, 392), (700, 876, 386), (1200, 889, 402), (1700, 894, 418), (2260, 905, 418), (2560, 915, 420), (3043, 955, 450), (3520, 945, 480), (3700, 920, 495), (3850, 885, 500), (3960, 838, 505)],
     [(-600, 815, 525), (-440, 940, 530), (0, 972, 560), (480, 930, 520), (700, 922, 510), (1200, 922, 516), (1740, 927, 520), (2260, 930, 522), (2560, 940, 530), (3043, 968, 560), (3520, 948, 565), (3700, 925, 575), (3850, 890, 580), (3960, 842, 585)],
-    [(-600, 820, 665), (-440, 943, 660), (0, 978, 700), (480, 950, 655), (700, 945, 645), (1200, 942, 640), (1740, 948, 640), (2260, 948, 645), (2560, 958, 660), (3043, 980, 700), (3520, 950, 680), (3700, 925, 672), (3850, 888, 668), (3960, 842, 665)],
-    [(-600, 805, 790, 25), (-440, 938, 780), (0, 975, 830), (480, 955, 770), (700, 952, 740), (1200, 948, 728), (1740, 951, 720), (2260, 950, 735), (2560, 960, 765), (3043, 978, 830), (3520, 945, 810), (3700, 915, 795), (3850, 875, 780), (3960, 825, 765)],
-    [(-600, 790, 885, 55), (-440, 920, 880), (0, 955, 950), (480, 952, 920), (700, 951, 890), (1200, 940, 890), (1740, 938, 890), (2260, 940, 905), (2560, 948, 930), (3043, 960, 960), (3520, 918, 950), (3700, 885, 940), (3850, 845, 930), (3960, 795, 920)],
+    [(-600, 820, 665), (-440, 943, 660), (0, 978, 700), (480, 950, 655), (700, 940, 690), (1000, 941, 704), (1300, 944, 706), (1740, 947, 706), (2260, 948, 706), (2560, 958, 690), (3043, 980, 700), (3520, 950, 680), (3700, 925, 672), (3850, 888, 668), (3960, 842, 665)],
+    [(-600, 805, 790, 25), (-440, 938, 780), (0, 975, 830), (480, 955, 770), (700, 941, 765), (1000, 936, 752), (1300, 932, 748), (1740, 930, 746), (2260, 934, 752), (2560, 956, 770), (3043, 978, 830), (3520, 945, 810), (3700, 915, 795), (3850, 875, 780), (3960, 825, 765)],
+    [(-600, 790, 885, 55), (-440, 920, 880), (0, 955, 950), (480, 952, 920), (700, 943, 890), (1200, 930, 890), (1740, 925, 890), (2260, 928, 905), (2560, 942, 930), (3043, 960, 960), (3520, 918, 950), (3700, 885, 940), (3850, 845, 930), (3960, 795, 920)],
     [(-600, 770, 965, 85), (-440, 880, 960), (0, 900, 1010), (480, 925, 1040), (700, 935, 1040), (1200, 925, 1060), (1740, 915, 1080), (2260, 917, 1100), (2560, 915, 1120), (3043, 905, 1130), (3520, 875, 1130), (3700, 850, 1125), (3850, 815, 1115), (3960, 770, 1105)],
     [(-600, 720, 1016, 120), (-440, 780, 1018, 60), (-300, 790, 1023), (0, 790, 1045), (480, 800, 1155), (680, 808, 1180), (900, 820, 1185), (1570, 846, 1201), (1864, 847, 1212), (2200, 838, 1230), (2469, 822, 1249), (2700, 800, 1264), (3043, 782, 1280), (3520, 760, 1300), (3700, 746, 1306), (3850, 725, 1312), (3960, 705, 1318, 20)],
 ]
@@ -107,13 +107,229 @@ TRACE = [
     ('R', ('row', 9, 17, 'R'), r1((500, 543), (700, 543), (840, 543), (1000, 538), (1060, 530), (1110, 520), (1145, 505))), ('R2', ('row', 9, 17, 'R'), r1((135, 515), (200, 540), (350, 545), (500, 543))),
     ('R', ('row', 6, 19, 'R'), r2((500, 288), (600, 291), (700, 293), (935, 293))), ('R2', ('row', 6, 19, 'R'), r2((112, 250), (180, 262), (300, 275), (400, 283), (500, 288))),
     ('D', ('row', 6, 19, 'R'), d1((600, 1200), (800, 1360), (1050, 1460), (1130, 1490))),
+    ('R', ('row', 1, 16, 18), [(457, 558), (500, 564), (545, 569), (574, 571)]),
     ('R', ('row', 3, 15, 18), r2((1200, 513), (1440, 517)) + r4((40, 489), (80, 489))), ('D', ('row', 3, 15, 18), d2((400, 1455), (600, 1390), (850, 1300), (920, 1290))),
 ]
 
 
 def cage(fitted=True):
-    c = Cage(STA, ROWS, FRONT, REAR, TOP, crease_rows=[(1, 'F', 'R', 1.5), (9, 9, 17, .6)], crease_cols=[(0, 8, 17, .8)], crease_sta=[(7, 0, 4, 1.4), (9, 0, 4, .5), (17, 0, 4, 1.5)])
+    c = Cage(STA, ROWS, FRONT, REAR, TOP, crease_rows=[(1, 'F', 'R', 1.5), (9, 9, 17, .6), (5, 9, 13, 2.2), (6, 14, 18, 1.0), (6, 18, 'R', 2.4)], crease_cols=[(0, 8, 17, .8)], crease_sta=[(7, 0, 4, 1.4), (9, 0, 4, .5), (17, 0, 4, 1.5)])
     return c.load('outrider_hp') if fitted else c
 
 
 def shape(V, N): return V
+
+
+# ---------------------------------------------------------------- details
+import os
+from interior import grid
+from kit import DARK, GLOSS, Builder, bars, box_mirror, brake, cast_wheel, comb, rgb, strip, tyre
+from photofit import cameras
+from surf import Mesh, box, cut, facet, join, lathe, norm, refine, rot, rounded, sd_poly, spline, sweep, wall
+
+SATIN, BLACK, LENS = (56, 58, 62), (19, 19, 21), (196, 202, 208)
+ref = lambda P, r=6: rounded(np.array(P, float), r)
+step = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+fb = crop(700, 500, 3)
+# side view (z, y) in mm: projected from R and L onto the fitted body and averaged
+QUARTER = [(3688, 1322), (3672, 1346), (3612, 1417), (3537, 1507), (3472, 1563), (3408, 1592), (3326, 1611), (3170, 1627), (2945, 1636), (2726, 1639), (2776, 1575), (2864, 1472), (2947, 1383), (3003, 1330), (3052, 1306), (3122, 1295), (3295, 1293), (3630, 1299), (3676, 1305)]
+FRAME = [(780, 1160), (768, 1180), (778, 1215), (810, 1270), (868, 1330), (960, 1390), (1051, 1448), (1195, 1532), (1320, 1576), (1428, 1601), (1560, 1617), (1660, 1626), (1765, 1632), (1900, 1637), (2185, 1645), (2447, 1646), (2505, 1641), (2590, 1560), (2690, 1422), (2735, 1325), (2752, 1290), (2735, 1266), (2672, 1252), (2289, 1231), (1926, 1212), (1766, 1204), (1634, 1198), (1233, 1182), (1011, 1171)]
+GLASS_F = [(930, 1190), (1233, 1203), (1640, 1219), (1688, 1420), (1735, 1621), (1660, 1613), (1557, 1604), (1428, 1588), (1325, 1563), (1200, 1517), (1060, 1434), (900, 1332)]
+GLASS_R = [(1886, 1228), (2289, 1247), (2668, 1267), (2716, 1280), (2733, 1297), (2718, 1325), (2672, 1418), (2575, 1553), (2494, 1630), (2440, 1634), (2185, 1633), (1899, 1626)]
+DOORS = [(672, 384), (650, 479), (635, 580), (619, 701), (611, 801), (610, 892), (616, 972), (631, 1043), (658, 1093), (684, 1125), (716, 1190), (755, 1246), (810, 1298), (905, 1378), (1025, 1450), (1140, 1523), (1255, 1580), (1350, 1609), (1455, 1636), (1594, 1657), (1831, 1673), (2087, 1682), (2342, 1686), (2540, 1684), (2600, 1672), (2632, 1647), (2714, 1557), (2812, 1434), (2870, 1344), (2894, 1294), (2903, 1250), (2908, 1218), (2906, 1183), (2904, 1118), (2901, 1018), (2896, 895), (2872, 880), (2752, 820), (2662, 739), (2596, 626), (2552, 510), (2532, 405), (2440, 400), (2400, 409), (2300, 409), (2082, 401), (1600, 405), (1189, 397), (822, 387)]
+GAP = [(1833, 1700), (1831, 1673), (1826, 1640), (1800, 1440), (1766, 1207), (1742, 1161), (1746, 1091), (1747, 1010), (1738, 898), (1734, 800), (1730, 742), (1714, 706), (1722, 613), (1737, 522), (1772, 410), (1780, 370)]
+ARCHES = (([(-476, 100), (-472, 300), (-463, 458), (-443, 560), (-378, 655), (-298, 722), (-200, 782), (-100, 820), (-30, 834), (42, 837), (150, 822), (250, 783), (340, 715), (393, 632), (438, 528), (466, 420), (478, 300), (480, 100)], 0),
+          ([(2574, 100), (2578, 300), (2598, 400), (2624, 491), (2680, 608), (2760, 722), (2859, 800), (2960, 842), (3047, 852), (3130, 844), (3245, 812), (3372, 739), (3472, 618), (3528, 490), (3548, 380), (3552, 100)], 3062))
+RINGS = ([(-512, 100), (-508, 297), (-498, 440), (-478, 560), (-415, 650), (-350, 722), (-268, 780), (-170, 830), (-70, 864), (26, 875), (153, 856), (262, 812), (345, 750), (415, 660), (470, 555), (502, 460), (517, 375), (522, 100)],
+         [(2528, 100), (2530, 300), (2540, 408), (2560, 508), (2603, 622), (2668, 731), (2757, 812), (2874, 873), (3030, 900), (3180, 885), (3335, 823), (3455, 736), (3535, 614), (3580, 495), (3600, 380), (3604, 100)])
+# from above (x, z)
+SCREEN = [(-60, 404), (0, 404), (195, 412), (390, 437), (590, 500), (690, 558), (727, 600), (740, 650), (736, 780), (728, 837), (712, 940), (690, 1055), (668, 1150), (655, 1166), (620, 1160), (507, 1148), (291, 1143), (0, 1138), (-60, 1138)]
+HOOD = [(-60, -950), (793, -950), (793, -504), (780, -440), (777, -353), (778, -280), (779, -140), (781, 66), (789, 209), (791, 288), (786, 350), (770, 398), (735, 420), (690, 420), (590, 394), (390, 360), (195, 345), (0, 340), (-60, 340)]
+COWL = [(-60, 300), (640, 300), (700, 400), (740, 440), (752, 560), (752, 700), (-60, 700)]
+SLOT = [(372, -436), (430, -427), (475, -410), (520, -387), (568, -355), (560, -340), (515, -366), (470, -388), (430, -403), (376, -416)]   # mesh at the foot of the extractor lip
+GATE_TOP = ([0, 200, 400, 500, 564], [3690, 3686, 3674, 3664, 3653])   # roof end of the tailgate: x, z
+# photo outlines: F front right (2021), L front left (bonnet closed), R and D rear right
+HOODLINE = l1((-300, 30), (100, 44), (300, 79), (440, 102), (540, 120), (590, 128), (1072, 126), (4000, 126), (4000, -900), (-300, -900))
+GRILLE = fb((560, 322), (600, 258), (640, 178), (665, 122), (690, 108), (870, 70), (1060, 38), (1270, 5), (1326, 4), (1332, 40), (1346, 182), (1300, 236), (1262, 218), (1235, 201), (1150, 221), (1050, 250), (960, 278), (900, 296), (872, 316), (842, 350), (780, 372), (700, 381), (650, 368), (600, 346))
+MESH = fb((612, 306), (650, 245), (690, 180), (720, 140), (745, 124), (850, 102), (1000, 78), (1200, 45), (1318, 22), (1326, 140), (1300, 170), (1260, 184), (1230, 174), (1100, 207), (960, 240), (872, 263), (838, 282), (800, 306), (750, 322), (700, 328), (640, 325))
+LAMP = fb((45, 222), (72, 175), (105, 138), (140, 119), (200, 110), (300, 104), (420, 101), (600, 104), (655, 112), (684, 130), (655, 168), (620, 222), (590, 288), (556, 318), (400, 313), (250, 306), (112, 312), (74, 272))
+TIP = fb((62, 222), (90, 178), (128, 142), (152, 140), (140, 178), (118, 232), (108, 270), (90, 258))
+TOPBAR = fb((166, 128), (300, 116), (420, 113), (620, 117), (650, 126), (636, 142), (420, 132), (300, 133), (180, 144))
+LOWBAR = fb((120, 296), (150, 272), (330, 276), (372, 246), (392, 276), (570, 278), (582, 288), (552, 308), (400, 302), (250, 296))
+EYES = [fb((158, 246), (188, 192), (214, 162), (236, 153), (340, 153), (376, 186), (368, 220), (330, 256), (190, 258)), fb((388, 214), (420, 172), (442, 158), (604, 158), (578, 214), (548, 262), (420, 264), (396, 248))]
+VENT = fb((256, 800), (270, 762), (300, 700), (332, 640), (350, 612), (372, 603), (480, 599), (622, 592), (603, 622), (574, 634), (482, 648), (446, 664), (400, 722), (350, 792), (328, 850), (275, 850), (260, 832))
+BLADE = fb((256, 800), (285, 806), (316, 794), (344, 752), (380, 700), (410, 654), (438, 634), (500, 625), (552, 616), (570, 598), (622, 592), (603, 622), (574, 634), (482, 648), (446, 664), (400, 722), (350, 792), (328, 850), (275, 850), (260, 832))
+INTAKE = fb((588, 838), (606, 775), (650, 725), (690, 678), (722, 651), (770, 630), (840, 606), (960, 580), (1100, 540), (1250, 482), (1345, 430), (1364, 432), (1362, 462), (1330, 590), (1200, 684), (1100, 734), (960, 800), (840, 852), (700, 886), (622, 890), (598, 872))
+NET = fb((604, 846), (620, 790), (650, 760), (700, 736), (840, 710), (960, 680), (1010, 666), (1100, 642), (1240, 580), (1325, 512), (1326, 540), (1230, 632), (1120, 692), (1000, 746), (850, 796), (700, 838))
+MARKER = f4((728, 722), (742, 722), (762, 742), (800, 812), (842, 900), (858, 945), (850, 962), (832, 962), (800, 880), (760, 790))
+CHIN = [(100, 555), (130, 598), (160, 634), (190, 660), (230, 680), (270, 697), (300, 705), (340, 713), (380, 720), (410, 722), (440, 719), (480, 709), (494, 702)]
+WINGSEAM = l1((1205, 330), (1260, 370), (1320, 425), (1372, 480))
+TAIL = d1((-300, -60), (-60, 40), (20, 92), (150, 158), (300, 207), (450, 246), (640, 283), (900, 334), (1100, 370), (1380, 408)) + d2((140, 372), (300, 366), (500, 346), (640, 336), (690, 341), (716, 362), (713, 420), (691, 500), (660, 572), (618, 640), (560, 706), (500, 742), (420, 760), (300, 768), (130, 760)) + d1((1360, 925), (1200, 886), (1050, 840), (960, 800), (900, 750), (800, 622), (700, 500), (640, 452), (560, 418), (450, 386), (330, 350), (200, 300), (90, 246), (-60, 150), (-300, 20))
+RIM = d1((-300, -44), (-60, 62), (20, 110), (150, 172), (300, 220), (450, 258), (640, 296), (900, 350), (1100, 386), (1380, 428)) + d2((140, 390), (300, 385), (500, 366), (640, 356), (686, 360), (700, 376), (696, 420), (676, 494), (645, 562), (606, 626), (550, 688), (492, 724), (416, 742), (300, 750), (130, 742)) + d1((1360, 905), (1200, 866), (1060, 822), (975, 786), (914, 735), (814, 606), (712, 484), (648, 436), (566, 402), (450, 370), (330, 333), (200, 284), (100, 232), (-60, 134), (-300, 6))
+INNER = d1((-300, 0), (-60, 100), (100, 180), (300, 248), (450, 284), (600, 314), (750, 346), (900, 378), (1100, 415), (1380, 466)) + d2((140, 424), (300, 418), (500, 404), (612, 404), (600, 455), (584, 520), (555, 584), (516, 634), (470, 666), (400, 690), (280, 700), (140, 694)) + d1((1360, 838), (1200, 800), (1050, 760), (975, 716), (905, 645), (850, 560), (790, 478), (730, 428), (640, 392), (560, 370), (450, 340), (330, 304), (200, 256), (100, 200), (-60, 104), (-300, -12))
+CLEAR = d1((782, 447), (850, 456), (1100, 500), (1375, 545)) + d2((150, 478), (300, 472), (488, 462), (482, 495), (466, 526), (430, 556), (380, 570), (300, 578), (150, 574)) + d1((1375, 668), (1250, 650), (1050, 604), (890, 566), (836, 510))
+BAND1 = d1((900, 585), (1050, 624), (1250, 672), (1375, 692)) + d2((150, 588), (300, 592), (400, 582), (452, 562), (490, 524), (514, 460), (548, 452), (540, 520), (508, 582), (464, 616), (400, 634), (280, 640), (150, 634)) + d1((1375, 752), (1230, 726), (1050, 684), (940, 654))
+BAND2 = d1((968, 684), (1100, 716), (1250, 748), (1375, 772)) + d2((150, 650), (280, 656), (404, 648), (478, 626), (524, 588), (556, 524), (564, 450), (598, 440), (584, 520), (555, 584), (516, 634), (470, 666), (400, 684), (280, 692), (140, 686)) + d1((1360, 828), (1200, 790), (1060, 752))
+CUT = d2((222, 125), (190, 230), (145, 350), (128, 400), (126, 735), (112, 790))   # tailgate gap in photo D
+REARGLASS = r1((-200, 510), (135, 520), (160, 536), (250, 543), (500, 545), (840, 543), (1000, 538), (1060, 531), (1110, 520), (1141, 505), (1163, 478), (1188, 420), (1228, 310), (1260, 222), (1274, 170), (1274, 60), (-200, 60))
+HATCH = r1((1291, 90), (1288, 122), (1278, 178), (1262, 224), (1230, 312), (1190, 422), (1167, 478), (1145, 508), (1125, 560), (1104, 628), (1100, 700), (1097, 800), (1095, 870)) + r2((1083, 30), (1075, 90), (1060, 132), (1032, 200), (1004, 261), (930, 262), (700, 258), (400, 243), (165, 222), (-300, 180)) + r1((-300, 60))
+SHELF = ([0, 137, 289, 400, 484, 565, 620], [4129, 4124, 4116, 4103, 4084, 4064, 4046], [4222, 4217, 4206, 4190, 4175, 4157, 4142])   # step behind the tailgate: x, z of its foot and of its edge
+BUMPSEAM = [(3990, 990), (3945, 984), (3923, 976), (3892, 955), (3854, 934), (3797, 925), (3725, 922), (3610, 916), (3551, 902), (3500, 878), (3436, 838)]
+FUEL = [(3180, 1168), (3258, 1174), (3332, 1168), (3340, 1102), (3330, 1040), (3256, 1032), (3178, 1040), (3172, 1104)]
+VALANCE = r2((-300, 385), (60, 418), (400, 445), (700, 456), (930, 471), (985, 486), (1022, 507), (1100, 570), (1190, 640), (1262, 697), (1262, 1000), (-300, 1000))
+SKIRT = r2((-300, 350), (80, 386), (400, 412), (700, 428), (930, 441), (1025, 452), (1075, 473), (1115, 500), (1150, 510), (1300, 514), (1440, 517)) + r4((40, 489), (84, 490))
+TIPS = (552, 418)   # exhaust tips: x, y
+
+
+def lookup(m, x, z):
+    """Highest point of the body at (x, z)."""
+    d = np.hypot(m.V[:, 0] - abs(x), m.V[:, 2] - z) + 1e6 * (m.N[:, 1] < .2); j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); return np.array([x, (m.V[j, 1] * w).sum() / w.sum(), z])
+
+
+def face(m, x, y, s):
+    """Outermost point of the body at (x, y), to the front (s = -1) or to the rear (s = 1)."""
+    d = np.hypot(m.V[:, 0] - abs(x), m.V[:, 1] - y) + 1e6 * (m.N[:, 2] * s < .1); j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); return np.array([x, y, (m.V[j, 2] * w).sum() / w.sum()])
+
+
+def press(m, d): return Mesh(m.V - m.N * d(m.V)[:, None], m.F)
+
+
+def shelf(B, base):
+    """Flat step on the rear bumper: the skin between bumper face and tailgate laid out along step and tailgate foot."""
+    m = refine(B.shell, lambda m: np.where((m.V[:, 2] > 3960) & (np.abs(m.V[:, 0]) < 690), np.maximum(np.maximum(684 - m.V[:, 1], m.V[:, 1] - 864), 0), 400.), 10); V = m.V.copy(); x = np.abs(V[:, 0]); k = np.nonzero((V[:, 2] > 3960) & (x < 690) & (V[:, 1] > 690) & (V[:, 1] < 860))[0]; X = np.array([0, 100, 200, 300, 400, 480, 560, 620, 690.])
+    zl, zh = (np.interp(x[k], X, [face(base, q, y, 1)[2] for q in X]) for y in (690, 860)); foot, edge = (np.interp(x[k], SHELF[0], q) for q in SHELF[1:]); t = (V[k, 1] - 690) / 170; T = np.array([0, .05, .09, .13, .45, .49, .54, 1.]); I = lambda *q: np.array([np.interp(a, T, [c[i] if np.ndim(c) else c for c in q]) for i, a in enumerate(t)])
+    y, z = I(690, 700, 706, 708, 725, 730, 742, 860), I(zl, edge + 1, edge - 8, edge - 22, foot + 14, foot + 4, foot + 2, zh); w = 1 - step((x[k] - 566) / 82); V[k, 1] += w * (y - V[k, 1]); V[k, 2] += w * (z - V[k, 2]); B.shell = Mesh(V, m.F)
+
+
+def sides(B):
+    """Flares and wheel openings, doors with windows and handles, quarter glass."""
+    side = B.zone((1, 0, 0), .1); spl = lambda P: np.concatenate([P[:1], spline(P[1:-1], 3), P[-1:]]); flat = []
+    for (poly, zc), ring in zip(ARCHES, RINGS):
+        a, ea, _, _ = B.take(B.region('side', spl(ring)), B.zone(None, box=(560, 2000, 60, 960, zc - 640, zc + 640)), 30); q = a.inset(-5); B.put('Body', wall(q, ea, 9)); shell, B.shell = B.shell, q
+        B.opening(B.region('side', spl(poly)), B.zone(None, box=(480, 2000, -50, 960, zc - 640, zc + 640)), 400, size=34, paint_lip=20, direction=(-1, 0, 0)); flat.append(B.shell); B.shell = shell
+        B.opening(B.region('side', spl(poly)), B.zone(None, box=(480, 2000, -50, 960, zc - 640, zc + 640)), 400, size=50, direction=(-1, 0, 0))
+        c = Mesh([(560, 330, zc - 480), (560, 845, zc - 480), (560, 845, zc + 480), (560, 330, zc + 480)], [(0, 1, 2), (0, 2, 3)]); B.put('Trim', c if c.N[0, 0] > 0 else c.flipped(), color=DARK)
+    B.flares = flat
+    D = B.groove(B.region('side', ref(DOORS, 12)), B.zone((1, 0, 0), .05, (500, 2000, 200, 1700, 560, 2960)), 6, 14, 64); D = B.seam('side', GAP, 6, side, 14, 64, target=D); shell, B.shell = B.shell, D; glassy = [(B.region('side', ref(FRAME, 12), 4), B.zone((1, 0, 0), .0, (300, 2000, 1130, 1690, 600, 2900)))]
+    a, _ = B.opening(B.region('side', ref(FRAME, 14)), B.zone((1, 0, 0), .05, (500, 2000, 1100, 1700, 700, 2900)), 9, size=56, wall_color=GLOSS); a = a.inset(3)
+    for p in (GLASS_F, GLASS_R): g, a, _, ea = cut(a, B.region('side', ref(p, 16)), size=50); B.put('Trim', wall(a, ea, 8), color=GLOSS); g = g.inset(6); clear, seal, _, _ = cut(g, B.region('side', ref(p, 16), -8), size=50); B.put('Trim', seal, color=GLOSS); B.put('Glass', clear.inset(1))
+    B.put('Trim', a, color=GLOSS)
+    for hz, hy in ((1558, 1068), (2686, 1109)):   # painted pull handles over a hollow
+        f = lambda m, hz=hz, hy=hy: (np.hypot((m.V[:, 2] - hz) / 74, (m.V[:, 1] - hy) / 46) - 1) * 46; cup, dr, _, _ = cut(B.shell, f, size=26, where=side); k = np.clip(-f(cup) / 46, 0, 1); B.shell = dr; B.put('Body_door', Mesh(cup.V - cup.N * (k ** .6 * 28)[:, None], cup.F))
+        P = B.on([hy - 6, hy - 5, hy - 2, hy, hy + 2, hy + 4, hy + 5], [hz - 134, hz - 116, hz - 60, hz, hz + 60, hz + 116, hz + 134]); L = spline(P + np.array([(-6, 0, 0), (14, 0, 0), (22, 0, 0), (24, 0, 0), (22, 0, 0), (14, 0, 0), (-6, 0, 0)]), 2); B.put('Body_door', sweep(L, rounded([(-13, -17), (10, -18), (16, -4), (13, 14), (-13, 19)], 6, 2), up=(0, 1, 0)))
+    B.put('Body_door', B.shell); B.shell = shell
+    q, _ = B.opening(B.region('side', ref(QUARTER, 10)), B.zone((1, 0, 0), .05, (500, 2000, 1200, 1690, 2690, 3760)), 9, size=56, wall_color=GLOSS); g, frit, _, _ = cut(q.inset(4), B.region('side', ref(QUARTER, 10), -20), size=56); B.put('Trim', frit, color=GLOSS); B.put('Glass', g); glassy.append((B.region('side', ref(QUARTER, 10), 3), side)); return glassy
+
+
+def bonnet(B, base):
+    """Bonnet with the scoop in the middle and an extractor on each side, windscreen, dark cowl, wipers, washer jets."""
+    ls = B.cam['L'].scale((400, 1060, -700)); m = B.groove(lambda m, a=B.region('top', ref(HOOD, 16)), b=B.region('L', ref(HOODLINE)): np.maximum(a(m), b(m) / ls), B.zone((0, 1, -.15), .15, (-1, 900, 860, 1320, -950, 760)), 6, 16, 60)
+    m = refine(m, lambda q: np.zeros(len(q.V)), 24); x, z = lambda V: np.abs(V[:, 0]), lambda V: V[:, 2]; LIP = [230, 350, 430, 520, 600, 660], [-300, -452, -442, -400, -345, -250]
+    m = refine(m, lambda q: np.where((x(q.V) > 225) & (x(q.V) < 670), np.maximum(np.abs(z(q.V) - np.interp(x(q.V), *LIP) - 9) - 14, 0), 300.), 9)
+    def sculpt(V):
+        X, Z = x(V), z(V); lip = np.interp(X, *LIP); e = np.interp(Z, [-460, -300, -150, 60, 240], [330, 372, 415, 470, 520]); o = np.interp(Z, [-460, -300, -100, 90, 240], [560, 650, 688, 680, 640])
+        return 31 * step((Z - lip) / 20) * np.clip(1.06 - (Z - lip) / 640, 0, 1) ** 1.2 * step((X - e + 6) / 70) * step((o - X) / 90)
+    m = press(m, sculpt); net, m, _, en = cut(m, B.region('top', ref(SLOT, 4)), size=14, where=B.zone((0, 1, 0), .1)); B.put('Trim', wall(m, en, 7), net.inset(9), color=(9, 9, 10)); B.keep('Trim', comb(net.inset(3), 20, 3, 4, axes=(0, 2), squash=.6, color=(24, 24, 26))); ramp = [(-20, -452), (120, -454), (196, -462), (204, -480), (186, -560), (150, -694), (-20, -700)]
+    lo, hi, _, _ = cut(m, B.region('top', ramp), size=20, where=B.zone((0, 1, 0), .2)); k = lambda V: 40 * step((V[:, 2] + 700) / 235) * step((np.interp(V[:, 2], [-700, -462], [152, 206]) - x(V)) / 26); low = press(lo, k); B.put('Body_hood', hi, low)
+    from scipy.interpolate import LinearNDInterpolator as I
+    X = np.linspace(0, 194, 13); Z = np.interp(X, [0, 120, 196], [-452, -454, -462]); at = lambda M, dz: I(M.V[:, [0, 2]], M.V[:, 1])(X, Z + dz); y1, y0 = at(hi, 7), at(low, -7); L = lambda *q: np.stack([np.stack([X, y, Z + dz], 1) for y, dz in q], 1)
+    B.put('Body_hood', grid(L((y1, 0), (y1 - 5, -3), (np.maximum(y1 - 9, y0), 1)), toward=(0, 1130, -950))); B.put('Trim', grid(L((np.maximum(y1 - 9, y0), 1), (np.maximum(y1 - 12, y0), 60)), DARK, toward=(0, 1060, -430)), grid(L((y0, 0), (y0 - 4, 60)), DARK, toward=(0, 1300, -430)), grid(L((y0 - 4, 48), (y1, 48)), (5, 5, 6), toward=(0, 1130, -950)))
+    B.keep('Trim', comb(grid(L((y0 - 3, 20), (y1 - 6, 20)), toward=(0, 1130, -950)), 34, 4, 8, squash=.5))
+    q = ref(SCREEN, 16); z0 = B.zone((0, 1, -.2), .1, (-1, 860, 1120, 1720, 380, 1240)); a, _ = B.opening(B.region('top', q), z0, 10, size=70, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(4), B.region('top', q, -24), size=70); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
+    c, _, _, _ = B.take(B.region('top', ref(COWL, 12)), B.zone((0, 1, 0), .1, (-1, 770, 1120, 1300, 320, 700)), 50); B.put('Trim', c.inset(7), color=(30, 30, 32))
+    for i, (x0, l, zz) in enumerate(((60, 600, 452), (-640, 560, 560))): B.whole['Trim_w%d' % i] = sweep([lookup(base, x0 + l * t, zz + (96 if i == 0 else -84) * t ** 1.5 + 20 * np.sin(np.pi * t)) + (0, 13, 0) for t in np.linspace(0, 1, 8)], [(-7, -4), (7, -4), (3, 8), (-3, 8)], up=(0, 1, 0)).color(rgb(DARK))
+    p = lookup(base, 250, 180); B.put('Trim', box((30, 12, 20), p + (0, 4, 0), 4), color=(22, 22, 24)); return [(B.region('top', q, 6), z0)]
+
+
+def front(B, base):
+    """Mesh grille in its satin frame, twin module lamps, side vents, lower intake with sensor bar, marker, chin."""
+    nz = B.zone((.3, 0, -1), -.05, (-1, 1000, 180, 1120, -1100, -330)); W = lambda m, e, d, c: B.put('Trim', wall(m, e, d), color=c); f = lambda P, g=0.0, r=2: B.region('F', ref(P, r), g)
+    a, _ = B.opening(f(GRILLE), nz, 40, size=26, wall_color=GLOSS); net, rim, _, er = cut(a, f(MESH), size=24); q = press(rim, lambda V: -4 + 0 * V[:, 0]); B.put('Trim', q, wall(q, er, 44), color=SATIN); B.keep('Trim', comb(net.inset(16), 66, 7, 20, squash=.5, color=(24, 24, 26))); B.put('Trim', net.inset(42), color=(5, 5, 6))
+    a, _ = B.opening(f(LAMP), B.zone((.5, .2, -.8), -.2, (330, 1000, 720, 1120, -980, -200)), 40, size=24, wall_color=GLOSS); core, edge, _, _ = cut(a.inset(3), f(LAMP, -1.6), size=24); B.put('Trim', edge, color=GLOSS); core = core.inset(6); shade = lambda m: Mesh(m.V, m.F, norm(m.N * (1, .35, 1) + (0, -.25, 0)))
+    for P, part, dep, col in ((TOPBAR, 'HeadR', 0, None), (LOWBAR, 'HeadR', 0, None), (TIP, 'Metal', 3, (88, 91, 97))): p, core, _, ec = cut(core, f(P, r=1.5), size=16); W(core, ec, 5, (16, 16, 18)); B.put(part, p.inset(dep), color=col)
+    for P in EYES:
+        p, core, ep, ec = cut(core, f(P), size=16); W(core, ec, 16, (18, 18, 20)); ringm, p, _, _ = cut(p, lambda m, g=f(P, -2.4): -g(m), size=14); B.put('Metal', ringm.inset(12), color=(120, 124, 131)); c = np.median(p.V, 0); o = p.V[np.argmin(np.linalg.norm(p.V - c, axis=1))]; r = 30
+        eye, bowl, ee, eb = cut(p, lambda m: np.linalg.norm(m.V - o, axis=1) - r, size=12); B.put('Trim', wall(bowl.inset(18), eb, 10), shade(bowl.inset(18)), color=(20, 21, 24)); k = np.clip(1 - np.linalg.norm(eye.V - o, axis=1) / r, 0, 1); B.put('HeadR', Mesh(eye.V - eye.N * (26 - 14 * k ** .5)[:, None], eye.F))
+    B.put('Trim', shade(core), color=(26, 27, 31))
+    side = B.zone((.4, 0, -1), -.35, (420, 1000, 320, 700, -900, -400)); a, _ = B.opening(f(VENT), side, 60, size=20, wall_color=GLOSS); bl, net, eb, _ = cut(a, f(BLADE), size=18); bl = bl.inset(-3); B.put('Trim', bl, wall(bl, eb, 44), color=(108, 111, 117)); B.put('Trim', net.inset(54), color=(6, 6, 7)); B.put('Trim', bars(net.inset(26), 1, np.arange(380, 600, 23.0), [(-12, -4), (10, -3), (10, 3), (-12, 4)]), color=(28, 28, 31))
+    a, _ = B.opening(f(INTAKE), B.zone((0, 0, -1), .0, (-1, 720, 270, 640, -1000, -560)), 60, size=26, wall_color=GLOSS); net, bar, _, eb = cut(a, f(NET), size=24); bar = bar.inset(5); B.put('Trim', bar, wall(bar, eb, 44), color=SATIN); B.keep('Trim', comb(net.inset(24), 66, 7, 20, squash=.5, color=(24, 24, 26))); B.put('Trim', net.inset(46), color=(5, 5, 6))
+    B.whole['Trim_radar'] = box((132, 104, 30), (0, 436, -806), 8).color(rgb((12, 12, 14)))
+    for x, y in ((312, 523), (603, 520)): p = face(base, x, y, -1) + (0, 0, 5 if x < 400 else 0); q = lathe([(-4, 13), (2, 12), (3, 9), (3, .5)], 14).transform(rot('y', 90)).moved(p); B.put('Trim', q if q.N[:, 2].mean() < 0 else q.flipped(), color=(40, 41, 44))
+    marks = B.zone((.6, 0, -.6), .0, (700, 1100, 480, 780, -620, -300))
+    for i, m in enumerate(B.flares): 
+        if i == 0: p, m, ep, _ = cut(m, f(MARKER, r=1.5), size=18, where=marks); p = p.inset(-2.5); B.put('IndicatorFR', p, wall(p, ep, 6))
+        B.put('Body', m)
+    p, B.shell, ep, _ = cut(B.shell, f(MARKER, r=1.5), size=18, where=marks); p = p.inset(-2.5); B.put('IndicatorFR', p, wall(p, ep, 6))
+    B.seam('L', CHIN, 1.7, B.zone((.3, 0, -1), -.4, (-1, 1000, 180, 420, -1000, -380)), 8, 26); B.seam('L', WINGSEAM, 1.5, B.zone((1, 0, 0), .0, (600, 1100, 640, 900, -560, -280)), 10, 24)
+
+
+def rear(B, base):
+    """One lamp bar across tailgate and wings, tailgate with its glass and handle, step pad, valance with round tips."""
+    z = B.zone((.6, .1, .8), -.1, (-1, 1100, 900, 1320, 3680, 4400)); D = B.cam['D']; f = lambda P, g=0.0, r=2: B.region('D', ref(P, r), g); a, _ = B.opening(f(TAIL, r=4), z, 26, size=26, wall_color=GLOSS); rim, lamp, _, _ = cut(a.inset(1), lambda m, g=f(RIM, r=4): -g(m), size=24); B.put('Trim', rim, color=GLOSS); ln, lamp, _, _ = strip(lamp, D, CUT, 9, 20); B.put('Trim', ln.inset(7), color=(8, 8, 9))
+    inner, red, _, er = cut(lamp, f(INNER), size=20); B.put('TailR', red.inset(1), wall(red.inset(1), er, 9)); inner = inner.inset(6)
+    for P, part in ((CLEAR, 'ReverseR'), (BAND1, 'IndicatorRR'), (BAND2, 'BrakeR')):
+        p, inner, ep, _ = cut(inner, f(P), size=20); p = p.inset(-3)
+        if part == 'IndicatorRR': gate, p, eg, ep = cut(p, lambda m: m.V[:, 0] - 700, size=30); B.put('BrakeR', gate)
+        B.put(part, p)
+    B.put('Trim', inner, color=(11, 11, 13))
+    R = B.cam['R']; rs = R.scale((400, 1000, 4150)); end = tuple(R(np.array([lookup(base, GATE_TOP[0][-1], GATE_TOP[1][-1])]))[0]); edge = [end] + HATCH[1:-1] + [(HATCH[-1][0], -400), (end[0], -400)]
+    shelf(B, base); H = B.groove(lambda m, a=B.region('R', edge): np.maximum(a(m) / rs, np.interp(np.abs(m.V[:, 0]), *GATE_TOP) - m.V[:, 2]), B.zone((.3, .35, .8), .05, (-1, 860, 690, 1820, 3560, 4400)), 6, 14, 60)
+    g, H, _, eh = cut(H, B.region('R', ref(REARGLASS, 5)), size=56, where=B.zone((0, .2, 1), .0, (-1, 900, 1240, 1740, 3600, 4300))); B.put('Trim', wall(H, eh, 9), color=GLOSS); g = g.inset(3); frit, g, _, _ = cut(g, lambda m, q=B.region('R', ref(REARGLASS, 5), -5): -q(m), size=56); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
+    h = rounded([(-90, 792), (90, 792), (92, 830), (88, 878), (-88, 878), (-92, 830)], 14, 3); hz = B.zone((0, 0, 1), .3, (-1, 200, 700, 960, 3900, 4400)); cup, H, ec, eh = cut(H, B.region('rear', h), size=22, where=hz); B.put('Trim', wall(H, eh, 3), color=DARK); cup = refine(cup, lambda m: np.zeros(len(m.V)), 14)
+    d = lambda V: 3 + 20 * step((876 - V[:, 1]) / 34) * (V[:, 1] > 836) * step((86 - np.abs(V[:, 0])) / 10); B.put('Body_trunk', press(cup, d)); B.put('Trim', box((78, 9, 24), (39, 834, face(base, 40, 834, 1)[2] - 10), 2), color=(8, 8, 9)); B.put('Body_trunk', press(H, lambda V: 14 * step((V[:, 1] - LIPY(np.abs(V[:, 0])) - 8) / 14)))
+    X = np.array([0, 137, 289, 400, 484, 545.]); q = [(-40, 4138)] + [(x, np.interp(x, SHELF[0], SHELF[1]) + 9) for x in X] + [(566, np.interp(566, SHELF[0], SHELF[2]) - 15)] + [(x, np.interp(x, SHELF[0], SHELF[2]) - 13) for x in X[-2::-1]] + [(-40, 4209)]
+    a, B.shell, ea, eb = cut(B.shell, B.region('top', q), size=30, where=B.zone((0, 1, 0), .2, (-1, 900, 690, 760, 3960, 4400))); B.put('Trim', wall(a.inset(-3), ea, 6), a.inset(-3), color=(26, 26, 28)); B.keep('Trim', comb(a.inset(-3.4), 40, 5, 2.5, axes=(0, 2), squash=.8, color=(46, 47, 50)))
+    B.seam('side', BUMPSEAM, 4, B.zone((1, 0, 0), .0, (600, 1100, 780, 1020, 3400, 4000)), 8, 30)
+    B.seam('R', SKIRT, 5 * rs, B.zone((.5, 0, 1), -.4, (-1, 1100, 400, 700, 3560, 4400)), 7, 30)
+    # valance: dark, sunk behind the painted edge, a dome over each round tip
+    v = ref(VALANCE, 3); a, ea, b, eb = B.take(B.region('R', v), B.zone((0, 0, 1), -.6, (-1, 1000, 180, 620, 3700, 4400)), 26); B.put('Body', wall(b, eb, 14)); cx, cy = TIPS; r = lambda V: np.hypot(V[:, 0] - cx, np.maximum(V[:, 1] - cy, 0)); a = refine(a, lambda m: np.maximum(r(m.V) - 130, 0), 14); a = press(a, lambda V: 12 + 30 * (1 - step((r(V) - 72) / 46)))
+    hole, a, _, ea = cut(a, lambda m: np.where(m.V[:, 1] > cy, np.hypot(m.V[:, 0] - cx, m.V[:, 1] - cy), np.abs(m.V[:, 0] - cx)) - 74, size=16); B.put('Trim', a, color=(34, 34, 37)); B.put('Trim', wall(a, ea, 150, direction=(0, 0, -1)), color=(18, 18, 19))
+    t = lathe([(-190, 50), (-6, 58), (0, 60), (4, 58), (2, 54), (-10, 52), (-120, 50), (-122, .5)], 26).transform(rot('y', -90)).moved((cx, cy, 4100)); t = Mesh(t.V - np.outer((t.V[:, 0] - cx) * .42 + 12, (0, 0, 1)), t.F); B.put('Metal', facet(t if t.N[t.V[:, 2] > 4088][:, 2].mean() > 0 else t.flipped(), 30), color=(118, 120, 126))
+    for x, y in ((257, 656), (670, 660)): p = face(base, x, y, 1); q = lathe([(-4, 13), (2, 12), (3, 9), (3, .5)], 14).transform(rot('y', -90)).moved(p); B.put('Body', q if q.N[:, 2].mean() > 0 else q.flipped())
+
+
+LIPY = lambda x: 1667 - 44 * (np.minimum(x, 606) / 606) ** 2.2      # lower edge of the spoiler
+
+
+def spoiler(B, base):
+    """Painted wing from the roof to a lip above the glass, brake light in its rear face."""
+    t = np.array([0, .14, .28, .42, .56, .7, .82, .92, 1.]); s = 1 - (1 - t) ** 1.0; X = 606 * s; k = X / 606; zt = 3912 - 177 * k ** 2.6; low = LIPY(X); A = np.array([lookup(base, x * 564 / 606, np.interp(x * 564 / 606, *GATE_TOP) + 5) for x in X]); T = np.stack([X, low + 50 - 24 * k ** 3, zt], 1); mid = A * .48 + T * .52 + np.outer(1 - k ** 4, (0, 9, 0))
+    back = np.stack([X * .99, low + 5, np.minimum(zt - 14, [face(base, min(x, 575), y0 + 5, 1)[2] - 6 for x, y0 in zip(X, low)])], 1); P = np.array([A - (0, 3, 0), mid, T - (0, 1, 16), T - (0, 8, 0), np.stack([X, low + 6, zt - 2], 1), np.stack([X, low, zt - 8], 1), back]); B.put('Body', grid(P[:5], hard=38, toward=(0, 3000, 5200))); B.put('Body', grid(P[4:], hard=38, toward=(0, 500, 4600)))
+    end = Mesh(np.concatenate([P[:, -1], [lookup(base, 560, 3700) * (1, .97, 1)]]), [(7, i, i + 1) for i in range(6)]); B.put('Body', end if end.N[2, 0] > 0 else end.flipped())
+    y = LIPY; b = [[(x, y(x) + h, 3912 - 177 * (x / 606) ** 2.6 + 3.5) for x in np.linspace(0, w, 6)] for h, w in ((39, 129), (37, 131), (14, 118), (4, 100))]; B.put('BrakeR', grid(np.array(b), toward=(0, 1690, 9000)))
+
+
+def fittings(B, base):
+    """Mirrors, roof rails, aerial fin, rear wiper, fuel flap, exhaust."""
+    h, g = box_mirror((982, 1284, 918), (222, 150, 168), color=GLOSS); B.put('Trim', h); B.put('Metal', g); B.put('Metal', box((104, 15, 60), (1036, 1217, 890), 5), color=(214, 218, 224)); s = Mesh([(812, 1166, 776), (842, 1186, 930), (806, 1332, 868)], [(0, 1, 2)]); s = s if s.N[0, 0] > 0 else s.flipped(); B.put('Trim', s.moved((9, 0, 0)), color=GLOSS)
+    Z = np.array([1640, 1690, 1770, 1900, 2150, 2450, 2750, 3000, 3150, 3230, 3290.]); P = np.array([lookup(base, 612 - 14 * ((z - 2450) / 900) ** 2, z) for z in Z]); lift = np.array([-6, 12, 32, 42, 46, 47, 46, 42, 32, 14, -6.]); n = np.array([(-15, -46), (15, -52), (15, -6), (8, 0), (-8, 0), (-15, -6)], float); B.put('Trim', sweep(P + np.outer(lift, (0, 1, 0)), n, up=(0, 1, 0)), color=(20, 20, 22))
+    y0 = lookup(base, 0, 3560)[1]; prof = [(0, 36, 3400, 3604), (12, 31, 3420, 3602), (34, 19, 3478, 3598), (58, 9, 3528, 3594), (68, 3, 3545, 3588)]; V = [(q * w, y0 - 4 + hh, z) for hh, w, a, b in prof for q, z in ((0, a), (1, a * .5 + b * .5), (.8, b), (-.8, b), (-1, a * .5 + b * .5))]; m = Mesh(V, [t for i in range(4) for j in range(5) for t in ((i * 5 + j, i * 5 + (j + 1) % 5, i * 5 + 5 + (j + 1) % 5), (i * 5 + j, i * 5 + 5 + (j + 1) % 5, i * 5 + 5 + j))] + [(20, 21, 22), (20, 22, 23), (20, 23, 24)]); B.whole['Body_fin'] = facet(m if m.N[1, 0] > 0 else m.flipped(), 40)
+    a = cut(cut(B.shell, B.region('side', ref(FUEL, 14), 2.6), size=20, where=B.zone((1, 0, 0), .3, (700, 1100, 1010, 1190, 3140, 3370)))[0], B.region('side', ref(FUEL, 14), -2.6), size=20)[1]; B.whole['Trim_flap'] = a.inset(-.8).mirrored().color(rgb((22, 22, 24)))
+    w = [face(base, x, y, 1) + (0, 0, o) for x, y, o in ((-70, 1352, 20), (-10, 1354, 26), (120, 1352, 22), (300, 1348, 10))]; B.whole['Trim_rw'] = join(sweep(w, [(-9, -11), (9, -11), (6, 12), (-6, 12)], up=(0, 0, 1), scale=[1.9, 2.0, 1.7, .8]), box((90, 54, 34), np.add(w[0], (0, -8, -4)), 10)).color(rgb((20, 20, 22)))
+
+
+def build(levels=2):
+    B = Builder(cage().surface(levels, shape=shape)); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outrider_hp_cams.json')); base = B.shell.copy()
+    glassy = sides(B); glassy += bonnet(B, base); front(B, base); rear(B, base); spoiler(B, base); fittings(B, base); glassy.append((B.region('R', ref(REARGLASS, 5), 2), B.zone((0, .2, 1), .0, (-1, 900, 1240, 1690, 3600, 4300)))); inside(B, base, glassy); B.wheels = wheels(); return B
+
+
+def inside(B, base, glassy):
+    import copy, muscle_suv
+    from interior import Cabin, build as cabin, plate, quad, rear_bench, rrect
+    for name, at, M in (('PlateFront', (0, 668, face(base, 0, 668, -1)[2] - 6), rot('y', 180)), ('PlateRear', (0, 1040, face(base, 0, 1040, 1)[2] + 3), rot('x', 2))): n = M @ np.array([0, 0, 1.]); B.whole[name] = quad(305, 152, np.add(at, n * 8), M); B.whole['Trim_' + name] = plate(rrect(316, 164, 6, 2), 14, np.add(at, n * 6.5), M, (22, 22, 24), 2)
+    c = Cabin(kit=muscle_suv, driver=-395, wheel_at=(1175, 1092), wheel_tilt=25., wheel_r=190, dash_top=1246, dash_z0=520, dash_z1=890, dash_half=752, door_x=806, belt=1196, sill=400, seat_y=800, seat_z=1500, seat_w=560, seat_x=395, back=22., head=1545, floor=430, tunnel_w=280, console_y=870, lever_at=(-76, 874, 1190), rear_seat=False, rear_z=3150, cowl=(418, 590), accent=(40, 40, 43), seat_color=(30, 30, 33), seat_mid=(38, 38, 41), trim=(100, 97, 93), bright=(150, 148, 146), pillars=26, cluster=(236, 92), screen=(212, 124), cargo=3960, load_y=800, line_from=1190, line_to=3700)
+    parts, B.empties = cabin(c, base, glassy, header=(1652, 1190), doors=(660, 2480), end=2560); rows = []
+    for z, half, y in ((2370, 806, 800), (3150, 700, 860)): q = copy.copy(c); q.rear_z, q.door_x, q.seat_y = z, half, y; rows += rear_bench(q)
+    rows.append(grid([[(-770, 590, 2225), (770, 590, 2225)], [(-770, 590, 3400), (770, 590, 3400)]], (17, 17, 19), toward=(0, 1800, 2800))); parts['Interior'] = join(parts['Interior'], *rows); B.whole.update(parts); B.cabin = c
+    u = Mesh([(-560, 300, -640), (560, 300, -640), (560, 262, 480), (800, 266, 480), (800, 266, 2540), (560, 262, 2540), (560, 380, 3960), (-560, 380, 3960), (-560, 262, 2540), (-800, 266, 2540), (-800, 266, 480), (-560, 262, 480)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); B.whole['Trim_under'] = (u if u.N[0, 1] < 0 else u.flipped()).color(rgb(DARK))
+    x, y = TIPS; B.empties.update({'LightbarMount': (tuple(lookup(base, 0, 1700)), (0, 1, 0)), 'ExhaustL': ((-x, y, 4130), (0, 0, 1)), 'ExhaustR': ((x, y, 4130), (0, 0, 1)), 'SpoilerMount': ((0, 1722, 3880), (0, 1, 0)), 'PushbarMount': ((0, 480, -870), (0, 0, -1))})
+
+
+def wheels():
+    """Five split spokes, dark, red calipers."""
+    sy = lambda c, P: [(r, c - t) for r, t in P[::-1]] + [(r, c + t) for r, t in P if t]
+    W = [sy(180, [(.255, 0), (.262, 7), (.29, 12), (.36, 15.5), (.5, 18.2), (.7, 20), (.85, 21.2), (.955, 22.2), (.957, 10)]) + [(.957, 180)], sy(0, [(.40, 0), (.405, 3), (.43, 4.6), (.55, 6.8), (.7, 8), (.85, 8.8), (.955, 9.3)])]
+    ri, cap = cast_wheel(272, 254, W, 5, profile=[(1, 7), (.93, 12), (.62, 30), (.38, 46), (.2, 52), (.01, 52)], lug=.20, cap=.12, bevel=(.016, 6), thick=44, turn=14); ty = tyre(TYRE, TW, 272); d, c = brake(272, color=(150, 22, 20), inset=112); s = TW / 2; m = lambda x: x.moved((s, 0, 0)); return {'WheelTire': m(ty), 'WheelRim': m(ri), 'WheelDisc': m(join(d, cap)), 'WheelCaliper': m(c)}
+
+
+AXLES = {'F': (818, TYRE, 0), 'R': (821, TYRE, WB)}
