@@ -4,7 +4,7 @@
 
 		backdrop(parent)   full-bleed vignette + left gradient for legibility
 		                   over the cinematic camera (its own unscaled layer)
-		main(parent)       title block, the button column (Patrol / Modes /
+		main(parent)       title block, the button column (Patrol / Modes / Squad /
 		                   Garage / Career / Settings / Resume / Return to station),
 		                   status line, and the officer card (rank, XP bar,
 		                   credits, active vehicle)
@@ -59,6 +59,7 @@ MenuViews.BUTTONS = {
 	{ id = "Resume", text = "RESUME", style = "primary" },
 	{ id = "Patrol", text = "PATROL", style = "primary" },
 	{ id = "Modes", text = "MODES", style = "secondary" }, -- (added by modes)
+	{ id = "Squad", text = "SQUAD", style = "secondary" }, -- (added by modes)
 	{ id = "Garage", text = "GARAGE", style = "secondary" },
 	{ id = "Career", text = "CAREER FILE", style = "secondary" },
 	{ id = "Settings", text = "SETTINGS", style = "secondary" },

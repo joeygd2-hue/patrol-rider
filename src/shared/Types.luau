@@ -350,7 +350,9 @@ export type ActivityState = {
 
 export type SquadState = {
 	leader: number,
-	members: { { userId: number, name: string } },
+	-- (added by modes) per member, optional: the incident they are attached
+	-- to (squadmates can join it) and the mode they are playing
+	members: { { userId: number, name: string, incidentId: number?, activity: string? } },
 }
 
 export type LeaderboardEntry = {

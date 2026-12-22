@@ -4,11 +4,12 @@
 
 		main menu    on join (unless GameConfig.Debug.SkipMenu), over a slow
 		             cinematic orbit of headquarters: PATROL (deploys the active
-		             vehicle through RequestDeploy), MODES, GARAGE, CAREER FILE,
-		             SETTINGS, and the officer card (rank, XP, credits, active vehicle)
-		pause menu   the Menu action (Tab) while driving: RESUME, MODES, GARAGE,
-		             CAREER FILE, SETTINGS, RETURN TO STATION (RequestDespawn)
-		modes        ActivityUiController's Modes page (owner: modes)
+		             vehicle through RequestDeploy), MODES, SQUAD, GARAGE, CAREER
+		             FILE, SETTINGS, and the officer card (rank, XP, credits, active vehicle)
+		pause menu   the Menu action (Tab) while driving: RESUME, MODES, SQUAD,
+		             GARAGE, CAREER FILE, SETTINGS, RETURN TO STATION (RequestDespawn)
+		modes/squad  ActivityUiController's Modes page and SquadUiController's
+		             Squad page (owner: modes)
 		career file  rank ladder, service record, daily orders with CLAIM
 		             (ClaimDaily), commendations
 
@@ -19,7 +20,7 @@
 
 		MenuController.open(state?)    -- "main" | "pause"
 		MenuController.close()
-		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "garage" | "settings" | "modes"
+		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "garage" | "settings" | "modes" | "squad"
 		MenuController.deploy()        -- Patrol
 ]]
 
@@ -54,6 +55,7 @@ local MinimapController = require(script.Parent.MinimapController)
 local ProfileController = require(script.Parent.ProfileController)
 local RadarUiController = require(script.Parent.RadarUiController)
 local SettingsUiController = require(script.Parent.SettingsUiController)
+local SquadUiController = require(script.Parent.SquadUiController)
 local VehicleController = require(script.Parent.VehicleController)
 
 local MenuController = { Priority = 90 }
@@ -253,6 +255,7 @@ function MenuController.close()
 	GarageUiController.close()
 	SettingsUiController.close()
 	ActivityUiController.closeModes()
+	SquadUiController.close()
 	state = "hidden"
 	apply()
 	selectButton(nil)
@@ -286,6 +289,12 @@ local function openSettings()
 	state = "settings"
 	apply()
 	SettingsUiController.open(backToMenu)
+end
+
+local function openSquad()
+	state = "squad"
+	apply()
+	SquadUiController.open(backToMenu)
 end
 
 local function openModes()
@@ -380,6 +389,7 @@ function MenuController.Start(_self: any)
 	view.buttons.Career.Activated:Connect(openCareer)
 	view.buttons.Settings.Activated:Connect(openSettings)
 	view.buttons.Modes.Activated:Connect(openModes)
+	view.buttons.Squad.Activated:Connect(openSquad)
 	view.buttons.Station.Activated:Connect(function()
 		AudioController.playUi("confirm")
 		Net.fire("RequestDespawn")
@@ -408,10 +418,11 @@ function MenuController.Start(_self: any)
 			end
 		elseif state == "pause" then
 			MenuController.close()
-		elseif state == "career" or state == "garage" or state == "settings" or state == "modes" then
+		elseif state == "career" or state == "garage" or state == "settings" or state == "modes" or state == "squad" then
 			GarageUiController.close()
 			SettingsUiController.close()
 			ActivityUiController.closeModes()
+			SquadUiController.close()
 			backToMenu()
 		end
 	end)
