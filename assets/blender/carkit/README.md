@@ -22,12 +22,14 @@ digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin wit
    degrees off broadside: give a far starting eye (z < 0 when you see the grille, z > 3000 when you see the tail).
    What usually goes wrong here, and the remedy:
    - Wheels are the scale of the car. Trace the **rims** (clean circles of known radius), not the tyre bottoms, and give those points `"weight": 4` and a `"fix"`.
+   - In a slanted view the highest pixel of a wheel is **not** the top of the rim. Give 6 to 10 pixels all round the rim edge as `circles` instead (header of `photofit.py`); leave steered front wheels out.
      Leave wheels out of photos where they are steered. A lowered car gets `"drop": <mm>` in its photo entry.
    - A point seen in one photo only does not measure anything. Points on **both** sides of the same photo (`O` and `O2`) do; every photo needs a few.
    - Fix the nose and the tail on the centre line at the published length (`"fix": [0, null, z]`), and give a focal length only if you know it from EXIF.
 5. **Cage** (`cage.py`, tables `STA`, `ROWS`, `FRONT`, `REAR`, `TOP`). Rows run from the underside to the belt line; put the first and last station
    on the real front and rear corners, and rows on real creases (`crease_rows`, `crease_vert`). The surface passes exactly through the numbers.
    `photofit.meet` gives the 3D point of two pixels, `Photo.at(u, v, axis, value)` the point of one pixel at a known x, y or z.
+   A curved line seen in two photos (chrome strip, crease) can be triangulated the same way, level by level; put the points into `TRACE` as `('F', ('pts',), [(x, y, z), ...])` and the cage goes through them (`monarch`: the C-line).
    Check with `quick.draw` and `quick.silhouette` over the photo (2 seconds) until the outline fits in all three photos.
    **Do not tune the numbers by hand.** Get the tables right to about 60 mm, trace outline, window line, roof rail, sill, bumper edges in all photos as `TRACE`
    and run `python cagefit.py <id>`: it pulls the cage onto the lines in all photos at once (8 seconds, typical error 4 mm) and prints which line does not

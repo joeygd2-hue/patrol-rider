@@ -44,6 +44,7 @@ elif a.view.startswith('photo:'):   # photo:<car>:<letter> = through the solved 
     from photofit import cameras
     _, car, k = a.view.split(':'); q = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cars', car + '_cams.json'))[k]; w, h = 2 * q.pp[0], 2 * q.pp[1]; g = lambda v: Vector((v[0] * q.side, -v[2], v[1])); e, d = q.ray(q.pp[0], q.pp[1] + q.dy); r, u = q.ray(q.pp[0] + q.f, q.pp[1] + q.dy)[1] - d, q.ray(q.pp[0], q.pp[1] + q.dy - q.f)[1] - d
     c = render.camera((0, 0, 0), (0, 0, -1)); c.matrix_world = Matrix.Translation(g(e) / 1000) @ Matrix((g(r), g(u), -g(d))).transposed().to_4x4(); c.data.sensor_width = 36; c.data.sensor_fit = 'HORIZONTAL'; c.data.lens = q.f / w * 36; c.data.shift_x = .5 - q.pp[0] / w; c.data.shift_y = q.dy / w; a.size = '%d,%d' % (int(a.size.split(',')[0]), round(int(a.size.split(',')[0]) * h / w))
+elif ':' in a.view: q = [[float(k) for k in t.split(',')] for t in a.view.split(':')]; render.camera(tuple(q[0]), tuple(q[1]), q[2][0])   # eye:target:focal length, in car mm
 else: render.camera(*VIEWS[a.view])
 if a.crop: u0, v0, u1, v1 = map(float, a.crop.split(',')); R = s.render; R.use_border = R.use_crop_to_border = True; R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = u0, u1, 1 - v1, 1 - v0
 render.shoot(os.path.abspath(a.out), tuple(map(int, a.size.split(','))), a.samples)

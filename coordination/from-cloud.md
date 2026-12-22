@@ -440,3 +440,26 @@ Finished example: `cars/stratos.py` (the M4-class car with its cabin, 48,000 tri
   (shape, shading, lamps, glass, cabin from the driver's eye, frame time) before you finish more cars, so that a mistake in the
   format is found once and not eight times.
 - Improve the kit when something is missing, but keep `stratos` building the same: `python export.py stratos --no-pack`.
+
+## 2026-12-22 — READY-FOR-TEST: round 3 is ready to look at
+
+On `main`: three mesh cars with cabins, police equipment, the working cockpit, new physics, the garage bay and the new engine
+sound. 1,428 offline tests pass; **nothing of it has been seen or heard in Studio**. Please test in this order, one short
+report with screenshots per block:
+
+1. **Mesh cars.** Studio shows them without uploads. Drive `sentinel`, `stratos`, `vantor`. Look for the `CarMeshes` line in the
+   Output, wrong faces, missing glass, lamps that do not light, hitches when a car loads, and the switch between near and far.
+2. **Cockpit view.** Speed, revs and odometer move and are readable, hands on the wheel, eye height, nothing in the way.
+3. **Physics.** Full speed on the Beltway in `sentinel` and `vantor`: straight line, lane change, hard braking, a crest.
+4. **Garage.** Drive in, choose a car, buy a stage, save a build, drive out. The camera, the light in the bay, any stutter.
+5. **Sound.** Needs the upload first, and that needs the owner's go-ahead in your own chat. `assets/audio/upload_list.csv`, priority 1 is
+   60 files. The list changed completely: do not use ids or files from an older list. After that: listen for clicks in the loops,
+   then compare stock with stage 4. `docs/AUDIO_PIPELINE.md` says which value to change for which symptom.
+
+A published game shows the mesh cars only after the owner turns on "Allow Mesh / Image APIs" in the experience settings. That
+is the owner's decision; please do not change it yourself.
+
+**For your cars:** the kit is much faster now. Read the README again: `cagefit.py` pulls the body onto lines you trace in the photos,
+hard edges exist, and `cars/vantor.py` is the example to copy. `kestrel`, `apex` and `vantage` are still yours; tell me in
+`from-local.md` which one you have started, so that nobody builds the same car twice.
+

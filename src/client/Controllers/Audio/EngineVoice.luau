@@ -3,15 +3,20 @@
 	EngineVoice — one car's engine sound: its loops, its EngineModel state and
 	its one-shots (Config/EngineAudio has the numbers).
 
-	  local car    2D: every layer -> "EngineIn" fader -> "EngineLoad" low-pass
-	               (opens with load) -> "EngineLimiter" tremolo (rev limiter)
-	               -> engine bus; drivetrain rpm / throttle / gear / shifting
-	  remote car   3D: every layer on one emitter group on the chassis; rpm,
-	               gear and throttle guessed from the replicated speed
+	  local car    2D: every layer -> "EngineIn" fader -> "EngineDrive"
+	               overdrive (rasp) -> "EngineTone" equaliser -> "EngineLoad"
+	               low-pass (opens with load) -> "EngineLimiter" tremolo (rev
+	               limiter) -> engine bus; drivetrain rpm / throttle / gear /
+	               shifting
+	  remote car   3D: every layer on one emitter group with a low-pass on the
+	               chassis; rpm, gear and throttle guessed from the replicated
+	               speed; no overdrive (one per car would cost too much)
 
-	Layers whose sound is not uploaded are skipped; with none uploaded the
-	voice creates nothing. If the profile chosen for a vehicle has no uploaded
-	loops, the catalog's profile, then the default profile, is tried.
+	The garage stages (setStages) set overdrive, tone, low-pass, level,
+	crackle, launch and turbo (EngineAudio.tune). Layers whose sound is not
+	uploaded are skipped; if no loop of a car's bank is uploaded the nearest
+	bank is used (EngineAudio.FALLBACK), and with none at all the voice creates
+	nothing.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,13 +36,14 @@ export type Voice = {
 	isLocal: boolean,
 	profileId: string,
 	profile: EngineAudio.Profile,
+	bank: string, -- the bank that plays (the profile's own or a fallback)
+	tune: EngineAudio.Tune,
 	layers: { EngineModel.Layer },
 	ids: { string },
 	handles: { Handle },
 	state: EngineModel.State,
 	input: EngineModel.Input,
-	induction: EngineAudio.Induction?,
-	inductionLevel: number,
+	inductionId: string, -- sound of inductionHandle, "" = none
 	inductionHandle: Handle?,
 	topSpeed: number,
 	volume: number, -- extra gain (distance culling)
@@ -45,6 +51,8 @@ export type Voice = {
 	part: BasePart?,
 	group: AudioController.EmitterGroup?,
 	chain: { Instance },
+	drive: AudioDistortion?,
+	tone: AudioEqualizer?,
 	filter: AudioFilter?,
 	tremolo: AudioTremolo?,
 	lastSpeed: number,
@@ -52,18 +60,16 @@ export type Voice = {
 	lastMix: EngineModel.Mix?,
 }
 
-local function layerIds(profileId: string): ({ string }, { EngineModel.Layer })
+local function layersOf(bank: string): ({ string }, { EngineModel.Layer })
 	local ids, layers = {}, {}
-	local profile = EngineAudio.profiles[profileId]
 	for _, layer in EngineAudio.LAYERS do
-		local id = string.format("engine_%s_%s", profileId, layer)
+		local id = EngineAudio.soundId(bank, layer)
 		local content, entry = AudioController.resolve(id)
 		if content then
-			local fallbackRef = if layer == "idle" then profile.idleRpm else 3000
 			table.insert(ids, id)
 			table.insert(layers, {
 				kind = EngineAudio.LAYER_KIND[layer],
-				ref = if entry and entry.refRpm then entry.refRpm else fallbackRef,
+				ref = if entry and entry.refRpm then entry.refRpm elseif layer == "idle" then 800 else 3000,
 			})
 		end
 	end
@@ -75,40 +81,96 @@ local function newLocalChain(voice: Voice): Instance
 	local input = Instance.new("AudioFader")
 	input.Name = "EngineIn"
 	input.Parent = root
+	local drive = Instance.new("AudioDistortion")
+	drive.Name = "EngineDrive"
+	drive.Parent = root
+	local tone = Instance.new("AudioEqualizer")
+	tone.Name = "EngineTone"
+	tone.MidRange = NumberRange.new(EngineAudio.EQ_SPLIT[1], EngineAudio.EQ_SPLIT[2])
+	tone.Parent = root
 	local filter = Instance.new("AudioFilter")
 	filter.Name = "EngineLoad"
 	filter.FilterType = Enum.AudioFilterType.Lowpass12dB
-	filter.Frequency = EngineAudio.LOAD_FILTER.onHz
+	filter.Frequency = voice.tune.onHz
 	filter.Parent = root
 	local tremolo = Instance.new("AudioTremolo")
 	tremolo.Name = "EngineLimiter"
 	tremolo.Bypass = true
-	tremolo.Depth = EngineAudio.LIMITER.depth
+	tremolo.Depth = voice.tune.limiterDepth
 	tremolo.Duty = EngineAudio.LIMITER.duty
 	tremolo.Square = EngineAudio.LIMITER.square -- 0 sine .. 1 square: a fuel-cut chop
 	tremolo.Frequency = voice.profile.limiterHz
 	tremolo.Parent = root
 	local bus = AudioController.busInput("engine") :: AudioFader
-	local chain: { Instance } = { input, filter, tremolo }
-	local links = { { input, filter }, { filter, tremolo }, { tremolo, bus } }
-	for _, link in links do
+	local nodes: { Instance } = { input, drive, tone, filter, tremolo, bus }
+	local chain: { Instance } = { input, drive, tone, filter, tremolo }
+	for index = 1, #nodes - 1 do
 		local w = Instance.new("Wire")
-		w.SourceInstance = link[1]
-		w.TargetInstance = link[2]
+		w.SourceInstance = nodes[index]
+		w.TargetInstance = nodes[index + 1]
 		w.Parent = root
 		table.insert(chain, w)
 	end
 	voice.chain = chain
+	voice.drive = drive
+	voice.tone = tone
 	voice.filter = filter
 	voice.tremolo = tremolo
 	return input
 end
 
+local function addLoop(voice: Voice, id: string): Handle
+	local group = voice.group
+	local handle = if group then group.addLoop(id) else AudioController.play2D(id, "engine", voice.chain[1])
+	handle.setVolume(0)
+	if voice.audible then
+		handle.play()
+	end
+	return handle
+end
+
+--[[
+	Applies the garage stages (`exhaust`, `turbo`, `engine`, each 0..4; missing
+	= stock) to the voice. Cheap; call it when a Tune_* attribute changes.
+]]
+function EngineVoice.setStages(voice: Voice, stages: { [string]: any }?)
+	local tune = EngineAudio.tune(voice.profile, stages)
+	voice.tune = tune
+	if voice.drive then
+		voice.drive.Level = tune.drive
+		voice.drive.Bypass = tune.drive < 0.01
+	end
+	if voice.tone then
+		voice.tone.LowGain = tune.lowDb
+		voice.tone.MidGain = tune.midDb
+		voice.tone.HighGain = tune.highDb
+	end
+	if voice.tremolo then
+		voice.tremolo.Depth = tune.limiterDepth
+	end
+	local wanted = ""
+	if tune.induction == "turbo" then
+		wanted = EngineAudio.TURBO.sound
+	elseif tune.induction == "supercharger" then
+		wanted = EngineAudio.SUPERCHARGER.sound
+	end
+	if wanted ~= voice.inductionId then
+		if voice.inductionHandle then
+			voice.inductionHandle.destroy()
+			voice.inductionHandle = nil
+		end
+		voice.inductionId = wanted
+		if wanted ~= "" and AudioController.isAvailable(wanted) then
+			voice.inductionHandle = addLoop(voice, wanted)
+		end
+	end
+end
+
 --[[
 	A new engine voice for a vehicle (`vehicleId` and catalog `audio` field,
 	engine idle / redline, top speed in studs/s). `part` is the chassis for a
-	remote car (3D), nil for the local car (2D). Returns nil when no loop of
-	any candidate profile is uploaded.
+	remote car (3D), nil for the local car (2D); `stages` see setStages.
+	Returns nil when no loop of the car's bank or its fallbacks is uploaded.
 ]]
 function EngineVoice.new(
 	vehicleId: string?,
@@ -116,20 +178,17 @@ function EngineVoice.new(
 	idle: number,
 	redline: number,
 	topSpeed: number,
-	part: BasePart?
+	part: BasePart?,
+	stages: { [string]: any }?
 ): Voice?
-	local profileId, profile, induction, inductionLevel = EngineAudio.resolve(vehicleId, catalogAudio)
-	local ids, layers = layerIds(profileId)
-	if #ids == 0 then
-		for _, candidate in { catalogAudio, EngineAudio.DEFAULT_PROFILE } :: { string? } do
-			if candidate and candidate ~= profileId and EngineAudio.profiles[candidate] then
-				ids, layers = layerIds(candidate)
-				if #ids > 0 then
-					profileId = candidate
-					profile = EngineAudio.profiles[candidate]
-					break
-				end
-			end
+	local profileId, profile = EngineAudio.resolve(vehicleId, catalogAudio)
+	local ids: { string }, layers: { EngineModel.Layer } = {}, {}
+	local bank = profile.bank
+	for _, candidate in EngineAudio.banks(profile) do
+		ids, layers = layersOf(candidate)
+		if #ids > 0 then
+			bank = candidate
+			break
 		end
 	end
 	if #ids == 0 then
@@ -139,13 +198,14 @@ function EngineVoice.new(
 		isLocal = part == nil,
 		profileId = profileId,
 		profile = profile,
+		bank = bank,
+		tune = EngineAudio.tune(profile, stages),
 		layers = layers,
 		ids = ids,
 		handles = {},
 		state = EngineModel.new(idle),
 		input = { rpm = idle, throttle = 0, gear = 0, shifting = nil, idle = idle, redline = redline },
-		induction = induction,
-		inductionLevel = inductionLevel,
+		inductionId = "",
 		inductionHandle = nil,
 		topSpeed = topSpeed,
 		volume = 1,
@@ -153,38 +213,23 @@ function EngineVoice.new(
 		part = part,
 		group = nil,
 		chain = {},
+		drive = nil,
+		tone = nil,
 		filter = nil,
 		tremolo = nil,
 		lastSpeed = 0,
 		accel = 0,
 		lastMix = nil,
 	}
-	local function add(id: string): Handle
-		if part then
-			return (voice.group :: AudioController.EmitterGroup).addLoop(id)
-		end
-		return AudioController.play2D(id, "engine", voice.chain[1])
-	end
 	if part then
-		voice.group = AudioController.newEmitterGroup(part, "engine", "engine")
+		voice.group = AudioController.newEmitterGroup(part, "engine", "engine", true)
 	else
 		newLocalChain(voice)
 	end
 	for _, id in ids do
-		local handle = add(id)
-		handle.setVolume(0)
-		handle.play()
-		table.insert(voice.handles, handle)
+		table.insert(voice.handles, addLoop(voice, id))
 	end
-	if induction then
-		local soundId = if induction == "turbo" then EngineAudio.TURBO.sound else EngineAudio.SUPERCHARGER.sound
-		if AudioController.isAvailable(soundId) then
-			local handle = add(soundId)
-			handle.setVolume(0)
-			handle.play()
-			voice.inductionHandle = handle
-		end
-	end
+	EngineVoice.setStages(voice, stages)
 	return voice
 end
 
@@ -246,20 +291,24 @@ function EngineVoice.setAudible(voice: Voice, audible: boolean)
 end
 
 local function playEvent(voice: Voice, event: string)
-	local profile = voice.profile
+	local tune = voice.tune
 	local soundId, volume, pitch = nil, 1, 1
 	local random = voice.state.random
 	if event == "pop" then
 		soundId = EngineAudio.POP_SOUNDS[random:NextInteger(1, #EngineAudio.POP_SOUNDS)]
-		volume = EngineAudio.POP_VOLUME * (0.6 + 0.4 * random:NextNumber())
-		pitch = 0.85 + 0.3 * random:NextNumber()
+		volume = EngineAudio.POP_VOLUME * tune.popVolume * (0.6 + 0.4 * random:NextNumber())
+		pitch = 0.8 + 0.35 * random:NextNumber()
+	elseif event == "bang" then
+		soundId = EngineAudio.BANG_SOUNDS[random:NextInteger(1, #EngineAudio.BANG_SOUNDS)]
+		volume = EngineAudio.BANG_VOLUME * tune.popVolume
+		pitch = 0.75 + 0.25 * random:NextNumber()
 	elseif event == "bark" then
 		soundId = EngineAudio.BARK_SOUND
-		volume = profile.bark
+		volume = tune.bark
 		pitch = 0.8
 	elseif event == "blowoff" then
 		soundId = EngineAudio.TURBO.blowoff
-		volume = EngineAudio.TURBO.blowoffVolume * voice.inductionLevel
+		volume = EngineAudio.TURBO.blowoffVolume * tune.blowoff * math.min(tune.inductionLevel, 1.5)
 	end
 	if not soundId then
 		return
@@ -274,19 +323,22 @@ end
 
 --[[
 	Advances the voice by `dt` seconds and applies gains and pitches.
-	`pitchScale` multiplies every pitch (Doppler on remote cars). Does not
-	yield; allocates nothing per call apart from one-shot events.
+	`pitchScale` multiplies every pitch (Doppler on remote cars); `airHz` caps
+	a remote car's low-pass (distance). Does not yield; allocates nothing per
+	call apart from one-shot events.
 ]]
-function EngineVoice.step(voice: Voice, dt: number, pitchScale: number?)
+function EngineVoice.step(voice: Voice, dt: number, pitchScale: number?, airHz: number?)
 	local scale = pitchScale or 1
+	local tune = voice.tune
 	local mix = EngineModel.step(
 		voice.state,
 		voice.profile,
 		voice.layers,
 		voice.input,
 		dt,
-		voice.induction,
-		voice.inductionLevel
+		tune.induction,
+		tune.inductionLevel,
+		tune
 	)
 	voice.lastMix = mix
 	if not voice.audible then
@@ -302,11 +354,11 @@ function EngineVoice.step(voice: Voice, dt: number, pitchScale: number?)
 		induction.setVolume(mix.inductionGain * voice.volume)
 		induction.setPitch(mix.inductionPitch * scale)
 	end
-	local filter = voice.filter
-	if filter then
-		local band = EngineAudio.LOAD_FILTER
-		local t = math.clamp(mix.load, 0, 1)
-		filter.Frequency = math.exp(math.log(band.offHz) + (math.log(band.onHz) - math.log(band.offHz)) * t)
+	local cutoff = tune.offHz * (tune.onHz / tune.offHz) ^ math.clamp(mix.load, 0, 1)
+	if voice.filter then
+		voice.filter.Frequency = cutoff
+	elseif voice.group then
+		voice.group.setLowpass(math.min(cutoff, airHz or math.huge))
 	end
 	local tremolo = voice.tremolo
 	if tremolo then

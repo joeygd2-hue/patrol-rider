@@ -174,7 +174,7 @@ def determinism(entries: list) -> list:
             wav = os.path.join(tmp, "a.wav")
             ogg = os.path.join(tmp, "a.ogg")
             build.write_wav(wav, x)
-            build.encode(wav, ogg)
+            build.encode(wav, ogg, build.quality_of(spec))
             with open(ogg, "rb") as a, open(os.path.join(AUDIO, e["file"]), "rb") as b:
                 if hashlib.sha256(a.read()).digest() != hashlib.sha256(b.read()).digest():
                     mismatches.append(e["id"])

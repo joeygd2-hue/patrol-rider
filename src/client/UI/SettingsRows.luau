@@ -10,10 +10,16 @@
 		focus(frame, on)             the focused row: blue bar on the left, rim
 		tabs(parent, sections)       section jump tabs above the list
 		explain(parent)              the side panel that explains the focused row
+		credits(parent, list)        names of the recordings that need a credit
 
 	Each control returns { frame, set(...) } plus its buttons; the controller
 	wires the callbacks. Every button is at least 44 units tall (thumbs).
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AudioCredits = require(Shared.Config.AudioCredits)
 
 local Components = require(script.Parent.Components)
 local Theme = require(script.Parent.Theme)
@@ -241,6 +247,36 @@ function SettingsRows.tabs(parent: Instance, sections: { string }): { TextButton
 		})
 	end
 	return tabs
+end
+
+-- The closing block of the list: title, author, licence and address of every
+-- recording whose licence asks for a visible credit (Config/AudioCredits).
+-- Selectable, so a gamepad can scroll down to it.
+function SettingsRows.credits(parent: Instance, credits: { AudioCredits.Credit }, order: number): TextLabel
+	local lines = {}
+	for _, credit in credits do
+		table.insert(
+			lines,
+			string.format('"%s" by %s (%s)\n%s', credit.title, credit.author, credit.licence, credit.url)
+		)
+	end
+	SettingsRows.heading(parent, "SOUND CREDITS", order)
+	return Components.label({
+		Name = "SoundCredits",
+		Text = table.concat(lines, "\n\n"),
+		FontFace = Theme.Font.Body,
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Color.TextDim,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, -8, 0, 0),
+		Selectable = true,
+		AutoLocalize = false,
+		LayoutOrder = order + 1,
+		Parent = parent,
+	})
 end
 
 export type Explain = {
