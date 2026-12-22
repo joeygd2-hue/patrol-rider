@@ -40,6 +40,7 @@ local Types = require(Shared.Types)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 
 local InputController = require(script.Parent.InputController)
+local NotificationController = require(script.Parent.NotificationController)
 local ProfileController = require(script.Parent.ProfileController)
 
 local log = Log.scope("Vehicle")
@@ -212,6 +213,9 @@ local function preSimulation(s: Session, dt: number)
 	input.boost = boostKey or boostExternal
 	input.manual = s.drive.transmission == "manual"
 	input.steerAssist = ProfileController.getSetting("steeringAssist") ~= false
+	local traction = ProfileController.getSetting("tractionControl") ~= false
+	input.tcs = if traction then nil else false -- nil: the car's own setting
+	input.stability = input.tcs
 
 	local out = ChassisSim.step(s.spec, s.state, input, s.body, s.contacts, dt)
 	local force = Vector3.new(out.fx, out.fy, out.fz)
@@ -249,6 +253,7 @@ local function postSimulation(s: Session, dt: number)
 	drive.steer = input.steer
 	drive.handbrake = input.handbrake
 	drive.slip = out.slip
+	drive.drift = out.drift
 	drive.grounded = out.grounded
 	drive.shifting = out.shifting
 	drive.transmission = transmission()
@@ -366,6 +371,7 @@ local function enter(model: Model, seat: VehicleSeat, humanoid: Humanoid)
 			steer = 0,
 			handbrake = false,
 			slip = 0,
+			drift = 0,
 			grounded = false,
 			shifting = false,
 			transmission = transmission(),
@@ -444,6 +450,19 @@ local function onAction(actionId: string, pressed: boolean)
 		boostKey = pressed
 	elseif not pressed then
 		return
+	elseif actionId == "Traction" then
+		if session then
+			local on = ProfileController.getSetting("tractionControl") == false
+			ProfileController.setSetting("tractionControl", on)
+			NotificationController.toast({
+				kind = "info",
+				title = if on then "TRACTION CONTROL ON" else "TRACTION CONTROL OFF",
+				body = if on
+					then "The car grips and catches itself."
+					else "Flick with the handbrake, stay on the gas, steer the angle.",
+				duration = 2.5,
+			})
+		end
 	elseif actionId == "Recover" then
 		if session then
 			Net.fire("RequestRecover")

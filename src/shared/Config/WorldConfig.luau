@@ -53,7 +53,7 @@ WorldConfig.Highway = {
 	medianHalf = 6, -- loop centre line to the inside edge of lane 1
 	shoulder = 8, -- right shoulder
 	curveStep = 30, -- lane sampling on curves
-	elevationStep = 60, -- lane sampling where the profile changes
+	elevationStep = 20, -- lane sampling where the profile changes: 60 gave a 1.5 % kink at each piece, felt above 150 mph
 	straightStep = 240, -- lane sampling on flat straights
 	-- Interchange cross roads leave the loop at the clockwise distance `s`.
 	-- Terminals sit `terminalOffset` inside and outside the loop centre line.

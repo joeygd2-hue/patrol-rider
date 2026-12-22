@@ -66,6 +66,7 @@ export type DriveState = {
 	steer: number, -- -1..1
 	handbrake: boolean,
 	slip: number, -- 0..1 worst tyre slip (tyre audio, smoke)
+	drift: number, -- 0..1 a held slide (chase camera)
 	grounded: boolean,
 	shifting: boolean,
 	transmission: "auto" | "manual",
@@ -122,6 +123,7 @@ export type Settings = {
 	reducedFlashing: boolean,
 	cameraShake: boolean,
 	steeringAssist: boolean,
+	tractionControl: boolean, -- off: slides hold on the throttle
 	sky: "sunset" | "sunny" | "cloudy" | "night" | "live", -- World/SkyChoice
 	graphicsLow: boolean,
 	graphicsChosen: boolean, -- the player set graphicsLow; until then the device decides

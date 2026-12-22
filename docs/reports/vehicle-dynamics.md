@@ -154,6 +154,33 @@ car after 18.3 s, 0.3 s after 2.3 s; now none up to 0.5 s and 263 mph.
 | Odometer or resets wrong with real latency | `MotionValidator.config` |
 | Frame cost of up to 8 sphere casts | `Vehicle/ChassisProbe` |
 
+## Slides and road joints (round 4, 2026-12-22)
+
+Offline rig, not Roblox physics.
+
+**Slides.** Target from the owner's video notes: slides that hold, a traction control switch. Before, a
+keyboard driver (handbrake flick, then full throttle, countersteer over 38 degrees) held a slide for
+0.2 to 1.5 s; from 75 mph all six cars tried ended in a spin, with traction control on or off.
+`ChassisDrift` now takes over the slide angle:
+
+| Situation | Result (7 cars, 45 / 75 / 110 mph, 30 / 60 / 144 FPS) |
+|---|---|
+| Traction control off, on the throttle, no steering | settles between 15 and 35 degrees and stays there |
+| Steering into it / against it | opens to about 43 degrees / closes, then swings to the other side |
+| Lifting off, or traction control on after a handbrake pull | caught within 1.5 s, at least 70 % of the speed kept |
+| Handbrake held | still turns the car right round |
+| No slide | same lane change as with traction control on, 100 to 200 mph |
+
+The aid fades out between 119 and 169 mph. Switch: setting `tractionControl`, key 4, lamp TCS in the
+cluster. The chase camera looks 60 % along the direction of travel in a held slide.
+
+**Road joints.** `tools/vehicle/roadscan.luau` measures the surface every 0.5 stud under both wheel
+tracks of every highway and ramp lane (372,000 studs): no height step over 0.015 studs and no hole, with
+only the road parts and with the whole world built (`all`); `selftest` finds 8 of 8 known lips. The
+sharpest change of slope was 1.5 % at each 60-stud piece of the river bridge ramps.
+`Highway.elevationStep` is now 20: the worst load change at 263 mph fell from 0.59 to 0.31 of the car's
+weight, for 192 more parts.
+
 ## Performance parts and odometer
 
 `ChassisSpec.applyTuning(spec, effects)` is pure and follows contract C2; `Vehicle/ChassisTuning` reads

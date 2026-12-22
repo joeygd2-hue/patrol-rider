@@ -92,6 +92,13 @@ SettingsDefs.DEFS = {
 		help = "Smooths your steering and counters slides at speed. Turn it off once you can catch a slide yourself.",
 	},
 	{
+		key = "tractionControl",
+		kind = "toggle",
+		label = "Traction control",
+		section = 2,
+		help = "ON keeps the tyres gripping and catches the car after the handbrake. OFF lets you slide: flick with the handbrake, stay on the gas, steer the angle. Key 4 while driving.",
+	},
+	{
 		key = "cameraMode",
 		kind = "choice",
 		label = "Camera",

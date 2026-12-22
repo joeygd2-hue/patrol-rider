@@ -171,7 +171,9 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 		extra.lights = lit(o.lamps.TailL)
 		extra.highBeam = extra.lights and reading.speed >= HIGH_BEAM_MPH
 		extra.brakeWarning = drive.handbrake
-		extra.traction = drive.slip > 0.35 and math.abs(drive.speed) > 8
+		-- lit while it is switched off or working, like the real lamp
+		extra.traction = ProfileController.getSetting("tractionControl") == false
+			or (drive.slip > 0.35 and math.abs(drive.speed) > 8)
 		local stage = o.model:GetAttribute(Attr.LightStage)
 		extra.emergency = if type(stage) == "number" then stage else 0
 		Cluster.update(cluster, reading, extra, dt)

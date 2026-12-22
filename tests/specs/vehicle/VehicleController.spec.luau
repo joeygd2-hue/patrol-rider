@@ -204,6 +204,50 @@ return function(t)
 		expect(#impacts).toBe(1)
 	end)
 
+	t.it("key 4 switches traction control off and on, and the chassis feels it", function()
+		setup()
+		Input.press("Traction", true) -- on foot: nothing
+		local Profile = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+		expect(Profile.getSetting("tractionControl")).toBe(true)
+		-- no server here, so no profile: keep the setting in a table
+		local toasts = {}
+		env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/NotificationController").toast = function(
+			toast
+		)
+			table.insert(toasts, toast.title)
+		end
+		local chosen = {}
+		local real = Profile.getSetting
+		Profile.getSetting = function(key)
+			return if chosen[key] ~= nil then chosen[key] else real(key)
+		end
+		Profile.setSetting = function(key, value)
+			chosen[key] = value
+			return true
+		end
+		sit()
+		env.advance(1 / 60, 3)
+		local Sim = env.require("ReplicatedStorage/Shared/Vehicle/ChassisSim")
+		local seen
+		local step = Sim.step
+		Sim.step = function(spec, state, input, ...)
+			seen = { input.tcs, input.stability }
+			return step(spec, state, input, ...)
+		end
+		env.advance(1 / 60, 1)
+		expect(seen[1]).toBeNil()
+		for _, on in { false, true } do
+			Input.press("Traction", true)
+			Input.press("Traction", false)
+			env.advance(1 / 60, 1)
+			expect(Profile.getSetting("tractionControl")).toBe(on)
+			expect(seen[1]).toBe(if on then nil else false)
+			expect(seen[2]).toBe(if on then nil else false)
+		end
+		Sim.step = step
+		expect(toasts).toEqual({ "TRACTION CONTROL OFF", "TRACTION CONTROL ON" })
+	end)
+
 	t.it("Recover and ExitVehicle actions; exit tears everything down", function()
 		setup()
 		sit()

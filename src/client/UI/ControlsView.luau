@@ -39,6 +39,7 @@ ControlsView.GROUPS = {
 			{ "Boost", "Boost (hold)" },
 			{ "ShiftUp", "Shift up" },
 			{ "ShiftDown", "Shift down" },
+			{ "Traction", "Traction control on or off" },
 			{ "Recover", "Put the car back on the road" },
 			{ "ExitVehicle", "Get out" },
 		},

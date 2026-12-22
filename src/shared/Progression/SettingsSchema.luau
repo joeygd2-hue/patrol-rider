@@ -55,6 +55,7 @@ SettingsSchema.specs = {
 	reducedFlashing = { kind = "boolean", default = false },
 	cameraShake = { kind = "boolean", default = true },
 	steeringAssist = { kind = "boolean", default = true },
+	tractionControl = { kind = "boolean", default = true }, -- off: wheelspin, and slides hold (ChassisDrift)
 	-- World/SkyChoice.ORDER
 	sky = { kind = "enum", default = "sunset", values = { "sunset", "sunny", "cloudy", "night", "live" } },
 	graphicsLow = { kind = "boolean", default = false },

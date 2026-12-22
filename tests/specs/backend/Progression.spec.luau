@@ -528,6 +528,7 @@ return function(t)
 				"reducedFlashing",
 				"cameraShake",
 				"steeringAssist",
+				"tractionControl",
 				"sky",
 				"graphicsLow",
 				"graphicsChosen",

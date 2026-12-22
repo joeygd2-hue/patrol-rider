@@ -32,6 +32,7 @@
 	with its centre of gravity there.
 ]]
 
+local ChassisDrift = require(script.Parent.ChassisDrift)
 local ChassisSteer = require(script.Parent.ChassisSteer)
 local ChassisTypes = require(script.Parent.ChassisTypes)
 local Drivetrain = require(script.Parent.Drivetrain)
@@ -125,6 +126,7 @@ function ChassisSim.newState(spec: ChassisSpec): ChassisState
 		absActive = false,
 		tcsActive = false,
 		stabilityActive = false,
+		drift = 0,
 		boost = 1,
 		boosting = false,
 		substeps = 1,
@@ -140,6 +142,7 @@ function ChassisSim.newState(spec: ChassisSpec): ChassisState
 		boosting = false,
 		boostLockout = false,
 		slide = 0,
+		drift = 0,
 		spool = 0,
 		throttle = 0,
 		wheelOmega = { 0, 0, 0, 0 },
@@ -222,6 +225,20 @@ function ChassisSim.step(
 		throttle *= 1 - STABILITY_CUT * stability
 	end
 
+	-- Traction control off: a slide on the throttle is held. Otherwise a slide
+	-- the handbrake started is caught once it is released (ChassisDrift).
+	local holding = not tcsOn and input.throttle > 0.15
+	local rolling = sqrt(forward * forward + side * side)
+	state.drift = ChassisDrift.engage(
+		state.drift,
+		holding or (not handbrake and (state.slide > 0 or state.drift > 0)),
+		atan2(-sideRear, forward),
+		rolling,
+		frame
+	)
+	local hold = if tcsOn then 0 else ChassisDrift.hold(input.throttle) * (1 - brake)
+	local drift = state.drift
+
 	local yawAid = 0
 	if forward > 1 then
 		-- natural frequency and damping of the linear bicycle model at this speed
@@ -234,7 +251,7 @@ function ChassisSim.step(
 		local square = lever * max(stiffRear * armRear - stiffFront * armFront, 0)
 			+ lever * gravity * stiffFront * stiffRear * (armFront + armRear) ^ 2 / (forward * forward)
 		yawAid = clamp(2 * d.yawDamping * sqrt(square) - natural, 0, YAW_AID_MAX_RATE)
-		yawAid *= 1 - (1 - YAW_AID_IN_SLIDE) * state.slide
+		yawAid *= (1 - (1 - YAW_AID_IN_SLIDE) * state.slide) * (1 - drift)
 	end
 	local liftScale = max(1, gravity / REAL_GRAVITY)
 
@@ -592,6 +609,25 @@ function ChassisSim.step(
 			tby += clamp(yawAid * (pathRate - wby) / invIy, -limit, limit)
 		end
 
+		if drift > 0 and grounded >= 2 then
+			local torque, keepX, keepZ = ChassisDrift.aid(
+				drift * grounded * 0.25,
+				input.steer,
+				hold,
+				vbx,
+				vbz,
+				wby,
+				fbx,
+				fbz,
+				d.frontGrip * gravity,
+				geometry.wheelbase * 0.5,
+				1 / invIy
+			)
+			tby += torque
+			fbx += keepX
+			fbz += keepZ
+		end
+
 		-- To world space; accumulate; integrate the predicted body --------------
 		local fwx = r00 * fbx + r01 * fby + r02 * fbz
 		local fwy = r10 * fbx + r11 * fby + r12 * fbz
@@ -649,6 +685,7 @@ function ChassisSim.step(
 	out.absActive = absActive
 	out.tcsActive = tcsActive
 	out.stabilityActive = stability > 0
+	out.drift = drift
 	out.boost = state.boost
 	out.boosting = state.boosting
 	out.substeps = steps

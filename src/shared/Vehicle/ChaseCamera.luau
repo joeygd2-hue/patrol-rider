@@ -69,6 +69,18 @@ function ChaseCamera.frame(body: Body, mph: number): Framing
 	}
 end
 
+-- Flat unit direction the camera looks along: the car's nose, and in a held
+-- slide (`drift` 0..1) mostly the way it travels, so the road ahead stays in
+-- the middle and the car is seen at its angle. Pure.
+function ChaseCamera.direction(forward: Vector3, velocity: Vector3, drift: number): Vector3
+	local travel = Vector3.new(velocity.X, 0, velocity.Z)
+	if drift <= 0 or travel.Magnitude < 10 or travel:Dot(forward) <= 0 then
+		return forward
+	end
+	local share = CAMERA.driftFollow * math.min(drift, 1)
+	return (forward * (1 - share) + travel.Unit * share).Unit
+end
+
 -- Camera CFrame for a car whose chassis centre is at `position` (its height
 -- above the road is `centreHeight`), looking along the flat unit vector
 -- `direction`. Pure.
