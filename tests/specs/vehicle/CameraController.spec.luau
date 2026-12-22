@@ -146,7 +146,8 @@ return function(t)
 		s.env.advance(1 / 60, 60)
 		local wheels = s.model:FindFirstChild(s.GameConfig.VehicleParts.Wheels)
 		local front = wheels.FL.Hub.Mount.C0
-		expect(front.LookVector.X).toBeLessThan(-0.02) -- steered left
+		-- the axle shows the steering whatever the wheel's rolling angle is
+		expect(front.RightVector.Z).toBeLessThan(-0.02) -- steered left
 		local rear = wheels.RL.Hub.Mount.C0
 		expect(math.abs(rear.LookVector.X)).toBeLessThan(1e-6)
 		expect(rear.UpVector:Dot(Vector3.new(0, 1, 0))).toBeLessThan(0.9999) -- spun

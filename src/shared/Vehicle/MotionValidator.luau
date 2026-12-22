@@ -47,7 +47,7 @@ export type Track = {
 	pz: number,
 	speed: number, -- horizontal speed at the last sample
 	credit: number, -- studs the reported speed explains but the car has not travelled yet
-	moved: number, -- studs of accepted travel at the last sample (0 when it only re-anchored)
+	moved: number, -- studs driven at the last sample: accepted and explained by the reported speed
 	graceUntil: number,
 	worst: string?, -- reason that added the most points since the last trip
 	worstPoints: number,
@@ -158,8 +158,9 @@ function MotionValidator.check(
 		add(track, if travelled > (explained + track.credit) * 4 then 12 else 6, "teleport")
 		track.credit = 0
 	else
+		-- the slack above forgives noise, but it is not mileage
+		track.moved = math.min(travelled, claimed + track.credit)
 		track.credit = math.clamp(track.credit + claimed - travelled, 0, limit * CREDIT_SECONDS)
-		track.moved = travelled
 	end
 
 	if spin > config.maxSpin then

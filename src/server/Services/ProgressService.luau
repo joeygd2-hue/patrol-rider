@@ -420,6 +420,9 @@ function Service.Init(_self: any)
 			onDutySince[player] = os.clock()
 		end
 	end)
+	VehicleService.Driven:Connect(function(player: Player, vehicleId: string, studs: number)
+		Service.event(player, "distance", studs, { vehicleId = vehicleId })
+	end)
 	VehicleService.Removed:Connect(function(player: Player)
 		creditDuty(player)
 		onDutySince[player] = nil

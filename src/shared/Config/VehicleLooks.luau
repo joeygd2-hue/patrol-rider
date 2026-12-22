@@ -188,6 +188,8 @@ export type Lights = {
 		range: number,
 		brightness: number,
 		back: number,
+		highLamp: number,
+		highNarrow: number,
 	},
 	brake: { reach: number, range: number, brightness: number },
 	counts: { [string]: { head: number, tail: number, shadows: boolean } },
@@ -235,6 +237,10 @@ VehicleLooks.Lights = {
 		range = 44,
 		brightness = 4,
 		back = 0.25, -- studs behind the tail lamp face
+		-- lamps of an SUV or pickup hang higher and would paint the next lanes:
+		-- the cone narrows by so many degrees per stud above `highLamp`
+		highLamp = 3.5,
+		highNarrow = 17,
 	},
 	-- Braking: the same tail light, brighter and a little longer. Brake not
 	-- clearly brighter than the tail glow -> raise `brightness`.

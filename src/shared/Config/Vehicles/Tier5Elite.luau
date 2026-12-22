@@ -121,7 +121,7 @@ local ENTRIES: { Sheet.Entry } = {
 			clearance = 105,
 		}),
 		audio = "v8_muscle",
-		slots = Sheet.slotsWithout({}),
+		slots = Sheet.slotsWithout({ "pushbar" }),
 		tune = {
 			mass = { kg = 1630, frontWeight = 0.47, cgHeight = 1.45 },
 			suspension = Sheet.springs(2.7, 2.75, 0.55, 0.45, { 0.62, 0.92 }),
@@ -167,7 +167,7 @@ local ENTRIES: { Sheet.Entry } = {
 			clearance = 110,
 		}),
 		audio = "v6_turbo",
-		slots = Sheet.slotsWithout({}),
+		slots = Sheet.slotsWithout({ "pushbar" }),
 		tune = {
 			mass = { kg = 1640, frontWeight = 0.39, cgHeight = 1.45 },
 			suspension = Sheet.springs(2.7, 2.75, 0.6, 0.45, { 0.62, 0.92 }),
@@ -212,7 +212,7 @@ local ENTRIES: { Sheet.Entry } = {
 			clearance = 110,
 		}),
 		audio = "v12_exotic",
-		slots = Sheet.slotsWithout({}),
+		slots = Sheet.slotsWithout({ "pushbar" }),
 		tune = {
 			mass = { kg = 1660, frontWeight = 0.43, cgHeight = 1.4 },
 			suspension = Sheet.springs(2.75, 2.75, 0.6, 0.45, { 0.62, 0.92 }),

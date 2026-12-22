@@ -76,7 +76,7 @@ local ENTRIES: { Sheet.Entry } = {
 			clearance = 150,
 		}),
 		audio = "v6_sedan",
-		slots = Sheet.slotsWithout({}),
+		slots = Sheet.slotsWithout({ "pushbar" }),
 		tune = {
 			mass = { kg = 1655, frontWeight = 0.61, cgHeight = 1.85 },
 			suspension = Sheet.springs(2.1, 2.3, 0.25, 0.55, { 0.55, 0.85 }),

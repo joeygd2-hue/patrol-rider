@@ -201,18 +201,18 @@ return function(t)
 		t.it("Focus boost adds power while charge lasts, then recharges", function()
 			local plain = VehicleRig.new(env, "sentinel_pi", { fps = 60 })
 			plain:setSpeed(60 / MPH)
-			plain:run(2, function(input)
+			plain:run(3, function(input)
 				input.throttle = 1
 				return false
 			end)
 			local boosted = VehicleRig.new(env, "sentinel_pi", { fps = 60 })
 			boosted:setSpeed(60 / MPH)
-			boosted:run(2, function(input)
+			boosted:run(3, function(input)
 				input.throttle = 1
 				input.boost = true
 				return false
 			end)
-			expect(boosted:forwardSpeed()).toBeGreaterThan(plain:forwardSpeed() + 2)
+			expect(boosted:forwardSpeed()).toBeGreaterThan(plain:forwardSpeed() + 4) -- 3 s: both have done the 3-4 shift
 			expect(boosted.out.boost).toBeLessThan(1)
 			local spec = boosted.spec
 			-- held until empty: it runs dry, then stays off while still held

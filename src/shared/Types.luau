@@ -19,15 +19,7 @@ export type Tier = number -- 1 Cadet, 2 Patrol, 3 Highway, 4 Interceptor, 5 Elit
 -- Valid slots and options live in Config/Customization.
 export type Loadout = { [string]: string }
 
-export type BodyStyle = "sedan"
-	| "compact"
-	| "suv"
-	| "muscle"
-	| "sport"
-	| "gt"
-	| "super"
-	| "wagon"
-	| "pickup"
+export type BodyStyle = "sedan" | "compact" | "suv" | "muscle" | "sport" | "gt" | "super" | "wagon" | "pickup"
 
 -- Dimensions the vehicle builder needs (studs). The chassis collider, the
 -- wheel anchors and the visual body are all derived from these.

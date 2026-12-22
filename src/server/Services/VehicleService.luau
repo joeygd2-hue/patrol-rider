@@ -14,6 +14,10 @@
 	  * Motion validation at 10 Hz (Vehicle/MotionValidator, leaky bucket):
 	    on a trip -> Violation, ownership reclaimed, velocities zeroed, car
 	    reset to the nearest lane; ownership returns after RETURN_DELAY.
+	  * Odometer: travel the validator accepted adds up per car; every
+	    ODOMETER_INTERVAL, on despawn and before the last save it goes out as
+	    `Driven` (ProgressService adds it to the profile) and as the model
+	    attribute OdometerMiles.
 	  * Cleanup when the player leaves or the character dies.
 	  * GameConfig.Debug.AutoDeploy: deploys the profile's active vehicle at
 	    the HQ spawn once profile and character are both ready.
@@ -26,8 +30,10 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
 local Log = require(Shared.Core.Log)
+local ChassisTuning = require(Shared.Vehicle.ChassisTuning)
 local MotionValidator = require(Shared.Vehicle.MotionValidator)
 local Net = require(Shared.Core.Net)
+local Odometer = require(Shared.Vehicle.Odometer)
 local Signal = require(Shared.Core.Signal)
 local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
@@ -43,7 +49,7 @@ local Attr = GameConfig.VehicleAttributes
 -- Seconds a deploy request waits for the world build before it gives up.
 -- One car's spot on a lane when players deploy or recover next to each other.
 local SPOT_WIDTH = 10 -- studs across (lanes are 14 apart)
-local SPOT_LENGTH = 25 -- studs along (the longest car is under 20)
+local SPOT_LENGTH = 25 -- studs along (the longest car, the pickup, is 21.1)
 local MAX_QUEUE = 6 -- car lengths to look behind before giving up
 local DEPLOY_WORLD_TIMEOUT = 90
 
@@ -52,10 +58,15 @@ local VehicleService = {
 	Deployed = Signal.new() :: Signal.Signal<Player, Model, string>,
 	Removed = Signal.new() :: Signal.Signal<Player>,
 	Violation = Signal.new() :: Signal.Signal<Player, string>,
+	Driven = Signal.new() :: Signal.Signal<Player, string, number>, -- vehicle id, studs since the last one
 }
 
 VehicleService.VALIDATION_INTERVAL = 0.1 -- seconds (10 Hz)
 VehicleService.RETURN_DELAY = 2 -- seconds of server ownership after a reset
+VehicleService.ODOMETER_INTERVAL = 5 -- seconds between odometer reports
+-- The chassis box on walls and road: it slides and does not bounce. The
+-- default (elasticity 0.5) threw a car that touched down into the air again.
+local CHASSIS_SURFACE = { density = 0.7, friction = 0.15, elasticity = 0, weight = 100 }
 local MOVE_GRACE = 1.5 -- seconds without motion scoring after a server move
 local RECOVER_RANGE = 400 -- studs searched for a lane
 
@@ -67,6 +78,9 @@ type Entry = {
 	comHeight: number,
 	config: MotionValidator.Config,
 	track: MotionValidator.Track,
+	odometer: Odometer.State,
+	unreported: number, -- studs driven since the last Driven
+	reportAt: number, -- clock of the next report
 	connections: { RBXScriptConnection },
 	serverHeldUntil: number,
 }
@@ -189,11 +203,24 @@ local function nearestRoadPose(position: Vector3, forward: Vector3?): CFrame
 	return WorldService.getSpawn(nil).cframe
 end
 
+-- Sends out what the car has been driven since the last report.
+local function reportDistance(player: Player, entry: Entry)
+	entry.reportAt = clock + VehicleService.ODOMETER_INTERVAL
+	local studs = entry.unreported
+	if studs <= 0 then
+		return
+	end
+	entry.unreported = 0
+	entry.model:SetAttribute(Attr.OdometerMiles, Odometer.attribute(entry.odometer.total))
+	VehicleService.Driven:Fire(player, entry.vehicleId, studs)
+end
+
 function VehicleService.despawn(player: Player)
 	local entry = entries[player]
 	if not entry then
 		return
 	end
+	reportDistance(player, entry)
 	entries[player] = nil
 	for _, connection in entry.connections do
 		connection:Disconnect()
@@ -269,7 +296,14 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 	model:SetAttribute(Attr.Horn, false)
 	model:SetAttribute(Attr.Plate, plate)
 	model:AddTag(GameConfig.Tags.PlayerVehicle)
+	local profile = DataService.getProfile(player)
+	local owned = profile and profile.vehicles[vehicleId]
+	local odometer = Odometer.new(if owned then owned.odometer else 0)
+	model:SetAttribute(Attr.OdometerMiles, Odometer.attribute(odometer.total))
 	local root = model.PrimaryPart :: BasePart
+	local surface = CHASSIS_SURFACE
+	root.CustomPhysicalProperties =
+		PhysicalProperties.new(surface.density, surface.friction, surface.elasticity, surface.weight, surface.weight)
 	local seatInstance = model:FindFirstChild(GameConfig.VehicleParts.Seat)
 	local seat = if seatInstance and seatInstance:IsA("VehicleSeat") then seatInstance else nil
 
@@ -279,8 +313,11 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 		seat = seat,
 		vehicleId = vehicleId,
 		comHeight = def.chassis.geometry.comHeight,
-		config = MotionValidator.config(def.topSpeed),
+		config = MotionValidator.config(ChassisTuning.topSpeed(def.chassis, model)),
 		track = MotionValidator.newTrack(),
+		odometer = odometer,
+		unreported = 0,
+		reportAt = clock + VehicleService.ODOMETER_INTERVAL,
 		connections = {},
 		serverHeldUntil = 0,
 	}
@@ -288,6 +325,15 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 	model.Parent = workspace:FindFirstChild(GameConfig.Folders.Vehicles) or workspace
 	entries[player] = entry
 
+	-- parts fitted later change the speed the validator accepts
+	table.insert(
+		entry.connections,
+		model.AttributeChanged:Connect(function(name: string)
+			if ChassisTuning.isAttribute(name) then
+				entry.config = MotionValidator.config(ChassisTuning.topSpeed(def.chassis, model))
+			end
+		end)
+	)
 	if seat then
 		table.insert(
 			entry.connections,
@@ -356,6 +402,11 @@ function VehicleService.validate()
 			local anchor = if finite then position else WorldService.getSpawn(nil).cframe.Position
 			place(entry, clearPose({ nearestRoadPose(anchor, nil) }, entry))
 			VehicleService.Violation:Fire(player, reason)
+		else
+			entry.unreported += Odometer.add(entry.odometer, entry.track.moved)
+		end
+		if clock >= entry.reportAt then
+			reportDistance(player, entry)
 		end
 	end
 end
@@ -430,6 +481,12 @@ function VehicleService.Init(_self: any)
 		local entry = entries[player]
 		if entry then
 			entry.model:SetAttribute(Attr.Horn, on)
+		end
+	end)
+	DataService.ProfileReleasing:Connect(function(player: Player)
+		local entry = entries[player]
+		if entry then
+			reportDistance(player, entry)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
