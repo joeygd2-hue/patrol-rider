@@ -280,10 +280,18 @@ WorldConfig.Tunnel = {
 	lightColor = Color3.fromRGB(255, 170, 90),
 	lightRange = 34,
 	lightBrightness = 1.8,
-	tileColor = Color3.fromRGB(210, 206, 196),
-	tileHeight = 6,
-	wallColor = Color3.fromRGB(110, 110, 108),
-	ceilingColor = Color3.fromRGB(50, 50, 52),
+	-- Teal walls and a warm ceiling strip (owner reference; L's night
+	-- NightLook.tunnelAmbient is the matching teal wash):
+	--   walls read grey, not teal    -> more G/B in tileColor / wallColor
+	--   tunnel too green under lamps -> lower G in tileColor
+	--   tile band too low            -> raise tileHeight (wall is 22 tall)
+	--   ceiling strip blooms / blown -> darken stripColor; too thin -> stripWidth
+	tileColor = Color3.fromRGB(78, 150, 138),
+	tileHeight = 14,
+	wallColor = Color3.fromRGB(58, 104, 100),
+	ceilingColor = Color3.fromRGB(36, 40, 44),
+	stripColor = Color3.fromRGB(240, 156, 82),
+	stripWidth = 2.4,
 	maxLights = 16,
 	lowMaxLights = 4,
 	lightDistance = 260,

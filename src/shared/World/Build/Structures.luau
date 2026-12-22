@@ -102,6 +102,19 @@ function Structures.tunnelRun(
 		extend = extend,
 		name = "TunnelRoof",
 	})
+	-- warm light strip along the ceiling over the middle of the carriageway
+	-- (non-colliding, so CanQuery is off: the client's TunnelRoof raycast
+	-- passes through it)
+	kit:slab("Tunnels", a, b, T.stripWidth, 0.3, {
+		color = T.stripColor,
+		material = Enum.Material.Neon,
+		collide = false,
+		shadow = false,
+		lateral = 0,
+		raise = 22,
+		extend = extend,
+		name = "TunnelCeilingStrip",
+	})
 	-- solid roof block over the bore up to the portal headwall's top: its end
 	-- faces hide behind the headwalls and the Terrain earth (TunnelCover)
 	-- covers it, so no slab floats over flat ground

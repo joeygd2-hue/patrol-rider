@@ -483,6 +483,17 @@ return function(t)
 			expect(names.TunnelRoof).toBeGreaterThan(10)
 			expect(names.TunnelChamfer).toBe(names.TunnelRoof)
 			expect(names.TunnelTiles).toBe(names.TunnelRoof)
+			-- teal walls, a warm ceiling strip the TunnelRoof raycast passes through
+			expect(names.TunnelCeilingStrip).toBe(names.TunnelRoof)
+			for _, part in partsIn(w.folder.Tunnels) do
+				if part.Name == "TunnelCeilingStrip" then
+					expect(part.Material).toBe(w.env.roblox.Enum.Material.Neon)
+					expect(part.CanQuery).toBe(false)
+					expect(part.CanCollide).toBe(false)
+				elseif part.Name == "TunnelTiles" then
+					expect(part.Color.G > part.Color.R and part.Color.B > part.Color.R).toBe(true) -- teal
+				end
+			end
 			local lamps, lit = 0, 0
 			for _, part in partsIn(w.folder.TunnelLights) do
 				lamps += 1
