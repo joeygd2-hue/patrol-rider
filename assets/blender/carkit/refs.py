@@ -24,7 +24,7 @@ def listing(name):
 
 def get(folder, width, name):
     t = name.replace(' ', '_'); m = hashlib.md5(t.encode()).hexdigest(); q = urllib.parse.quote(t); p = os.path.join(folder, m[:6] + '.jpg'); os.makedirs(folder, exist_ok=True)
-    if not os.path.exists(p): open(p, 'wb').write(fetch(f'https://upload.wikimedia.org/wikipedia/commons/thumb/{m[0]}/{m[:2]}/{q}/{width}px-{q}')); time.sleep(2)
+    if not os.path.exists(p) or not os.path.getsize(p): data = fetch(f'https://upload.wikimedia.org/wikipedia/commons/thumb/{m[0]}/{m[:2]}/{q}/{width}px-{q}'); open(p, 'wb').write(data); time.sleep(2)
     x = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', fetch('https://commons.wikimedia.org/wiki/File:' + q).decode()))); f = re.search(r'Lens focal length ([\d.,]+) mm', x); c = re.search(r'Camera model (.{0,30})', x); o = re.search(r'([\d,]{4,6}) × ([\d,]{4,6}) pixels', x)
     info = f'{p} {t} | {c.group(1) if c else "?"} | {f.group(1) if f else "?"} mm | original {o.group(0) if o else "?"}'
     s = next((v for k, v in SENSOR.items() if c and k in c.group(1)), None)
