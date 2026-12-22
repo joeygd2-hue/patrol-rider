@@ -8,6 +8,7 @@ base volume, reference RPM (engine loops), file and recipe.
 import engines
 import music
 import sounds
+import ui_sounds
 
 # id -> bus, loop flag, baseVolume, refRpm (engine loops), folder, recipe, RMS
 # target dBFS (loops; None = one-shot, peak-normalised) and upload priority
@@ -101,8 +102,8 @@ add("music_menu", "music", True, 0.8, "music", music.music_menu, rms=-17)
 add("music_loading", "music", True, 0.6, "music", music.music_loading, rms=-24)
 
 # UI cues (ARCHITECTURE §6.6 ui ids are bare words)
-for kind in ("click", "hover", "confirm", "error", "toast", "reward", "rankup", "purchase", "countdown", "go"):
-    add(kind, "ui", False, 0.6, "ui", lambda n, k=kind: sounds.ui(n, k))
+for kind, volume in ui_sounds.CUES.items():
+    add(kind, "ui", False, volume, "ui", lambda n, k=kind: ui_sounds.cue(n, k), priority=1 if kind in ui_sounds.ESSENTIAL else 2)
 
 # Verified Roblox-account UI sounds usable without any upload (research/05 §9.7)
 ROBLOX_UI = {

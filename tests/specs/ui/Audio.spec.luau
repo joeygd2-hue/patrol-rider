@@ -273,6 +273,18 @@ return function(t)
 			print("[measure] UI cues: " .. table.concat(Audio.UI_CUES, ", "))
 		end)
 
+		t.it("gives every UI cue its own sound in the manifest", function()
+			local ui, Audio = setup()
+			local manifest = ui.module("Config/AudioManifest")
+			for _, cue in Audio.UI_CUES do
+				local first = Audio.UI_ALIASES[cue][1]
+				local entry = manifest[first]
+				expect(entry ~= nil and cue or ("no sound for cue " .. cue)).toBe(cue)
+				expect(entry.bus).toBe("ui")
+				expect(entry.loop).toBe(false)
+			end
+		end)
+
 		t.it("cross-fades scene beds: menu music over the world, ambience by scene", function()
 			local ui, Audio = setup()
 			Audio.setManifest({

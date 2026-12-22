@@ -20,6 +20,8 @@ import dsp  # noqa: E402
 import engines  # noqa: E402
 import mixsheet  # noqa: E402
 import sounds  # noqa: E402
+import ui_sounds  # noqa: E402
+import analyze  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
@@ -175,6 +177,31 @@ def test_siren_tones_match_their_patterns():
     m_lo, m_hi, m_period = measure_siren("siren_hilo")
     assert abs(m_lo - lo) / lo < 0.04 and abs(m_hi - hi) / hi < 0.04, (m_lo, m_hi)
     assert abs(m_period - cycle) / cycle < 0.06, m_period
+
+
+def short_term_lufs(x):
+    """Loudest 400 ms K-weighted window (approximate short-term loudness)."""
+    pad = np.concatenate([x, np.zeros(dsp.SR)])
+    f = np.fft.rfftfreq(len(pad), 1 / dsp.SR)
+    y = np.fft.irfft(np.fft.rfft(pad) * analyze.k_weight(f), len(pad))
+    w = int(0.4 * dsp.SR)
+    return 10 * np.log10(np.convolve(y**2, np.ones(w) / w, "same").max() + 1e-12) - 0.691
+
+
+def test_ui_cues_are_one_balanced_family():
+    # event cues land within 3 dB of their median; ticks sit well below them
+    level = {}
+    for kind, volume in ui_sounds.CUES.items():
+        x = dsp.level(ui_sounds.cue(kind, kind), None, -2.0) * volume
+        level[kind] = short_term_lufs(x)
+        assert np.max(np.abs(x[-int(0.01 * dsp.SR) :])) < 0.01, kind  # ends in silence
+    ticks = ("click", "hover", "tab")
+    events = [k for k in level if k not in ticks + ("open", "close")]
+    median = float(np.median([level[k] for k in events]))
+    for k in events:
+        assert abs(level[k] - median) <= 3.0, (k, level[k], median)
+    for k in ticks:
+        assert level[k] < median - 5, (k, level[k], median)
 
 
 def test_mix_sheet_rules_hold():

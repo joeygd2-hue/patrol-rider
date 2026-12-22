@@ -309,35 +309,7 @@ def city(name: str) -> np.ndarray:
     return x
 
 
-# --------------------------------------------------------------------------
-# UI cues
-# --------------------------------------------------------------------------
-
-SOFT = ((1, 1.0), (2, 0.15), (3, 0.05))
-
-
-def ui(name: str, kind: str) -> np.ndarray:
-    if kind == "click":
-        return click(name, 2600, 30)
-    if kind == "hover":
-        return click(name, 3400, 18)
-    if kind == "confirm":
-        return beeps(name, [(880, 0.07), (1320, 0.12)], 0.015, SOFT)
-    if kind == "error":
-        return beeps(name, [(220, 0.11), (185, 0.16)], 0.02, ((1, 1.0), (3, 0.3), (5, 0.15)))
-    if kind == "toast":
-        return beeps(name, [(1046, 0.09), (1568, 0.18)], 0.0, SOFT)
-    if kind == "reward":
-        return beeps(name, [(784, 0.07), (988, 0.07), (1175, 0.07), (1568, 0.22)], 0.01, SOFT)
-    if kind == "rankup":
-        return beeps(name, [(523, 0.1), (659, 0.1), (784, 0.1), (1046, 0.35)], 0.02, ((1, 1.0), (2, 0.3), (3, 0.12)))
-    if kind == "purchase":
-        return beeps(name, [(1318, 0.05), (1760, 0.05), (2637, 0.16)], 0.005, SOFT)
-    if kind == "countdown":
-        return beeps(name, [(880, 0.16)], 0.0, SOFT)
-    if kind == "go":
-        return beeps(name, [(1760, 0.38)], 0.0, SOFT)
-    raise ValueError(kind)
+# UI cues live in ui_sounds.py.
 
 
 def fade_short(x: np.ndarray) -> np.ndarray:
