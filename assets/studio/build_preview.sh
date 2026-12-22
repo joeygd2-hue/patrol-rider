@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Builds build/PATROLRIDER-preview.rbxlx: the normal game plus the Studio-only mesh preview of one car.
-# Usage: assets/studio/build_preview.sh [vehicleId]   (default: sentinel). Nothing is uploaded.
+# Builds build/PATROLRIDER-preview.rbxlx: the normal game plus the Studio-only test road (DevExpressway)
+# with the Blender road kit. The game ships its own car meshes now, so a car is added only when asked.
+# Usage: assets/studio/build_preview.sh [vehicleId]   (default: none). Nothing is uploaded.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-ID="${1:-sentinel}"
+ID="${1:-}"
 BLENDER="${BLENDER:-C:/Program Files/Blender Foundation/Blender 5.2/blender.exe}"
 OUT="build/preview/DevMeshTemplates"
-mkdir -p "$OUT"
-mkdir -p "$OUT/$ID" "$OUT/roadkit"
-"$BLENDER" -b "assets/blender/$ID/$ID.blend" -P assets/blender/preview_export.py -- "$ID" "$OUT/$ID" vehicles 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
+rm -rf "$OUT"
+mkdir -p "$OUT/roadkit"
+if [ -n "$ID" ]; then
+	mkdir -p "$OUT/$ID"
+	"$BLENDER" -b "assets/blender/$ID/$ID.blend" -P assets/blender/preview_export.py -- "$ID" "$OUT/$ID" vehicles 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
+fi
 "$BLENDER" -b assets/blender/roadkit/roadkit.blend -P assets/blender/preview_export.py -- roadkit "$OUT/roadkit" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 cp assets/studio/DevMeshTemplates.server.luau "$OUT/init.server.luau"
 node -e "

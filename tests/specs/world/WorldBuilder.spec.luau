@@ -258,7 +258,14 @@ return function(t)
 
 		t.it("leaves every lane clear of collidable obstacles", function()
 			local w = built()
-			local surfaceNames = { Apron = true, Skidpad = true, Intersection = true, HeadquartersSpawn = true }
+			local surfaceNames = {
+				Apron = true,
+				Skidpad = true,
+				Intersection = true,
+				StagingSpawn = true,
+				StagingPad = true,
+				StagingTaper = true,
+			}
 			local cells = {}
 			for _, category in w.folder:GetChildren() do
 				if category.Name == "Roads" or category.Name == "Ground" then
@@ -523,9 +530,11 @@ return function(t)
 			for _, part in partsIn(w.folder.TunnelLights) do
 				lamps += 1
 				expect(part.Color).toEqual(T.lampColor)
-				local light = part:FindFirstChildOfClass("PointLight")
+				local light = part:FindFirstChildWhichIsA("PointLight", true)
 				if light then
 					lit += 1
+					-- hangs off the wall toward the road, under the lamp line
+					expect(light.Parent.Position.Y).toBeLessThan(-2)
 					expect(light.Enabled).toBe(false) -- client culls them
 					expect(light.Range).toBe(T.lightRange)
 					expect(part:HasTag(w.WorldConfig.Tags.TunnelLight)).toBe(true)
@@ -773,7 +782,7 @@ return function(t)
 				end
 			end
 			expect(own).toBeLessThan(20)
-			expect(arms + own).toBe(kinds.sodium + kinds.led + kinds.highway)
+			expect(arms + own).toBe(kinds.sodium + kinds.led + kinds.highway + kinds.yard)
 		end)
 
 		t.it(

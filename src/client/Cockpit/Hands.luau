@@ -1,6 +1,7 @@
 --!strict
 --[[
-	Hands — the local driver's hands on the steering wheel (IKControl).
+	Hands — the avatar's hands on the steering wheel (IKControl), as the chase
+	view shows them. The cockpit view has its own arms (Cockpit/Arms).
 
 	Two IKControls pull LeftHand and RightHand to attachments on the chassis
 	that `step` moves with the wheel: the hands turn with the rim up to
@@ -23,12 +24,12 @@ local HANDS = CockpitConfig.Hands
 local log = Log.scope("Cockpit")
 
 type Side = { control: IKControl, target: Attachment, sign: number }
-export type Hands = {
-	left: Side,
-	right: Side,
+-- The right hand's way between the wheel and the lever
+export type Travel = {
 	reach: number, -- 0 on the wheel .. 1 on the lever
 	stay: number, -- seconds left at the lever
 }
+export type Hands = { left: Side, right: Side, travel: Travel }
 
 local Hands = {}
 
@@ -79,7 +80,22 @@ function Hands.new(humanoid: Humanoid, chassis: BasePart): Hands?
 		end
 		return nil
 	end
-	return { left = left, right = right, reach = 0, stay = 0 }
+	return { left = left, right = right, travel = Hands.travel() }
+end
+
+function Hands.travel(): Travel
+	return { reach = 0, stay = 0 }
+end
+
+-- Moves the hand on by `dt`; `shifting` while the lever moves by hand.
+-- Returns its smoothed place, 0 on the wheel .. 1 on the lever.
+function Hands.move(travel: Travel, shifting: boolean, dt: number): number
+	travel.stay = if shifting then HANDS.rest else math.max(travel.stay - dt, 0)
+	local goal = if travel.stay > 0 then 1 else 0
+	local step = dt / HANDS.reach
+	travel.reach += math.clamp(goal - travel.reach, -step, step)
+	local t = travel.reach
+	return t * t * (3 - 2 * t)
 end
 
 -- Grip pose in the wheel's joint frame (X axis toward the driver) for a hand
@@ -114,19 +130,11 @@ function Hands.step(hands: Hands, rig: MovingParts.Rig, angle: number, shifting:
 	local onWheel = frame * Hands.grip(1, angle, radius)
 
 	local lever = rig.joints.Shifter
-	if shifting and lever then
-		hands.stay = HANDS.rest
-	else
-		hands.stay = math.max(hands.stay - dt, 0)
-	end
-	local goal = if hands.stay > 0 and lever then 1 else 0
-	local step = dt / HANDS.reach
-	hands.reach += math.clamp(goal - hands.reach, -step, step)
-	if lever and hands.reach > 0 then
+	local reach = Hands.move(hands.travel, shifting and lever ~= nil, dt)
+	if lever and reach > 0 then
 		local knob = lever.weld.C0 * lever.weld.C1:Inverse() * CFrame.new(0, lever.part.Size.Y / 2, 0)
 		local onLever = CFrame.new(knob.Position) * CFrame.Angles(math.rad(35), 0, 0)
-		local t = hands.reach
-		hands.right.target.CFrame = onWheel:Lerp(onLever, t * t * (3 - 2 * t))
+		hands.right.target.CFrame = onWheel:Lerp(onLever, reach)
 	else
 		hands.right.target.CFrame = onWheel
 	end

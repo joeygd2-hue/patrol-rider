@@ -339,6 +339,20 @@ local function configureLight(light: Light, def: DressingConfig.LightDef): Light
 	return light
 end
 
+-- The attachment `drop` studs under a carrier, in world space: a light there
+-- shines up at the carrier's underside.
+local function hook(carrier: BasePart, drop: number): Attachment
+	local found = carrier:FindFirstChild("LightHook")
+	if found and found:IsA("Attachment") then
+		return found
+	end
+	local made = Instance.new("Attachment")
+	made.Name = "LightHook"
+	made.Position = carrier.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))
+	made.Parent = carrier
+	return made
+end
+
 -- Moves the light pool onto the nearest carriers (night only).
 local function updateLights(origin: Vector3)
 	local cap = if isLow() then CFG.budget.lowLights else CFG.budget.lights
@@ -382,7 +396,7 @@ local function updateLights(origin: Vector3)
 					lightsAlive += 1
 				end
 				local configured = configureLight(light :: Light, def)
-				configured.Parent = carrier
+				configured.Parent = if def.drop then hook(carrier, def.drop) else carrier
 				lightOn[built] = configured
 			end
 		end

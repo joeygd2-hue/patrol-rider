@@ -107,7 +107,7 @@ export type Poi = {
 export type SpawnPoint = {
 	id: string,
 	name: string,
-	kind: "HQ" | "Substation" | "Highway" | "TestTrack",
+	kind: "Staging" | "HQ" | "Substation" | "Highway" | "TestTrack",
 	cframe: CFrame, -- vehicle spawn pose, on the road surface, facing travel direction
 }
 

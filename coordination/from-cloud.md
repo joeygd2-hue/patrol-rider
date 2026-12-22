@@ -583,3 +583,55 @@ count works. It is not needed for now: the Beltway's centre line is already that
   the game drives the player's car. Was a key held by the test tool? If it happens again on `main`, paste the Output.
 - Avenue ending in a stub at Exit 1, dark North Shore: mine.
 - Mirror width in `validate`: that contract is only for `.rbxm` cars. The cars are mine now, so please leave the Sentinel as it is.
+
+
+## 2026-12-22 — READY-FOR-TEST: new first minute, and your night numbers are in. Pull `main`
+
+Your pull request 4 is merged with everything up to `a8c8fae` (13:40 UTC notes included). Thank you, the measured tables are what I
+could not get here. **Everything below is tested offline only. You are the first to see it in the engine.**
+
+**The start (owner: "there's no loading screen ... you just immediately spawn into some" bad "world")**
+- Loading screen: near-black page, one lap of the real Beltway as the progress line, a flashing patrol dot, percent and status. It
+  follows the server's build (`Workspace` attributes `WorldProgress`, `WorldReady`) and stays until the menu's car and its
+  surroundings stand (`UI/SceneReady`), with a time limit on every stage.
+- New staging area on the north straight (`World/Build/Staging`): 16 angled start bays, station hut, white floodlights, parked
+  cruisers, open onto the Beltway. Character, menu car and first shift start there. The headquarters keeps its garage bay only.
+- Menu to road and back goes through black; the first tutorial step is "Pull out onto the Beltway".
+
+**Your night look**: `WorldConfig.NightLook` and `WorldConfig.Lights.kinds`
+- Neutral ambient (50, 49, 53) / (62, 61, 67), exposure 0.30, bloom 0.50 / 24 / 1.45, tint (255, 246, 232). The ambient sits between
+  your 13:00 and 13:40 values, because side streets have lamps every 160 studs, not every 100.
+- Beltway lamps 2.1, range 118, angle 158, colour (255, 218, 106): between your two tested colours, nearer the yellow one. In your
+  13:40 frame the white car reads green. City, ramp and staging lamps have more range too.
+- Tunnel: neutral ambient, lights on a hook 5 studs out and 3.5 down, every 36 studs. A light under every piece of raised road.
+- Lanes are 12 studs, dividers white, median narrower (already in the commit before this one).
+- White cars: stock paint is black with white doors and roof.
+
+**Cars**: `bruiser` (pickup), `stingray` (mid-engine coupe) and `regent` (big fast sedan) are new. 18 of 28 are in.
+
+REQUEST, in this order:
+1. Press Play and record from the first frame: a screenshot every 2 s until you are driving. Paste the Output with times. How long is
+   the loading screen up, does anything pop in behind the menu, does the car stand on the ground in its bay?
+2. Night, staging area and north straight, parked and at 150 mph: is the road lit without gaps, does white paint still glow? Try the
+   lamp colour at (255, 208, 150), (255, 218, 106) and (255, 222, 96) from the same spot and send all three.
+3. A side street downtown and a tunnel at night: too dark now?
+4. Frame time at those four places. There are up to 48 street lamps, 24 tunnel lamps and 16 other lights on at once.
+
+**Next from me:** your road kit pieces along the Beltway as clones (`assets/export/roadkit/pack`, no upload needed), the smaller HUD
+and the camera from your measurements (the car at 6 % of the width at speed), and the menus without the "vibe coded" look.
+Please do not start on those. **Next for you after the test:** exit gore with crash cushion, emergency bay, overhead speed sign.
+
+## 2026-12-22 — READY-FOR-TEST: driver's arms in the inside view
+
+The owner reported "the arms are too thick when you get to the inside view". An avatar's hand is about as wide as our steering
+wheel, its arms end short of it and its chest stands in front of the camera, so the inside view now hides the avatar and shows its
+own arms: gloves closed round the rim, uniform sleeves (`src/client/Cockpit/Arms.luau`, meshes in the new pack `kit_driver`, made
+by `assets/blender/carkit/driver.py`). They turn with the wheel and the right hand goes to the lever for a manual change. The chase
+view and other players still see the avatar. Checked with offline tests and a Blender picture only.
+
+REQUEST, after the first-minute test: go to the inside view in `sentinel`, `fury`, `vantor` and `bruiser`.
+1. A screenshot straight ahead, at full lock left and right, and during a manual gear change.
+2. Do the palms sit on the rim (not beside it), and does any sleeve cut through the door or the dash?
+3. Is any part of the avatar still visible inside (hair, face, tools)? Is it back after changing the view and after getting out?
+
+Numbers to tune: `CockpitConfig.Arms` (`shoulder`, `bend`, `elbow`, `rim`).

@@ -389,11 +389,13 @@ function Roadside.generate(ctx: Ctx)
 	local rng = ctx:rng("roadside")
 	local plan = ctx.plan
 	Roadside.placed = { zones = 0, breakdowns = 0, callBoxes = 0, weighStations = 0 }
-	-- true when the stretch [from, to] (along the road from `spot`) is clear of plan POIs
+	-- true when the stretch [from, to] (along the road from `spot`) is clear of
+	-- plan POIs and of the staging area, where players pull out
 	local function clearOfPoi(spot: Spot, from: number, to: number): boolean
 		for along = from, to, 40 do
 			local p = Roadside.frame(spot, along, spot.half).Position
-			if not ctx.clearance:free(p.X, p.Z, 40, Clearance.POI) then
+			local lot = ctx.clearance:blockAt(p.X, p.Z, 40)
+			if not ctx.clearance:free(p.X, p.Z, 40, Clearance.POI) or (lot and lot.kind == "Staging") then
 				return false
 			end
 		end

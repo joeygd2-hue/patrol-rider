@@ -79,6 +79,9 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 - No broken lines: narrow lines are cut with `seam`, `strip` or `groove`, never with `cut(B.line(...))` (that one skips places where the mesh is coarse).
   Pressed lines in body colour: `seam(..., paint=True)`.
 - No splinters: `cut` returns one edge list per piece, and a piece that is cut again gets new vertex numbers. `wall(piece, edges, ...)` with the list of another piece, or of an earlier cut, weaves triangles across the opening. Make the wall before the next cut.
+- The **far side** of a slanted photo fits too, not only the near one. Lines traced on the near side leave the corners of nose and tail free to slide along the line of sight:
+  they lie on the photo from that side and are still 60 mm too narrow (`regent`). Trace the far outline as `('R', ('limb',), [...])`, and triangulate corners seen on both sides
+  by mirroring the second ray. Then compare with the side photo.
 - Outlines traced in a slanted photo also hit the far side of the car. Limit them with a tight `B.zone(box=...)`, then look at the rear window and the roof.
 - Small shapes (under about 30 mm) need `size=` near a quarter of their width, long ones do not: fine cuts in a lamp cost several hundred triangles.
 - Reflections are calm: no dents or kinks beside lamps, arches and pillars. If there are, a cage number is off; fix the number, do not smooth it over.
@@ -95,6 +98,10 @@ Sun visors in the driver's view (low roofs)? `visor=(up, back, depth, tilt, thic
 Dials hidden from the driver (`eye` view)? `cluster_at=(up, back)` moves them, `hood_rise` lifts the hood of the classic dash, `hood_out` (58) is its overhang; a high eye point needs a short one.
 `dash=<function(cabin) -> parts>` in the car file gives a car its own dashboard and keeps everything else (`sentinel_pi`); `bulkhead=True` closes the gap below the parcel shelf
 (needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
+
+Folds in a `recess` (creases along the doors): `lines=[field, ...]` makes the zero lines of the fields edges of the mesh. Crisper than `fine=`, with half the triangles (`regent`: doors 6,700 to 3,300).
+
+Two-tone wheels: the turned bright faces go into `WheelDisc` (it keeps its colours), the painted rest into `WheelRim`. Faces in the disc do not grow with another rim size.
 
 Points that are visible in only one photo: `photofit.hit(mesh, camera, pixels)` puts them on the finished surface, `photofit.match(a, pixel, b, line)` finds
 the place on a line of the second photo that belongs to a pixel of the first.
@@ -133,3 +140,6 @@ with smooth normals, and the usual cuts of the kit add windows, doors, lamps and
 `--raw --cache x.pkl` gives a quick look without reduction; look at it with `preview.py x.pkl out.jpg free --eye=<eye x,y,z>,<target x,y,z>,<lens>`.
 The left side of the van and the bus is built separately, their doors are only on the right.
 Two things to know: faces of two boxes must not lie in the same plane (they flicker), and a cut takes the surface away, so cut doors before a window band that crosses them.
+
+`python3 driver.py` writes the driver's arms for the cockpit view (pack `kit_driver`: two gloves closed round the rim, forearm and
+upper arm sleeve). Origins and axes are in its header; `src/client/Cockpit/Arms.luau` holds the same lengths.

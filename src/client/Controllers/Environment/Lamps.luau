@@ -147,7 +147,8 @@ function Lamps.trackTunnel(part: Instance)
 	if not part:IsA("BasePart") or tunnelLampOf[part] then
 		return
 	end
-	local light = part:FindFirstChildOfClass("PointLight")
+	-- the light hangs on an attachment off the wall (Build/Structures)
+	local light = part:FindFirstChildWhichIsA("PointLight", true)
 	local lamp: Lamp = {
 		head = part,
 		light = light,

@@ -6,6 +6,15 @@ return function(t)
 	local expect = t.expect
 
 	local cache = nil
+	local function headquarters(w)
+		for _, spawn in w.plan.spawns do
+			if spawn.id == "hq" then
+				return spawn
+			end
+		end
+		return nil
+	end
+
 	local function built()
 		if cache then
 			return cache
@@ -51,7 +60,7 @@ return function(t)
 			local w = built()
 			local H = w.WorldConfig.Hub
 			local Vector3 = w.env.roblox.Vector3
-			local hq = w.plan.spawns[1]
+			local hq = headquarters(w)
 			expect(hq.id).toBe("hq")
 			local position, look = hq.cframe.Position, hq.cframe.LookVector
 			-- between the two hub blocks, inside the hub's length
@@ -248,7 +257,7 @@ return function(t)
 	t.describe("menu spot and audio zones", function()
 		t.it("keeps the headquarters spawn open to the sky, hub features around it", function()
 			local w = built()
-			local hq = w.plan.spawns[1].cframe
+			local hq = headquarters(w).cframe
 			local nearest = {}
 			for _, part in partsIn(w.folder) do
 				local p = part.CFrame:PointToObjectSpace(hq.Position)
@@ -330,7 +339,7 @@ return function(t)
 				local Frontage = w.env.require("ReplicatedStorage/Shared/World/Build/Frontage")
 				local Vector3 = w.env.roblox.Vector3
 				local chosen = Frontage.select(w.plan)
-				local hq = w.plan.spawns[1].cframe.Position
+				local hq = headquarters(w).cframe.Position
 				local patrol = {}
 				for _, road in w.plan.roads do
 					if road.name == "Patrol Drive" then

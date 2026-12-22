@@ -1,6 +1,6 @@
 # Sentinel patrol sedan (mesh, contract v1.1)
 
-Original design, full-size sedan class. Built by code: `assets/blender/carkit.py` (generic car
+Original design, full-size sedan class. Built by code: `assets/blender/meshbuilder.py` (generic car
 generator) + `assets/blender/sentinel/build_sentinel.py` (the Sentinel's curves and details).
 
     blender -b --factory-startup -P assets/blender/sentinel/build_sentinel.py

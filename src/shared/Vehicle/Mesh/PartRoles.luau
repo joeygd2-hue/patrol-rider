@@ -111,6 +111,9 @@ function PartRoles.get(name: string): Role?
 	return roles[name]
 end
 
+-- Pieces of the driver's arms (pack `kit_driver`): cloth and leather, baked colours
+local DRIVER = { GloveL = true, GloveR = true, Forearm = true, UpperArm = true }
+
 -- Roles for the police equipment pack (parts called "<item>.<piece>"): `Paint`
 -- takes the body colour, `Lens` is clear, `Base` keeps its baked colours, every
 -- other piece is a light (its look comes from the part it stands for).
@@ -121,6 +124,8 @@ function PartRoles.equipment(piece: string): Role
 		return role("body", "vertex", { material = Enum.Material.Glass, reflectance = 0.1 })
 	elseif piece == "Base" then
 		return role("body", "vertex", { reflectance = 0.08, shadow = true })
+	elseif DRIVER[piece] then
+		return role("body", "vertex", { near = true })
 	end
 	return role("light", "light", { material = Enum.Material.Glass })
 end

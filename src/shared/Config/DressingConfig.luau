@@ -29,6 +29,7 @@ export type LightDef = {
 	brightness: number,
 	angle: number?, -- Spot only
 	face: Enum.NormalId?, -- Spot only: face of the part the cone leaves from
+	drop: number?, -- studs below the part's centre, for a light that shines up at it
 }
 
 export type BlinkDef = { hz: number, duty: number, nightOnly: boolean }
@@ -306,6 +307,16 @@ DressingConfig.Looks = looks
 
 -- Lights (only the nearest `budget.lights` are alive, at night).
 local lights: { [string]: LightDef } = {
+	-- under every piece of raised road, or its underside is a black slab over a
+	-- lit street (engine-tested: range 60, brightness 0.9)
+	--   "raised roads float like flat boxes" -> raise DeckUnder.brightness
+	DeckUnder = {
+		kind = "Point",
+		color = Color3.fromRGB(255, 218, 140),
+		range = 60,
+		brightness = 0.9,
+		drop = 14,
+	},
 	--   "stadium pitch too dark at night"     -> raise StadiumFlood.brightness
 	StadiumFlood = {
 		kind = "Spot",
@@ -669,7 +680,7 @@ DressingConfig.roadside = {
 	coneInset = 1.6, -- cone centre beyond the lane edge (on the shoulder)
 	breakdowns = {
 		-- kept 300+ studs from the speed-trap points and away from ramp gores
-		{ at = Vector2.new(-200, -4600), police = true },
+		{ at = Vector2.new(2500, -4640), police = true },
 		{ at = Vector2.new(4800, -4950), police = false },
 		{ at = Vector2.new(6200, 2600), police = false },
 		{ at = Vector2.new(-800, 4600), police = true },

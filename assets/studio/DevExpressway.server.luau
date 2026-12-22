@@ -33,7 +33,9 @@ local HALF = MEDIAN / 2 + SHOULDER_IN + LANE * LANES + SHOULDER_OUT -- to the in
 local WALL = 2.4
 local DECK = (HALF + WALL) * 2
 local STRAIGHT, RADIUS = 2000, 700
-local SODIUM = Color3.fromRGB(255, 178, 92)
+-- Measured against the owner's recording: the lit road there is olive yellow under a black sky, so the
+-- yellow has to come from the lamps (saturated, long reach) and not from the ambient light.
+local SODIUM = Color3.fromRGB(255, 222, 96)
 local CONCRETE = Color3.fromRGB(140, 137, 130)
 local WHITE, YELLOW = Color3.fromRGB(176, 176, 170), Color3.fromRGB(176, 134, 24)
 
@@ -93,6 +95,7 @@ end
 local rng = Random.new(20261222)
 local TUNNEL = { 150, 166 } -- segment range on the second straight
 local NOISE = { { 6, 22 }, { 100, 118 }, { 200, 214 } }
+local RAIL = { { 60, 84 } } -- outer edge carries the steel W-beam instead of the concrete barrier
 local function inRange(i, ranges)
 	for _, r in ranges do
 		if i >= r[1] and i <= r[2] then
@@ -169,7 +172,16 @@ local function segment(i, f)
 		for k = 1, pieces do
 			local z = -long / 2 + (k - 0.5) * plen
 			local at = cf * CFrame.new(x, 0, z)
-			mesh(folder, "Barrier", at, plen + 0.05, Enum.Material.Concrete, Color3.fromRGB(132, 129, 122))
+			local side = if x > 0 then 1 else -1
+			local faceRoad = if x > 0 then CFrame.identity else CFrame.Angles(0, math.pi, 0)
+			if tunnel and x ~= 0 then
+				-- kerb, ribbed cladding and cable tray; the kerb face stands where the barrier face was
+				mesh(folder, "TunnelWall", cf * CFrame.new(side * HALF, 0, z) * faceRoad, plen + 0.05, Enum.Material.SmoothPlastic)
+			elseif x ~= 0 and inRange(i, RAIL) then
+				mesh(folder, "GuardRail", cf * CFrame.new(side * (HALF + 0.7), 0, z) * faceRoad, plen + 0.05, Enum.Material.Metal, Color3.fromRGB(170, 172, 176))
+			else
+				mesh(folder, "Barrier", at, plen + 0.05, Enum.Material.Concrete, Color3.fromRGB(132, 129, 122))
+			end
 			if x == 0 then
 				if not tunnel then
 					mesh(folder, "GlareScreen", at * CFrame.new(0, 3.6, 0), plen, Enum.Material.SmoothPlastic, Color3.fromRGB(190, 190, 190))
@@ -181,14 +193,14 @@ local function segment(i, f)
 				if glass then
 					glass.Transparency = 0.45
 				end
-			elseif not tunnel then
+			elseif not tunnel and not inRange(i, RAIL) then
 				mesh(folder, "ParapetRail", at * CFrame.new(0, 3.6, 0), plen, Enum.Material.Metal, Color3.fromRGB(150, 150, 150))
 			end
 		end
 		if tunnel and x ~= 0 then
+			-- the rock behind the cladding, so nothing shows through the joints
 			local side = if x > 0 then 1 else -1
-			local wall = part(folder, "TunnelWall", Vector3.new(1.5, 19, long), cf * CFrame.new(side * (HALF + WALL + 0.2), 13.2, 0), Color3.fromRGB(22, 120, 108), Enum.Material.SmoothPlastic)
-			wall.Reflectance = 0.05
+			part(folder, "TunnelBack", Vector3.new(1.5, 19, long), cf * CFrame.new(side * (HALF + WALL + 0.8), 9.5, 0), Color3.fromRGB(26, 44, 42), Enum.Material.SmoothPlastic)
 		end
 	end
 	-- lane markings
@@ -211,20 +223,38 @@ local function segment(i, f)
 	end
 	-- lighting
 	if tunnel then
-		part(folder, "Ceiling", Vector3.new(DECK + 4, 2, long), cf * CFrame.new(0, 23.6, 0), Color3.fromRGB(40, 42, 44), Enum.Material.Concrete)
+		part(folder, "Ceiling", Vector3.new(DECK + 6, 2, long), cf * CFrame.new(0, 18.6, 0), Color3.fromRGB(26, 25, 24), Enum.Material.Concrete)
+		-- one line of cream lamps along the top of each wall (WorldConfig.Tunnel: 8 long, every 12)
+		local lamps = math.max(1, math.round(len / 12.5))
 		for _, side in { -1, 1 } do
-			local strip = part(folder, "Strip", Vector3.new(3, 0.3, len * 0.55), cf * CFrame.new(side * 22, 22.4, 0), Color3.fromRGB(255, 214, 150), Enum.Material.Neon)
-			strip.CanCollide = false
-			strip.CastShadow = false
-			if i % 2 == 0 then
-				local l = Instance.new("SurfaceLight")
-				l.Face = Enum.NormalId.Bottom
-				l.Color = Color3.fromRGB(255, 205, 140)
-				l.Brightness = 3
-				l.Range = 46
-				l.Angle = 150
-				l.Shadows = false
-				l.Parent = strip
+			local faceRoad = if side > 0 then CFrame.identity else CFrame.Angles(0, math.pi, 0)
+			for k = 1, lamps do
+				-- on the cladding just under the cable tray (on the wall face the tray hides them)
+				local at = cf * CFrame.new(side * (HALF + 2.1), 15.7, -len / 2 + (k - 0.5) * len / lamps) * faceRoad
+				mesh(folder, "TunnelLamp", at, nil, Enum.Material.Metal)
+				local lens = mesh(folder, "TunnelLampLens", at, nil, Enum.Material.Neon, Color3.fromRGB(255, 232, 196))
+				if lens then
+					lens.CastShadow = false
+					-- the light hangs 5 studs out and 3.5 down from the lens, so it washes the wall and
+					-- the road instead of a spot on the ceiling
+					local hang = Instance.new("Attachment")
+					hang.CFrame = CFrame.new(-5, -3.5, 0)
+					hang.Parent = lens
+					local l = Instance.new("PointLight")
+					l.Color = Color3.fromRGB(255, 214, 160)
+					l.Brightness = 0.95
+					l.Range = 40
+					l.Shadows = false
+					l.Parent = hang
+				end
+			end
+		end
+		if i % 4 == 0 then
+			local at = cf * CFrame.new(HALF + 2.12, 9, 0)
+			mesh(folder, "TunnelSign", at, nil, Enum.Material.Metal)
+			local lens = mesh(folder, "TunnelSignLens", at, nil, Enum.Material.Neon)
+			if lens then
+				lens.CastShadow = false
 			end
 		end
 	elseif i % (if len > 40 then 2 else 4) == 0 then
@@ -248,7 +278,7 @@ local function segment(i, f)
 			local l = Instance.new("SpotLight")
 			l.Face = Enum.NormalId.Bottom
 			l.Color = SODIUM
-			l.Brightness = 1.8
+			l.Brightness = 2.1
 			l.Range = 118
 			l.Angle = 158
 			l.Shadows = false
@@ -393,6 +423,63 @@ for i, f in frames do
 		task.wait()
 	end
 end
+
+-- Raised roads over and beside the loop, from the kit's box-girder span, flared pier head, column
+-- and footing (CorridorConfig.Deck sizes: 34 wide, 19 girder, 8 x 9 column).
+local function viaduct(name, startCf, spans, skipPier)
+	local model = Instance.new("Model")
+	model.Name = name
+	local ground = ORIGIN.Y - 60
+	for k = 1, spans do
+		local cf = startCf * CFrame.new(0, 0, -(k - 0.5) * 50)
+		mesh(model, "DeckSpan", cf, nil, Enum.Material.Concrete)
+		local road = part(model, "Road", Vector3.new(31.6, 0.3, 50), cf * CFrame.new(0, -0.05, 0), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
+		road.CastShadow = false
+		-- without a light under it the girder is a black shape against a black sky
+		local glow = part(model, "UnderLight", Vector3.new(1, 1, 1), cf * CFrame.new(0, -14, 0), Color3.new(), Enum.Material.SmoothPlastic)
+		glow.Transparency = 1
+		glow.CanCollide = false
+		glow.CanQuery = false
+		local under = Instance.new("PointLight")
+		under.Color = SODIUM
+		under.Brightness = 0.9
+		under.Range = 60
+		under.Shadows = false
+		under.Parent = glow
+		if k % 2 == 1 and not (skipPier and skipPier(k)) then
+			local head = startCf * CFrame.new(0, -6.6, -(k - 1) * 50)
+			mesh(model, "DeckPierCap", head, nil, Enum.Material.Concrete)
+			local top = head.Position.Y - 7
+			local shaft = mesh(model, "DeckPierShaft", head * CFrame.new(0, -7, 0), nil, Enum.Material.Concrete)
+			if shaft then
+				local tall = top - (ground + 4)
+				shaft.Size = Vector3.new(shaft.Size.X, tall, shaft.Size.Z)
+				shaft.CFrame = CFrame.new(head.Position.X, ground + 4 + tall / 2, head.Position.Z) * head.Rotation
+			end
+			mesh(model, "DeckPierBase", CFrame.new(head.Position.X, ground, head.Position.Z) * head.Rotation, nil, Enum.Material.Concrete)
+		end
+		if k % 4 == 2 then
+			for _, side in { -1, 1 } do
+				local lamp = part(model, "DeckLamp", Vector3.new(0.5, 9, 0.5), cf * CFrame.new(side * 16.4, 7.5, 0), Color3.fromRGB(70, 72, 76), Enum.Material.Metal)
+				lamp.CanCollide = false
+				local head = part(model, "DeckLampHead", Vector3.new(2.4, 0.25, 0.9), cf * CFrame.new(side * 15.2, 12, 0), Color3.fromRGB(255, 196, 120), Enum.Material.Neon)
+				head.CanCollide = false
+				head.CastShadow = false
+			end
+		end
+	end
+	model.Parent = root
+end
+do
+	-- one crossing over the first straight, and one running beside it
+	local cross = frames[26].cf * CFrame.new(0, 44, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(0, 0, 400)
+	viaduct("CrossViaduct", cross, 16, function(k)
+		local z = (k - 1) * 50 - 400
+		return math.abs(z) < DECK / 2 + 6 -- no column on the carriageway
+	end)
+	local beside = frames[12].cf * CFrame.new(DECK / 2 + 46, 30, 0)
+	viaduct("SideViaduct", beside, 12)
+end
 root.Parent = workspace
 print(string.format("[DevExpressway] loop of %d segments, %d parts, built in %.1f s (Studio-only look target)", #frames, count, os.clock() - started))
 
@@ -441,7 +528,7 @@ end
 task.spawn(function()
 	local assets = game:GetService("ReplicatedStorage"):WaitForChild("Assets", 10)
 	local folder = assets and assets:WaitForChild("vehicles", 10)
-	local template = folder and folder:WaitForChild("sentinel", 20)
+	local template = folder and folder:WaitForChild("sentinel", 5)
 	if not template then
 		return
 	end
