@@ -144,7 +144,7 @@ def arches(B):
     S = B.cam['S']
     for L, zc in ARCHES:
         P = np.array([S.at(u, v, 0, 925)[[2, 1]] for u, v in spline(L, 3)]); P = np.concatenate([[(P[0, 0], -200)], P, [(P[-1, 0], -200)]]); b = (480, 2000, -50, 900, zc - 520, zc + 560)
-        f = B.region('side', P); B.arch_lip(P, 32, 8, crest=1.5, box=b, size=26); B.recess(lambda m: f(m) - 32, B.zone((1, 0, 0), .2, b), lambda V: -4.5 * step((V[:, 1] - 330) / 220), size=30); B.opening(B.region('side', P), B.zone(None, box=b), 420, size=50, paint_lip=16, direction=(-1, 0, 0)); h = 420
+        f = B.region('side', P); B.arch_lip(P, 32, 8, crest=1.5, box=b, size=26); B.recess(lambda m: f(m) - 32, B.zone((1, 0, 0), .2, b), lambda V: -4.5 * step((V[:, 1] - 330) / 220), size=30, raised=True); B.opening(B.region('side', P), B.zone(None, box=b), 420, size=50, paint_lip=16, direction=(-1, 0, 0)); h = 420
         c = Mesh([(545, 170, zc - h), (545, 520, zc - h), (545, 770, zc - h * .4), (545, 770, zc + h * .4), (545, 520, zc + h), (545, 170, zc + h)], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK)
 
 
@@ -239,7 +239,7 @@ def bonnet(B):
     F = B.cam['F']; hz = B.zone((0, 1, -.1), .2, (-1, 900, 560, 1060, -960, 760)); m = B.groove(B.region('F', soft(HOOD, 4, (0, 9, 10, 11, 12))), hz, 4.5 * F.scale((500, 850, -600)), 14, 90)
     m = refine(m, lambda q: np.zeros(len(q.V)), 19); mouth = lambda x: -478 - 52 * (np.abs(x) / 204) ** 2; Zs = sorted(HOOD_Y); T = Grid((np.array(Zs, float), np.array(HOOD_X, float)), np.array([HOOD_Y[z] for z in Zs], float), method='pchip')
     def d(V):
-        x, z = np.abs(V[:, 0]), V[:, 2]; t = T(np.stack([np.clip(z, Zs[0], Zs[-1]), np.clip(x, 0, 803)], 1)); out = np.clip(V[:, 1] - t, 0, None) * step((z + 800) / 110) * step((340 - z) / 215) * step((803 - x) / 85); y = V[:, 1] - out
+        x, z = np.abs(V[:, 0]), V[:, 2]; t = T(np.stack([np.clip(z, Zs[0], Zs[-1]), np.clip(x, 0, 803)], 1)); out = np.clip(V[:, 1] - t, 0, None) * step((z + 800) / 110) * step((340 - z) / 215) * step((800 - x) / 140); y = V[:, 1] - out
         roll = 18 * np.clip(1 - (x / 204) ** 2, 0, 1) * np.exp(-np.clip(z - mouth(x), 0, 999) / 42) * (z >= mouth(x)); floor = np.interp(z, [-800, -700, -615, -500], [860, 875, 881, 884]); ridge = np.interp(z, *RIDGE)
         ramp = np.clip(y - floor, 0, None) * step((ridge - x) / 30) * (z < mouth(x)); s = z - np.interp(x, [p[0] for p in LIP], [p[1] for p in LIP])
         inner, outer = np.interp(z, *IN), np.interp(z, *OUT); vent = np.where((s > 0) & (x > 340), np.interp(s, [0, 60, 170, 320, 540], [31, 29, 18, 10, 0]) * step((x - inner) / 26) * step((outer - x) / 26 + (z < -224)), 0); return out + ramp + roll + vent

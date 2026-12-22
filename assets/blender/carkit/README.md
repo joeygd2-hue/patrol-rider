@@ -45,7 +45,7 @@ Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` an
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
    `lattice` (diamond mesh for grilles and intakes), `Builder.rim` (outer edge of a patch, for `wall`), `police_wheel` / `oval_wheel` (steel wheels), `clean` (drops slivers, call it last),
    `cut` + `wall` (raised or inset pieces), `bars` (grille), `hexes` (honeycomb from 8 to 16 triangles a cell; the older `honeycomb` needs ten times that), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
-   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut. `recess` with a negative depth raises a region: the sharp
+   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut. `recess(..., raised=True)` with a negative depth raises a region: the sharp
    step around such a lip, a badge plate. `bricks` in `cars/fury.py` is a running-bond mesh for `B.keep`.
    Pressings (domes, scoops, vents): triangulate their corners first (`photofit.meet` over two or three photos). When the surface itself is wrong there, press it down to a
    table of measured heights (`HOOD_Y` in `cars/fury.py`), and cut the mesh along every sharp edge before pressing, otherwise the edge comes out serrated.
