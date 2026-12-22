@@ -703,3 +703,11 @@ graphics now; the player's own choice in the settings wins and is saved (`graphi
 
 REQUEST: in the device emulator (a phone), is "low graphics" on in the settings at the first start, does switching it off stay off after a
 rejoin, and what is the frame time on the Beltway with each?
+
+## 2026-12-22 — READY-FOR-TEST: two more police cars, 20 of 28
+
+`avanti_rs` (fast estate) and `ronin` (all-wheel-drive coupe) are detailed mesh cars now. Offline tests and Blender pictures only.
+
+REQUEST, with the next car test:
+1. Both cars, plain and in police trim: front, rear, side, driver's eye, day and night.
+2. `ronin`: the windscreen pillars, the bar across the grille and the small front winglets should be dark. In my renders they catch the studio light.
