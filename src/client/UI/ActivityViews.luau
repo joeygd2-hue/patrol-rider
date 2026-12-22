@@ -11,13 +11,18 @@
 		results(parent)      results card: result, title, grade S-C, stat rows,
 		                     reward lines + total, best, weekly board position,
 		                     RETRY / MODES / CONTINUE
-		modes(parent)        the Modes page (MenuViews.screenShell): a mode list
-		                     with rank gates and bests, a detail pane with the
-		                     description, variants, weekly board and START
+		(the Modes page is UI/ModesViews)
+		gate(index)          a client-side checkpoint gate (two neon posts + bar)
+		mapMarker(overlay)   the objective diamond on the minimap overlay
+		fillResults(card, state), formatValue(kind, value)
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require(ReplicatedStorage:WaitForChild("Shared").Types)
+
 local Components = require(script.Parent.Components)
-local MenuViews = require(script.Parent.MenuViews)
+local Format = require(script.Parent.Format)
 local Theme = require(script.Parent.Theme)
 
 local make = Components.make
@@ -29,9 +34,8 @@ ActivityViews.STRIP_TOP = 24 + 272 + 12 -- below the minimap (MinimapController.
 ActivityViews.STRIP_WIDTH = 300
 ActivityViews.STAT_ROWS = 6
 ActivityViews.REWARD_ROWS = 5
-ActivityViews.MODE_ROWS = 6
-ActivityViews.VARIANT_ROWS = 4
-ActivityViews.BOARD_ROWS = 5
+ActivityViews.GATE_WIDTH = 64 -- studs between the two posts
+ActivityViews.GATE_HEIGHT = 26
 
 ActivityViews.GRADE_COLOR = { S = Color.Gold, A = Color.Success, B = Color.Accent, C = Color.TextDim } :: { [string]: Color3 }
 
@@ -325,84 +329,191 @@ function ActivityViews.results(parent: Instance): Results
 end
 
 --------------------------------------------------------------------------
--- Modes page
+-- Formatting and the results card's contents
 --------------------------------------------------------------------------
 
-export type ModeRow = { button: TextButton, title: TextLabel, short: TextLabel, gate: Components.Chip, best: TextLabel }
-export type VariantRow = { button: TextButton, title: TextLabel, best: TextLabel }
+-- "1:23.4" for times, "2,450" for points, "-" without a value.
+function ActivityViews.formatValue(scoreKind: string?, value: number?): string
+	if value == nil or value ~= value then
+		return "-"
+	end
+	if scoreKind == "time" then
+		local tenths = math.floor(value * 10 + 0.5)
+		return string.format("%d:%02d.%d", tenths // 600, (tenths // 10) % 60, tenths % 10)
+	end
+	return Format.thousands(value)
+end
 
-export type Modes = {
-	shell: MenuViews.Shell,
-	rows: { ModeRow },
-	detailTitle: TextLabel,
-	description: TextLabel,
-	gate: TextLabel,
-	variants: { VariantRow },
-	variantText: TextLabel,
-	boardTitle: TextLabel,
-	board: { TextLabel },
-	start: TextButton,
-	status: TextLabel,
+local RESULT_TEXT: { [string]: string } = {
+	completed = "COMPLETED",
+	failed = "FAILED",
+	timeout = "TIME UP",
+	false_start = "FALSE START",
+	rejected = "RUN REJECTED",
 }
 
-function ActivityViews.modes(parent: Instance): Modes
-	local shell = MenuViews.screenShell(parent, "ModesPage", "MODES")
-	local content = shell.content
-	local list = make("Frame", { Name = "List", BackgroundTransparency = 1, Size = UDim2.new(0.42, -12, 1, 0), Parent = content })
-	Components.list(list, { Padding = UDim.new(0, Theme.Space.s) })
-	local rows: { ModeRow } = {}
-	for index = 1, ActivityViews.MODE_ROWS do
-		local button = Components.button({ Name = "Mode" .. index, text = "", style = "secondary", Size = UDim2.new(1, 0, 0, 72), LayoutOrder = index, Visible = false, Parent = list })
-		local layout = button:FindFirstChildOfClass("UIListLayout")
-		if layout then
-			layout:Destroy()
-		end
-		Components.padding(button, Theme.Space.l, Theme.Space.s)
-		local title = Components.label({ Name = "ModeTitle", FontFace = Theme.Font.DisplayHeavy, TextSize = Theme.TextSize.Heading, Size = UDim2.new(1, -120, 0, 30), Parent = button })
-		local short = small("", { Name = "Short", TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -120, 0, 18), Parent = button })
-		local gate = Components.chip({ Name = "Gate", text = "", color = Color.Accent, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Parent = button })
-		local best = small("", { Name = "Best", TextColor3 = Color.Gold, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 32), Size = UDim2.fromOffset(120, 18), Parent = button })
-		rows[index] = { button = button, title = title, short = short, gate = gate, best = best }
+local function setText(label: TextLabel, text: string)
+	if label.Text ~= text then
+		label.Text = text
 	end
-	local detail = Components.panel({ Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.58, -12, 1, 0), Parent = content })
-	Components.padding(detail, Theme.Space.xl, Theme.Space.l)
-	Components.list(detail, { Padding = UDim.new(0, Theme.Space.s) })
-	local detailTitle = Components.label({ Name = "DetailTitle", FontFace = Theme.Font.DisplayHeavy, TextSize = Theme.TextSize.Title, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = detail })
-	local description = Components.label({ Name = "Description", TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 2, Parent = detail })
-	local gate = small("", { Name = "GateText", LayoutOrder = 3, Parent = detail })
-	local variants: { VariantRow } = {}
-	for index = 1, ActivityViews.VARIANT_ROWS do
-		local button = Components.button({ Name = "Variant" .. index, text = "", style = "ghost", Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 10 + index, Visible = false, Parent = detail })
-		local layout = button:FindFirstChildOfClass("UIListLayout")
-		if layout then
-			layout:Destroy()
-		end
-		Components.padding(button, Theme.Space.l, 0)
-		local title = Components.label({ Name = "VariantTitle", FontFace = Theme.Font.BodyBold, Size = UDim2.new(1, -120, 1, 0), Parent = button })
-		local best = Components.label({ Name = "Best", FontFace = Theme.Font.Mono, TextSize = Theme.TextSize.Label, TextColor3 = Color.Gold, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 120, 1, 0), Parent = button })
-		variants[index] = { button = button, title = title, best = best }
+end
+
+local function fillRow(row: Row, label: string?, value: string, extra: string)
+	row.frame.Visible = label ~= nil
+	if label then
+		setText(row.label, label)
+		setText(row.value, value)
+		setText(row.extra, extra)
 	end
-	local variantText = small("", { Name = "VariantText", TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 20, Parent = detail })
-	local boardTitle = small("WEEKLY BOARD", { Name = "BoardTitle", FontFace = Theme.Font.BodyHeavy, LayoutOrder = 30, Parent = detail })
-	local board: { TextLabel } = {}
-	for index = 1, ActivityViews.BOARD_ROWS do
-		board[index] = Components.label({ Name = "Board" .. index, FontFace = Theme.Font.Mono, TextSize = Theme.TextSize.Label, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 30 + index, Parent = detail })
+end
+
+-- Writes a finished run into the results card and shows it.
+function ActivityViews.fillResults(card: Results, state: Types.ActivityState)
+	local completed = state.result == "completed"
+	setText(card.result, RESULT_TEXT[state.result or ""] or string.upper(state.result or ""))
+	card.result.TextColor3 = if completed then Color.Gold else Color.Warning
+	setText(card.title, string.upper(state.title))
+	local grade = state.grade or ""
+	setText(card.grade, grade)
+	card.grade.TextColor3 = ActivityViews.GRADE_COLOR[grade] or Color.Text
+	local stats = state.stats or {}
+	for index, row in card.stats do
+		local line = stats[index]
+		fillRow(row, if line then line.label else nil, if line then line.value else "", "")
 	end
-	local start = Components.button({ Name = "Start", text = "START", style = "primary", key = "", Size = UDim2.new(1, 0, 0, 52), LayoutOrder = 50, Parent = detail })
-	local status = small("", { Name = "Status", TextColor3 = Color.Warning, LayoutOrder = 51, Parent = detail })
-	return {
-		shell = shell,
-		rows = rows,
-		detailTitle = detailTitle,
-		description = description,
-		gate = gate,
-		variants = variants,
-		variantText = variantText,
-		boardTitle = boardTitle,
-		board = board,
-		start = start,
-		status = status,
-	}
+	local reward = state.reward
+	local lines = if reward then reward.lines else {}
+	for index, row in card.rewards do
+		local line = lines[index]
+		fillRow(row, if line then line.label else nil, if line then Format.plusCredits(line.credits) else "", if line then Format.plusXp(line.xp) else "")
+	end
+	card.total.frame.Visible = reward ~= nil
+	if reward then
+		setText(card.total.value, Format.plusCredits(reward.totalCredits))
+		setText(card.total.extra, Format.plusXp(reward.totalXp))
+	end
+	local best = if state.best then ActivityViews.formatValue(state.scoreKind, state.best) else nil
+	setText(card.best, if state.newBest then "NEW PERSONAL BEST" elseif best then "PERSONAL BEST  " .. best else "")
+	card.best.Visible = card.best.Text ~= ""
+	local board = ""
+	if state.boardRank then
+		board = string.format("WEEKLY BOARD  #%d", state.boardRank)
+	elseif state.boardId and completed then
+		board = "WEEKLY BOARD  ..."
+	end
+	setText(card.board, board)
+	card.board.Visible = board ~= ""
+	card.practice.Visible = state.practiceFor ~= nil
+	if state.practiceFor then
+		setText(card.practice, "PRACTICE RUN  ·  REWARDS AGAIN IN " .. Format.clock(state.practiceFor))
+	end
+	card.frame.Visible = true
+end
+
+export type StripInput = {
+	left: number?, -- seconds left on a timed run
+	elapsed: number, -- seconds since GO
+	point: Vector3?, -- next objective
+	distance: number?, -- studs to it
+	pivot: CFrame?, -- the local car
+	unit: Format.SpeedUnit,
+}
+
+-- Writes the live run into the HUD strip (write-on-change).
+function ActivityViews.fillStrip(view: Strip, state: Types.ActivityState, input: StripInput)
+	setText(view.title, string.upper(state.title))
+	local left = input.left
+	if state.scoreKind == "time" then
+		setText(view.timer, ActivityViews.formatValue("time", input.elapsed))
+	else
+		setText(view.timer, Format.clock(left or input.elapsed))
+	end
+	view.timer.TextColor3 = if left and left <= 10 and state.phase == "running" then Color.Warning else Color.Text
+	setText(view.objective, state.objective)
+	view.bar.set(if state.goal > 0 then state.progress / state.goal else 0)
+	if state.scoreKind == "time" then
+		setText(view.score, string.format("%d / %d", state.progress, state.goal))
+	else
+		setText(view.score, Format.thousands(state.score))
+	end
+	local point, pivot = input.point, input.pivot
+	if view.checkpoint.Visible ~= (point ~= nil) then
+		view.checkpoint.Visible = point ~= nil
+	end
+	if point and pivot then
+		local toPoint = point - pivot.Position
+		local forward = pivot.LookVector
+		local angle = math.atan2(forward.X * toPoint.Z - forward.Z * toPoint.X, forward.X * toPoint.X + forward.Z * toPoint.Z)
+		view.arrow.Rotation = math.deg(angle)
+		local distance = Format.distance(input.distance or 0, input.unit)
+		local list, index = state.checkpoints, state.nextCheckpoint
+		setText(view.distance, if list and index then string.format("GATE %d/%d  ·  %s", index, #list, distance) else distance)
+	end
+end
+
+--------------------------------------------------------------------------
+-- World gates and the minimap marker
+--------------------------------------------------------------------------
+
+export type Gate = { model: Model, left: Part, right: Part, bar: Part }
+
+local function gatePart(name: string, size: Vector3, parent: Instance): Part
+	return make("Part", {
+		Name = name,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+		Material = Enum.Material.Neon,
+		Color = Color.Accent,
+		Transparency = 0.25,
+		Size = size,
+		Parent = parent,
+	})
+end
+
+-- An unparented checkpoint gate (client-side visual only).
+function ActivityViews.gate(index: number): Gate
+	local model = make("Model", { Name = "Gate" .. index })
+	local height = ActivityViews.GATE_HEIGHT
+	local left = gatePart("Left", Vector3.new(2, height, 2), model)
+	local right = gatePart("Right", Vector3.new(2, height, 2), model)
+	local bar = gatePart("Bar", Vector3.new(ActivityViews.GATE_WIDTH, 2.5, 1), model)
+	return { model = model, left = left, right = right, bar = bar }
+end
+
+-- Places a gate across the road at `frame` (road surface, facing travel) under `folder`.
+function ActivityViews.placeGate(gate: Gate, frame: CFrame, primary: boolean, folder: Instance)
+	local half = ActivityViews.GATE_WIDTH * 0.5
+	local height = ActivityViews.GATE_HEIGHT
+	gate.left.CFrame = frame * CFrame.new(-half, height * 0.5, 0)
+	gate.right.CFrame = frame * CFrame.new(half, height * 0.5, 0)
+	gate.bar.CFrame = frame * CFrame.new(0, height, 0)
+	local color = if primary then Color.Accent else Color.TextDim
+	local transparency = if primary then 0.25 else 0.6
+	for _, part in { gate.left, gate.right, gate.bar } do
+		part.Color = color
+		part.Transparency = transparency
+	end
+	gate.model.Parent = folder
+end
+
+-- The objective diamond on the minimap overlay (hidden until placed).
+function ActivityViews.mapMarker(overlay: Instance): Frame
+	local marker = make("Frame", {
+		Name = "ActivityObjective",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(13, 13),
+		Rotation = 45,
+		BackgroundColor3 = Color.Accent,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 6,
+		Parent = overlay,
+	})
+	Components.stroke(marker, Color.White, 0.2, 2)
+	return marker
 end
 
 return ActivityViews

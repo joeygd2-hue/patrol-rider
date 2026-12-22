@@ -35,6 +35,7 @@ local Format = require(UI.Format)
 local TutorialViews = require(UI.TutorialViews)
 
 local AudioController = require(script.Parent.AudioController)
+local DispatchController = require(script.Parent.DispatchController)
 local DispatchUiController = require(script.Parent.DispatchUiController)
 local GarageUiController = require(script.Parent.GarageUiController)
 local HudController = require(script.Parent.HudController)
@@ -149,6 +150,8 @@ function TutorialUiController.showGraduation(state: Types.ActivityState, first: 
 			then "Your first pay is in. Visit the GARAGE: the Halberd Outrider unlocks at rank 3, and cosmetics are open now."
 			else "Dispatch has calls waiting. Try a mode from MODES for boards and grades."
 	)
+	Components.setButton(view.garage, "GARAGE", InputController.getBindingText("Respond"))
+	Components.setButton(view.continue, "CONTINUE PATROL", InputController.getBindingText("Decline"))
 	setVisible(view.frame, true)
 	AudioController.playUi("rank")
 end
@@ -158,6 +161,15 @@ local function hideGraduation()
 	if view then
 		setVisible(view.frame, false)
 	end
+end
+
+local function openGarage()
+	AudioController.playUi("confirm")
+	hideGraduation()
+	setGameplayHidden(true)
+	GarageUiController.open(function()
+		setGameplayHidden(false)
+	end)
 end
 
 -- Re-reads every source and redraws (tests, device changes).
@@ -195,13 +207,18 @@ function TutorialUiController.Start(_self: any)
 		AudioController.playUi("click")
 		hideGraduation()
 	end)
-	grad.garage.Activated:Connect(function()
-		AudioController.playUi("confirm")
-		hideGraduation()
-		setGameplayHidden(true)
-		GarageUiController.open(function()
-			setGameplayHidden(false)
-		end)
+	grad.garage.Activated:Connect(openGarage)
+	-- keyboard / gamepad: Respond = GARAGE, Decline = CONTINUE (when no dispatch offer is up)
+	InputController.Action:Connect(function(actionId: string, pressed: boolean)
+		local view2 = graduation
+		if not pressed or not view2 or not view2.frame.Visible or DispatchController.getOffer() ~= nil then
+			return
+		end
+		if actionId == "Respond" then
+			openGarage()
+		elseif actionId == "Decline" then
+			hideGraduation()
+		end
 	end)
 	TutorialController.Graduated:Connect(TutorialUiController.showGraduation)
 	TutorialController.StepChanged:Connect(function()
