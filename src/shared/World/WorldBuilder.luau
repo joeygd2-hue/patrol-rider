@@ -39,7 +39,7 @@ export type Builder = {
 	jobCount: number,
 	done: (self: Builder) -> boolean,
 	progress: (self: Builder) -> number,
-	step: (self: Builder, partBudget: number, deadline: number?) -> boolean,
+	step: (self: Builder, partBudget: number, deadline: number?, clock: (() -> number)?) -> boolean,
 	buildAll: (self: Builder) -> (),
 	-- jobs that threw, in order: the build skips them and carries on
 	failures: { { index: number, message: string } },
@@ -94,18 +94,20 @@ end
 
 -- Runs jobs until about `partBudget` work units were spent (one per part
 -- created plus the units a job returns) or, after at least one job,
--- os.clock() reaches `deadline` (seconds; optional); true when finished.
+-- `clock()` (default os.clock) reaches `deadline` (seconds; optional); true
+-- when finished.
 -- Does not yield (the caller yields between steps). A job that throws is
 -- recorded in `failures` and skipped, so one broken piece of decoration cannot
 -- stop the world from becoming ready (the engine refused a Terrain write on
 -- 2026-12-22 and the whole build stopped).
-function WorldBuilder.step(self: any, partBudget: number, deadline: number?): boolean
+function WorldBuilder.step(self: any, partBudget: number, deadline: number?, clock: (() -> number)?): boolean
+	local now = clock or os.clock -- tests may pass another clock
 	local jobs: { Job } = self._jobs
 	local startTotal = self.kit.total
 	local extra = 0
 	local ran = 0
 	while self._next <= #jobs and (self.kit.total - startTotal) + extra < partBudget do
-		if ran > 0 and deadline and os.clock() >= deadline then
+		if ran > 0 and deadline and now() >= deadline then
 			break
 		end
 		local index = self._next

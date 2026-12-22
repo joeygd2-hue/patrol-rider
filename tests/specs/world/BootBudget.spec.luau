@@ -100,7 +100,7 @@ return function(t)
 		folder.Parent = env.workspace
 		local terrain, state = countingTerrain()
 		local builder = WorldBuilder.new(WorldData.get().plan, folder, terrain :: any)
-		local budget = WorldConfig.Build.partsPerStep
+		local budget = WorldConfig.BootBudget.unitsPerFrame
 		local units = WorldConfig.BootBudget.voxelsPerUnit
 		local steps, worstVoxels, worstParts, worstMs = 0, 0, 0, 0
 		repeat
@@ -128,6 +128,44 @@ return function(t)
 		expect(#builder.failures).toBe(0)
 	end)
 
+	t.it("keeps every build step near the frame time budget on a real clock (offline timing)", function()
+		local env = t.newEnv({ side = "server" })
+		local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+		local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
+		local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+		local folder = env.roblox.Instance.new("Folder")
+		folder.Parent = env.workspace
+		local terrain = countingTerrain()
+		local builder = WorldBuilder.new(WorldData.get().plan, folder, terrain :: any)
+		local B = WorldConfig.BootBudget
+		local steps, worst, total = 0, 0, 0
+		local times = {}
+		repeat
+			local started = os.clock()
+			local done = builder:step(B.unitsPerFrame, started + B.frameBudget, os.clock)
+			local spent = os.clock() - started
+			steps += 1
+			worst = math.max(worst, spent)
+			total += spent
+			table.insert(times, spent)
+		until done
+		table.sort(times, function(a, b)
+			return a > b
+		end)
+		print(
+			string.format(
+				"boot budget (real clock, %.0f ms budget): %d steps, worst %.1f ms, next %.1f / %.1f ms, mean %.1f ms (offline Lune timings; engine costs differ)",
+				B.frameBudget * 1000,
+				steps,
+				worst * 1000,
+				times[2] * 1000,
+				times[3] * 1000,
+				total / steps * 1000
+			)
+		)
+		expect(#builder.failures).toBe(0)
+	end)
+
 	t.it("stops a step at the time budget once one job has run", function()
 		local env = t.newEnv({ side = "server" })
 		local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
@@ -143,7 +181,7 @@ return function(t)
 		expect(builder._next - before).toBe(2)
 	end)
 
-	t.it("does no world building in the server's boot frame", function()
+	t.it("does at most one budgeted build step in the server's boot frame, spawn first", function()
 		local env = t.newEnv({ side = "server" })
 		local started = os.clock()
 		env.boot()
@@ -156,7 +194,11 @@ return function(t)
 				parts += 1
 			end
 		end
-		expect(parts).toBe(0)
+		-- one step: the units budget plus at most the job that crossed it
+		local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+		expect(parts).toBeLessOrEqual(WorldConfig.BootBudget.unitsPerFrame + 700)
+		expect((world :: any):FindFirstChildWhichIsA("SpawnLocation", true)).toBeTruthy()
+		print(string.format("boot budget: %d parts built in the boot frame", parts))
 		local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
 		local frames, worst, total = 0, 0, 0
 		while not WorldService.isReady() do

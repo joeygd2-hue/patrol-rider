@@ -499,19 +499,22 @@ WorldConfig.Weather = {
 }
 
 -- Server boot (B-013: a 1.7 s server frame ~2.4 s after boot). The world is
--- built over many Heartbeats: each frame runs build jobs until it spent
--- Build.partsPerStep work units (one per part; Terrain jobs count
--- voxels / `voxelsPerUnit`) or `frameBudget` seconds of os.clock time,
--- whichever comes first. Terrain fills are cut into jobs of at most
--- `terrainJobVoxels` 4-stud voxels; roads into jobs of at most
--- `roadJobLength` studs of carriageway.
+-- built over many Heartbeats: each frame runs build jobs until `frameBudget`
+-- seconds of os.clock time are spent (checked between jobs) or
+-- `unitsPerFrame` work units (one per part; a Terrain job counts its
+-- voxels / `voxelsPerUnit`), whichever comes first; the offline harness has
+-- no real clock, so there only the units apply. Terrain fills are cut into
+-- jobs of at most `terrainJobVoxels` 4-stud voxels (~10 ms each if the
+-- 1.7 s frame was the ~700k voxels of river water); roads into jobs of at
+-- most `roadJobLength` studs of carriageway.
 -- Studio symptom -> value: MicroProfiler / Shift+F5 shows server frames over
--- ~50 ms during "world build N%" -> lower `frameBudget` or Build.partsPerStep;
--- the build takes much longer than ~6 s -> raise them.
+-- ~50 ms during "world build N%" -> lower `frameBudget` or terrainJobVoxels;
+-- the build takes much longer than ~5 s -> raise `frameBudget`.
 WorldConfig.BootBudget = {
 	frameBudget = 0.03,
-	voxelsPerUnit = 40, -- 300 units per frame = 12,000 voxels (~25 ms if 1.7 s was ~700k voxels of water)
-	terrainJobVoxels = 6000,
+	unitsPerFrame = 600,
+	voxelsPerUnit = 60,
+	terrainJobVoxels = 4000,
 	roadJobLength = 700,
 }
 

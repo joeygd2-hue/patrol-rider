@@ -3,14 +3,19 @@
 	Roads — geometry for every Plan road: asphalt whose top surface runs
 	exactly through the lane points, markings, median barriers, guardrails,
 	sidewalks and curbs, bridge decks with parapets and piers, tunnel tubes
-	with warm lighting and the hill above, intersection pads and stop bars,
-	plus the ground and the river.
+	with warm lighting and the hill above, intersection pads and stop bars.
+	The ground, river and terrain jobs live in Ground, the client decor
+	generator in RoadDecor, the pure helpers in RoadMath (re-exported here).
 
 	Each function returns a list of jobs (closures) so WorldBuilder can run
-	them in one go or spread them over frames.
+	them in one go or spread them over frames; a road is cut into jobs of at
+	most WorldConfig.BootBudget.roadJobLength studs.
 ]]
 
+local Ground = require(script.Parent.Ground)
 local Kit = require(script.Parent.Kit)
+local RoadDecor = require(script.Parent.RoadDecor)
+local RoadMath = require(script.Parent.RoadMath)
 local Structures = require(script.Parent.Structures)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -20,14 +25,13 @@ type Plan = PlanTypes.Plan
 type Road = PlanTypes.Road
 export type Job = () -> ...any -- may return a number: extra work units (WorldBuilder.step)
 
-type Run = { a: Vector3, b: Vector3 }
+type Run = RoadMath.Run
 
 local C = WorldConfig.Colors
 local HW = WorldConfig.Highway
 local MARK = WorldConfig.Markings
 local F = WorldConfig.Furniture
 local VEG = WorldConfig.Vegetation
-local BOOT = WorldConfig.BootBudget
 local SURFACE_TAG = WorldConfig.Tags.RoadSurface
 local MARKING_TAG = WorldConfig.Tags.RoadMarking
 
@@ -44,45 +48,25 @@ local RIVER_BED_Y = -16
 
 local Roads = {}
 
--- Merges consecutive polyline points into straight runs while the skipped
--- points stay within `tolerance` studs horizontally and 0.04 vertically.
-function Roads.runs(points: { Vector3 }, tolerance: number): { Run }
-	local result: { Run } = {}
-	local count = #points
-	local start = 1
-	while start < count do
-		local finish = start + 1
-		while finish < count do
-			local candidate = finish + 1
-			local a, b = points[start], points[candidate]
-			local delta = b - a
-			local flat = Vector3.new(delta.X, 0, delta.Z)
-			local length = flat.Magnitude
-			local ok = delta.Magnitude <= 1900 and length > 1e-6
-			if ok then
-				local direction = flat / length
-				for index = start + 1, candidate - 1 do
-					local p = points[index]
-					local offset = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
-					local along = offset:Dot(direction)
-					local lateral = (offset - direction * along).Magnitude
-					local expectedY = a.Y + delta.Y * math.clamp(along / length, 0, 1)
-					if lateral > tolerance or math.abs(p.Y - expectedY) > 0.04 then
-						ok = false
-						break
-					end
-				end
-			end
-			if not ok then
-				break
-			end
-			finish = candidate
-		end
-		table.insert(result, { a = points[start], b = points[finish] })
-		start = finish
-	end
-	return result
-end
+-- helpers (RoadMath) and the split-out parts, re-exported for callers
+local classCells = RoadMath.classCells
+local rampNear = RoadMath.rampNear
+local rightOf = RoadMath.rightOf
+local guardrailSpans = RoadMath.guardrailSpans
+local turnSide = RoadMath.turnSide
+local cityCells = RoadMath.cityCells
+local nearCity = RoadMath.nearCity
+local polylineLength = RoadMath.polylineLength
+Roads.runs = RoadMath.runs
+Roads.dashIntervals = RoadMath.dashIntervals
+Roads.markerStations = RoadMath.markerStations
+Roads.decor = RoadDecor.decor
+Roads.vergeBlocks = Ground.vergeBlocks
+Roads.voxels = Ground.voxels
+Roads.sliceBlock = Ground.sliceBlock
+Roads.batchBlocks = Ground.batchBlocks
+Roads.riverBlocks = Ground.riverBlocks
+Roads.groundJobs = Ground.groundJobs
 
 local function nearRiver(x: number): boolean
 	return math.abs(x - RIVER.x) < RIVER.halfWidth + 8
@@ -90,83 +74,6 @@ end
 
 local function groundBelow(x: number): number
 	return if nearRiver(x) then RIVER_BED_Y else 0
-end
-
--- Spatial set of points of lanes of one class (ramps: keep guardrails off
--- them; highway: keep overpass piers off it).
-local function classCells(plan: Plan, class: string): { [number]: boolean }
-	local cells: { [number]: boolean } = {}
-	for _, lane in plan.lanes do
-		if lane.class == class then
-			-- scalar maths: ~5,000 highway lane points sampled every 16 studs
-			-- (Vector3 arithmetic here made this one boot job ~55 ms offline)
-			local points = lane.points
-			for index = 2, #points do
-				local a, b = points[index - 1], points[index]
-				local ax, az = a.X, a.Z
-				local dx, dz = b.X - ax, b.Z - az
-				local steps = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / 16))
-				for step = 0, steps do
-					local f = step / steps
-					cells[math.floor((ax + dx * f) / 32) * 100000 + math.floor((az + dz * f) / 32)] = true
-				end
-			end
-		end
-	end
-	return cells
-end
-
-local function rampNear(cells: { [number]: boolean }, p: Vector3, reach: number): boolean
-	local r = math.ceil(reach / 32)
-	local cx, cz = math.floor(p.X / 32), math.floor(p.Z / 32)
-	for dx = -r, r do
-		for dz = -r, r do
-			if cells[(cx + dx) * 100000 + (cz + dz)] then
-				return true
-			end
-		end
-	end
-	return false
-end
-
-local function rightOf(a: Vector3, b: Vector3): Vector3
-	local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-	if flat.Magnitude < 1e-6 then
-		return Vector3.new(1, 0, 0)
-	end
-	return Vector3.new(-flat.Z, 0, flat.X).Unit
-end
-
--- Dash intervals { from, to } (distances along a line) of a dash/gap pattern
--- whose phase is fixed at distance 0, clipped to [start, start + length].
--- Pieces shorter than `minimum` are dropped. Pure.
-function Roads.dashIntervals(start: number, length: number, dash: number, gap: number, minimum: number?): { { number } }
-	local result: { { number } } = {}
-	local period = dash + gap
-	local finish = start + length
-	local shortest = minimum or 0.5
-	for k = math.floor(start / period), math.floor(finish / period) do
-		local d0 = math.max(k * period, start)
-		local d1 = math.min(k * period + dash, finish)
-		if d1 - d0 >= shortest then
-			table.insert(result, { d0, d1 })
-		end
-	end
-	return result
-end
-
--- Distances in [start, start + length) of markers every `every` studs at
--- phase `phase` (fixed at distance 0). Pure.
-function Roads.markerStations(start: number, length: number, every: number, phase: number): { number }
-	local result: { number } = {}
-	local k = math.ceil((start - phase) / every)
-	local s = phase + k * every
-	while s < start + length do
-		table.insert(result, s)
-		k += 1
-		s = phase + k * every
-	end
-	return result
 end
 
 -- Dashed separator along a->b; `travelled` = distance of `a` from the start
@@ -207,52 +114,6 @@ local function dashedLine(
 	end
 end
 
--- Guardrail spans { s0, s1 } along a->b at the right edge (`half` from the
--- centre line), kept clear where ramps diverge or join. Pure.
-local function guardrailSpans(a: Vector3, b: Vector3, half: number, cells: { [number]: boolean }): { { number } }
-	local spans: { { number } } = {}
-	local length = (b - a).Magnitude
-	local direction = (b - a) / math.max(length, 1e-6)
-	local right = rightOf(a, b)
-	local spanStart: number? = nil
-	local t = 0
-	while true do
-		local p = a + direction * t + right * half
-		local clear = not rampNear(cells, p, 48)
-		if clear and spanStart == nil then
-			spanStart = t
-		end
-		local finished = t >= length
-		if (not clear or finished) and spanStart ~= nil then
-			local s0, s1 = spanStart :: number, if clear then t else math.max(t - 40, spanStart :: number)
-			if s1 - s0 > 20 then
-				table.insert(spans, { s0, s1 })
-			end
-			spanStart = nil
-		end
-		if finished then
-			break
-		end
-		t = math.min(t + 40, length)
-	end
-	return spans
-end
-
--- +1 when the road turns left between run directions d0 -> d1, -1 right, 0 straight.
-local function turnSide(d0: Vector3, d1: Vector3): number
-	local flat0 = Vector3.new(d0.X, 0, d0.Z)
-	local flat1 = Vector3.new(d1.X, 0, d1.Z)
-	if flat0.Magnitude < 1e-6 or flat1.Magnitude < 1e-6 then
-		return 0
-	end
-	local a, b = flat0.Unit, flat1.Unit
-	local angle = math.acos(math.clamp(a:Dot(b), -1, 1))
-	if angle < F.chevronTurn then
-		return 0
-	end
-	return if a:Cross(b).Y > 0 then 1 else -1
-end
-
 -- Black chevron panels with a yellow arrow on the outside of curves, facing
 -- oncoming drivers: on the guardrail for left-hand curves, on the median
 -- barrier for right-hand ones.
@@ -291,30 +152,6 @@ local function chevrons(kit: Kit, runs: { Run }, half: number, cells: { [number]
 		end
 		travelled += length
 	end
-end
-
--- 256-stud cells holding a city block (towers, shops, houses, civic halls):
--- Beltway runs next to one get a noise wall behind the guardrail.
-local function cityCells(plan: Plan): { [number]: boolean }
-	local result: { [number]: boolean } = {}
-	for _, block in plan.blocks do
-		if block.kind == "Tower" or block.kind == "Commercial" or block.kind == "House" or block.kind == "Civic" then
-			result[math.floor(block.center.X / 256) * 100000 + math.floor(block.center.Z / 256)] = true
-		end
-	end
-	return result
-end
-
-local function nearCity(city: { [number]: boolean }, p: Vector3): boolean
-	local cx, cz = math.floor(p.X / 256), math.floor(p.Z / 256)
-	for dx = -1, 1 do
-		for dz = -1, 1 do
-			if city[(cx + dx) * 100000 + (cz + dz)] then
-				return true
-			end
-		end
-	end
-	return false
 end
 
 -- A road's straight runs, the distance travelled at the start of each run,
@@ -606,127 +443,6 @@ local function cityRoad(kit: Kit, road: Road, data: RoadRuns, indices: { number 
 	end
 end
 
--- Client-side decoration along the Beltway (built near the camera by
--- DecorController, never on the server): cat's eyes in the separator gaps
--- (variant 1 white) and along the median edge line (variant 2 amber), and
--- guardrail posts every Furniture.postSpacing along the server-built rails.
--- `emit(kind, cframe, size, variant)`. Pure; same runs as the builder.
--- The carriageway of a median-separated pair that emits the shared median's
--- glare screens: exactly one of two opposite directions points along this
--- fixed axis (a skewed axis, so no straight of the loop is perpendicular).
-local GLARE_AXIS = Vector3.new(1, 0, 0.37).Unit
-
-function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
-	local rampCells = classCells(plan, "Ramp")
-	local city = cityCells(plan)
-	local SIDE = WorldConfig.Roadside
-	local post = F.postSize
-	local size = MARK.catsEyeSize
-	local function markers(
-		a: Vector3,
-		b: Vector3,
-		travelled: number,
-		lateral: number,
-		every: number,
-		phase: number,
-		variant: number
-	)
-		local delta = b - a
-		local length = delta.Magnitude
-		if length < 1e-6 then
-			return
-		end
-		local direction = delta / length
-		local shift = rightOf(a, b) * lateral
-		for _, s in Roads.markerStations(travelled, length, every, phase) do
-			local centre = a + direction * (s - travelled) + shift + Vector3.new(0, size.Y / 2, 0)
-			emit("CatsEye", CFrame.lookAt(centre, centre + delta), size, variant)
-		end
-	end
-	local period = MARK.dash + MARK.gap
-	for _, road in plan.roads do
-		if road.class ~= "Highway" then
-			continue
-		end
-		local half = road.width / 2
-		local travelled = 0
-		for _, run in Roads.runs(road.points, 0.6) do
-			local a, b = run.a, run.b
-			for k = 1, road.lanesPerDirection - 1 do
-				markers(
-					a,
-					b,
-					travelled,
-					HW.medianHalf + k * LANE - half,
-					MARK.catsEyeEvery,
-					MARK.dash + MARK.gap / 2,
-					1
-				)
-			end
-			markers(a, b, travelled, HW.medianHalf - 0.6 - half, MARK.catsEyeMedianEvery, period / 2, 2)
-			if not road.tunnel and road.lanesPerDirection == HW.lanes then
-				local length = (b - a).Magnitude
-				local direction = (b - a) / math.max(length, 1e-6)
-				local shift = rightOf(a, b) * (half + 0.1)
-				for _, span in guardrailSpans(a, b, half, rampCells) do
-					local s = span[1] + 0.5
-					while s <= span[2] - 0.5 do
-						local centre = a + direction * s + shift + Vector3.new(0, post.Y / 2, 0)
-						emit("GuardrailPost", CFrame.lookAt(centre, centre + direction), post, 1)
-						s += F.postSpacing
-					end
-				end
-				-- anti-glare panels on the median wall (one carriageway of the pair)
-				if direction:Dot(GLARE_AXIS) > 0 then
-					local g = SIDE.glareSize
-					local centreLine = rightOf(a, b) * -half
-					local yaw = CFrame.Angles(0, math.rad(SIDE.glareYaw), 0)
-					for _, s in Roads.markerStations(travelled, length, SIDE.glareEvery, SIDE.glareEvery / 2) do
-						local at = a
-							+ direction * (s - travelled)
-							+ centreLine
-							+ Vector3.new(0, F.barrierHeight + g.Y / 2, 0)
-						emit("GlareScreen", CFrame.lookAt(at, at + direction) * yaw, g, 1)
-					end
-				end
-				-- posts on the road face of urban noise walls (wall at half + 6)
-				local urban = nearCity(city, (a + b) / 2 + rightOf(a, b) * (half + 200))
-				if urban then
-					local wallFace = rightOf(a, b) * (half + 6 - 0.4 - SIDE.noiseWallPostSize.X / 2)
-					local postSize =
-						Vector3.new(SIDE.noiseWallPostSize.X, VEG.noiseWallHeight + 0.6, SIDE.noiseWallPostSize.Z)
-					for _, span in guardrailSpans(a, b, half, rampCells) do
-						local s = span[1] + SIDE.noiseWallPostEvery / 2
-						while s <= span[2] - 1 do
-							local at = a + direction * s + wallFace + Vector3.new(0, postSize.Y / 2, 0)
-							emit("NoiseWallPost", CFrame.lookAt(at, at + direction), postSize, 1)
-							s += SIDE.noiseWallPostEvery
-						end
-					end
-				end
-				-- delineator posts behind the rail, reflector cap above it
-				local behind = rightOf(a, b) * (half + 1.2)
-				for _, s in Roads.markerStations(travelled, length, VEG.delineatorEvery, VEG.delineatorEvery / 2) do
-					local foot = a + direction * (s - travelled) + behind
-					local postAt = foot + Vector3.new(0, 1.7, 0)
-					emit("Delineator", CFrame.lookAt(postAt, postAt + direction), Vector3.new(0.3, 3.4, 0.3), 1)
-					local capAt = foot + Vector3.new(0, 3.1, 0)
-					emit("DelineatorCap", CFrame.lookAt(capAt, capAt + direction), Vector3.new(0.34, 0.6, 0.34), 1)
-				end
-			end
-			travelled += (b - a).Magnitude
-		end
-	end
-end
-
-local function polylineLength(points: { Vector3 }): number
-	local length = 0
-	for index = 2, #points do
-		length += (points[index] - points[index - 1]).Magnitude
-	end
-	return length
-end
-
 -- Jobs that build every road, intersection pad and stop bar. Each road is
 -- cut into jobs of at most WorldConfig.BootBudget.roadJobLength studs (B-013:
 -- one Beltway carriageway job made 667 parts, ~80 ms in the engine); the
@@ -737,7 +453,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 	-- so each claims a whole frame's budget), not in the boot frame
 	type Lookups = { ramp: { [number]: boolean }?, highway: { [number]: boolean }?, city: { [number]: boolean }? }
 	local lookups: Lookups = {}
-	local frame = WorldConfig.Build.partsPerStep
+	local frame = WorldConfig.BootBudget.unitsPerFrame
 	table.insert(jobs, function(): number
 		lookups.ramp = classCells(plan, "Ramp")
 		return frame
@@ -829,186 +545,6 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 			end
 		end
 	end)
-	return jobs
-end
-
--- Terrain grass blocks { cframe, size } for the verge band beside every
--- Beltway run (skipping tunnels and the river): 4 studs deep with the
--- surface 0.4 above the ground parts so animated grass shows. Pure.
-function Roads.vergeBlocks(plan: Plan): { { cframe: CFrame, size: Vector3 } }
-	local blocks: { { cframe: CFrame, size: Vector3 } } = {}
-	local width = VEG.vergeWidth
-	for _, road in plan.roads do
-		if road.class ~= "Highway" or road.tunnel or road.elevated then
-			continue
-		end
-		local half = road.width / 2
-		for _, run in Roads.runs(road.points, 0.6) do
-			local a, b = run.a, run.b
-			local flatA, flatB = Vector3.new(a.X, 0, a.Z), Vector3.new(b.X, 0, b.Z)
-			local length = (flatB - flatA).Magnitude
-			if length < 4 or nearRiver(flatA.X) or nearRiver(flatB.X) then
-				continue
-			end
-			local right = rightOf(a, b)
-			local centre = (flatA + flatB) / 2 + right * (half + 2 + width / 2) + Vector3.new(0, 0.4 - 2, 0)
-			table.insert(blocks, {
-				cframe = CFrame.lookAt(centre, centre + (flatB - flatA)),
-				size = Vector3.new(width, 4, length + 4),
-			})
-		end
-	end
-	return blocks
-end
-
-export type TerrainBlock = { cframe: CFrame, size: Vector3 }
-
--- Approximate 4-stud voxel count of a box (its volume / 64).
-function Roads.voxels(size: Vector3): number
-	return size.X * size.Y * size.Z / 64
-end
-
--- Cuts a box along its local Z axis into pieces of at most `maxVoxels`
--- voxels each. Inner cuts overlap by one voxel (4 studs) so no half-filled
--- voxel row is left at a seam (FillBlock overwrites occupancy). Pure.
-function Roads.sliceBlock(cframe: CFrame, size: Vector3, maxVoxels: number): { TerrainBlock }
-	local overlap = 4
-	local perStud = math.max(size.X * size.Y / 64, 1e-6)
-	local maxLength = math.max(maxVoxels / perStud - overlap, overlap)
-	local count = math.max(1, math.ceil(size.Z / maxLength))
-	local piece = size.Z / count
-	local result: { TerrainBlock } = {}
-	for index = 0, count - 1 do
-		local z0 = -size.Z / 2 + piece * index - (if index > 0 then overlap / 2 else 0)
-		local z1 = -size.Z / 2 + piece * (index + 1) + (if index < count - 1 then overlap / 2 else 0)
-		table.insert(result, {
-			cframe = cframe * CFrame.new(0, 0, (z0 + z1) / 2),
-			size = Vector3.new(size.X, size.Y, z1 - z0),
-		})
-	end
-	return result
-end
-
--- Groups terrain blocks into lists of at most `maxVoxels` voxels in total
--- (a single larger block must have been sliced first). Pure.
-function Roads.batchBlocks(blocks: { TerrainBlock }, maxVoxels: number): { { TerrainBlock } }
-	local batches: { { TerrainBlock } } = {}
-	local current: { TerrainBlock } = {}
-	local used = 0
-	for _, block in blocks do
-		local cost = Roads.voxels(block.size)
-		if #current > 0 and used + cost > maxVoxels then
-			table.insert(batches, current)
-			current, used = {}, 0
-		end
-		table.insert(current, block)
-		used += cost
-	end
-	if #current > 0 then
-		table.insert(batches, current)
-	end
-	return batches
-end
-
--- Terrain water blocks of the river, sliced for the boot budget. Pure.
-function Roads.riverBlocks(plan: Plan): { TerrainBlock }
-	local riverMin, riverMax = RIVER.x - RIVER.halfWidth, RIVER.x + RIVER.halfWidth
-	local depth = RIVER.waterY - RIVER_BED_Y
-	local length = plan.max.Z - plan.min.Z
-	local centre = CFrame.new(RIVER.x, (RIVER_BED_Y + RIVER.waterY) / 2, (plan.min.Z + plan.max.Z) / 2)
-	return Roads.sliceBlock(centre, Vector3.new(riverMax - riverMin, depth, length), BOOT.terrainJobVoxels)
-end
-
--- Jobs that fill `blocks` with `material`, at most BootBudget.terrainJobVoxels
--- voxels per job; each returns its cost in build work units so the builder
--- spreads them over frames (B-013).
-local function terrainJobs(terrain: Terrain, blocks: { TerrainBlock }, material: Enum.Material): { Job }
-	local jobs: { Job } = {}
-	local sliced: { TerrainBlock } = {}
-	for _, block in blocks do
-		for _, piece in Roads.sliceBlock(block.cframe, block.size, BOOT.terrainJobVoxels) do
-			table.insert(sliced, piece)
-		end
-	end
-	for _, batch in Roads.batchBlocks(sliced, BOOT.terrainJobVoxels) do
-		table.insert(jobs, function(): number
-			local voxels = 0
-			for _, block in batch do
-				terrain:FillBlock(block.cframe, block.size, material)
-				voxels += Roads.voxels(block.size)
-			end
-			return voxels / BOOT.voxelsPerUnit
-		end)
-	end
-	return jobs
-end
-
--- Jobs for ground tiles (top at Y = 0), the river bed and its water, and
--- the Terrain grass verge along the Beltway (terrain in budgeted pieces).
-function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
-	local jobs: { Job } = {}
-	if terrain then
-		local grass = terrain
-		table.insert(jobs, function()
-			-- Terrain.Decoration and GrassLength need the PluginOrOpenCloud capability: a game
-			-- script that writes them throws (found in the engine, 2026-12-22). Both are set in
-			-- default.project.json (Workspace > Terrain); WorldConfig.Vegetation.grassLength
-			-- documents the value. tools/lint/restricted_writes.py guards against new writes.
-			grass:SetMaterialColor(Enum.Material.Grass, VEG.grassColor)
-		end)
-		for _, job in terrainJobs(grass, Roads.vergeBlocks(plan), Enum.Material.Grass) do
-			table.insert(jobs, job)
-		end
-	end
-	local tile = 2000
-	local riverMin, riverMax = RIVER.x - RIVER.halfWidth, RIVER.x + RIVER.halfWidth
-	local spans = {
-		{ plan.min.X, riverMin },
-		{ riverMax, plan.max.X },
-	}
-	for _, span in spans do
-		local x = span[1]
-		while x < span[2] - 1 do
-			local x1 = math.min(x + tile, span[2])
-			local z = plan.min.Z
-			while z < plan.max.Z - 1 do
-				local z1 = math.min(z + tile, plan.max.Z)
-				local cx, cz, sx, sz = (x + x1) / 2, (z + z1) / 2, x1 - x, z1 - z
-				table.insert(jobs, function()
-					kit:part("Ground", {
-						size = Vector3.new(sx, 16, sz),
-						cframe = CFrame.new(cx, -8, cz),
-						color = C.Grass,
-						material = Enum.Material.Grass,
-						collide = true,
-						name = "Ground",
-					}):AddTag(WorldConfig.Tags.Ground)
-				end)
-				z = z1
-			end
-			x = x1
-		end
-	end
-	table.insert(jobs, function()
-		local z = plan.min.Z
-		while z < plan.max.Z - 1 do
-			local z1 = math.min(z + tile, plan.max.Z)
-			kit:part("Ground", {
-				size = Vector3.new(riverMax - riverMin, 4, z1 - z),
-				cframe = CFrame.new(RIVER.x, RIVER_BED_Y - 2, (z + z1) / 2),
-				color = C.Dirt,
-				material = Enum.Material.Mud,
-				collide = true,
-				name = "RiverBed",
-			})
-			z = z1
-		end
-	end)
-	if terrain then
-		for _, job in terrainJobs(terrain, Roads.riverBlocks(plan), Enum.Material.Water) do
-			table.insert(jobs, job)
-		end
-	end
 	return jobs
 end
 

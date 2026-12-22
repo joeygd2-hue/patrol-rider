@@ -5,8 +5,8 @@
 
 	  * Init: registers collision groups, creates Workspace.World and
 	    Workspace.Vehicles, configures Lighting (sky, atmosphere, post effects).
-	  * Start: plans the build; from the next Heartbeat on, builds the world
-	    in chunks (per frame at most WorldConfig.Build.partsPerStep work units
+	  * Start: plans the build, runs one budgeted step, then builds the rest
+	    in chunks on later Heartbeats (per frame at most WorldConfig.BootBudget.unitsPerFrame work units
 	    or BootBudget.frameBudget seconds, B-013) with progress logging, then
 	    fires Ready. The headquarters SpawnLocation and the ground are built
 	    first.
@@ -260,7 +260,7 @@ function WorldService.Start(_self: any)
 		-- one frame of world work: a part/terrain budget, and a time budget
 		-- measured on the server clock (B-013)
 		local deadline = os.clock() + WorldConfig.BootBudget.frameBudget
-		local finished = current:step(WorldConfig.Build.partsPerStep, deadline)
+		local finished = current:step(WorldConfig.BootBudget.unitsPerFrame, deadline)
 		while reportedFailures < #current.failures do
 			reportedFailures += 1
 			local failure = current.failures[reportedFailures]
@@ -283,8 +283,12 @@ function WorldService.Start(_self: any)
 			WorldService.Ready:Fire()
 		end
 	end
-	-- no build work in the boot frame: it already generated the plan (B-013)
-	connection = RunService.Heartbeat:Connect(step)
+	-- one budgeted step in the boot frame (skyline, headquarters spawn, ground
+	-- tiles), the rest on later Heartbeats (B-013)
+	step()
+	if not ready then
+		connection = RunService.Heartbeat:Connect(step)
+	end
 	RunService.Heartbeat:Connect(WorldService.update)
 end
 
