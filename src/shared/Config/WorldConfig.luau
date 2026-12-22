@@ -105,6 +105,7 @@ WorldConfig.Tags = {
 	WetReflect = "WetReflect",
 	SignFlood = "SignFlood", -- gantry / landmark flood SpotLights, on at night
 	TunnelLight = "TunnelLight", -- tunnel lamps carrying a PointLight (culled nearest-first)
+	Ground = "GroundTile", -- grass ground tiles the client darkens at night (NightLook.groundNight)
 }
 
 -- Wet roads (graphics note 09): road colours scale toward dry x factor in
@@ -127,14 +128,37 @@ WorldConfig.Wet = {
 	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
 }
 
--- Rain around the camera (note 16): streak particles led forward by the
--- camera velocity, road splashes scaled by wetness.
+-- Rain around the camera (note 16): two streak emitters (a dense near box
+-- and a wide far box) led forward by the camera velocity, road splashes
+-- scaled by wetness. Particle rates are capped by the engine at 400/s per
+-- emitter (100 on phones), so density comes from small boxes close to the
+-- camera, not from big rates. Studio symptoms -> values:
+--   rain invisible while driving -> raise `size`, lower `transparency`, or
+--     raise `lead` (the drops land behind a fast camera);
+--   rain looks like dots, not streaks -> make `squash` more negative
+--     (VelocityParallel particles stretch along their velocity with
+--     NEGATIVE squash);
+--   too thin -> raise `rate` (max 400) or shrink `nearBox`;
+--   streaks glow too much at night -> lower `lightEmission`.
 WorldConfig.Rain = {
-	rate = 600,
-	lowRate = 150,
+	rate = 400, -- per emitter per second at full rain
+	lowRate = 100, -- graphicsLow (near emitter only)
+	farShare = 0.6, -- far emitter rate as a share of `rate`
 	splashRate = 200,
-	lead = 0.35, -- seconds of camera velocity the emitter is moved ahead
-	height = 45,
+	lead = 0.35, -- seconds of camera velocity the emitters are moved ahead
+	maxLeadSpeed = 400, -- studs/s cap on the velocity used for the lead
+	nearBox = Vector3.new(44, 1, 44), -- near emitter size (studs)
+	nearHeight = 24, -- studs above the camera
+	farBox = Vector3.new(120, 1, 120),
+	farHeight = 40,
+	farAhead = 70, -- studs ahead of the camera (along its flat look) for the far box
+	speed = NumberRange.new(95, 115), -- fall speed (studs/s)
+	lifetime = NumberRange.new(0.4, 0.55),
+	size = 0.14, -- streak width (studs)
+	squash = -2.6, -- negative = longer streaks along the velocity
+	transparency = 0.45, -- at full visibility (fades in over the first 15 % of life)
+	color = Color3.fromRGB(196, 206, 222),
+	lightEmission = 0.25,
 	texture = "rbxasset://textures/whiteCircle.png", -- look UNVERIFIED; fallback particles/SquareParticle.png
 	splashTexture = "rbxasset://textures/particles/smoke_main.dds",
 }
@@ -394,20 +418,24 @@ local lampKinds: { [string]: LampKind } = {
 		lens = WorldConfig.Colors.StreetLight,
 		light = WorldConfig.Colors.SodiumLight,
 		range = 55,
-		brightness = 1.6,
+		brightness = 1.1,
 		angle = 110,
 	},
 	led = {
 		lens = WorldConfig.Colors.LedLamp,
 		light = WorldConfig.Colors.LedLight,
 		range = 45,
-		brightness = 1.4,
+		brightness = 1.0,
 		angle = 110,
 	},
 }
+-- With the night wash (NightLook) lighting the road, lamp SpotLights only add
+-- soft pools near the car: pools too strong / blotchy -> lower kind
+-- `brightness`; lamps far ahead dark -> raise `maxDistance` (cost: more
+-- lights; phones get none on graphicsLow).
 WorldConfig.Lights = {
-	maxActive = 48,
-	maxDistance = 600,
+	maxActive = 32,
+	maxDistance = 450,
 	cullInterval = 0.25,
 	kinds = lampKinds,
 }
@@ -530,6 +558,39 @@ WorldConfig.NightLook = {
 	gradeContrast = 0.16,
 	gradeSaturation = 0.1,
 	gradeTint = Color3.fromRGB(255, 238, 205),
+	-- Ground off the road at night (grass tiles and Terrain grass, client
+	-- only): darker than the washed road so the carriageway leads the eye,
+	-- never black. ground glows olive / brighter than the road -> darken;
+	-- ground pure black -> lighten.
+	groundNight = Color3.fromRGB(40, 54, 36),
+}
+
+-- Asphalt grain (owner target 6; reference: high-contrast speckle visible at
+-- 188 mph, strongest inside the car's light). Texture overlays on the top
+-- face of the RoadSurface parts nearest the camera (client only).
+-- `texture` is a built-in file (look UNVERIFIED in the engine); the local
+-- session may swap in an uploaded asphalt texture id (owner approved uploads).
+-- Studio symptoms -> values:
+--   no grain visible from the chase camera -> lower layer `transparency`,
+--     or raise the light layer's `color` toward white;
+--   grain shimmers / looks like noise TV at speed -> raise `studsPerTile`;
+--   grain pops in ahead of the car -> raise `radius` / `maxSurfaces`;
+--   road looks dirty grey by day -> raise `transparency` of the light layer.
+export type GrainLayer = { studsPerTile: number, color: Color3, transparency: number, offset: number }
+local grainLayers: { GrainLayer } = {
+	-- light aggregate speckle
+	{ studsPerTile = 3, color = Color3.fromRGB(235, 230, 218), transparency = 0.62, offset = 0 },
+	-- dark mottle at another scale (breaks the tiling)
+	{ studsPerTile = 11, color = Color3.fromRGB(18, 18, 20), transparency = 0.55, offset = 3.7 },
+}
+WorldConfig.RoadGrain = {
+	enabled = true,
+	texture = "rbxasset://textures/noise.dds",
+	layers = grainLayers,
+	radius = 420, -- studs from the camera to a surface's box
+	maxSurfaces = 40,
+	lowMaxSurfaces = 12, -- graphicsLow, first layer only
+	interval = 0.5, -- seconds between re-evaluations
 }
 
 return WorldConfig

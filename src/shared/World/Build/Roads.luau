@@ -947,7 +947,7 @@ function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 						material = Enum.Material.Grass,
 						collide = true,
 						name = "Ground",
-					})
+					}):AddTag(WorldConfig.Tags.Ground)
 				end)
 				z = z1
 			end

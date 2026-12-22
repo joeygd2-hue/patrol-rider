@@ -219,38 +219,49 @@ return function(t)
 			expect(env.errors()).toEqual({})
 		end)
 
-		t.it("rains 600 streaks/s (150 on graphicsLow), led ahead of a moving camera, with splashes", function()
-			Lights:Init()
-			Lights:Start()
-			env.workspace:SetAttribute("Weather", "rain")
-			env.workspace:SetAttribute("Wetness", 1)
-			local camera = env.workspace.CurrentCamera
-			local base = Environment.serverTimeFor(23)
-			for step = 1, 200 do
-				camera.CFrame = CFrame.new(0, 10, -step * 30) -- 300 studs/s north at 0.1 s steps
-				Lights.update(base + step * 0.1, 0.1)
+		t.it(
+			"rains near and far streaks (near only on graphicsLow), led ahead of a moving camera, with splashes",
+			function()
+				Lights:Init()
+				Lights:Start()
+				env.workspace:SetAttribute("Weather", "rain")
+				env.workspace:SetAttribute("Wetness", 1)
+				local camera = env.workspace.CurrentCamera
+				local base = Environment.serverTimeFor(23)
+				for step = 1, 200 do
+					camera.CFrame = CFrame.new(0, 10, -step * 30) -- 300 studs/s north at 0.1 s steps
+					Lights.update(base + step * 0.1, 0.1)
+				end
+				local rain = env.workspace:FindFirstChild("LocalRain")
+				expect(rain.Rain.Rate).toBe(WorldConfig.Rain.rate)
+				expect(rain.Rain.Texture).toBe(WorldConfig.Rain.texture)
+				-- VelocityParallel streaks stretch with NEGATIVE squash (particle docs)
+				expect(rain.Rain.Squash.Keypoints[1].Value).toBeNear(WorldConfig.Rain.squash, 1e-6)
+				expect(WorldConfig.Rain.squash).toBeLessThan(0)
+				expect(WorldConfig.Rain.rate).toBeLessOrEqual(400) -- engine cap per emitter
+				local far = env.workspace:FindFirstChild("LocalRainFar")
+				expect(far.Rain.Rate).toBe(math.floor(WorldConfig.Rain.rate * WorldConfig.Rain.farShare))
+				expect(far.CFrame.Position.Z).toBeLessThan(rain.CFrame.Position.Z - 20) -- further ahead (north)
+				expect(rain.Rain.LightInfluence).toBe(1)
+				-- emitter sits ahead of the camera by velocity x lead
+				local lead = rain.CFrame.Position.Z - camera.CFrame.Position.Z
+				expect(lead).toBeNear(-300 * WorldConfig.Rain.lead, 1)
+				local splash = env.workspace:FindFirstChild("LocalSplash")
+				expect(splash.Splash.Rate).toBe(WorldConfig.Rain.splashRate)
+				expect(splash.CFrame.Position.Y).toBeNear(0.2, 1e-3) -- on the road (harness ground at 0)
+				local ProfileController =
+					env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
+				ProfileController.getSetting = function(key)
+					return key == "graphicsLow"
+				end
+				Lights.update(base + 30, 1.1)
+				Lights.update(base + 30.1, 0.1)
+				expect(rain.Rain.Rate).toBe(WorldConfig.Rain.lowRate)
+				expect(WorldConfig.Rain.lowRate).toBeLessOrEqual(100) -- phone cap
+				expect(far.Rain.Rate).toBe(0)
+				expect(splash.Splash.Rate).toBe(0)
+				expect(env.errors()).toEqual({})
 			end
-			local rain = env.workspace:FindFirstChild("LocalRain")
-			expect(rain.Rain.Rate).toBe(WorldConfig.Rain.rate)
-			expect(rain.Rain.Texture).toBe(WorldConfig.Rain.texture)
-			expect(rain.Rain.Squash.Keypoints[1].Value).toBe(6)
-			expect(rain.Rain.LightInfluence).toBe(1)
-			-- emitter sits ahead of the camera by velocity x lead
-			local lead = rain.CFrame.Position.Z - camera.CFrame.Position.Z
-			expect(lead).toBeNear(-300 * WorldConfig.Rain.lead, 1)
-			local splash = env.workspace:FindFirstChild("LocalSplash")
-			expect(splash.Splash.Rate).toBe(WorldConfig.Rain.splashRate)
-			expect(splash.CFrame.Position.Y).toBeNear(0.2, 1e-3) -- on the road (harness ground at 0)
-			local ProfileController =
-				env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
-			ProfileController.getSetting = function(key)
-				return key == "graphicsLow"
-			end
-			Lights.update(base + 30, 1.1)
-			Lights.update(base + 30.1, 0.1)
-			expect(rain.Rain.Rate).toBe(WorldConfig.Rain.lowRate)
-			expect(splash.Splash.Rate).toBe(0)
-			expect(env.errors()).toEqual({})
-		end)
+		)
 	end)
 end
