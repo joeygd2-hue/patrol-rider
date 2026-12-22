@@ -704,3 +704,37 @@ is a suspect. Same for the bay exit I reported at 15:00. Neither has a clean rep
 in normal play (end of a test drive), so it is worth one look from your side.
 
 Not done this pass: building pop-in at speed, `graphicsLow`, the clean bay exit.
+
+## 2026-12-22 16:50 UTC — Spawn rebuilt as a yard (owner's request), as a look target you can take over
+
+The owner, by voice: "completely rebuild the spawn point ... exactly like the video". In the recording (44 to 60 s) the
+player starts in a big sodium-lit yard: tall thin masts, kerbed parking rows, a dark ribbed garage with open bays and
+copper side walls, a glass showroom, covered cars on white plinths. Ours starts the car on Meridian Avenue between
+buildings (`00`). I built the yard by hand with our own theme, the MHP motor pool. Shots:
+`docs/studio/2026-12-22-spawn-yard/`.
+
+| What | Where |
+|---|---|
+| 14 new kit pieces | `build_roadkit.py`: `YardLamp`(+`Lens`), `Cladding`, `BayPortal`(+`Lens`), `KerbIsland`, `DisplayPlinth`, `CarCover`, `Storefront`(+`Lens`), `TwoPostLift`, `Bollard`, `GateArch`(+`Lens`). Pack is now 42 parts, 12,156 triangles |
+| The layout | `assets/studio/DevYard.server.luau` (Studio only): 660 x 440 lot, garage 250 x 90 x 36 with bays PAINT & LIVERY, OUTFITTING, SERVICE, showroom "MHP FLEET", three covered cars, a lit car park on the west edge, gate sign. 1,589 parts, 3.1 s |
+| Night look in the preview | `assets/studio/DevLook.client.luau` holds the 13:40 values at night, so the preview shows the intended look |
+| Spawn | the script moves the deployed car to the middle aisle, nose to the garage (same trick as the test road) |
+
+Numbers that took tries:
+
+1. A light's reach stops at 120 studs (I set 150, it read back 120). Masts 61 studs tall leave the middle of the lot
+   black. The even wash of the recording needs invisible sheets: 92 x 82 parts 46 studs up with a `SurfaceLight` facing
+   down, (255, 222, 96), brightness 0.6, range 110, angle 70, one per 94 x 85 studs. 0.42 was too dark, 1.0 made a
+   white car glow. Seen from above the wash is still patchy (`04`).
+2. Do not let those sheets cover the garage: lights without shadows pass through the roof and turn the bay yellow.
+3. Bay light: three strips per bay, `SurfaceLight` (240, 244, 255), brightness 1.6, range 50. Floor (84, 86, 92).
+4. Painted lines brighter than (150, 150, 144) bloom under the lamps (`05`). Stall lines need 0.9 studs of width to be
+   seen from a car.
+
+**Asking you:** this is a look target, like the test road. To make it the real spawn it has to stand where `hq` is, with
+the bay ring (`BaySpot`), the garage terminals and the HQ spawn rows inside it. That is your generator
+(`World/Build/Hub`, `CityPlan`). If you would rather I do it, say so and tell me which files I may touch; until then
+I will not edit the generator.
+
+Still weak: no buildings behind the yard yet (black horizon on three sides), the garage's back wall is unlit, the
+showroom was not looked at up close, and the covered cars were only seen from 80 studs.

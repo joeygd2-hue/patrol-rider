@@ -23,6 +23,13 @@ BalconyBayLens (flats: balcony slab, railing, privacy fins, AC unit; the lens is
 the game lights or darkens each bay), Billboard + BillboardLens (40 x 14 face on a steel frame with a
 catwalk), TowerCrown + TowerCrownLens (parapet, set-back plant room, mast, red beacons; 40 x 40
 footprint), RoofPlant (chillers, tank, stair head for flat roofs).
+
+Yard pieces for the spawn hub (a lit motor-pool yard): YardLamp + YardLampLens (62-stud mast, two
+flood heads), Cladding (ribbed metal wall, 25 wide, 12 high, street on -X), BayPortal + BayPortalLens
+(44 wide garage opening with copper returns and a light strip under the lintel), KerbIsland (25 long
+kerb with pavers), DisplayPlinth (white platform with a yellow edge), CarCover (cloth draped over a
+car), Storefront + StorefrontLens (showroom glazing, 25 wide, 16 high), TwoPostLift, Bollard,
+GateArch + GateArchLens (90-stud entrance sign).
 """
 import math
 import os
@@ -106,7 +113,9 @@ def fix_normals(obj):
 # front of x = 0, the face of whatever building body the game puts behind the module.
 SHIFT = {"BalconyBay": (-0.55, 0, 0), "BalconyBayLens": (-0.55, 0, 0)}
 # Flat lit faces must point at the street (-X), or the engine culls them.
-FACE_STREET = {"BalconyBayLens", "BillboardLens"}
+FACE_STREET = {"BalconyBayLens", "BillboardLens", "StorefrontLens", "GateArchLens", "Cladding"}
+# Soft pieces get smooth shading across larger angles.
+SHARP = {"CarCover": 75.0}
 
 
 def make(name, build, sharp=30.0):
@@ -120,7 +129,7 @@ def make(name, build, sharp=30.0):
                 f.normal_flip()
     if name in SHIFT:
         bmesh.ops.translate(b.bm, verts=b.bm.verts[:], vec=SHIFT[name])
-    return b.finish(name, sharp)
+    return b.finish(name, SHARP.get(name, sharp))
 
 
 def barrier(b):
@@ -649,6 +658,214 @@ def roof_plant(b):
     b.box((0.5, 0.9, 0.35), (3.8, 6.0, 6.9), STEEL, 0.0)
 
 
+CLAD = srgb(40, 42, 47)
+CLAD_DARK = srgb(24, 25, 29)
+COPPER = srgb(150, 72, 46)
+COPPER_DARK = srgb(96, 44, 30)
+PLINTH_WHITE = srgb(226, 226, 220)
+EDGE_YELLOW = srgb(232, 196, 40)
+CLOTH = srgb(196, 26, 30)
+CLOTH_DARK = srgb(150, 16, 22)
+PAVER_A = srgb(150, 146, 136)
+PAVER_B = srgb(126, 122, 114)
+GLASS_PANE = srgb(190, 214, 226)
+LIFT_RED = srgb(176, 30, 30)
+SIGN_NAVY = srgb(18, 30, 62)
+
+
+def yard_lamp(b):
+    """Tall thin mast for the yard: 62 studs, a short cross arm, two flood heads aimed down and out."""
+    b.box((2.4, 2.4, 0.3), (0, 0, 0.15), STEEL, 0.0)
+    b.cylinder(0.75, 1.6, (0, 0, 1.1), "Z", STEEL, 8, radius2=0.62)
+    b.cylinder(0.6, 60.0, (0, 0, 31.9), "Z", STEEL_LIGHT, 8, radius2=0.26)
+    b.box((7.0, 0.3, 0.3), (0, 0, 61.6), STEEL, 0.0)
+    for side in (-1, 1):
+        rot = Matrix.Rotation(math.radians(side * 22), 4, "Y")
+        b.box((2.6, 1.7, 0.5), (side * 3.4, 0, 61.3), STEEL, 0.06, rot=rot)
+        member(b, (side * 1.6, 0, 61.6), (side * 2.6, 0, 61.45), 0.18, STEEL)
+
+
+def yard_lamp_lens(b):
+    for side in (-1, 1):
+        rot = Matrix.Rotation(math.radians(side * 22), 4, "Y")
+        off = Matrix.Rotation(math.radians(side * 22), 3, "Y") @ Vector((0, 0, -0.28))
+        b.box((2.2, 1.4, 0.06), (side * 3.4 + off.x, 0, 61.3 + off.z), WHITE, 0.0, rot=rot)
+
+
+def cladding(b):
+    """Ribbed metal wall sheet: 25 wide, 12 high, ribs run up. Wall plane x = 0, street on -X."""
+    y0, pitch, flat, depth = -BAY / 2, 1.25, 0.55, 0.3
+    y = y0
+    pts, cols = [(0.0, y)], []
+    while y + pitch <= BAY / 2 + 1e-6:
+        slope = (pitch - flat) / 4
+        valley = pitch - flat - 2 * slope
+        pts += [(0.0, y + valley), (-depth, y + valley + slope), (-depth, y + valley + slope + flat), (0.0, y + pitch)]
+        cols += [CLAD_DARK, CLAD, CLAD, CLAD_DARK]
+        y += pitch
+    for k in range(len(pts) - 1):
+        (xa, ya), (xb, yb) = pts[k], pts[k + 1]
+        b.poly([(xa, ya, 0), (xa, ya, FLOOR), (xb, yb, FLOOR), (xb, yb, 0)], cols[k])
+    b.box((0.36, BAY, 0.22), (-0.16, 0, 0.11), CLAD_DARK, 0.0)  # base flashing
+
+
+def bay_portal(b):
+    """Garage opening 40 wide and 22 high in a 44 x 24 frame: copper returns 7 deep, lintel, threshold."""
+    half, jamb, high, deep = 20.0, 2.0, 22.0, 7.0
+    for side in (-1, 1):
+        y = side * (half + jamb / 2)
+        b.box((0.5, jamb, 24.0), (-0.25, y, 12.0), COPPER_DARK, 0.0)  # face of the jamb
+        # the return, ribbed like the cladding but copper
+        for k in range(7):
+            x = 0.25 + k * 1.0
+            b.box((0.62, 0.34, high), (x + 0.2, side * half - side * 0.17, high / 2), COPPER if k % 2 == 0 else COPPER_DARK, 0.0)
+        b.box((deep, 0.2, high), (deep / 2, side * half + side * 0.1 - side * 0.2, high / 2), COPPER_DARK, 0.0)
+    b.box((0.5, 44.0, 2.0), (-0.25, 0, 23.0), COPPER_DARK, 0.0)  # lintel face
+    b.box((deep, 40.0, 0.5), (deep / 2, 0, high + 0.25), CLAD_DARK, 0.0)  # soffit
+    b.box((0.9, 40.0, 0.12), (0.2, 0, 0.06), EDGE_YELLOW, 0.0)  # threshold line
+    for side in (-1, 1):  # corner guards
+        b.box((0.5, 0.5, 4.0), (-0.3, side * (half - 0.25), 2.0), EDGE_YELLOW, 0.0)
+
+
+def bay_portal_lens(b):
+    b.box((0.5, 36.0, 0.14), (1.2, 0, 21.92), CREAM, 0.0)
+
+
+def kerb_island(b):
+    """Raised kerb with a paved top, 25 long and 6 wide; origin on the asphalt at its middle."""
+    y0, y1 = -PIECE / 2, PIECE / 2
+    prof = [(3.0, 0.0), (3.0, 0.5), (2.8, 0.7), (-2.8, 0.7), (-3.0, 0.5), (-3.0, 0.0)]
+    extrude(b, prof, y0, y1, [KERB, KERB, KERB, KERB, KERB, KERB], default=KERB)
+    rows, cols_n = 10, 2
+    for i in range(rows):
+        for j in range(cols_n):
+            ya, yb = y0 + PIECE * i / rows, y0 + PIECE * (i + 1) / rows
+            xa, xb = -2.8 + 5.6 * j / cols_n, -2.8 + 5.6 * (j + 1) / cols_n
+            b.poly([(xa + 0.04, ya + 0.04, 0.71), (xb - 0.04, ya + 0.04, 0.71), (xb - 0.04, yb - 0.04, 0.71), (xa + 0.04, yb - 0.04, 0.71)], PAVER_A if (i + j) % 2 == 0 else PAVER_B)
+
+
+def display_plinth(b):
+    """Show platform for one car: 14 x 26, white deck, yellow edge, corner markers."""
+    b.box((14.6, 26.6, 0.35), (0, 0, 0.175), EDGE_YELLOW, 0.0)
+    b.box((14.0, 26.0, 0.5), (0, 0, 0.6), PLINTH_WHITE, 0.05)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.cylinder(0.32, 0.5, (sx * 6.4, sy * 12.4, 1.1), "Z", STEEL, 8)
+    # lectern with a slanted card at the front
+    b.box((0.3, 0.3, 3.2), (0, -14.6, 1.6), STEEL, 0.0)
+    b.box((2.6, 0.2, 1.6), (0, -14.7, 3.5), FRAME_DARK, 0.0, rot=Matrix.Rotation(math.radians(-25), 4, "X"))
+
+
+def car_cover(b):
+    """A cloth sheet draped over a saloon car: taut over roof and bonnet, hanging in folds to the ground."""
+    length, half_w = 19.4, 3.75
+    stations = 19
+    def top(y):  # height of the car under the cloth along its length (nose at +Y)
+        t = (y + length / 2) / length
+        pts = [(0.0, 2.3), (0.06, 3.55), (0.20, 3.85), (0.34, 5.25), (0.60, 5.3), (0.74, 4.0), (0.94, 3.75), (1.0, 2.4)]
+        for (ta, ha), (tb, hb) in zip(pts, pts[1:]):
+            if ta <= t <= tb:
+                u = (t - ta) / (tb - ta)
+                u = u * u * (3 - 2 * u)
+                return ha + (hb - ha) * u
+        return 2.3
+    def width(y):
+        t = abs(y) / (length / 2)
+        return half_w * (1 - 0.10 * t ** 3)
+    rings = []
+    ys = [-length / 2 - 0.9] + [-length / 2 + length * i / (stations - 1) for i in range(stations)] + [length / 2 + 0.9]
+    for i, y in enumerate(ys):
+        end = i == 0 or i == len(ys) - 1
+        h, w = (0.9, half_w * 0.84) if end else (top(max(-length / 2, min(length / 2, y))), width(y))
+        ring = []
+        for sign in (-1, 1):
+            side = []
+            for k, (fx, fz) in enumerate([(0.0, 1.0), (0.42, 0.995), (0.78, 0.94), (0.98, 0.74), (1.03, 0.42)]):
+                side.append((sign * w * fx, y, h * fz))
+            fold = 0.34 + 0.26 * math.sin(i * 1.9 + (0.0 if sign > 0 else 1.3))
+            side.append((sign * (w * 1.06 + fold), y + (0.5 * (-1 if i == 0 else 1) if end else 0.0), 0.04))
+            ring.append(side)
+        # order: left hem ... top ... right hem
+        rings.append(list(reversed(ring[0])) + ring[1][1:])
+    for a, c in zip(rings, rings[1:]):
+        for k in range(len(a) - 1):
+            shade = CLOTH if (k in (3, 4, 5, 6)) else CLOTH_DARK
+            b.poly([a[k], a[k + 1], c[k + 1], c[k]], shade)
+    # close both ends with a fan down to the ground
+    for ring, sgn in ((rings[0], -1), (rings[-1], 1)):
+        mid = (0.0, ring[0][1] + sgn * 0.5, 0.04)
+        for k in range(len(ring) - 1):
+            b.poly([ring[k], ring[k + 1], mid], CLOTH_DARK)
+
+
+def storefront(b):
+    """Showroom glazing: 25 wide, 16 high. Kerb, mullions, canopy and a fascia band for the sign."""
+    y0, y1 = -BAY / 2, BAY / 2
+    b.box((0.7, BAY, 0.7), (0.0, 0, 0.35), CLAD_DARK, 0.0)
+    b.box((0.7, BAY, 3.0), (0.0, 0, 14.5), CLAD_DARK, 0.0)  # fascia
+    b.box((0.76, BAY, 0.18), (0.0, 0, 13.0), STEEL_LIGHT, 0.0)
+    for k in range(5):
+        y = y0 + BAY * k / 4
+        w = 0.5 if k in (0, 4) else 0.26
+        b.box((0.4, w, 12.3), (0.0, y + (w / 2 if k == 0 else (-w / 2 if k == 4 else 0)), 6.85), FRAME_DARK, 0.0)
+    b.box((0.3, BAY, 0.2), (0.0, 0, 8.6), FRAME_DARK, 0.0)  # transom
+    # canopy with a downlight slot
+    b.box((4.2, BAY, 0.45), (-2.3, 0, 13.3), CLAD, 0.0)
+    b.box((0.5, BAY - 2.0, 0.08), (-2.6, 0, 13.04), CREAM, 0.0)
+    for y in (y0 + 0.4, y1 - 0.4):
+        member(b, (-0.2, y, 15.6), (-4.2, y, 13.5), 0.14, STEEL)
+
+
+def storefront_lens(b):
+    b.poly([(0.05, -BAY / 2 + 0.3, 0.7), (0.05, -BAY / 2 + 0.3, 13.0), (0.05, BAY / 2 - 0.3, 13.0), (0.05, BAY / 2 - 0.3, 0.7)], GLASS_PANE)
+
+
+def two_post_lift(b):
+    """Workshop lift: two posts 14 apart across the car, four swing arms; origin on the floor between them."""
+    for side in (-1, 1):
+        x = side * 7.0
+        b.box((1.6, 2.0, 0.25), (x, 0, 0.125), STEEL, 0.0)
+        b.box((1.0, 1.3, 13.0), (x, 0, 6.5), LIFT_RED, 0.0)
+        b.box((0.5, 1.5, 12.0), (x - side * 0.55, 0, 6.6), STEEL, 0.0)
+        for sy in (-1, 1):
+            member(b, (x - side * 0.8, 0, 1.3), (x - side * 4.3, sy * 3.6, 1.3), 0.36, STEEL)
+            b.cylinder(0.5, 0.3, (x - side * 4.3, sy * 3.6, 1.6), "Z", BLACK, 8)
+    member(b, (-7.0, 0, 13.2), (7.0, 0, 13.2), 0.5, LIFT_RED)
+
+
+def bollard(b):
+    b.cylinder(0.55, 3.4, (0, 0, 1.7), "Z", STEEL_LIGHT, 10)
+    b.cylinder(0.57, 0.7, (0, 0, 2.6), "Z", EDGE_YELLOW, 10)
+    b.cylinder(0.8, 0.2, (0, 0, 0.1), "Z", STEEL, 10)
+
+
+def gate_arch(b):
+    """Entrance sign over the yard road: two pylons 90 apart (along Y), a truss beam and a sign band."""
+    span, top = 90.0, 26.0
+    for side in (-1, 1):
+        y = side * span / 2
+        b.box((3.4, 3.4, 0.5), (0, y, 0.25), CONC_DARK, 0.0)
+        prism(b, [(1.2, y - 1.2), (1.2, y + 1.2), (-1.2, y + 1.2), (-1.2, y - 1.2)], 0.5, top + 3.0, CLAD)
+        b.box((2.7, 2.7, 0.4), (0, y, top + 3.2), CLAD_DARK, 0.0)
+        b.box((0.2, 1.0, 10.0), (-1.3, y, 10.0), EDGE_YELLOW, 0.0)
+    for z in (top - 3.4, top + 1.4):
+        for x in (-0.8, 0.8):
+            member(b, (x, -span / 2, z), (x, span / 2, z), 0.3, STEEL)
+    bays = 18
+    for k in range(bays + 1):
+        y = -span / 2 + span * k / bays
+        member(b, (-0.8, y, top - 3.4), (-0.8, y, top + 1.4), 0.16, STEEL)
+        member(b, (0.8, y, top - 3.4), (0.8, y, top + 1.4), 0.16, STEEL)
+        if k < bays:
+            yn = -span / 2 + span * (k + 1) / bays
+            member(b, (-0.8, y, top - 3.4 if k % 2 == 0 else top + 1.4), (-0.8, yn, top + 1.4 if k % 2 == 0 else top - 3.4), 0.14, STEEL)
+    b.box((0.3, 70.0, 5.6), (-1.15, 0, top - 1.0), SIGN_NAVY, 0.0)
+
+
+def gate_arch_lens(b):
+    b.poly([(-1.32, -34.5, 22.5), (-1.32, -34.5, 27.5), (-1.32, 34.5, 27.5), (-1.32, 34.5, 22.5)], SIGN_NAVY)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "NONE"
@@ -672,6 +889,11 @@ def main():
         ("Billboard", billboard, "steel"), ("BillboardLens", billboard_lens, "lens"),
         ("TowerCrown", tower_crown, "concrete"), ("TowerCrownLens", tower_crown_lens, "lens"),
         ("RoofPlant", roof_plant, "steel"),
+        ("YardLamp", yard_lamp, "steel"), ("YardLampLens", yard_lamp_lens, "lens"), ("Cladding", cladding, "steel"),
+        ("BayPortal", bay_portal, "steel"), ("BayPortalLens", bay_portal_lens, "lens"), ("KerbIsland", kerb_island, "concrete"),
+        ("DisplayPlinth", display_plinth, "concrete"), ("CarCover", car_cover, "concrete"), ("Storefront", storefront, "steel"),
+        ("StorefrontLens", storefront_lens, "glass"), ("TwoPostLift", two_post_lift, "steel"), ("Bollard", bollard, "steel"),
+        ("GateArch", gate_arch, "steel"), ("GateArchLens", gate_arch_lens, "lens"),
     ]
     report = {}
     for name, fn, mat in pieces:

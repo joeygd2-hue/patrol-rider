@@ -610,6 +610,9 @@ local function place(model)
 	if not model:IsA("Model") or model:GetAttribute("OwnerUserId") == nil then
 		return
 	end
+	if workspace:GetAttribute("DevSpawn") == "yard" then
+		return -- DevYard puts the car into the spawn yard instead
+	end
 	task.wait(1.5)
 	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId"))
 	if owner then
