@@ -17,8 +17,8 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.dirname(HERE))
-import carkit  # noqa: E402
-from carkit import WHITE, Builder, Poly, lerp, material, mirror  # noqa: E402
+import meshbuilder as carkit  # noqa: E402
+from meshbuilder import WHITE, Builder, Poly, lerp, material, mirror  # noqa: E402
 
 # target size (VehicleCatalog BODIES.sedan)
 L, W, H = 18.6, 6.8, 5.2
