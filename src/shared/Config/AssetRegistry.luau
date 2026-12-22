@@ -38,13 +38,49 @@ local AssetRegistry = {
 		concrete_color = "rbxassetid://88392930931403",
 		concrete_normal = "rbxassetid://84723236962982",
 		concrete_rough = "rbxassetid://92094216765515",
+		-- asphalt set 2, uploaded 2026-12-23 (source: assets/blender/ground/build_ground.py, files in
+		-- assets/textures/road2). These are the maps of the MaterialVariants PatrolAsphalt and
+		-- PatrolAsphaltWet in default.project.json (28 studs per tile).
+		asphalt2_color = "rbxassetid://75102489156241",
+		asphalt2_normal = "rbxassetid://94661006600958",
+		asphalt2_rough = "rbxassetid://84843563861231",
+		asphalt2_wet_color = "rbxassetid://115639676394153",
+		asphalt2_wet_normal = "rbxassetid://124259089259950",
+		asphalt2_wet_rough = "rbxassetid://127446847186743",
 	} :: { [string]: AssetId },
 	-- Sounds, keyed by the ids used in Config/AudioManifest
 	Sounds = {} :: { [string]: AssetId },
 	-- Standalone meshes that are not part of an .rbxm model
 	Meshes = {} :: { [string]: AssetId },
 	-- Sky faces: Sky.night = { Bk = "…", Dn = "…", Ft = "…", Lf = "…", Rt = "…", Up = "…" }
-	Sky = {} :: { [string]: { [string]: AssetId } },
+	-- Painted skyboxes, six faces each. Sources: assets/blender/sky/build_sky.py (no photo, no
+	-- downloaded texture), files in assets/export/sky. Uploaded 2026-12-23 by the local session.
+	Sky = {
+		sunset = {
+			ft = "rbxassetid://114838646416656",
+			bk = "rbxassetid://112302608900937",
+			lf = "rbxassetid://86103692535321",
+			rt = "rbxassetid://109269263283135",
+			up = "rbxassetid://127722936277955",
+			dn = "rbxassetid://129983660216647",
+		},
+		noon = {
+			ft = "rbxassetid://124986583059390",
+			bk = "rbxassetid://94859802794916",
+			lf = "rbxassetid://81815213240043",
+			rt = "rbxassetid://137480654866907",
+			up = "rbxassetid://100284338536006",
+			dn = "rbxassetid://100015649981909",
+		},
+		night = {
+			ft = "rbxassetid://114405896062330",
+			bk = "rbxassetid://93193917695662",
+			lf = "rbxassetid://101447821519661",
+			rt = "rbxassetid://125134353095339",
+			up = "rbxassetid://81378112381367",
+			dn = "rbxassetid://94432433567020",
+		},
+	} :: { [string]: { [string]: AssetId } },
 }
 
 -- Returns the content string for an uploaded asset, or nil when it has not

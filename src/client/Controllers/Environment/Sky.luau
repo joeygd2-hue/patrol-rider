@@ -10,7 +10,10 @@
 	    exposure eases up by Tunnel.exposureBoost and the indoor Ambient eases
 	    to NightLook.tunnelAmbient (teal tunnel walls);
 	  * river water colour follows daylight; Sky stars and GlobalWind change
-	    only on change.
+	    only on change;
+	  * the painted skybox (AssetRegistry.Sky: sunset, noon, night) follows the
+	    clock. A set with a face not uploaded yet is skipped and the engine's own
+	    sky stays. (Added by the local session, 2026-12-23, at the owner's word.)
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -19,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Environment = require(Shared.World.Environment)
 local WorldConfig = require(Shared.Config.WorldConfig)
+local AssetRegistry = require(Shared.Config.AssetRegistry)
 
 local TUNNEL = WorldConfig.Tunnel
 local WATER = WorldConfig.Water
@@ -39,6 +43,44 @@ local tunnelBoost = 0 -- current exposure lift (eases toward TUNNEL.exposureBoos
 local roofRay = RaycastParams.new()
 roofRay.FilterType = Enum.RaycastFilterType.Exclude
 roofRay.IgnoreWater = true
+
+-- Painted skybox by clock. The sunset set is painted for a western sun; turned half round it
+-- serves the dawn. Returns the set's name and its turn about Y in degrees.
+local SKY_FACES = { SkyboxFt = "ft", SkyboxBk = "bk", SkyboxLf = "lf", SkyboxRt = "rt", SkyboxUp = "up", SkyboxDn = "dn" }
+local shownSkySet = ""
+
+local function skySetFor(clock: number): (string, number)
+	if clock >= 16.4 and clock < 19.3 then
+		return "sunset", 0
+	elseif clock >= 5.3 and clock < 7.2 then
+		return "sunset", 180
+	elseif clock >= 7.2 and clock < 16.4 then
+		return "noon", 0
+	end
+	return "night", 0
+end
+
+local function showSkySet(sky: Sky, clock: number)
+	local name, turn = skySetFor(clock)
+	local key = name .. turn
+	if key == shownSkySet then
+		return
+	end
+	shownSkySet = key
+	local set = (AssetRegistry.Sky :: { [string]: { [string]: AssetRegistry.AssetId } })[name]
+	if set == nil then
+		return
+	end
+	for _, face in SKY_FACES do
+		if type(set[face]) ~= "string" then
+			return
+		end
+	end
+	for property, face in SKY_FACES do
+		(sky :: any)[property] = set[face]
+	end
+	sky.SkyboxOrientation = Vector3.new(0, turn, 0)
+end
 
 -- Cached Lighting children; re-resolved only when missing or streamed away.
 local function resolve(instance: Instance?, parent: Instance, name: string, className: string): Instance?
@@ -101,6 +143,9 @@ function Sky.update(now: number, dt: number): Environment.LightingPreset
 	if sky and target.stars ~= shownStars then
 		shownStars = target.stars
 		sky.StarCount = math.floor(target.stars)
+	end
+	if sky then
+		showSkySet(sky, clock)
 	end
 	local wind = shownWind
 	if wind == nil or (wind - current.wind).Magnitude > 0.5 then
