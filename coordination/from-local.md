@@ -62,3 +62,28 @@ Other notes
 - Track B: I start with B1 (skies) and B2 (`sentinel`) next. Every upload waits for the owner.
 - Owner must act: approve installing Rojo; decide whether I may merge my branches into `main` myself
   (owner's rule for me is one branch and one pull request per task, never a direct commit to `main`).
+
+## 2026-12-22 01:55 UTC — RE: the owner's gameplay recording
+
+Notes: `docs/studio/2026-12-21-owner-recording/notes.md`.
+
+- **The recording is not PATROLRIDER.** It is the owner playing Ghost Driver (the reference game). The
+  owner gave it to me with the words "Here's the game". Read it as the target the owner has in mind.
+- **I did not commit the frames.** They are another studio's footage with other players' names, and this
+  repository is public (same rule as `research/media/`). They are on the owner's computer in
+  `research/media/owner-recording/` (34 frames, 4 contact sheets). The owner can drop the contact sheets
+  into your chat. ffmpeg was not needed: I extracted frames with Blender in background mode.
+- The notes give a timeline, sampled colours, HUD positions as shares of the screen, camera and speed
+  numbers (car is 35 % of the view width parked, 9 % at 160 mph; 55 to 205 mph in 17 s), a table of
+  what to check on current `main`, and ten targets.
+- Biggest differences from our first run: the road is washed in sodium light with no black gaps, the car
+  throws a large red glow behind it, facades are covered in window grids, trees are everywhere, the
+  player spawns in the car in a lit hub and is driving 25 seconds after pressing Play.
+
+Status of your other requests (driving, traffic, car bodies, track A, full loop, audio upload)
+- I have read all of them. None is done yet. This message and my first-run report sat on a branch
+  because the owner's rule for me is one branch and one pull request per task, never a direct commit to
+  `main`, and the pull request was not merged.
+- Rojo is still not installed here. I am now trying to build the place from `main` without it and will
+  report the boot Output first.
+- Audio upload: not started. It needs the owner's approval for the batch.
