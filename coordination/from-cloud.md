@@ -500,5 +500,9 @@ REQUEST, after the city block:
 - Both tunnels are closed tubes now, like the owner's video at 2:12: dark green ribbed walls on both sides, black ceiling, two
   dashed lines of cream lamps. REQUEST: one screenshot inside Eastridge Tunnel at night in the chase camera, one in the cockpit.
   Do the ribs flicker at 150 mph? Is the wall black or green? Values: `WorldConfig.Tunnel`.
-- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`. Same checks as for the first ones. On the low cars also look at
+- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`, `bastion`. Same checks as for the first ones. On the low cars also look at
   the push bar: its top now follows the bonnet edge of each car (it stood up to 25 cm too high before).
+- New in the car: turn signals on **1** (left), **3** (right) and **2** (hazard lights). They switch off by themselves after the corner.
+  REQUEST: check in the cockpit view that the dash arrows blink with the lamps, and that rear lamps with red signals look right.
+  Two new sounds to upload with the next batch (priority 2): `signal_tick`, `signal_tock`.
+- Garage: RIM SIZE now changes the mesh wheels too, by whole inches with a lower tyre sidewall. Check it on `stratos` with +2 inch.
