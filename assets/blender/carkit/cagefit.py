@@ -5,6 +5,7 @@ The car file gives `TRACE`, a list of (photo, line, pixels[, weight]). A 2 after
   ('col', c, a, b)   line c of the top grid (0 = rail .. centre) from station a to b
   ('sta', i, a, b)   across the top at station i, columns a to b
   ('limb',)          outline of the body against the background
+  ('pts',)           instead of pixels: points (x, y, z) in mm the surface passes through, e.g. a trim line triangulated from two photos
 Only the distance across a line counts, a point may slide along it. Everything the photos do not show keeps the shape of the tables:
 the correction is kept smooth, so the tables only have to be roughly right (within 60 mm). Prints the remaining error per line.
 """
@@ -57,6 +58,10 @@ class Fit:
         """Measurements: (surface point, photo normal in car space per mm, distance in mm, weight, line number)."""
         out = []; X = np.stack([self.Lx @ P[:, 0], self.Ly @ P[:, 1], self.Ly @ P[:, 2]], 1); cen = {}
         for t, (view, what, px, *w) in enumerate(self.trace):
+            if what[0] == 'pts':
+                B = X[self.half]
+                for p in np.asarray(px, float): j = np.linalg.norm(B - p, axis=1).argsort()[:9]; n = np.linalg.svd(B[j] - B[j].mean(0))[2][2]; out.append((self.half[j[0]], n, (B[j].mean(0) - p) @ n, w[0] if w else 1.0, t))
+                continue
             cam = self.cam[view[0]]; m = np.array([-1., 1, 1]) if view.endswith('2') else np.ones(3); w = w[0] if w else 1.0; L = polyline(px)
             if what[0] == 'limb':
                 i = np.r_[self.half, self.half]; mir = np.r_[np.ones(len(self.half)), -np.ones(len(self.half))]; Y = X[i] * np.stack([mir, np.ones(len(i)), np.ones(len(i))], 1); uv = cam(Y); c0 = cen.setdefault(view, (uv.max(0) + uv.min(0)) / 2)

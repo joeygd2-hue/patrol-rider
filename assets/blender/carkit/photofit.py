@@ -12,6 +12,8 @@ A `cars/<id>_fit.json` holds, in pixels of the reference photos (the photos them
           Leave wheel points out of a photo whose wheels are steered or whose body rolls (cornering): body points place it.
           A steered front wheel does not match "hubF" etc.: give it its own points with a turned "fix".
           Wheel points are added for you when you give them: hubF, hubR, gndF, gndR, topF, topR.
+  circles optional {"name": {"at": [x, y, z], "r": radius, "F": [[u, v], ...]}}: pixels along the edge of a wheel rim (not of a steered wheel). The
+          centre x and the radius are solved with a weak hold; this settles the viewing direction when most points lie on one side of the car.
 Usage: python photofit.py cars/<id>_fit.json   -> prints residuals and measured points, writes cars/<id>_cams.json
 """
 import json, os, sys
@@ -42,10 +44,20 @@ def solve(path):
             if k[0] in PH and k not in ('guess', 'fix'): o = obs[k[0]]; o[0].append(i); o[1].append(v[:2]); o[2].append(PH[k[0]]['side'] * (-1 if k.endswith('2') else 1))
     obs = {p: (np.array(a, int), np.array(b, float).reshape(-1, 2), np.array(s, float)) for p, (a, b, s) in obs.items()}; nc = len(phs)
     x0 = np.r_[np.concatenate([start(PH[p]['eye'], PH[p]['at'], PH[p].get('focal') or 2.6 * PH[p]['size'][0]) for p in phs]), P0.ravel() / 1000]
-    split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:].reshape(-1, 3) * 1000)
+    CI = [(np.array(c['at'], float), float(c['r']), {k: np.array(v, float) for k, v in c.items() if k in PH}) for c in d.get('circles', {}).values()]; m = len(CI); end = len(x0); x0 = np.r_[x0, np.zeros(2 * m)]
+    split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:end].reshape(-1, 3) * 1000)
     wt = np.array([PT[n].get('weight', 1) for n in names], float)
     wheel = np.array([n in auto or PT[n].get('weight', 1) > 1 for n in names]); low = {p: np.outer(~wheel[obs[p][0]], (0, PH[p].get('drop', 0), 0)) for p in phs}
     err = lambda C, P, p: project(C[p], (P[obs[p][0]] - low[p]) * np.stack([obs[p][2], np.ones(len(obs[p][2])), np.ones(len(obs[p][2]))], 1), pp[p]) - obs[p][1]
+
+    def rings(x):
+        """Residuals of the wheel circles: hold of centre x and radius, then the distance of every edge pixel."""
+        r = []; a = np.linspace(0, 2 * np.pi, 91)
+        for i, (at, rad, see) in enumerate(CI):
+            dx, dr = x[end + 2 * i:end + 2 * i + 2] * 100; r.append([dx / 15, dr / 15])
+            for p, uv in see.items():
+                q = project(x[8 * phs.index(p):][:8], np.stack([np.full(91, at[0] + dx), at[1] + (rad + dr) * np.cos(a), at[2] + (rad + dr) * np.sin(a)], 1) * (PH[p]['side'], 1, 1), pp[p]); e = q[1:] - q[:-1]; w = uv[:, None] - q[None, :-1]; t = np.clip((w * e).sum(2) / (e * e).sum(1), 0, 1); v = w - t[..., None] * e; j = np.linalg.norm(v, axis=2).argmin(1); k = np.arange(len(uv)); n = np.stack([e[j, 1], -e[j, 0]], 1); r.append((v[k, j] * n).sum(1) / np.linalg.norm(n, axis=1) * .6)
+        return r
 
     # one row per observation: camera, point, side; all rows are projected at once, so the derivatives cost 11 projections
     cam = np.concatenate([np.full(len(obs[p][0]), k) for k, p in enumerate(phs)]); idx = np.concatenate([obs[p][0] for p in phs]); uv = np.concatenate([obs[p][1] for p in phs]); mir = np.stack([np.concatenate([obs[p][2] for p in phs]), np.ones(len(cam)), np.ones(len(cam))], 1); sink = np.concatenate([low[p] for p in phs]); PP = np.array([pp[p] for p in phs], float)[cam]; W = wt[idx]
@@ -57,7 +69,7 @@ def solve(path):
         return (np.stack([PP[:, 0] + f * Y[:, 0] / z, PP[:, 1] + K[:, 7] * 100 - f * Y[:, 1] / z], 1) - uv) * W[:, None]
 
     def priors(x):
-        r = []; K = x[:8 * nc].reshape(nc, 8); P = x[8 * nc:].reshape(-1, 3) * 1000
+        r = []; K = x[:8 * nc].reshape(nc, 8); P = x[8 * nc:end].reshape(-1, 3) * 1000
         for k, p in enumerate(phs):
             r.append(K[k, 7] * 2.5); r.append((K[k, 0] * 1000 / PH[p]['focal'] - 1) * 140 if PH[p].get('focal') else 0.); eye = -Ro.from_rotvec(K[k, 1:4]).as_matrix().T @ K[k, 4:7] * 1000; r.append((eye[1] - PH[p]['eye'][1]) / 500)
         for i, n in enumerate(names):
@@ -65,20 +77,24 @@ def solve(path):
                 if v is not None: r.append((P[i, q] - v) / tol(n, q))
         return np.r_[r, (P - P0).ravel() / 500]
 
-    def res(x): return np.r_[rows(x[:8 * nc].reshape(nc, 8)[cam], x[8 * nc:].reshape(-1, 3)[idx]).ravel(), priors(x)]
+    def res(x): return np.r_[rows(x[:8 * nc].reshape(nc, 8)[cam], x[8 * nc:end].reshape(-1, 3)[idx]).ravel(), priors(x), *rings(x)]
 
     def jac(x):
-        K, X = x[:8 * nc].reshape(nc, 8)[cam], x[8 * nc:].reshape(-1, 3)[idx]; n = len(cam); J = np.zeros((2 * n, len(x))); h = 1e-6; R = np.arange(n)
+        K, X = x[:8 * nc].reshape(nc, 8)[cam], x[8 * nc:end].reshape(-1, 3)[idx]; n = len(cam); J = np.zeros((2 * n, len(x))); h = 1e-6; R = np.arange(n)
         for j in range(8): D = np.zeros(8); D[j] = h; g = (rows(K + D, X) - rows(K - D, X)) / (2 * h); J[2 * R, 8 * cam + j] = g[:, 0]; J[2 * R + 1, 8 * cam + j] = g[:, 1]
         for j in range(3): D = np.zeros(3); D[j] = h; g = (rows(K, X + D) - rows(K, X - D)) / (2 * h); J[2 * R, 8 * nc + 3 * idx + j] = g[:, 0]; J[2 * R + 1, 8 * nc + 3 * idx + j] = g[:, 1]
         base = priors(x); Q = np.zeros((len(base), len(x)))
         for j in range(8 * nc): y = x.copy(); y[j] += h; Q[:, j] = (priors(y) - base) / h
         i = 3 * nc; M = P0.size
-        for m, name in enumerate(names):
+        for t, name in enumerate(names):
             for q, v in enumerate(PT[name].get('fix') or ()):
-                if v is not None: Q[i, 8 * nc + 3 * m + q] = 1000 / tol(name, q); i += 1
-        Q[np.arange(i, i + M), 8 * nc + np.arange(M)] = 1000 / 500; return np.r_[J, Q]
-    hard = np.r_[np.repeat(W > 1, 2), np.ones(len(priors(x0)), bool)]   # wheels and known dimensions count in full, other points only as far as they agree
+                if v is not None: Q[i, 8 * nc + 3 * t + q] = 1000 / tol(name, q); i += 1
+        Q[np.arange(i, i + M), 8 * nc + np.arange(M)] = 1000 / 500
+        if not m: return np.r_[J, Q]
+        c0 = np.concatenate(rings(x)); G = np.zeros((len(c0), len(x)))
+        for j in [*range(8 * nc), *range(end, len(x))]: y = x.copy(); y[j] += h; G[:, j] = (np.concatenate(rings(y)) - c0) / h
+        return np.r_[J, Q, G]
+    hard = np.r_[np.repeat(W > 1, 2), np.ones(len(priors(x0)), bool), np.zeros(sum(map(len, rings(x0))), bool)]   # wheels and known dimensions count in full, other points only as far as they agree
 
     def fit(x, free, steps, scale=3.):
         """Damped Gauss-Newton; `free` = the parameters that may move."""
@@ -96,6 +112,7 @@ def solve(path):
     C, P = split(x); print('cost', round(c, 1), 'steps', k)
     for p in phs:
         eye = -Ro.from_rotvec(C[p][1:4]).as_matrix().T @ C[p][4:7] * 1000 * FLIP; e = np.linalg.norm(err(C, P, p), axis=1); print(p, 'focal px', round(C[p][0] * 1000), 'eye', eye.round().tolist(), 'median error px', np.median(e).round(1), 'worst', [(names[obs[p][0][j]], round(float(e[j]), 1)) for j in np.argsort(-e)[:4]])
+    if m: q = rings(x); print('circles: dx, dr, rms px per photo', [np.round(v if len(v) == 2 else np.sqrt((np.asarray(v) ** 2).mean()) / .6, 2).tolist() if len(v) != 2 else np.round(np.multiply(v, 15), 1).tolist() for v in q])
     for i, n in enumerate(names): print(f'  {n:14s}', P[i].round().astype(int).tolist())
     for p in phs: C[p] = np.array(C[p]); C[p][4:7] -= Ro.from_rotvec(C[p][1:4]).apply((0, PH[p].get('drop', 0) / 1000, 0))   # saved for the car at standard height
     out = path.replace('_fit.json', '_cams.json'); json.dump({'C': {p: [round(float(v), 6) for v in C[p]] for p in phs}, 'pp': pp, 'side': {p: PH[p]['side'] for p in phs}, 'points': {n: P[i].round(1).tolist() for i, n in enumerate(names)}, 'note': d.get('note', '')}, open(out, 'w'), indent=1); print('wrote', os.path.basename(out)); return out
