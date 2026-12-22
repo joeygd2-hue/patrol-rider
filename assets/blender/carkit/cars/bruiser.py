@@ -344,9 +344,9 @@ def edges(m):
 
 def arches(B, body):
     for (b, c, d), zc, foot, turn in ((FLARE_F, 0, (1056, 1060), 0), (FLARE_R, WB, (1050, 1050), WB)):
-        lo = [(c[-1][0], 200), (c[0][0], 200)]; B.opening(B.region('side', list(c) + lo), B.zone((1, 0, 0), -.2, (480, 2000, 0, 1240, zc - 700, zc + 800)), 400, size=50, direction=(-1, 0, 0)); f, v, P, k = flare((b, c, d), body, turn, foot), *((B.cam['F'], MARK_F, 1.6) if zc == 0 else (B.cam['R'], MARK_R, 1.1))
+        lo = [(c[-1][0], 200), (c[0][0], 200)]; B.opening(B.region('side', list(c) + lo), B.zone((1, 0, 0), -.2, (480, 2000, 0, 1240, zc - 700, zc + 800)), 400 if zc == 0 else 335, size=50, direction=(-1, 0, 0)); f, v, P, k = flare((b, c, d), body, turn, foot), *((B.cam['F'], MARK_F, 1.6) if zc == 0 else (B.cam['R'], MARK_R, 1.1))
         r = lambda m: sd(v(m.V), P); z = B.zone((.5, 0, -.2 if zc == 0 else .2), .1, (900, 1200, 780, 1010, zc - 700, zc + 800)); a, f, _, eo = cut(f, r, size=30, where=z); B.put('Trim', f, color=FLARE); B.put('Trim', wall(f, eo, 12), color=GLOSS); a, g, _, _ = cut(a, lambda m: r(m) + k * 1.4, size=20); B.put('Trim', g.inset(7), color=(12, 12, 13)); B.put('Metal', a.inset(3), color=(222, 224, 228))
-        q = np.array([(c[0][0], 580), *c[1:-1], (c[-1][0], 580)], float); q += norm(q - (zc, 700)) * 14; w = Mesh([(628, y, z) for z, y in q], [(0, i, i + 1) for i in range(1, len(c) - 1)]); w = w if w.N[0, 0] > 0 else w.flipped(); B.put('Trim', w, color=(12, 12, 13))
+        q = np.array([(c[0][0], 580), *c[1:-1], (c[-1][0], 580)], float); q += norm(q - (zc, 700)) * 14; w = Mesh([(628 if zc == 0 else 672, y, z) for z, y in q], [(0, i, i + 1) for i in range(1, len(c) - 1)]); w = w if w.N[0, 0] > 0 else w.flipped(); B.put('Trim', w, color=(12, 12, 13))
 
 
 
