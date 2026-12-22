@@ -61,6 +61,9 @@ return function(t)
 		if body then
 			part(model, "Trim", Vector3.new(W - 1, 1, L - 1), Vector3.new(0, 1.5, 0))
 		end
+		for _, name in opts.panels or {} do
+			part(model, name, Vector3.new(W, 1, 4), Vector3.new(0, 2.5, 0))
+		end
 		part(model, "Glass", Vector3.new(W - 1, 1.6, 6), Vector3.new(0, Ht - 1, 0))
 		part(model, "Interior", Vector3.new(W - 1.5, 1, 5), Vector3.new(0, 2.5, 0))
 		if not opts.noWheel then
@@ -232,6 +235,19 @@ return function(t)
 		)
 	end)
 
+	t.it("livery panels: Body_door / Body_roof take the livery colour, Body the paint", function()
+		deliver(template({ panels = { "Body_door", "Body_roof" } }))
+		local def = H.def("test_sedan", SPEC)
+		local loadout = Customization.defaultLoadout(def)
+		loadout.livery = "livery_heritage" -- doors and roof in the secondary colour
+		local model = VehicleBuilder.build(def, loadout, { plate = "MHP 77", unit = "9" })
+		expect(model:GetAttribute("BodySource")).toBe("mesh")
+		local secondary = Color3.fromRGB(200, 180, 140)
+		expect(model.Body.Body_door.Color).toEqual(secondary)
+		expect(model.Body.Body_roof.Color).toEqual(secondary)
+		expect(model.Body.Body.Color).never.toEqual(secondary)
+	end)
+
 	t.describe("validation failures fall back to the part-built body", function()
 		local cases = {
 			{ "missing Body", { noBody = true }, "Body" },
@@ -240,6 +256,7 @@ return function(t)
 			{ "wrong size", { lengthScale = 1.1 }, "length" },
 			{ "forward is not -Z", { reversed = true }, "forward" },
 			{ "too many parts", { extraParts = 20 }, "visual parts" },
+			{ "unknown paint panel", { panels = { "Body_wing" } }, "Body_wing" },
 		}
 		for _, case in cases do
 			t.it(case[1], function()

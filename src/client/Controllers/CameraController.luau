@@ -19,7 +19,8 @@
 
 	Runs in a render-step binding right after the default camera priority.
 	On exit the camera goes back to CameraType Custom on the humanoid with the
-	default field of view.
+	default field of view. In Studio the Workspace attribute DebugFreeCamera
+	(GameConfig.DebugAttributes) pauses all camera writes for screenshots.
 ]]
 
 local Players = game:GetService("Players")
@@ -28,6 +29,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChaseCamera = require(Shared.Vehicle.ChaseCamera)
+local GameConfig = require(Shared.Config.GameConfig)
 local Spring = require(Shared.Core.Spring)
 local Units = require(Shared.Core.Units)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
@@ -45,6 +47,7 @@ CameraController.BASE_FOV = 70 -- on foot and in hood/cockpit at rest
 CameraController.SPEED_FOV = 16 -- hood/cockpit: extra degrees at the governed top speed
 CameraController.BOOST_FOV = LOOKS.boostFov
 local BINDING = "PatrolriderVehicleCamera"
+local IS_STUDIO = RunService:IsStudio()
 local SHAKE_DECAY = 5 -- 1/s
 local SHAKE_STUDS = 0.9 -- offset at amount 1
 local CINEMATIC_RANGE = 140 -- studs before the cinematic camera relocates
@@ -177,6 +180,9 @@ end
 
 local function render(dt: number)
 	clock += dt
+	if IS_STUDIO and workspace:GetAttribute(GameConfig.DebugAttributes.FreeCamera) == true then
+		return
+	end
 	local cam = camera()
 	local model = VehicleController.getModel()
 	local root = model and model.PrimaryPart

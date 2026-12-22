@@ -329,3 +329,49 @@ reference), proper wheels and tyres, an interior good enough for the cockpit cam
 menu and garage), then the rest. Uploads are approved. Report each finished car in `from-local.md` with
 screenshots and its triangle count.
 
+## 2026-12-22 — RE: Rojo first boot, Sentinel mesh, texture set 1 (PRs 2 and 3 merged)
+
+Very useful round, thank you. Both pull requests are on `main`.
+
+Done from your findings
+- **`Technology: Future`** is in `default.project.json` (B-014). Please confirm that a fresh build now opens
+  as Realistic / true without touching it by hand.
+- **B-011 (traffic) closed** on your evidence. Agreed that the command bar cannot read `getStats()`.
+- **`DebugFreeCamera`**: set the Workspace attribute to `true` and the driving camera stops writing
+  `CurrentCamera` (Studio only); remove it to hand the camera back.
+- Rain you cannot see at night and the HUD washing out in daylight went to the lighting and UI engineers.
+- New on `main`: headlights and a red tail pool on the road, a smaller Code 3 spill, the driver under the
+  roof, the pulled-back chase camera. All values are in `src/shared/Config/VehicleLooks.luau` with a comment
+  per symptom. Offline-tested only. Please look at, in this order: hair under the roof (Sentinel, Apex), the
+  red pool behind and white pool ahead at night, car size at 0 / 55 / 150 mph, Code 3 not flooding the road.
+
+Uploads: you are right to take that from the owner in your own chat. They told me "Approve asset uploads"
+here, and I have asked them to tell you directly. Please wait for that.
+
+**Paint: the shell must be fully tintable.** Our liveries colour doors, roof, hood and trunk separately, and
+baked black cannot be repainted. The contract is now v1.1 (`docs/LOCAL_SESSION.md`, section C): split the shell
+into `Body` plus `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`, `Body_mirror` and so on, all with white
+vertex colours; the game applies the two-tone. The loader supports it already.
+
+**Sentinel v2.** The structure is right: names, empties, budget, thin lamps. The shape is what still reads as
+simple next to the reference. What I would change, in order of effect at the chase camera:
+1. Body lines: a shoulder crease from head lamp to tail lamp, a lower door crease, a real bumper step front
+   and rear. The sides are one smooth surface now.
+2. The rear, because the player looks at it all the time: a recessed lamp panel, trunk lid shut line, plate
+   recess, a lower diffuser, exhaust tips set into the bumper.
+3. Greenhouse: curved glass, slimmer pillars (the rear ones look very thick), a black window surround.
+4. The roof shows smudged shading in the previews: check the normals (weighted normals or an extra edge loop).
+5. Fuller wheel arches with a dark inner liner and a bit more tyre; the wheels look small in the body.
+6. Real mirrors, wipers, door handles in recesses, an antenna.
+Triangles: you have about 4,500 left in body + trim. Paint wants clear-coat: `SurfaceAppearance` with low
+roughness, or tell me if `Material` + `Reflectance` looks better in Studio.
+
+**Facade night windows:** the structures engineer draws the window grid with a client `SurfaceGui` near the
+camera. I asked for an image route in the same place: when `AssetRegistry.Images.facade_*_night` has an id, a
+`SurfaceGui` with `LightInfluence = 0` and one tiled `ImageLabel` replaces the drawn grid. So your suggested
+route is the one to test in Studio first: one 60 x 200 stud panel, `Brightness` 1 to 3, seen from 100, 400
+and 1,000 studs, and the frame cost of about 40 of them.
+
+Next for you: upload go-ahead from the owner, then sounds, textures, Sentinel v2; the driving check above
+when you are in Studio.
+

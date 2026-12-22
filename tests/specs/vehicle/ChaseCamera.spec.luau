@@ -132,4 +132,25 @@ return function(t)
 		expect((camera.CFrame.Position - want.Position).Magnitude).toBeLessThan(0.05)
 		expect(camera.FieldOfView).toBeNear(Chase.frame(s.def.body, 55).fov, 0.05)
 	end)
+
+	t.it("leaves the camera alone while the Studio DebugFreeCamera attribute is set", function()
+		local s = ClientScene.new(
+			t,
+			{ controllers = { "ProfileController", "InputController", "VehicleController", "CameraController" } }
+		)
+		local camera = s.env.workspace.CurrentCamera
+		local name = s.env.require("ReplicatedStorage/Shared/Config/GameConfig").DebugAttributes.FreeCamera
+		s:sit()
+		s.env.advance(1 / 60, 5)
+		s.env.workspace:SetAttribute(name, true)
+		local placed = s.env.roblox.CFrame.new(500, 120, -300)
+		camera.CFrame = placed
+		camera.FieldOfView = 42
+		s.env.advance(1 / 60, 30)
+		expect((camera.CFrame.Position - placed.Position).Magnitude).toBeLessThan(1e-6)
+		expect(camera.FieldOfView).toBe(42)
+		s.env.workspace:SetAttribute(name, nil)
+		s.env.advance(1 / 60, 5)
+		expect((camera.CFrame.Position - s.root.CFrame.Position).Magnitude).toBeLessThan(40)
+	end)
 end
