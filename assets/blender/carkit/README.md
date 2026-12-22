@@ -50,10 +50,13 @@ Three-row utility: `cars/outrider_hp.py`, with a dash laid out from one interior
    step around such a lip, a badge plate. `bricks` in `cars/fury.py` is a running-bond mesh for `B.keep`.
    Pressings (domes, scoops, vents): triangulate their corners first (`photofit.meet` over two or three photos). When the surface itself is wrong there, press it down to a
    table of measured heights (`HOOD_Y` in `cars/fury.py`), and cut the mesh along every sharp edge before pressing, otherwise the edge comes out serrated.
+   `cars/stingray.py` has two more: `fold` presses a sharp crease along a traced line, `basin` makes a hollow with sloping painted sides (plate, corner outlets) without the slivers
+   that a `recess` of zero depth at its outline leaves. Limb traces of one photo can stand 40 mm off at the roof: check the height against two others before trusting it.
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
    `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever), `brawler.py` the one of the big muscle coupe (two round dials
-   behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console). Low tail: `line_to` ends the inside lining and
+   behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console), `manta.py` the one of the low mid-engine coupe (hooded
+   digital cluster, screen on a bright ledge, wall with the row of climate keys between the seats, squared wheel; its `Shifter` part are the gear toggles). Low tail: `line_to` ends the inside lining and
    `shelf` sets the corner of the parcel shelf, or both show through the boot lid.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
