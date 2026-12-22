@@ -244,6 +244,82 @@ return function(t)
 		)
 	end)
 
+	t.describe("menu spot and audio zones", function()
+		t.it("keeps the headquarters spawn open to the sky, hub features around it", function()
+			local w = built()
+			local hq = w.plan.spawns[1].cframe
+			local nearest = {}
+			for _, part in partsIn(w.folder) do
+				local p = part.CFrame:PointToObjectSpace(hq.Position)
+				local half = part.Size / 2
+				local over = math.abs(p.X) < half.X + 12 and math.abs(p.Z) < half.Z + 12
+				if over and part.CFrame.Y - half.Y > hq.Y + 2 then
+					error("over the headquarters spawn: " .. part.Name)
+				end
+				if part.Name == "Turntable" or part.Name == "BayHeader" or part.Name == "LobbyGlass" then
+					local d = (part.CFrame.Position - hq.Position).Magnitude
+					nearest[part.Name] = math.min(nearest[part.Name] or math.huge, d)
+				end
+			end
+			-- the showcase pieces are all within a short look of the car
+			expect(nearest.Turntable).toBeLessThan(300)
+			expect(nearest.BayHeader).toBeLessThan(350)
+			expect(nearest.LobbyGlass).toBeLessThan(250)
+			print(
+				string.format(
+					"menu spot: open sky; turntable %.0f, bay door %.0f, lobby %.0f studs",
+					nearest.Turntable,
+					nearest.BayHeader,
+					nearest.LobbyGlass
+				)
+			)
+		end)
+
+		t.it("tags tunnel roofs, overpass decks and the drive-in bay for the reverb zones", function()
+			local w = built()
+			local AudioMix = w.env.require("ReplicatedStorage/Shared/Config/AudioMix")
+			local presets = {}
+			local roofs = 0
+			for _, part in partsIn(w.folder) do
+				if part.Name == "TunnelRoof" then
+					roofs += 1
+				end
+				if part:HasTag(AudioMix.ZONE_TAG) then
+					local preset = part:GetAttribute(AudioMix.ZONE_ATTRIBUTE)
+					expect(AudioMix.REVERB[preset]).toBeTruthy()
+					presets[preset] = (presets[preset] or 0) + 1
+					if part.Name == "TunnelRoof" then
+						expect(preset).toBe("tunnel")
+					end
+				end
+			end
+			expect(presets.tunnel).toBe(roofs)
+			expect(presets.underpass or 0).toBeGreaterThan(10) -- elevated decks
+			expect(presets.garage).toBe(2) -- bay roof + the box round the interior
+			-- the box holds the bay's car slot (camera in the bay -> garage)
+			local zone, slot
+			for _, descendant in w.folder:GetDescendants() do
+				if descendant.Name == "BayAudioZone" then
+					zone = descendant
+				elseif descendant:IsA("Attachment") and descendant:GetAttribute("Slot") == "BayCar" then
+					slot = descendant
+				end
+			end
+			expect(zone.Transparency).toBe(1)
+			expect(zone.CanCollide).toBe(false)
+			local slotAt = (slot.Parent.CFrame * slot.CFrame).Position -- (no WorldCFrame offline)
+			expect(inside(zone.CFrame, zone.Size, slotAt + w.env.roblox.Vector3.new(0, 4, 0), 0)).toBe(true)
+			print(
+				string.format(
+					"reverb zones: %d tunnel roofs, %d overpass deck pieces, %d garage",
+					presets.tunnel,
+					presets.underpass or 0,
+					presets.garage
+				)
+			)
+		end)
+	end)
+
 	t.describe("street fronts", function()
 		t.it(
 			"gives the blocks around headquarters and along Patrol Drive storefronts and civic fronts, inside their blocks",

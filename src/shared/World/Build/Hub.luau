@@ -31,6 +31,7 @@ local Facades = require(script.Parent.Facades)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
+local Structures = require(script.Parent.Structures)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -376,7 +377,7 @@ local function outfittingBay(kit: Kit, at: (number, number, number) -> CFrame, a
 		Enum.Material.Metal,
 		{ collide = true }
 	)
-	put(
+	local roof = put(
 		kit,
 		"BayRoof",
 		at(cx, height + 0.75, cz),
@@ -385,6 +386,18 @@ local function outfittingBay(kit: Kit, at: (number, number, number) -> CFrame, a
 		Enum.Material.Metal,
 		{ collide = true }
 	)
+	-- garage reverb inside the bay: the roof (upward probe) and an invisible
+	-- box round the interior (camera inside it)
+	local zone = put(
+		kit,
+		"BayAudioZone",
+		at(cx, height / 2, cz),
+		Vector3.new(width, height, depth),
+		H.trim,
+		Enum.Material.SmoothPlastic,
+		{ collide = false, transparency = 1, shadow = false }
+	)
+	Structures.reverbZone({ roof, zone }, "garage")
 	local sign = put(
 		kit,
 		"BaySign",

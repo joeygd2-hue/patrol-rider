@@ -212,17 +212,18 @@ local function highwayRoad(
 		local travelled = data.starts[runIndex]
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
-		tagAll(
-			kit:slab(
-				"Roads",
-				a,
-				b,
-				width,
-				thickness,
-				{ color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }
-			),
-			SURFACE_TAG
+		local surface = kit:slab(
+			"Roads",
+			a,
+			b,
+			width,
+			thickness,
+			{ color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }
 		)
+		tagAll(surface, SURFACE_TAG)
+		if elevated then
+			Structures.reverbZone(surface, "underpass") -- audio under the deck
+		end
 		-- markings (relative to the road centre line): solid edge lines,
 		-- dashed separators, cat's eyes in the gaps, darker shoulder
 		local function line(offsetFromLoop: number, color: Color3, lineWidth: number)
@@ -382,17 +383,18 @@ local function cityRoad(kit: Kit, road: Road, data: RoadRuns, indices: { number 
 		local run = data.runs[runIndex]
 		local a, b = run.a, run.b
 		local extend = if road.oneWay then half * 0.12 + 0.5 else 0
-		tagAll(
-			kit:slab(
-				"Roads",
-				a,
-				b,
-				width,
-				thickness,
-				{ color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }
-			),
-			SURFACE_TAG
+		local surface = kit:slab(
+			"Roads",
+			a,
+			b,
+			width,
+			thickness,
+			{ color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }
 		)
+		tagAll(surface, SURFACE_TAG)
+		if elevated then
+			Structures.reverbZone(surface, "underpass") -- audio under the deck
+		end
 		local function line(lateral: number, color: Color3, lineWidth: number)
 			tagAll(
 				kit:slab("Markings", a, b, lineWidth, 0.2, {
