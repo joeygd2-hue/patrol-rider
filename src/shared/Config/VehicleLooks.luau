@@ -151,7 +151,7 @@ VehicleLooks.Camera = {
 --------------------------------------------------------------------------
 
 export type Beam = {
-	angle: number, -- SpotLight.Angle, full cone, degrees
+	angle: number, -- SpotLight.Angle, full cone, degrees (max 180)
 	range: number, -- studs (the engine caps Range at 60)
 	brightness: number,
 	pitch: number, -- degrees below horizontal
@@ -169,22 +169,33 @@ export type Lights = {
 		shadows: boolean,
 	},
 	remoteHead: Beam,
-	tail: Beam & { color: Color3, back: number },
-	brake: { range: number, brightness: number },
+	tail: {
+		color: Color3,
+		angle: number,
+		reach: number,
+		range: number,
+		brightness: number,
+		back: number,
+	},
+	brake: { reach: number, range: number, brightness: number },
 	counts: { [string]: { head: number, tail: number, shadows: boolean } },
 	remoteMax: number,
 	remoteDistance: number,
+	rideHeight: number,
 	laneHalfWidth: number,
+	tailHalfWidthMax: number,
+	tailReachRange: { number },
 }
 
 VehicleLooks.Lights = {
 	maxRange = 60, -- Light.Range engine cap; values above are clamped by Roblox
-	-- Headlights: SpotLights on attachments in front of HeadL/HeadR, aimed
-	-- down by `pitch`. Below `highFromMph` the low beam, above `highFullMph`
-	-- the high beam, blended between (an automatic high beam on the highway).
-	-- No visible white cone on the road at night -> raise `brightness` first,
-	-- then `pitch` (more light lands near the car). Cone too short -> raise
-	-- `range` (max 60) or lower `pitch`. Cone floods the verge -> lower `angle`.
+	-- Headlights (white pool ahead of the car, owner recording 2): SpotLights
+	-- on attachments just in front of HeadL/HeadR, aimed down by `pitch`.
+	-- Below `highFromMph` the low beam, above `highFullMph` the high beam,
+	-- blended between (an automatic high beam on the highway). Night only.
+	-- No visible white pool on the road at night -> raise `brightness` first,
+	-- then `pitch` (more light lands near the car). Pool too short -> raise
+	-- `range` (max 60) or lower `pitch`. Pool floods the verge -> lower `angle`.
 	head = {
 		color = Color3.fromRGB(255, 244, 226),
 		low = { angle = 62, range = 48, brightness = 5, pitch = 6 },
@@ -196,42 +207,52 @@ VehicleLooks.Lights = {
 	},
 	-- Other players' cars and AI police: one centred SpotLight, no shadows.
 	remoteHead = { angle = 56, range = 40, brightness = 2.5, pitch = 4 },
-	-- Red glow on the road behind the player's car: one SpotLight aimed back
-	-- and down from between the tail lamps. Glow too faint / not the
-	-- strongest colour on screen -> raise `brightness`. Glow too short (should
-	-- reach about two car lengths) -> raise `range` or lower `pitch`. Red on
-	-- the lane lines beside the car -> lower `angle`.
+	-- Red pool on the road behind the car (owner recording 2: the strongest
+	-- colour on screen, the bottom third of the chase view, about two car
+	-- lengths, brightest under the bumper, ~(150, 50, 15) in the capture).
+	-- One SpotLight between the tail lamps aimed back and down; RoadLights
+	-- picks the pitch so the cone's upper edge meets the road `reach` car
+	-- lengths behind the lamp. Pool too faint / not the strongest colour ->
+	-- raise `brightness`. Pool too short -> raise `reach` (and `range` with
+	-- it: range must exceed reach x car length). Red on the next lanes ->
+	-- lower `angle`. Pool too pink / too orange -> `color`.
 	tail = {
-		color = Color3.fromRGB(255, 34, 22),
-		angle = 58,
-		range = 26,
-		brightness = 2.5,
-		pitch = 22,
+		color = Color3.fromRGB(255, 46, 18),
+		angle = 105,
+		reach = 2, -- car lengths behind the tail lamps
+		range = 44,
+		brightness = 4,
 		back = 0.25, -- studs behind the tail lamp face
 	},
 	-- Braking: the same tail light, brighter and a little longer. Brake not
 	-- clearly brighter than the tail glow -> raise `brightness`.
-	brake = { range = 30, brightness = 6 },
+	brake = { reach = 2.3, range = 50, brightness = 9 },
 	-- Lights per car. The player's own car (while driving it) gets the full
-	-- set; every other car is cheaper. `graphicsLow` drops to one headlight.
+	-- set; every other car is cheaper. `graphicsLow` drops to one headlight
+	-- and no shadows.
 	counts = {
 		["local"] = { head = 2, tail = 1, shadows = true },
 		localLow = { head = 1, tail = 1, shadows = false },
-		remote = { head = 1, tail = 0, shadows = false },
+		remote = { head = 1, tail = 1, shadows = false },
 	},
 	remoteMax = 3, -- nearest other cars that get road lights at night
 	remoteDistance = 260, -- studs from the camera
-	laneHalfWidth = 7, -- ARCHITECTURE §4 lane width 14: the tail glow should not spill past this at the bumper
+	rideHeight = 0.75, -- road below the chassis when the car has no catalog id (AI police)
+	-- Spec bounds (tests/specs/art/RoadLights.spec.luau), not engine values:
+	laneHalfWidth = 7, -- WorldConfig.LaneWidth 14
+	tailHalfWidthMax = 10.5, -- red pool at most the lane, its lane lines and a quarter of the next lane each side
+	tailReachRange = { 1.6, 2.6 }, -- car lengths behind the rear bumper where the pool ends
 } :: Lights
 
 -- Emergency-light spill: PointLights on the roof bar that flash red/blue on
 -- nearby surfaces (the car's own body, walls, cars alongside). Range 24 at
 -- Brightness 3 (until 2026-12-22) tinted the whole road and both lane lines
--- red. Spill still reaches the lane lines -> lower `range` (ground radius is
--- sqrt(range^2 - roofHeight^2)). Flash invisible on the car body -> raise
--- `brightness`.
+-- red (Studio screenshots 04/05). SpillLights sets each light's Range so it
+-- reaches the road `groundRadius` studs around its host. Red/blue still
+-- reaches the lane lines -> lower `groundRadius`. Flash invisible on the
+-- car body -> raise `brightness`.
 export type Spill = {
-	range: number,
+	groundRadius: number,
 	brightness: number,
 	lights: { [string]: number },
 	maxLitVehicles: number,
@@ -240,12 +261,12 @@ export type Spill = {
 }
 
 VehicleLooks.Spill = {
-	range = 10,
+	groundRadius = 6,
 	brightness = 2,
 	lights = { ["local"] = 2, remote = 1 }, -- PointLights per car (own car / everyone else)
 	maxLitVehicles = 6, -- nearest vehicles that get spill lights at all
 	glowSize = 3, -- studs, night glow sprite on each spill host
-	maxGroundRadius = 8.5, -- spec bound: lit road disc around the car (lane lines sit at 7)
+	maxGroundRadius = 7, -- spec bound: the lit road disc stays inside the lane lines
 } :: Spill
 
 return VehicleLooks
