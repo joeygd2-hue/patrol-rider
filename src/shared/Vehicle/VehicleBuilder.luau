@@ -132,7 +132,12 @@ local function newSeat(model: Model, chassis: BasePart, g: Geometry.Layout, hip:
 	seat.Torque = 0
 	seat.TurnSpeed = 0
 	seat.CollisionGroup = GameConfig.CollisionGroups.VehicleDetail
-	seat.CFrame = if hip then CFrame.new(hip.X, hip.Y - 0.2, hip.Z) else CFrame.new(g.seatX, g.seatTop - 0.2, g.seatZ)
+	-- The SeatWeld holds the character a fixed height above the seat top, so
+	-- the seat sits as low as the occupant's head needs (Geometry.layout,
+	-- VehicleLooks.Occupant); a mesh body's SeatDriver empty may not be higher.
+	seat.CFrame = if hip
+		then CFrame.new(hip.X, math.min(hip.Y, g.seatPartTop) - 0.2, hip.Z)
+		else CFrame.new(g.seatX, g.seatPartTop - 0.2, g.seatZ)
 	seat.Parent = model
 	Kit.weld(seat, chassis)
 end

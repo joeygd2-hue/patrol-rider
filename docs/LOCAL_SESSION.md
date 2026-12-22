@@ -80,6 +80,14 @@ LOD, materials, licence of any base asset.
   axle along X; it is instanced four times in game), lamps `HeadL`, `HeadR`, `TailL`, `TailR`, `BrakeL`,
   `BrakeR`, `ReverseL`, `ReverseR`, `IndicatorFL`, `IndicatorFR`, `IndicatorRL`, `IndicatorRR`, and flat
   quads `PlateFront`, `PlateRear`, `ClusterScreen`, `DashScreen` (the game draws text and gauges on them).
+- **Paint panels (v1.1).** Liveries colour panels separately, so split the paintable shell: `Body` (fenders,
+  pillars and everything not listed), plus any of `Body_door` (all doors in one mesh), `Body_roof`,
+  `Body_hood`, `Body_trunk`, `Body_fascia`, `Body_front`, `Body_rear`, `Body_mirror`, `Body_spoiler`. All of them get plain
+  **white** vertex colours: the game sets the colour, and vertex colour multiplies it, so baked black can
+  never be repainted. Fixed black pieces (cladding, window frames, grille) go in `Trim`.
+- **Head room (v1.1).** A seated avatar needs 4.95 studs from the seat top to the roof underside; the game
+  lowers a `SeatDriver` that sits too high, but it cannot raise a mesh roof. Keep the roof underside at or
+  above 5.0 studs, or as high as the design allows on low cars, and say so in the car's notes.
 - Empty objects (they become attachments or tiny parts): `SeatDriver` (hip point of the driver),
   `LightbarMount` (roof centre), `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR` (wheel centres at ride height).
 - Budgets per drivable car: body + trim ≤ 12k triangles, interior ≤ 6k, wheel ≤ 1.5k, lamps tiny; at

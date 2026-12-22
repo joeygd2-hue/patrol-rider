@@ -7,16 +7,20 @@
 	LookBack (held) turns the chase / hood view to face backwards.
 
 	Chase: a heading spring follows the car's flattened forward vector, so
-	the camera lags behind rotation and swings out in a slide; distance and
-	field of view grow with speed (FOV also with Focus boost). Every smoothed
-	value uses Core/Spring (closed form), so the camera behaves identically
-	at 20 and 240 FPS. Impacts shake the view unless the cameraShake setting
-	is off. Per-vehicle feel: distance and height scale with the body; the
-	follow stiffness rises with the vehicle tier.
+	the camera lags behind rotation and swings out in a slide. Distance,
+	height, pitch and field of view come from speed keys in
+	Config/VehicleLooks.Camera through Vehicle/ChaseCamera (the car is ~35 %
+	of the view width parked, ~14 % at 55 mph, ~9.5 % at 150 mph); the speed
+	that drives them is smoothed by a spring, the FOV by another (Focus boost
+	adds to it). Every smoothed value uses Core/Spring (closed form), so the
+	camera behaves identically at 20 and 240 FPS. Impacts shake the view
+	unless the cameraShake setting is off. Per-vehicle feel: framing scales
+	with the body width; the follow stiffness rises with the vehicle tier.
 
 	Runs in a render-step binding right after the default camera priority.
 	On exit the camera goes back to CameraType Custom on the humanoid with the
-	default field of view.
+	default field of view. In Studio the Workspace attribute DebugFreeCamera
+	(GameConfig.DebugAttributes) pauses all camera writes for screenshots.
 ]]
 
 local Players = game:GetService("Players")
@@ -24,8 +28,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChaseCamera = require(Shared.Vehicle.ChaseCamera)
+local GameConfig = require(Shared.Config.GameConfig)
 local Spring = require(Shared.Core.Spring)
+local Units = require(Shared.Core.Units)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local VehicleLooks = require(Shared.Config.VehicleLooks)
 
 local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
@@ -34,10 +42,12 @@ local VehicleController = require(script.Parent.VehicleController)
 local CameraController = { Priority = 40 }
 
 CameraController.MODES = { "chase", "hood", "cockpit", "cinematic" }
-CameraController.BASE_FOV = 70
-CameraController.SPEED_FOV = 16 -- extra degrees at the governed top speed
-CameraController.BOOST_FOV = 5
+local LOOKS = VehicleLooks.Camera
+CameraController.BASE_FOV = 70 -- on foot and in hood/cockpit at rest
+CameraController.SPEED_FOV = 16 -- hood/cockpit: extra degrees at the governed top speed
+CameraController.BOOST_FOV = LOOKS.boostFov
 local BINDING = "PatrolriderVehicleCamera"
+local IS_STUDIO = RunService:IsStudio()
 local SHAKE_DECAY = 5 -- 1/s
 local SHAKE_STUDS = 0.9 -- offset at amount 1
 local CINEMATIC_RANGE = 140 -- studs before the cinematic camera relocates
@@ -50,13 +60,26 @@ local bound = false
 
 -- Per-drive smoothing state.
 local heading = Spring.new(Vector3.new(0, 0, -1), 1.6, 1)
-local distance = Spring.new(16, 1.2, 1)
-local fov = Spring.new(70, 2, 1)
+local chaseMph = Spring.new(0, LOOKS.speedFrequency, 1) -- speed (mph) that drives the chase framing
+local fov = Spring.new(70, LOOKS.fovFrequency, 1)
 local cinematicPoint: Vector3? = nil
 
-type Feel =
-	{ distance: number, height: number, lookHeight: number, stiffness: number, topSpeed: number, length: number }
-local feel: Feel = { distance = 16, height = 5, lookHeight = 2.5, stiffness = 1.6, topSpeed = 220, length = 18 }
+type Feel = {
+	lookHeight: number,
+	stiffness: number,
+	topSpeed: number,
+	length: number,
+	centreHeight: number,
+	body: ChaseCamera.Body,
+}
+local feel: Feel = {
+	lookHeight = 2.5,
+	stiffness = 1.6,
+	topSpeed = 220,
+	length = 18,
+	centreHeight = 2.975,
+	body = LOOKS.reference,
+}
 
 local function camera(): Camera?
 	return workspace.CurrentCamera
@@ -108,9 +131,9 @@ local function setupFeel(vehicleId: string)
 	end
 	local body = def.body
 	feel.length = body.length
-	feel.distance = body.length * 0.85 + 2
-	feel.height = body.height * 0.95 + 1
 	feel.lookHeight = body.height * 0.5
+	feel.centreHeight = body.rideHeight + (body.height - body.rideHeight) * 0.5
+	feel.body = body
 	feel.stiffness = 1.3 + 0.15 * def.tier -- sharper cars, tighter follow
 	feel.topSpeed = def.topSpeed
 	heading.Frequency = feel.stiffness
@@ -120,10 +143,15 @@ end
 function CameraController.computePose(carFrame: CFrame, speed: number, dt: number, boosting: boolean): (CFrame, number)
 	local position = carFrame.Position
 	local forward = flat(carFrame.LookVector, Vector3.new(0, 0, -1))
-	local speedFraction = math.clamp(math.abs(speed) / feel.topSpeed, 0, 1)
-	fov.Target = CameraController.BASE_FOV
-		+ CameraController.SPEED_FOV * speedFraction
-		+ (if boosting then CameraController.BOOST_FOV else 0)
+	local boost = if boosting then CameraController.BOOST_FOV else 0
+	chaseMph.Target = Units.toMph(math.abs(speed))
+	local framing = ChaseCamera.frame(feel.body, math.max(chaseMph:Step(dt), 0))
+	if mode == "chase" then
+		fov.Target = framing.fov + boost
+	else
+		local speedFraction = math.clamp(math.abs(speed) / feel.topSpeed, 0, 1)
+		fov.Target = CameraController.BASE_FOV + CameraController.SPEED_FOV * speedFraction + boost
+	end
 	local fieldOfView = fov:Step(dt)
 	local up = Vector3.yAxis
 
@@ -146,16 +174,15 @@ function CameraController.computePose(carFrame: CFrame, speed: number, dt: numbe
 	-- chase
 	heading.Target = forward
 	local smoothed = flat(heading:Step(dt), forward)
-	distance.Target = feel.distance * (1 + 0.25 * speedFraction)
-	local back = distance:Step(dt)
 	local direction = if lookBack then -forward else smoothed
-	local eye = position - direction * back + up * feel.height
-	local target = position + direction * (feel.length * 0.4) + up * feel.lookHeight
-	return CFrame.lookAt(eye, target), fieldOfView
+	return ChaseCamera.pose(position, feel.centreHeight, direction, framing), fieldOfView
 end
 
 local function render(dt: number)
 	clock += dt
+	if IS_STUDIO and workspace:GetAttribute(GameConfig.DebugAttributes.FreeCamera) == true then
+		return
+	end
 	local cam = camera()
 	local model = VehicleController.getModel()
 	local root = model and model.PrimaryPart
@@ -180,8 +207,8 @@ local function onEntered(model: Model, vehicleId: string)
 	local root = model.PrimaryPart
 	local forward = if root then flat(root.CFrame.LookVector, Vector3.new(0, 0, -1)) else Vector3.new(0, 0, -1)
 	heading:Snap(forward)
-	distance:Snap(feel.distance)
-	fov:Snap(CameraController.BASE_FOV)
+	chaseMph:Snap(0)
+	fov:Snap(ChaseCamera.frame(feel.body, 0).fov)
 	shakeAmount = 0
 	lookBack = false
 	cinematicPoint = nil

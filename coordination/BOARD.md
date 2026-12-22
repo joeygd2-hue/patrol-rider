@@ -21,6 +21,8 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Round 2 (owner-recording targets): vehicle lights, camera, seat | doing | |
 | Round 2: world night lighting, roads, trees, boot hitch | doing | |
 | Round 2: world structures (HQ hub, facades, roofs, tunnels, map edge) | doing | |
+| UI overhaul (owner: 1000x better) | doing | `docs/briefs/ui-overhaul-and-dressing.md` U |
+| World dressing and landmarks | doing | same brief, D |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
 ## Local session (Studio, Blender, assets)
@@ -31,8 +33,9 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | World in-engine checklist | doing | on-foot items done; driving items blocked until there is a car; rain fails visually |
 | Visual baseline and top-ten problems | verified | report section 6; repeat the same views after track A |
 | Lighting / atmosphere / post-processing tuning by eye | todo | after track A1 lands |
-| Build current `main` locally | blocked | Rojo not installed; waiting for the owner to approve the install |
-| Blender: `sentinel` | todo | mesh contract v1 |
+| Build current `main` locally | verified | Rojo 7.8.1 in `tools\bin\`; first boot on a Rojo build clean at `2dfb736`. `docs/studio/2026-12-22-rojo-first-boot.md` |
+| Blender: `sentinel` | doing | v1 merged (11,688 triangles, not uploaded); v2 asked for: paint panels (contract v1.1) and sharper bodywork |
+| Texture set 1 (facades day/night, asphalt, concrete) | ready-for-upload | `assets/textures/`; waits for the owner's go-ahead in the local chat |
 | Blender: `outrider`, `warden`, `vantor` | todo | |
 | Blender: wheels, lightbars, push bar | todo | |
 | Blender: civilian traffic set | todo | |

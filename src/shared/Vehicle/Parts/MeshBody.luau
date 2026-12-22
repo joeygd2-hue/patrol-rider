@@ -10,6 +10,8 @@
 	  along X, instanced four times, left side turned 180 degrees), the twelve
 	  lamps, PlateFront/PlateRear/ClusterScreen/DashScreen quads, and empties
 	  (Attachments or tiny parts) WheelFL/FR/RL/RR, SeatDriver, LightbarMount.
+	Optional paint panels `Body_<panel>` (MeshBody.PANELS: Body_door, Body_roof,
+	...) take the livery colour of that panel; `Body` is the rest of the shell.
 
 	The template frame is recovered from the wheel empties (their centroid is
 	the centre of the wheelbase/track; the ground is one wheel radius below),
@@ -35,6 +37,7 @@ MeshBody.SIZE_FLOOR = 0.15 -- studs: never fail on less than this
 MeshBody.MAX_PARTS = 30 -- visual parts (excluding empties and the Wheel template)
 MeshBody.EMPTIES = { "WheelFL", "WheelFR", "WheelRL", "WheelRR", "SeatDriver", "LightbarMount" }
 MeshBody.SHELL = { "Body", "Trim", "Glass", "Interior" }
+MeshBody.PANELS = { "door", "roof", "hood", "trunk", "fascia", "front", "rear", "mirror", "spoiler" }
 MeshBody.QUADS = { PlateFront = "Front", PlateRear = "Back", ClusterScreen = "Back", DashScreen = "Back" }
 
 export type Info = {
@@ -62,6 +65,15 @@ local function emptyPosition(instance: Instance): Vector3?
 		end
 	end
 	return nil
+end
+
+-- "Body" -> "body", "Body_door" -> "door"; nil when the name is not a paint
+-- shell. The panel is returned as written: `validate` rejects unknown ones.
+local function panelOf(name: string): string?
+	if name == "Body" then
+		return "body"
+	end
+	return string.match(name, "^Body_(.+)$")
 end
 
 local function isEmpty(instance: Instance): boolean
@@ -97,6 +109,10 @@ function MeshBody.validate(template: Instance, spec: Types.BodySpec): (boolean, 
 	for _, d in template:GetDescendants() do
 		if d:IsA("BasePart") and not isEmpty(d) and d.Name ~= "Wheel" then
 			visual += 1
+			local panel = panelOf(d.Name)
+			if panel and panel ~= "body" and not table.find(MeshBody.PANELS, panel) then
+				table.insert(problems, "unknown paint panel '" .. d.Name .. "'")
+			end
 		end
 	end
 	if visual > MeshBody.MAX_PARTS then
@@ -118,9 +134,8 @@ function MeshBody.validate(template: Instance, spec: Types.BodySpec): (boolean, 
 
 	-- overall size from the shell parts, in template-frame axes
 	local minV, maxV = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
-	for _, name in MeshBody.SHELL do
-		local part = template:FindFirstChild(name, true)
-		if part and part:IsA("BasePart") then
+	for _, part in template:GetDescendants() do
+		if part:IsA("BasePart") and (table.find(MeshBody.SHELL, part.Name) or panelOf(part.Name)) then
 			local cf = frame:ToObjectSpace(part.CFrame)
 			local half = part.Size / 2
 			for _, sx in { -1, 1 } do
@@ -206,9 +221,10 @@ function MeshBody.build(
 			Lamps.tag(part, kind)
 			part.Parent = lamps
 		else
-			if part.Name == "Body" then
+			local panel = panelOf(part.Name)
+			if panel then
 				part:SetAttribute("Skin", "paint")
-				part:SetAttribute("Panel", "body")
+				part:SetAttribute("Panel", panel)
 			elseif part.Name == "Glass" then
 				part:SetAttribute("Skin", "glass")
 			end
