@@ -683,6 +683,15 @@ return function(t)
 		-- nothing known about the surface: unchanged
 		local same = CFrame.new(1, 2, 3)
 		expect(Fit.place("PushBar", nil, same, size, g, {}, {})).toEqual(same)
+		-- push bars end at the front edge of the bonnet
+		local edge = {
+			bonnet1 = Vector3.new(0, g.fenderTop * 0.3, g.front + 0.4), -- through the grille
+			bonnet2 = Vector3.new(0, 2.1, g.front + 0.7), -- still the bumper
+			bonnet3 = Vector3.new(0, 2.6, g.front + 1),
+			bonnet4 = Vector3.new(0, 2.9, g.front + 1.3),
+		}
+		expect(Fit.bonnetEdge(g, edge, g.front + 0.6)).toBeNear(2.6, 1e-3)
+		expect(Fit.bonnetEdge(g, {}, g.front)).toBe(g.fenderTop)
 		-- the demo pack's own surfaces were found while it was built
 		local model = spawnCar()
 		track(model)
