@@ -140,7 +140,7 @@ local ENTRIES: { Sheet.Entry } = {
 				final = 4.1,
 				shiftTime = 0.22,
 			},
-			drivetrain = { layout = "AWD", frontSplit = 0.4, diffLock = 0.5, centreLock = 0.6, launch = 1.05 },
+			drivetrain = { layout = "AWD", frontSplit = 0.4, diffLock = 0.5, centreLock = 0.6, launch = 0.86 },
 			brakes = { force = 0.63, frontBias = 0.62 },
 			aero = { dragArea = 1.15 },
 			wheels = { inertia = 3 },
