@@ -923,13 +923,16 @@ WorldConfig.Hub = {
 -- behind wing walls. Portals: a concrete headwall over the bore with a name
 -- plate, wing walls flaring out at `wingAngle`. Terrain stays `clearance`
 -- studs away from every lane corridor that is not inside the tunnel.
---   * hill looks like a lump      -> raise `slopeRun` (gentler)
+-- Terrain is the costly part of the server boot (~2.4 us a voxel, B-013):
+-- these sizes give ~560k voxels (was ~1.05M with 56 / 60 / 170).
+--   * hill looks like a lump      -> raise `slopeRun` (gentler; more voxels)
 --   * hill too low over the bore  -> raise `capHeight`
 --   * portals look thin           -> raise `headwallHeight` / `headwallDepth`
+--   * world ready too late        -> lower `sideWidth` / `slopeRun` / `capHeight`
 WorldConfig.TunnelCover = {
-	capHeight = 56,
-	sideWidth = 60,
-	slopeRun = 170,
+	capHeight = 50,
+	sideWidth = 36,
+	slopeRun = 100,
 	portalRun = 120,
 	clearance = 10,
 	material = Enum.Material.Grass,
@@ -950,6 +953,9 @@ WorldConfig.TunnelCover = {
 --   * horizon flat                        -> raise `hillRise` / `hills`
 --   * hills look like balls               -> lower `hillRise`
 WorldConfig.Horizon = {
+	-- Terrain water over the river bed beyond the bounds (studs; one voxel
+	-- layer). Bed showing through -> raise (more boot voxels).
+	waterDepth = 4,
 	skirt = 4000,
 	tile = 2000,
 	hills = 44,

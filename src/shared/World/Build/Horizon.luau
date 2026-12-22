@@ -26,7 +26,9 @@ type Plan = PlanTypes.Plan
 local H = WorldConfig.Horizon
 local C = WorldConfig.Colors
 local RIVER = WorldConfig.River
-local RIVER_BED_Y = -16 -- as Roads.groundJobs
+-- beyond the bounds the bed sits just under a thin layer of Terrain water
+-- (seen only from afar; a full-depth channel cost ~435k voxels of boot time)
+local WATER_BED_Y = RIVER.waterY - WorldConfig.Horizon.waterDepth
 local BOOT = WorldConfig.BootBudget
 
 export type Box = { cframe: CFrame, size: Vector3, name: string }
@@ -97,7 +99,7 @@ function Horizon.layout(plan: Plan): Layout
 		addTiles(riverMax, x1 + skirt, strip[1], strip[2])
 		for _, sz in spans(strip[1], strip[2], tile) do
 			table.insert(layout.river, {
-				cframe = CFrame.new(RIVER.x, RIVER_BED_Y - 2, (sz[1] + sz[2]) / 2),
+				cframe = CFrame.new(RIVER.x, WATER_BED_Y - 2, (sz[1] + sz[2]) / 2),
 				size = Vector3.new(riverMax - riverMin, 4, sz[2] - sz[1]),
 				name = "HorizonRiverBed",
 			})
@@ -207,8 +209,8 @@ function Horizon.waterJobs(plan: Plan, terrain: Terrain?): { () -> number }
 	end
 	local blocks: { Ground.TerrainBlock } = {}
 	for _, box in Horizon.layout(plan).river do
-		local centre = CFrame.new(RIVER.x, (RIVER_BED_Y + RIVER.waterY) / 2, box.cframe.Z)
-		local size = Vector3.new(box.size.X, RIVER.waterY - RIVER_BED_Y, box.size.Z)
+		local centre = CFrame.new(RIVER.x, (WATER_BED_Y + RIVER.waterY) / 2, box.cframe.Z)
+		local size = Vector3.new(box.size.X, RIVER.waterY - WATER_BED_Y, box.size.Z)
 		for _, piece in Ground.sliceBlock(centre, size, BOOT.terrainJobVoxels) do
 			table.insert(blocks, piece)
 		end

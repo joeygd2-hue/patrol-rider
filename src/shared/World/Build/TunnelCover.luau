@@ -5,7 +5,8 @@
 	rectangle portal").
 
 	  * Terrain (when a Terrain is given): along every run of a tunnel road a
-	    cap over the bore (to `capHeight` above the road), a full-height side
+	    cap over the bore (headwall top to `capHeight` above the road; the
+	    TunnelHill rock part fills below it), a full-height side
 	    mass `sideWidth` beyond the outer wall and a slope falling to the
 	    ground over `slopeRun`; at each portal the cap steps down to the
 	    headwall and earth wedges run out along the approach behind the wing
@@ -170,15 +171,10 @@ local function candidatesOf(plan: Plan): Candidates
 				local centre = at(a, direction, right, along, lateral, y)
 				return CFrame.lookAt(centre, centre + facing)
 			end
-			local low, mid = roadY + 26, roadY + TC.headwallHeight
+			-- (no cap below the headwall top: the TunnelHill rock part and the
+			-- side mass already fill it, and Terrain there costs boot time)
+			local mid = roadY + TC.headwallHeight
 			local top = roadY + cap
-			-- lower cap band over the whole bore (headwall height)
-			add(
-				"Block",
-				frame((s0 + s1) / 2, (side - 0) / 2, (low + mid) / 2, direction),
-				Vector3.new(half * 2 + side, mid - low, s1 - s0),
-				"CapLow"
-			)
 			-- upper cap, stepped back from the portals by a slope
 			local u0, u1 = s0 + capInset0, s1 - capInset1
 			add(
@@ -539,10 +535,11 @@ function TunnelCover.jobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 				end
 				if piece.shape == "Wedge" then
 					ground:FillWedge(piece.cframe, piece.size, piece.material)
+					voxels += Ground.voxels(piece.size) / 2 -- half its box
 				else
 					ground:FillBlock(piece.cframe, piece.size, piece.material)
+					voxels += Ground.voxels(piece.size)
 				end
-				voxels += Ground.voxels(piece.size)
 			end
 			return voxels / BOOT.voxelsPerUnit
 		end)
