@@ -134,7 +134,7 @@ end
 function RoadLights.tailBeam(height: number, length: number, braking: boolean): Beam
 	local tail = LIGHTS.tail
 	local reach = (if braking then LIGHTS.brake.reach else tail.reach) * length
-	local angle = math.min(tail.angle, 180)
+	local angle = math.min(tail.angle - math.max(height - tail.highLamp, 0) * tail.highNarrow, 180)
 	return {
 		angle = angle,
 		range = math.min(if braking then LIGHTS.brake.range else tail.range, LIGHTS.maxRange),

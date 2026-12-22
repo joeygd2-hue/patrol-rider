@@ -42,9 +42,10 @@ local function clamp01(value: number): number
 end
 
 -- Wide-open-throttle torque at an rpm (linear interpolation of the curve).
-function Drivetrain.curveTorque(d: any, rpm: number): number
+-- `torques` defaults to the engine's own curve.
+function Drivetrain.curveTorque(d: any, rpm: number, values: { number }?): number
 	local rpms: { number } = d.curveRpm
-	local torques: { number } = d.curveTorque
+	local torques: { number } = values or d.curveTorque
 	local count = #rpms
 	if rpm <= rpms[1] then
 		return torques[1]
@@ -207,7 +208,14 @@ function Drivetrain.engine(
 		torque = -d.engineBraking
 		rpm = math.min(rpm, redline * 1.03)
 	else
-		torque = throttle * Drivetrain.curveTorque(d, rpm) * boostGain
+		torque = Drivetrain.curveTorque(d, rpm)
+		if d.curveExtra then
+			-- tuning parts: the added torque follows the throttle with the turbo's lag
+			local blend = if d.spoolTime > 1e-3 then 1 - math.exp(-h / d.spoolTime) else 1
+			state.spool += (throttle - state.spool) * blend
+			torque += Drivetrain.curveTorque(d, rpm, d.curveExtra) * state.spool
+		end
+		torque *= throttle * boostGain
 		if not slipping then
 			local driven = math.clamp((rpmWheels - idle) / idle, 0, 1)
 			torque -= (1 - throttle) * d.engineBraking * (rpm / redline) * driven

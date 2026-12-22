@@ -117,6 +117,31 @@ return function(t)
 		expect(Controller.getState().grounded).toBe(true)
 	end)
 
+	t.it("fits performance parts at once, also while driving", function()
+		setup("stratos")
+		t.load("sim/TuningStub").install(env)
+		sit()
+		local function pull(): number
+			-- full throttle at 100 mph: forward force per unit mass
+			Input.setTouchDrive(1, 0, 0, false)
+			root.AssemblyLinearVelocity = root.CFrame.LookVector * 160
+			for _ = 1, 180 do -- long enough to work up through the gears
+				root.AssemblyLinearVelocity = root.CFrame.LookVector * 160
+				env.advance(1 / 60)
+			end
+			return root:FindFirstChild("ChassisForce").Force:Dot(root.CFrame.LookVector) / root:GetMass()
+		end
+		local stock = pull()
+		expect(stock).toBeGreaterThan(5)
+		model:SetAttribute("Tune_engine", 1)
+		model.AttributeChanged:Fire("Tune_engine") -- the harness raises no attribute signals
+		local tuned = pull()
+		expect(tuned).toBeGreaterThan(stock * 1.15)
+		model:SetAttribute("Tune_engine", 0)
+		model.AttributeChanged:Fire("Tune_engine")
+		expect(pull()).toBeNear(stock, stock * 0.05)
+	end)
+
 	t.it("casts excluding the vehicle and every character", function()
 		setup()
 		local seen
@@ -243,22 +268,24 @@ return function(t)
 			expect(body.r00).toBeNear(math.cos(math.rad(30)), 1e-6)
 			expect(body.inertiaY).toBeNear(12 / 12 * (4 + 16), 1e-9)
 
-			local contact = Bridge.newContacts()[1]
-			Bridge.writeContact(contact, nil, 3)
-			expect(contact.hit).toBe(false)
-			Bridge.writeContact(
-				contact,
-				{ Distance = 1.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Ice },
-				3
-			)
-			expect(contact.hit).toBe(true)
-			expect(contact.grip).toBe(0.25)
-			Bridge.writeContact(
-				contact,
-				{ Distance = 3.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Asphalt },
-				3
-			)
-			expect(contact.hit).toBe(false)
+			local seen
+			local answer: any = nil
+			env.setRaycast(function(origin, direction, params)
+				seen = { origin = origin, direction = direction, params = params }
+				return answer
+			end)
+			local filter = { FilterDescendantsInstances = {} }
+			local cast = Bridge.caster(filter)
+			expect((cast(1, 2, 3, 0, -4, 0, 1.2))).toBe(false)
+			expect(seen.origin).toEqual(Vector3.new(1, 2, 3))
+			expect(seen.direction).toEqual(Vector3.new(0, -4, 0))
+			expect(seen.params).toBe(filter)
+			answer = { Distance = 1.5, Normal = Vector3.new(0, 1, 0), Material = Enum.Material.Ice }
+			local hit, distance, nx, ny, nz, grip = cast(1, 2, 3, 0, -4, 0, 1.2)
+			expect(hit).toBe(true)
+			expect(distance).toBe(1.5)
+			expect(Vector3.new(nx, ny, nz)).toEqual(Vector3.new(0, 1, 0))
+			expect(grip).toBe(0.25)
 			expect(Bridge.surfaceGrip(Enum.Material.Asphalt)).toBe(1)
 
 			local anchor = Vector3.new(-2, -1, -5)

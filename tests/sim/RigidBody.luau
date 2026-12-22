@@ -5,7 +5,7 @@
 	advances a single free body at 240 Hz under a force and torque that the
 	caller holds constant between its own (slower) updates. Semi-implicit
 	Euler, box inertia tensor, gyroscopic term included, rotation kept
-	orthonormal. No collisions other than an optional penalty contact that
+	orthonormal. No collisions other than an optional solver contact that
 	stops the hull corners from sinking into the ground (and records that it
 	happened, so a test can assert the suspension never bottomed on the hull).
 
@@ -28,6 +28,7 @@ function RigidBody.new(options: {
 	x: number?,
 	y: number?,
 	z: number?,
+	restitution: number?,
 })
 	local m = options.mass
 	local w, hgt, l = options.width, options.height, options.length
@@ -59,6 +60,7 @@ function RigidBody.new(options: {
 		halfY = hgt / 2,
 		halfZ = l / 2,
 		hullContacts = 0,
+		restitution = options.restitution or 0, -- of the hull on the road
 	}
 end
 
@@ -112,9 +114,12 @@ function RigidBody.step(
 	local r20, r21, r22 = body.r20, body.r21, body.r22
 
 	if ground then
-		-- Penalty contact on the eight hull corners.
-		local stiffness = m * 4000
-		local damping = m * 60
+		-- Solver contact on the eight hull corners, like the engine's: each
+		-- corner that is under the ground and closing gets the impulse that
+		-- stops it (times 1 + restitution when it hits hard), then a slow push
+		-- out of the ground. No friction.
+		local ixx, iyy, izz = m / body.inertiaX, m / body.inertiaY, m / body.inertiaZ
+		local bounce = body.restitution
 		for sx = -1, 1, 2 do
 			for sy = -1, 1, 2 do
 				for sz = -1, 1, 2 do
@@ -126,18 +131,30 @@ function RigidBody.step(
 					local depth = (height - (body.py + oy)) * ny
 					if depth > 0 then
 						body.hullContacts += 1
-						local pvx = body.vx + (body.wy * oz - body.wz * oy)
-						local pvy = body.vy + (body.wz * ox - body.wx * oz)
-						local pvz = body.vz + (body.wx * oy - body.wy * ox)
-						local closing = -(pvx * nx + pvy * ny + pvz * nz)
-						local force = math.max(0, stiffness * depth + damping * closing)
-						local cfx, cfy, cfz = nx * force, ny * force, nz * force
-						fx += cfx
-						fy += cfy
-						fz += cfz
-						tx += oy * cfz - oz * cfy
-						ty += oz * cfx - ox * cfz
-						tz += ox * cfy - oy * cfx
+						local closing = -(
+							(body.vx + body.wy * oz - body.wz * oy) * nx
+							+ (body.vy + body.wz * ox - body.wx * oz) * ny
+							+ (body.vz + body.wx * oy - body.wy * ox) * nz
+						)
+						local target = math.min(depth * 10, 4) -- push-out speed
+						if closing > 4 then
+							target = math.max(target, bounce * closing)
+						end
+						local change = closing + target
+						if change > 0 then
+							local cx, cy, cz = oy * nz - oz * ny, oz * nx - ox * nz, ox * ny - oy * nx
+							local bx = r00 * cx + r10 * cy + r20 * cz
+							local by = r01 * cx + r11 * cy + r21 * cz
+							local bz = r02 * cx + r12 * cy + r22 * cz
+							local ax, ay, az = bx * ixx, by * iyy, bz * izz
+							local push = change / (1 + bx * ax + by * ay + bz * az)
+							body.vx += nx * push
+							body.vy += ny * push
+							body.vz += nz * push
+							body.wx += (r00 * ax + r01 * ay + r02 * az) * push
+							body.wy += (r10 * ax + r11 * ay + r12 * az) * push
+							body.wz += (r20 * ax + r21 * ay + r22 * az) * push
+						end
 					end
 				end
 			end

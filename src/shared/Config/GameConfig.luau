@@ -49,6 +49,7 @@ GameConfig.VehicleAttributes = {
 	Horn = "Horn", -- boolean
 	Plate = "Plate",
 	Callsign = "Callsign",
+	OdometerMiles = "OdometerMiles", -- miles this car has been driven, to 0.01 (Vehicle/Odometer)
 }
 
 -- Names inside a player vehicle Model (built by Shared/Vehicle/VehicleBuilder).

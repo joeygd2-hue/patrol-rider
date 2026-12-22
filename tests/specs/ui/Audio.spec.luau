@@ -515,7 +515,7 @@ return function(t)
 			local engine = localVoice.engine
 			expect(engine).toBeTruthy()
 			expect(#engine.handles).toBe(6)
-			expect(engine.profileId).toBe("v6_sedan")
+			expect(engine.profileId).toBe("v8_sedan") -- the Sentinel is a V8 since round 3
 			expect(ui.controller("AudioController").getScene()).toBe("drive")
 			-- 2D: layers -> EngineIn -> load low-pass -> limiter tremolo -> engine bus
 			local root = audioRoot(ui)

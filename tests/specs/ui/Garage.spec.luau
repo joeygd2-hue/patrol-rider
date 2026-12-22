@@ -188,7 +188,8 @@ return function(t)
 			end
 		end
 		print(string.format("[measure] garage UI: %d instances (models excluded), %d in car models", count, inModels))
-		expect(count).toBeLessThan(700)
+		-- 700 with 14 cars; every further car adds one card of about 16 instances
+		expect(count).toBeLessThan(700 + 16 * (#ui.module("Config/VehicleCatalog").all() - 14))
 		Garage.close()
 	end)
 end
