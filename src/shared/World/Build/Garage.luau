@@ -1,11 +1,10 @@
 --!strict
 --[[
-	Garage — the buildings of the motor pool yard (Config/YardConfig):
+	Garage — the two buildings of the start lot (Config/YardConfig):
 
 		Garage.build(kit, at, anchor)      -- ribbed garage, three open bays; the
 		                                      middle one is the working outfitting bay
-		Garage.showroom(kit, at)           -- glass showroom upstream
-		Garage.carpark(kit, at)            -- open car park downstream
+		Garage.showroom(kit, at)           -- the dealership: a glass showroom upstream
 
 	`at(along, y, deep)` is a pose in the yard: +X with the traffic, +Z away
 	from the road. The server builds floors, walls, roofs, lights and what
@@ -443,42 +442,6 @@ function Garage.showroom(kit: Kit, at: At)
 		strip(kit, inside(index * 46, S.height - 0.6, middle), Vector3.new(0.6, 0.25, S.depth - 10), S.light)
 	end
 	letters(kit, "ShowName", inside(0, 14.6, -0.6), Vector3.new(46, 2.4, 0.3), YardConfig.garage.dark, S.text)
-end
-
-function Garage.carpark(kit: Kit, at: At)
-	local P = YardConfig.carpark
-	local length = P.modules * 25
-	local height = P.levels * 12
-	local middle = P.from + length / 2
-	local body = P.depth - P.facade
-	put(
-		kit,
-		"CarParkBody",
-		at(P.front + P.facade + body / 2 + 0.1, height / 2, middle),
-		Vector3.new(body, height, length),
-		P.wall,
-		Enum.Material.Concrete,
-		{ collide = true }
-	)
-	put(
-		kit,
-		"CarParkRoof",
-		at(P.front + P.depth / 2, height + 0.5, middle),
-		Vector3.new(P.depth + 0.6, 1, length + 0.6),
-		P.roof,
-		Enum.Material.Concrete,
-		{ collide = true }
-	)
-	-- the solid parapet of the ground floor
-	put(
-		kit,
-		"CarParkParapet",
-		at(P.front + 0.05, 1.8, middle),
-		Vector3.new(0.5, 3.5, length),
-		P.roof,
-		Enum.Material.Concrete,
-		{ collide = true }
-	)
 end
 
 return Garage

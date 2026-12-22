@@ -1,10 +1,9 @@
 --!strict
 --[[
-	StagingYard — the modelled pieces of the motor pool yard (Config/YardConfig;
-	World/Build/Staging and Garage build the floors, walls and lights under
-	them): barrier, gate, kerbed islands with their parking stalls, masts, the
-	ribbed garage front with its copper portals, showroom glass, car park
-	decks, covered cars, and the parked patrol cars. Client-built, like all
+	StagingYard — the modelled pieces of the start lot (Config/YardConfig;
+	World/Build/Staging and Garage build the floor, walls and lights under
+	them): masts, the ribbed garage front with its copper portals, the glass
+	of the dealership, and a few parked patrol cars. Client-built, like all
 	dressing; without the road kit plain blocks mark the same things.
 
 		StagingYard.items(at)   -- shape pieces (far) and parked cars (near)
@@ -14,8 +13,6 @@ local Dressing = require(script.Parent.Dressing)
 local Lots = require(script.Parent.Lots)
 local Pieces = require(script.Parent.Pieces)
 local Staging = require(script.Parent.Parent.Build.Staging)
-local Rng = require(script.Parent.Parent.Parent.Core.Rng)
-local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 local YardConfig = require(script.Parent.Parent.Parent.Config.YardConfig)
 
 type Collector = Pieces.Collector
@@ -27,7 +24,6 @@ local STOREY = 12
 local PI = math.pi
 -- Pieces run along Z with their street side on -X; these turn that side ...
 local TO_ROAD = CFrame.Angles(0, -PI / 2, 0) -- ... toward the road
-local TO_GARAGE = CFrame.Angles(0, PI / 2, 0) -- ... away from it
 local WITH_TRAFFIC = CFrame.Angles(0, PI, 0) -- ... downstream
 
 local StagingYard = {}
@@ -42,44 +38,6 @@ end
 -- A stand-in shown only without the kit.
 local function plain(item: Pieces.Item)
 	item.blocks = true
-end
-
-local function walls(P: Collector, at: At)
-	for index, run in Staging.walls() do
-		if index > 6 then
-			break -- the back wall stands in nobody's sight: plain blocks only
-		end
-		local a, b = at(run[1], 0, run[2]).Position, at(run[3], 0, run[4]).Position
-		local length = (b - a).Magnitude
-		local count = math.max(1, math.round(length / MODULE))
-		local step = (b - a) / count
-		for k = 1, count do
-			local middle = a + step * (k - 0.5)
-			piece(P, "Barrier", CFrame.lookAt(middle, middle + step), Vector3.new(1, 1, step.Magnitude / MODULE))
-		end
-	end
-	piece(P, "GateArch", at(0, 0, Y.gate.deep) * TO_ROAD)
-end
-
-local function rows(P: Collector, at: At)
-	for _, row in Y.rows do
-		for _, side in { -1, 1 } do
-			local middle = side * (Y.row.from + Y.row.modules * MODULE / 2)
-			piece(P, "KerbRow", at(middle, 0, row.deep) * TO_GARAGE)
-			for _, face in row.sides do
-				piece(P, "StallRow", at(middle, 0, row.deep) * (if face < 0 then TO_ROAD else TO_GARAGE))
-				for k = 2, Y.row.modules * 2 - 1, 6 do
-					plain(
-						P:box(
-							"FloorJoint",
-							at(side * (Y.row.from + k * Y.stall.width), 0.03, row.deep + face * Y.stall.middle),
-							Vector3.new(1.6, 0.06, 19)
-						)
-					)
-				end
-			end
-		end
-	end
 end
 
 local function masts(P: Collector, at: At)
@@ -123,15 +81,6 @@ local function garage(P: Collector, at: At)
 	end
 end
 
-local function covered(P: Collector, at: At)
-	for _, spot in Y.plinths.at do
-		local stand = at(spot[1], 0, spot[2]) * CFrame.Angles(0, math.rad(Y.plinths.turn), 0)
-		piece(P, "DisplayPlinth", stand)
-		piece(P, "CarCover", stand * CFrame.new(0, 0.85, 0))
-		plain(P:box("AviationRed", stand * CFrame.new(0, 2.6, 0), Vector3.new(7.4, 3.6, 18)))
-	end
-end
-
 local function showroom(P: Collector, at: At)
 	local S = Y.showroom
 	local middle = S.from + S.modules * MODULE / 2
@@ -143,45 +92,13 @@ local function showroom(P: Collector, at: At)
 	end
 end
 
-local function carpark(P: Collector, at: At)
-	local C = Y.carpark
-	local middle = C.from + C.modules * MODULE / 2
-	piece(P, "CarParkFront", at(C.front, 0, middle))
-	piece(P, "CarParkTubes", at(C.front, 0, middle), nil, "ParkLens")
-	for level = 0, C.levels - 1 do
-		plain(
-			P:box(
-				"SodiumDim",
-				at(C.front + C.facade, level * STOREY + 7, middle),
-				Vector3.new(0.6, 6, C.modules * MODULE - 4)
-			)
-		)
-	end
-end
-
 -- Patrol cars standing in the stalls, in the garage and in the showroom.
 local function cars(P: Collector, at: At)
-	local rng = Rng.new(20261222)
 	local function park(frame: CFrame)
 		Lots.car(P, { body = "sedan", color = 1, police = true }, frame)
 	end
-	for _, row in Y.rows do
-		for _, face in row.sides do
-			for _, side in { -1, 1 } do
-				for k = 0, Y.row.modules * 2 - 1 do
-					if rng:Chance(Y.parkedShare) then
-						local along = side * (Y.row.from + (k + 0.5) * Y.stall.width + Y.stall.width / 2)
-						if math.abs(along) < Y.row.from + Y.row.modules * MODULE - 4 then
-							-- nose to the island
-							park(
-								at(along, 0, row.deep + face * Y.stall.middle)
-									* CFrame.Angles(0, if face < 0 then PI else 0, 0)
-							)
-						end
-					end
-				end
-			end
-		end
+	for _, spot in Y.parked do
+		park(at(spot[1], 0, spot[2]) * CFrame.Angles(0, math.rad(spot[3]), 0))
 	end
 	for _, along in { -Y.garage.side.along, Y.garage.side.along } do
 		park(at(along, 0.4, Y.garage.deep + 26))
@@ -194,13 +111,9 @@ end
 
 function StagingYard.items(at: At): ({ Pieces.Item }, { Pieces.Item })
 	local P = Pieces.new()
-	walls(P, at)
-	rows(P, at)
 	masts(P, at)
 	garage(P, at)
-	covered(P, at)
 	showroom(P, at)
-	carpark(P, at)
 	local near = Pieces.new()
 	cars(near, at)
 	return P.items, near.items
@@ -214,8 +127,7 @@ function StagingYard.generate(ctx: Dressing.Ctx)
 	local shape, near = StagingYard.items(function(along: number, y: number, deep: number): CFrame
 		return Staging.at(block, along, deep) * CFrame.new(0, y, 0)
 	end)
-	local centre = Vector3.new(block.center.X, WorldConfig.RoadY, block.center.Z)
-	ctx:addTogether("skyline", StagingYard.KIT, centre, shape)
+	ctx:addTogether("skyline", StagingYard.KIT, block.center, shape)
 	ctx:addAll("medium", StagingYard.KIT, near)
 end
 

@@ -17,7 +17,24 @@ WorldConfig.Staging = require(script.Parent.YardConfig)
 
 WorldConfig.LaneWidth = 14
 WorldConfig.RoadY = 1 -- road surface height on flat ground
-WorldConfig.Bounds = { minX = -8000, maxX = 8000, minZ = -6400, maxZ = 6400 }
+WorldConfig.Bounds = { minX = -13600, maxX = 13400, minZ = -18000, maxZ = 17600 }
+
+-- The expressway network (World/Map; its shape comes from tools/map). Built by
+-- World/Build/Expressway: decks on piers, outer walls, median, tunnels, the
+-- suspension bridge, ground and sea.
+WorldConfig.Expressway = {
+	elevatedFrom = 14, -- studs: a road higher than this stands on piers
+	deck = 3, -- thickness of the slab under the wheels
+	girder = 5, -- depth of the beams under a raised deck
+	wall = 3.5, -- height of the outer walls over the road
+	wallThick = 0.9,
+	median = 3.2,
+	medianThick = 1.6,
+	pierSpacing = 130,
+	pier = 11, -- width of a pier's shaft
+	tunnelHeight = 22, -- clear height
+	seaY = -1.5,
+}
 
 WorldConfig.Speeds = {
 	HighwayStraight = Units.fromMph(75),
