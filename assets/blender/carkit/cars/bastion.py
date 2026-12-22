@@ -299,7 +299,11 @@ def build(levels=2):
     rz = lambda V: 24 * s01(860, 1040, V[:, 1]) * s01(520 + (1088 - V[:, 1]) * .55, 440 + (1088 - V[:, 1]) * .55, np.abs(V[:, 0])); keep, B.shell = B.shell, gate; B.recess(B.region('rear', [(-90, 1088), (505, 1086), (640, 850), (-90, 850)]), None, rz, 36, fine=36); gate, B.shell = B.shell, keep; B.put('Body_trunk', B.parts['Body'].pop())
     gate = B.seam('rear', [(505, 1087), (600, 1093), (770, 1101)], 2.5, None, 4, 40, target=split(gate, B.region('rear', [(470, 1085), (505, 1087), (600, 1093), (770, 1101), (800, 1210), (470, 1210)]), 40), paint=True)
     a, gate, _, eo = cut(gate, B.region('rear', ref([(-90, 822), (188, 820), (200, 806), (190, 768), (176, 757), (-90, 757)], 6)), size=30); B.put('Trim', wall(gate, eo, 34), a.inset(32), color=(14, 14, 15)); B.put('Body_trunk', gate)
-    a, ea, _, _ = B.take(rp(PAD), B.zone((0, .4, .6), .1, (-1, 800, 640, 760, 4100, 4600)), 40); a = a.inset(-5); B.put('Trim', a, wall(a, ea, 12), *[sweep([lookz(tail, x, y) + (0, 3 + .1 * k, 1 + 2 * k) for x in np.linspace(0, 560 - 30 * k, 7)], [(-3, -5), (3, -5), (3, 2), (-3, 2)]) for k, y in enumerate((716, 706, 696))], color=(24, 25, 27))
+    a, ea, _, _ = B.take(rp(PAD), B.zone((0, .4, .6), .1, (-1, 800, 640, 760, 4100, 4600)), 40); a = a.inset(-5)
+    def on_pad(x, t):     # smooth height and depth of the pad, so that the ribs follow it without waves
+        V = a.V / 500; X = np.linspace(0, V[:, 0].max() - .12, 14); near = [V[np.abs(V[:, 0] - q) < .07, 1] for q in X]; lo, hi = (np.polyval(np.polyfit(X, [f(n) for n in near], 2), x / 500) for f in (np.min, np.max))
+        f = lambda x, y: np.stack([x * 0 + 1, x, x * x, x ** 4, y, x * y, y * y], -1); c = np.linalg.lstsq(f(V[:, 0], V[:, 1]), V[:, 2], rcond=None)[0]; y = lo + (hi - lo) * t; return np.array([x, y * 500, (f(np.float64(x / 500), y) @ c) * 500])
+    B.put('Trim', a, wall(a, ea, 12), *[sweep([on_pad(x, t) + (0, 1, 1) for x in np.linspace(0, a.V[:, 0].max() - 50, 7)], [(-3, -5), (3, -5), (3, 2), (-3, 2)]) for t in (.75, .5, .25)], color=(24, 25, 27))
 
     # roof spoiler: from the seam to the trailing edge, dark underside down to the glass
     X = np.array([0, 160, 320, 470, 570, 640, 684.]); A = np.array([lookup(base, x, 3804) for x in X[:-1]] + [(702, 1727, 3804)]); T = np.stack([X, [1773, 1773, 1770, 1766, 1760, 1748, 1718], [4122, 4114, 4096, 4074, 4056, 4036, 3984]], 1); mid = A * .45 + T * .55 + np.array([0, 9, 0]); mid[-1] = (697, 1722, 3890); low = T - (0, 21, 5); low[-1] = T[-1] - (2, 8, 0)
