@@ -391,8 +391,8 @@ function MeshPack.split(mesh: Mesh, maxTriangles: number?, maxVertices: number?,
 		local into = current :: Mesh
 		for corner = index, index + 2 do
 			local vertex = mesh.triangles[corner]
-			local at = remap[vertex]
-			if not at then
+			local at: number = remap[vertex] or 0
+			if at == 0 then
 				at = #into.vertices + 1
 				remap[vertex] = at
 				into.vertices[at] = mesh.vertices[vertex]
@@ -427,11 +427,14 @@ function MeshPack.quad(mesh: Mesh): Quad
 	local up = Vector3.yAxis - normal * normal.Y
 	up = if up.Magnitude > 1e-3 then up.Unit else -Vector3.zAxis
 	local frame = CFrame.lookAt(middle, middle + normal, up)
-	local loX, hiX, loY, hiY = math.huge, -math.huge, math.huge, -math.huge
+	local loX: number, hiX: number = math.huge, -math.huge
+	local loY: number, hiY: number = math.huge, -math.huge
 	for _, v in mesh.vertices do
 		local p = frame:PointToObjectSpace(v)
-		loX, hiX = math.min(loX, p.X), math.max(hiX, p.X)
-		loY, hiY = math.min(loY, p.Y), math.max(hiY, p.Y)
+		loX = math.min(loX, p.X)
+		hiX = math.max(hiX, p.X)
+		loY = math.min(loY, p.Y)
+		hiY = math.max(hiY, p.Y)
 	end
 	return {
 		cframe = frame * CFrame.new((loX + hiX) / 2, (loY + hiY) / 2, 0),
