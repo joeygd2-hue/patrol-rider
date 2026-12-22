@@ -80,6 +80,27 @@ export type OwnedVehicle = {
 	plate: string,
 	odometer: number, -- studs driven
 	pursuits: number,
+	parts: { [string]: number }, -- highest tuning stage owned per category (Config/Tuning)
+	tuning: { [string]: number }, -- fitted stage per category
+	style: { [string]: string }, -- free-form options (Config/VehicleStyle)
+	builds: { SavedBuild },
+}
+
+-- Everything a build holds; `vehicleId` is the car it was made on.
+export type BuildData = {
+	vehicleId: string,
+	loadout: Loadout,
+	tuning: { [string]: number },
+	style: { [string]: string },
+}
+
+export type SavedBuild = BuildData & { name: string }
+
+-- A build someone else can load: by share code or from a player's car.
+export type PublicBuild = BuildData & {
+	name: string,
+	author: string,
+	source: string, -- "code:7K3MQ2ZD" | "player:<userId>", sent back to ApplyBuild
 }
 
 export type Settings = {

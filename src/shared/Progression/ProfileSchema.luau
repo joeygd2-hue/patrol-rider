@@ -27,7 +27,9 @@
 local Economy = require(script.Parent.Parent.Config.Economy)
 local Monetization = require(script.Parent.Parent.Config.Monetization)
 local Ranks = require(script.Parent.Parent.Config.Ranks)
+local Tuning = require(script.Parent.Parent.Config.Tuning)
 local VehicleCatalog = require(script.Parent.Parent.Config.VehicleCatalog)
+local VehicleStyle = require(script.Parent.Parent.Config.VehicleStyle)
 local Types = require(script.Parent.Parent.Types)
 local ProfileTemplate = require(script.Parent.ProfileTemplate)
 local RankMath = require(script.Parent.RankMath)
@@ -102,6 +104,11 @@ ProfileSchema.migrations = {
 		end
 		data.version = 2
 	end,
+	-- 2 -> 3. Garage fields per vehicle (parts, tuning, style, builds): new
+	-- and empty, filled in by validation. Cars, loadouts and plates carry over.
+	[2] = function(data: any)
+		data.version = 3
+	end,
 } :: { [number]: (data: any) -> () }
 
 --------------------------------------------------------------------------
@@ -157,6 +164,58 @@ local function loadoutField(issues: Issues, path: string, value: any): Types.Loa
 	return loadout
 end
 
+-- Tuning stages: whole numbers 0..4 of known categories. Unknown categories
+-- are kept out silently (a category may be renamed); bad stages are an issue.
+local function stagesField(issues: Issues, path: string, value: any): Tuning.Stages
+	if value ~= nil and type(value) ~= "table" then
+		table.insert(issues, path .. ": not a table")
+		return {}
+	end
+	for id, stage in value or {} do
+		if not isFinite(stage) or stage < 0 or stage > Tuning.MAX_STAGE then
+			table.insert(issues, path .. "." .. tostring(id) .. ": invalid stage")
+		end
+	end
+	return Tuning.sanitize(value)
+end
+
+local function styleField(issues: Issues, path: string, value: any): { [string]: string }
+	if value ~= nil and type(value) ~= "table" then
+		table.insert(issues, path .. ": not a table")
+	end
+	return VehicleStyle.sanitize(value)
+end
+
+local function buildsField(issues: Issues, path: string, vehicleId: string, value: any): { Types.SavedBuild }
+	local builds: { Types.SavedBuild } = {}
+	if value == nil then
+		return builds
+	end
+	if type(value) ~= "table" then
+		table.insert(issues, path .. ": not a table")
+		return builds
+	end
+	for index, raw in value do
+		if type(index) ~= "number" or type(raw) ~= "table" or #builds >= ProfileTemplate.MAX_BUILDS then
+			table.insert(issues, path .. ": invalid entry dropped")
+			continue
+		end
+		local name = raw.name
+		if type(name) ~= "string" or #name > ProfileTemplate.MAX_BUILD_NAME or string.find(name, "[^%w %-]") then
+			table.insert(issues, path .. ": invalid name")
+			name = "Build " .. tostring(#builds + 1)
+		end
+		table.insert(builds, {
+			name = name,
+			vehicleId = vehicleId,
+			loadout = loadoutField(issues, path .. ".loadout", raw.loadout),
+			tuning = stagesField(issues, path .. ".tuning", raw.tuning),
+			style = styleField(issues, path .. ".style", raw.style),
+		})
+	end
+	return builds
+end
+
 local function vehiclesField(issues: Issues, value: any): { [string]: Types.OwnedVehicle }
 	local vehicles: { [string]: Types.OwnedVehicle } = {}
 	local count = 0
@@ -176,11 +235,22 @@ local function vehiclesField(issues: Issues, value: any): { [string]: Types.Owne
 			table.insert(issues, path .. ".plate: invalid")
 			plate = ""
 		end
+		local parts = stagesField(issues, path .. ".parts", record.parts)
+		local tuning = stagesField(issues, path .. ".tuning", record.tuning)
+		for id, stage in tuning do
+			-- only owned stages can be fitted
+			local best = math.min(stage, parts[id] or 0)
+			tuning[id] = if best > 0 then best else nil
+		end
 		vehicles[vehicleId] = {
 			loadout = loadoutField(issues, path .. ".loadout", record.loadout),
 			plate = plate or "",
 			odometer = numberField(issues, path .. ".odometer", record.odometer, 0, MAX_STAT, 0, false),
 			pursuits = numberField(issues, path .. ".pursuits", record.pursuits, 0, MAX_STAT, 0, true),
+			parts = parts,
+			tuning = tuning,
+			style = styleField(issues, path .. ".style", record.style),
+			builds = buildsField(issues, path .. ".builds", vehicleId, record.builds),
 		}
 	end
 	return vehicles

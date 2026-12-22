@@ -202,10 +202,55 @@ function VehicleService.despawn(player: Player)
 	VehicleService.Removed:Fire(player)
 end
 
+-- Parks the player's car at `pose` (centre of mass), anchored and server
+-- owned, until `release` (customisation bay). The driver gets out.
+function VehicleService.hold(player: Player, pose: CFrame): boolean
+	local entry = entries[player]
+	if not entry or not entry.root.Parent then
+		return false
+	end
+	entry.serverHeldUntil = math.huge -- no validation, no ownership hand-back
+	setOwner(entry, nil)
+	local humanoid = entry.seat and entry.seat.Occupant
+	if humanoid then
+		humanoid.Sit = false
+	end
+	entry.root.AssemblyLinearVelocity = Vector3.zero
+	entry.root.AssemblyAngularVelocity = Vector3.zero
+	entry.root.Anchored = true
+	entry.model:PivotTo(pose)
+	return true
+end
+
+-- True while the player's car is parked by `hold`.
+function VehicleService.isHeld(player: Player): boolean
+	local entry = entries[player]
+	return entry ~= nil and entry.serverHeldUntil == math.huge
+end
+
+-- Ends a `hold`: the car stands on the ground at `pose` (or a car length or
+-- more behind it when that spot is taken) with its owner at the wheel.
+function VehicleService.release(player: Player, pose: CFrame): boolean
+	local entry = entries[player]
+	if not entry or entry.serverHeldUntil ~= math.huge or not entry.root.Parent then
+		return false
+	end
+	entry.root.Anchored = false
+	place(entry, clearPose({ pose }, entry))
+	entry.serverHeldUntil = 0
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if entry.seat and humanoid then
+		entry.seat:Sit(humanoid)
+	end
+	setOwner(entry, player)
+	return true
+end
+
 -- Puts the player's car back on the nearest lane (stuck / flipped / reset).
 function VehicleService.recover(player: Player): boolean
 	local entry = entries[player]
-	if not entry or not entry.root.Parent then
+	if not entry or not entry.root.Parent or entry.serverHeldUntil == math.huge then
 		return false
 	end
 	local frame = entry.root.CFrame
@@ -233,13 +278,14 @@ local function onOccupant(player: Player, entry: Entry)
 end
 
 -- Spawns the player's vehicle at a spawn point (default HQ) and seats the
--- character. Yields until the world is built. Returns ok, errorCode.
-function VehicleService.deploy(player: Player, vehicleId: string, spawnId: string?): (boolean, string?)
+-- character. Yields until the world is built. `trial`: a test drive, the car
+-- need not be owned. Returns ok, errorCode.
+function VehicleService.deploy(player: Player, vehicleId: string, spawnId: string?, trial: boolean?): (boolean, string?)
 	local def = VehicleCatalog.get(vehicleId)
 	if not def then
 		return false, "unknown_vehicle"
 	end
-	if not GarageService.ownsVehicle(player, vehicleId) then
+	if not trial and not GarageService.ownsVehicle(player, vehicleId) then
 		return false, "not_owned"
 	end
 	if deploying[player] then
@@ -268,6 +314,7 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 	model:SetAttribute(Attr.SirenTone, "off")
 	model:SetAttribute(Attr.Horn, false)
 	model:SetAttribute(Attr.Plate, plate)
+	GarageService.dress(player, vehicleId, model)
 	model:AddTag(GameConfig.Tags.PlayerVehicle)
 	local root = model.PrimaryPart :: BasePart
 	local seatInstance = model:FindFirstChild(GameConfig.VehicleParts.Seat)

@@ -29,6 +29,8 @@
 	nothing here reads a game pass or a Robux product.
 ]]
 
+local Units = require(script.Parent.Parent.Core.Units)
+
 export type Stages = { [string]: number } -- category id -> 0..4 (absent = 0)
 
 export type Effects = {
@@ -63,8 +65,18 @@ Tuning.MAX_STAGE = 4
 Tuning.STAGE_NAMES = { [0] = "STOCK", "STAGE 1", "STAGE 2", "STAGE 3", "STAGE 4" } :: { [number]: string }
 Tuning.ATTRIBUTE_PREFIX = "Tune_"
 
--- Stage 4 is also earned: free once the car has closed this many pursuits.
-Tuning.EARN_PURSUITS = 25
+-- Stage 4 is also earned: free once this car has driven so many miles
+-- (its own odometer). Nobody buys stage 4 any more -> raise the miles.
+Tuning.EARN_MILES = {
+	tires = 40,
+	brakes = 60,
+	suspension = 80,
+	transmission = 110,
+	exhaust = 140,
+	weight = 180,
+	engine = 230,
+	turbo = 280,
+} :: { [string]: number }
 
 -- Price of a stage in a weight-1 category on a tier-1 car (credits), and the
 -- factor per vehicle tier. Income: docs/reports/economy.md. Parts feel free
@@ -303,6 +315,18 @@ function Tuning.price(categoryId: string, stage: number, tier: number): number
 	end
 	local factors = Tuning.TIER_FACTOR
 	return round(base * category.weight * factors[math.clamp(math.floor(tier), 1, #factors)])
+end
+
+-- Odometer studs -> miles.
+function Tuning.miles(odometer: number): number
+	return Units.studsToMeters(odometer) / 1609.344
+end
+
+-- True when `stage` of a category is free because the car has the miles
+-- (stage 4 only). `odometer` in studs, as saved in the profile.
+function Tuning.earned(categoryId: string, stage: number, odometer: number): boolean
+	local miles = Tuning.EARN_MILES[categoryId]
+	return stage == Tuning.MAX_STAGE and miles ~= nil and Tuning.miles(odometer) >= miles
 end
 
 -- Stages fitted to a vehicle model, from its attributes.

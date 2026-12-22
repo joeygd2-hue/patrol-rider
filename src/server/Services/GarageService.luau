@@ -12,7 +12,7 @@
 	Error codes
 	  no_profile          the profile is not loaded (yet)
 	  unknown_vehicle     not in Config/VehicleCatalog
-	  unknown_item        not in Config/Customization
+	  unknown_item        not in Config/Customization or Config/VehicleStyle
 	  owned               already owned (nothing charged)
 	  locked              rank below the vehicle's / item's unlockRank
 	  insufficient_funds  balance below the price
@@ -38,13 +38,17 @@ local TextService = game:GetService("TextService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Customization = require(Shared.Config.Customization)
+local Tuning = require(Shared.Config.Tuning)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local VehicleStyle = require(Shared.Config.VehicleStyle)
 local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
 local PlateRules = require(Shared.Progression.PlateRules)
 local ProfileTemplate = require(Shared.Progression.ProfileTemplate)
 local RankMath = require(Shared.Progression.RankMath)
+local Signal = require(Shared.Core.Signal)
 local Types = require(Shared.Types)
+local StyleApply = require(Shared.Vehicle.StyleApply)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 local DataService = require(script.Parent.DataService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -52,7 +56,11 @@ local MonetizationService = require(script.Parent.MonetizationService)
 
 local log = Log.scope("Garage")
 
-local GarageService = {}
+local GarageService = {
+	-- (player, vehicleId): loadout, tuning, style or plate of a car changed.
+	-- TuningService re-dresses the deployed car on it.
+	Changed = Signal.new() :: Signal.Signal<Player, string>,
+}
 
 local PLATE_PASS = "custom_plates"
 
@@ -78,15 +86,15 @@ local function ownsItem(player: Player, profile: any, itemId: string): boolean
 	return item.price == 0 and rankOf(profile) >= item.unlockRank
 end
 
--- Filters plate text for broadcast. Yields. Returns the filtered text, or nil
--- and an error code.
-local function filterPlate(player: Player, text: string): (string?, string?)
+-- Filters player-written text for broadcast. Yields. Returns the filtered
+-- text, or nil and "filtered" | "filter_unavailable".
+function GarageService.filterText(player: Player, text: string): (string?, string?)
 	local ok, result = pcall(function(): string
 		local filterResult = TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
 		return filterResult:GetNonChatStringForBroadcastAsync()
 	end)
 	if not ok then
-		log.warn("plate filter for %s failed: %s", player.Name, tostring(result))
+		log.warn("text filter for %s failed: %s", player.Name, tostring(result))
 		return nil, "filter_unavailable"
 	end
 	if not PlateRules.passedFilter(text, result) then
@@ -127,6 +135,36 @@ function GarageService.getLoadout(player: Player, vehicleId: string): (Types.Loa
 		plate = owned.plate
 	end
 	return loadout, plate
+end
+
+-- Fitted tuning stages of an owned vehicle ({} otherwise). Does not yield.
+function GarageService.getTuning(player: Player, vehicleId: string): Tuning.Stages
+	local profile = DataService.getProfile(player)
+	local owned = profile and profile.vehicles[vehicleId]
+	return if owned then table.clone(owned.tuning) else {}
+end
+
+-- Style of an owned vehicle, limited to kits the player owns.
+function GarageService.getStyle(player: Player, vehicleId: string): { [string]: string }
+	local profile = DataService.getProfile(player)
+	local owned = profile and profile.vehicles[vehicleId]
+	if not profile or not owned then
+		return {}
+	end
+	return VehicleStyle.sanitize(owned.style, function(kitId: string): boolean
+		return profile.items[kitId] == true
+	end)
+end
+
+-- Puts the player's style and Tune_<category> attributes on a freshly built
+-- model that already wears its loadout. Does not yield.
+function GarageService.dress(player: Player, vehicleId: string, model: Model)
+	local def = VehicleCatalog.get(vehicleId)
+	if def then
+		local loadout = GarageService.getLoadout(player, vehicleId)
+		StyleApply.apply(model, def, loadout, GarageService.getStyle(player, vehicleId))
+		Tuning.write(model, GarageService.getTuning(player, vehicleId))
+	end
 end
 
 -- Buys a vehicle with credits. Returns ok, errorCode?. Does not yield.
@@ -173,26 +211,28 @@ function GarageService.selectVehicle(player: Player, vehicleId: string): (boolea
 	return true, nil
 end
 
--- Buys a customization item. Returns ok, errorCode?. Does not yield.
+-- Buys a customization item or a VehicleStyle kit. Returns ok, errorCode?. Does not yield.
 function GarageService.purchaseItem(player: Player, itemId: string): (boolean, string?)
 	local profile = DataService.getProfile(player)
 	if not profile then
 		return false, "no_profile"
 	end
 	local item = Customization.getItem(itemId)
-	if not item then
+	local kit = VehicleStyle.getKit(itemId)
+	local offer = item or kit
+	if not offer then
 		return false, "unknown_item"
 	end
 	if profile.items[itemId] then
 		return false, "owned"
 	end
-	if item.passKey and not MonetizationService.hasPass(player, item.passKey) then
+	if item and item.passKey and not MonetizationService.hasPass(player, item.passKey) then
 		return false, "pass_required"
 	end
-	if rankOf(profile) < item.unlockRank then
+	if rankOf(profile) < offer.unlockRank then
 		return false, "locked"
 	end
-	local code = EconomyService.purchase(player, item.price, "item", itemId, function(target)
+	local code = EconomyService.purchase(player, offer.price, "item", itemId, function(target)
 		target.items[itemId] = true
 	end)
 	if code then
@@ -225,6 +265,7 @@ function GarageService.applyLoadout(player: Player, vehicleId: string, loadout: 
 			owned.loadout = clean
 		end
 	end)
+	GarageService.Changed:Fire(player, vehicleId)
 	return true, nil
 end
 
@@ -260,7 +301,7 @@ function GarageService.setPlateText(player: Player, vehicleId: string, text: str
 		return false, "busy"
 	end
 	plateBusy[player] = true
-	local filtered, filterError = filterPlate(player, normalized)
+	local filtered, filterError = GarageService.filterText(player, normalized)
 	plateBusy[player] = nil
 	if not filtered then
 		return false, filterError
@@ -286,7 +327,7 @@ local function refilterPlates(player: Player)
 		return
 	end
 	for vehicleId, typed in table.clone(profile.plates) do
-		local filtered = filterPlate(player, typed)
+		local filtered = GarageService.filterText(player, typed)
 		if player.Parent == nil then
 			return
 		end
