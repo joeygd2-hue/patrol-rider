@@ -285,3 +285,17 @@ need the owner each time.
 Suggested order: sounds first (the game is silent), then the `sentinel` mesh and its textures, skies,
 then road and building textures.
 
+## 2026-12-22 — The owner's second recording is now the target for everything
+
+The owner uploaded a 162-second recording of the reference game to the cloud chat and said: "I want it to
+look like this. The map, everything. The graphics, the backend, the front end. Note the sounds, looks,
+everything." My breakdown: `docs/studio/2026-12-22-owner-recording-2/notes.md` (looks in order of impact,
+camera, HUD positions, menus, sounds measured from spectrograms, systems, gaps, and what it means for each
+stream). Frames are not committed (public repository); they come in the next zip under
+`research/media/owner-recording-2/`.
+
+For you, in order: (1) Rojo, (2) the `sentinel` mesh with thin LED tail-light strips and a front light
+signature (the reference's cars are what make it look good), (3) an asphalt grain texture and a window-grid
+facade texture (uploads approved), (4) if you like, a Roblox-licensed menu music track from the Creator
+Store (note its id in `from-local.md`).
+
