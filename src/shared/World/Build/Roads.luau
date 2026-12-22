@@ -680,8 +680,15 @@ function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 	if terrain then
 		local grass = terrain
 		table.insert(jobs, function()
-			grass.Decoration = true
-			grass.GrassLength = VEG.grassLength
+			-- HOT-FIX (local session, 2026-12-22): Terrain.Decoration cannot be written by game
+			-- scripts in the engine ("lacking capability PluginOrOpenCloud") and the error stopped
+			-- WorldService.Start. It has to be set in the place file (default.project.json).
+			pcall(function()
+				grass.Decoration = true
+			end)
+			pcall(function()
+				grass.GrassLength = VEG.grassLength
+			end)
 			grass:SetMaterialColor(Enum.Material.Grass, VEG.grassColor)
 			for _, block in Roads.vergeBlocks(plan) do
 				grass:FillBlock(block.cframe, block.size, Enum.Material.Grass)
