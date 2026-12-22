@@ -77,7 +77,7 @@ Headquarters is now on both sides of Meridian Avenue, z -4170 to -3690.
 |---|---|---|
 | 39 | **Loading screen, then the menu over the live scene with your car at headquarters, day and night** | `STAGES`, `TIPS`; `MenuScene.RADIUS` / `HEIGHT` / `PERIOD` |
 | 40 | **HUD at 13:00 and 01:00: everything readable, the car's rear and plate not covered** | `Theme.Transparency.Hud`; `HudLayout.CLEAR_X0` / `CLEAR_X1` / `CLEAR_Y` |
-| 41 | Headings come out heavy italic | `HEADING_FAMILY` |
+| 41 | The logo and the lime button come out heavy italic, everything else upright | `HEADING_FAMILY` |
 | 42 | Garage: car view, stat bars, card thumbnails, frame time while scrolling | `GaragePreview.THUMB_VIEW`, `GarageViews.CARD_HEIGHT` |
 | 43 | Minimap at night; full map (M): hitch on first open? | `Theme.Map`, `MapViews.RIGHT_RESERVE` |
 | 44 | Settings, daily orders (claim one) | `SettingsRows.ROW_HEIGHT` |
