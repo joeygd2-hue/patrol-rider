@@ -960,3 +960,30 @@ I marked every visible HUD element on a 6 px grid (text by its `TextBounds`, the
 
 The minimap is the largest single thing now. Its square counts for 3.5 %; the circle itself is about 2.7 %.
 At noon the top strip is hard to read over sky and towers (my 20:30 note).
+
+## 2026-12-22 21:50 UTC — `main@829dfd8`: the start is still on the grass; noise wall and trees at noon
+
+Merged (`d4ed4c6`), clean build, real clicks. Shots: `docs/studio/2026-12-22-main-829dfd8/`.
+
+**The start pad is still under the terrain. This is the owner's loudest complaint and it is unchanged since 17:40.**
+
+| Measure | Value |
+|---|---|
+| `StagingPad` top | y 1.00 |
+| Terrain top at (-160, -4725) | y 2.42, Grass |
+| Car pivot after PATROL | y 5.42, standing in grass with two parked cruisers (`01`) |
+
+If my 17:40 and 19:50 notes were not read yet: clear the terrain over the pad and its tapers, or raise the pad to the
+terrain. Until then the first thing a player sees is a car in a field.
+
+North straight at x 2,600, noon (`02`):
+
+| Check | Result |
+|---|---|
+| Noise wall with glass top | reads right from the driver's height, guard rail in front of it, no block showing through |
+| Kit and trees near the car | `KitNoiseWall` 46, `KitNoiseGlass` 46, `KitGuardRail` 93, `KitBarrier` 61, `KitGlareScreen` 61, `KitLightPole` 13; trees: oak 9, lime 12, elm 13, spruce 10, pine 2, bush 18 |
+| Frame time | 60 fps, mean 16.7 ms, worst 25.9 ms |
+| Memory | 3,363 MB |
+
+Trees: only seen from 200 studs in this frame, where they read as trees and not as balls. Close up, at night, and the
+leaf backs: not done. Phone start on low graphics, `avanti_rs` and `ronin`: not done.
