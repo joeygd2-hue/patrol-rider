@@ -36,6 +36,8 @@ return function(t)
 			return "FF8800"
 		elseif option.kind == "digits" then
 			return "417"
+		elseif option.kind == "level" then
+			return "-3"
 		end
 		for _, choice in option.choices do
 			if choice.id ~= option.default then
@@ -62,6 +64,16 @@ return function(t)
 		end
 		expect(Style.isValid("unit", "12345")).toBe(false)
 		expect(Style.isValid("unit", "1a")).toBe(false)
+	end)
+
+	t.it("sound levels are whole steps inside the range and survive the model attribute", function()
+		for value, good in { ["6"] = true, ["-6"] = true, ["0"] = true, ["7"] = false, ["+2"] = false, ["1.5"] = false } do
+			expect(Style.isValid("exhaustPop", value)).toBe(good)
+		end
+		local style = { exhaustPop = "-4", sirenLow = "5", muffler = "delete" }
+		expect(Style.decode(Style.encode(style))).toEqual(style)
+		expect(Style.level(style, "exhaustPop")).toBe(-4)
+		expect(Style.level(nil, "exhaustBass")).toBe(0)
 	end)
 
 	t.it("sanitize drops unknown, malformed, default and unowned values", function()
@@ -92,7 +104,9 @@ return function(t)
 			all[option.id] = another(option)
 			StyleApply.dress(model, def, loadout, style, { engine = 2 })
 			local changed = fingerprint(model)
-			if option.id ~= "underglow" and changed == base then
+			-- underglow is off on duty; the sound options are only heard
+			local silent = option.id == "underglow" or option.kind == "level" or option.id == "muffler"
+			if not silent and changed == base then
 				error(option.id .. " does not change the car")
 			end
 			StyleApply.dress(model, def, loadout, style, { engine = 2 })

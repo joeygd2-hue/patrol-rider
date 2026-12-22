@@ -349,6 +349,26 @@ return function(t)
 			)
 		end)
 
+		t.it("sport and delete mufflers open the exhaust, the sliders move one band each", function()
+			local _, profile = EngineAudio.resolve("sentinel", "v8_sedan")
+			local function voiced(muffler, pop, throat, bass)
+				return EngineAudio.tune(profile, nil, { muffler = muffler, pop = pop, throat = throat, bass = bass })
+			end
+			local stock, sport, delete = voiced("stock", 0, 0, 0), voiced("sport", 0, 0, 0), voiced("delete", 0, 0, 0)
+			expect(stock).toEqual(EngineAudio.tune(profile, nil))
+			for _, key in { "levelDb", "onHz", "drive", "crackle", "popVolume" } do
+				expect(sport[key]).toBeGreaterThan(stock[key])
+				expect(delete[key]).toBeGreaterThan(sport[key])
+			end
+			local tuned = voiced("stock", 4, -3, 6)
+			expect(tuned.highDb - stock.highDb).toBeNear(4, 1e-6)
+			expect(tuned.midDb - stock.midDb).toBeNear(-3, 1e-6)
+			expect(tuned.lowDb - stock.lowDb).toBeNear(6, 1e-6)
+			expect(tuned.popVolume).toBeGreaterThan(stock.popVolume)
+			expect(tuned.levelDb).toBe(stock.levelDb)
+			expect(voiced("nonsense", 0, 0, 0)).toEqual(stock)
+		end)
+
 		t.it("ignores bad stages and fits a turbo to an engine without one", function()
 			local _, p = EngineAudio.resolve("warden", nil)
 			local stock = EngineAudio.tune(p, nil)

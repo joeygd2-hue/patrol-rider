@@ -20,7 +20,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Customization = require(Shared.Config.Customization)
-local Sirens = require(Shared.Config.Sirens)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleStyle = require(Shared.Config.VehicleStyle)
 local Log = require(Shared.Core.Log)
@@ -39,6 +38,7 @@ local BayView = require(UI.Bay.BayView)
 local BayBuilds = require(script.Parent.BayBuilds)
 local BayCamera = require(script.Parent.BayCamera)
 local BayScene = require(script.Parent.BayScene)
+local BaySounds = require(script.Parent.BaySounds)
 
 local Controllers = Client:WaitForChild("Controllers")
 local AudioController = require(Controllers.AudioController)
@@ -70,7 +70,6 @@ local BayEditor = {}
 
 BayEditor.MESSAGE_SECONDS = 5
 BayEditor.APPLIED_SECONDS = 2.5
-BayEditor.SOUND_SECONDS = 3 -- siren and horn samples
 BayEditor.DRESS_RATE = 0.08 -- while dragging a colour, seconds between repaints
 
 BayEditor.ERRORS = {
@@ -109,6 +108,8 @@ local function call(remote: string, ...: any): (boolean, any)
 	return ok and accepted == true, detail
 end
 
+local AUDIBLE = { exhaust = true, turbo = true, engine = true } :: { [string]: boolean } -- parts the engine note changes with
+
 function BayEditor.new(options: {
 	def: VehicleCatalog.VehicleDef,
 	scene: BayScene.Scene,
@@ -130,8 +131,7 @@ function BayEditor.new(options: {
 	local appliedUntil = 0
 	local warned = false
 	local dressIn: number? = nil
-	local sample: AudioController.LoopHandle? = nil
-	local sampleUntil = 0
+	local sounds = BaySounds.new(def)
 	local editor = {} :: any
 	local builds: BayBuilds.Pages
 
@@ -168,33 +168,6 @@ function BayEditor.new(options: {
 		dressIn = nil
 		local shown = editor.current()
 		scene.dress(shown.loadout, shown.style, shown.tuning)
-	end
-
-	local function stopSample()
-		if sample then
-			sample.destroy()
-			sample = nil
-		end
-	end
-	-- Plays a siren set or horn for a moment.
-	local function playSample(slot: string, itemId: string)
-		stopSample()
-		local item = Customization.getItem(itemId)
-		local visual: { [string]: any } = if item and item.visual then item.visual else {}
-		local sound: string? = nil
-		local pitch = 1
-		if slot == "siren" then
-			sound, pitch = Sirens.soundFor(visual.siren, "wail")
-		elseif slot == "horn" then
-			sound = Sirens.hornSound(visual.horn)
-		end
-		if sound then
-			local handle = AudioController.play2D(sound)
-			handle.setPitch(pitch)
-			handle.play()
-			sample = handle
-			sampleUntil = os.clock() + BayEditor.SOUND_SECONDS
-		end
 	end
 
 	function editor.say(text: string, good: boolean?)
@@ -304,6 +277,19 @@ function BayEditor.new(options: {
 		local def2 = info()
 		if def2.kind == "color" then
 			v.showColor(colourOf(def2.option), VehicleStyle.SWATCHES)
+		elseif def2.kind == "levels" then
+			local shown = editor.current()
+			local rows = {}
+			for _, option in def2.options do
+				local about = VehicleStyle.get(option) :: VehicleStyle.OptionDef
+				table.insert(rows, {
+					id = option,
+					name = about.name,
+					unit = if option == "sirenPitch" then "" else " dB",
+					value = VehicleStyle.level(shown.style, option),
+				})
+			end
+			v.showLevels(rows, VehicleStyle.LEVEL_MAX)
 		elseif def2.kind == "text" then
 			local owned = car()
 			if page == "unit" then
@@ -334,6 +320,9 @@ function BayEditor.new(options: {
 		saved = "SAVE overwrites the slot with the car as it is now.",
 		find = "Builds of officers on this server are listed below.",
 		underglow = "Lit only while you are off duty.",
+		muffler = "Everyone near you hears it. One kit, every car.",
+		exhaustSound = "Pop, throat and bass of the exhaust. Everyone near you hears it.",
+		sirenSound = "Pitch and tone of your siren. Everyone near you hears it.",
 	} :: { [string]: string }
 
 	local function drawAction(v: BayView.View)
@@ -407,7 +396,7 @@ function BayEditor.new(options: {
 		end
 		page = target
 		message = ""
-		stopSample()
+		sounds.stop()
 		if picked or viewing then
 			picked, viewing = nil, nil
 			dress()
@@ -460,7 +449,10 @@ function BayEditor.new(options: {
 		end
 		choose(tile)
 		if tile.action.slot and tile.action.item then
-			playSample(tile.action.slot, tile.action.item)
+			sounds.item(tile.action.slot, tile.action.item, editor.current().style)
+		elseif tile.action.option == "muffler" or (tile.action.category and AUDIBLE[tile.action.category]) then
+			local shown = editor.current()
+			sounds.rev(shown.tuning, shown.style)
 		end
 		dress()
 		editor.refresh()
@@ -569,6 +561,38 @@ function BayEditor.new(options: {
 		end
 	end
 
+	-- A sound slider: heard at once when it is let go.
+	local function level(option: string, value: number, final: boolean)
+		if info().kind ~= "levels" or busy then
+			return
+		end
+		local text = string.format("%d", value)
+		local state, note, price = BayMenu.styleState(context(), option, text)
+		local kit = VehicleStyle.getKit((VehicleStyle.get(option) :: any).kit) :: VehicleStyle.KitDef
+		choose({
+			id = option,
+			name = kit.name,
+			state = state,
+			price = price,
+			note = note,
+			detail = kit.name .. ":  " .. kit.blurb,
+			action = { kind = "style", option = option, value = text },
+		})
+		if final then
+			local shown = editor.current()
+			if page == "sirenSound" then
+				local item = Customization.getItem(shown.loadout.siren or "")
+				local visual: { [string]: any } = if item and item.visual then item.visual else {}
+				sounds.siren(visual.siren, shown.style)
+			else
+				sounds.rev(shown.tuning, shown.style)
+			end
+			editor.refresh()
+		elseif view then
+			drawAction(view)
+		end
+	end
+
 	editor.handlers = {
 		close = options.exit,
 		back = function()
@@ -591,6 +615,7 @@ function BayEditor.new(options: {
 			builds.press(page, index, name, if box and box:IsA("TextBox") then box.Text else "")
 		end,
 		color = colour,
+		level = level,
 	}
 
 	function editor.attach(v: BayView.View)
@@ -627,9 +652,7 @@ function BayEditor.new(options: {
 			end
 		end
 		local now = os.clock()
-		if sample and now > sampleUntil then
-			stopSample()
-		end
+		sounds.step(dt)
 		if (message ~= "" and now > messageUntil) or (appliedUntil > 0 and now > appliedUntil) then
 			if now > messageUntil then
 				message = ""
@@ -646,7 +669,7 @@ function BayEditor.new(options: {
 
 	function editor.destroy()
 		alive = false
-		stopSample()
+		sounds.stop()
 	end
 
 	builds = BayBuilds.new({

@@ -5,7 +5,7 @@
 	page shows and what state each tile is in. BayView draws it, BayController
 	acts on it, the server decides everything that costs something.
 
-	Page kinds: "grid" (tiles), "color" (mixer + swatches), "text" (one text
+	Page kinds: "grid" (tiles), "color" (mixer + swatches), "levels" (sliders), "text" (one text
 	field), "saved" (build slots), "find" (codes and other officers).
 
 	Tile states
@@ -71,6 +71,7 @@ type PageDef = {
 	slot: string?, -- Customization slot of an item page
 	category: string?, -- Tuning category of a parts page
 	option: string?, -- VehicleStyle option of a style page
+	options: { string }?, -- VehicleStyle options of a "levels" page
 	lights: boolean?, -- emergency lights on while the page is open
 }
 
@@ -104,6 +105,7 @@ local function page(tab: string, id: string, title: string, icon: string, shot: 
 		slot = source.slot,
 		category = source.category,
 		option = source.option,
+		options = source.options,
 		lights = source.lights,
 	}
 	table.insert(children[tab], id)
@@ -137,6 +139,11 @@ for _, category in Tuning.categories do
 		{ category = category.id }
 	)
 end
+page("performance", "muffler", "MUFFLER", "exhaust", "exhaust", { option = "muffler" })
+page("performance", "exhaustSound", "EXHAUST SOUND", "exhaust", "exhaust", {
+	kind = "levels",
+	options = { "exhaustPop", "exhaustThroat", "exhaustBass" },
+})
 page("performance", "setup", "SETUP", "setup", "rear34", { slot = "setup" })
 
 page("cosmetic", "rims", "RIMS", "rims", "wheel", { slot = "rims" })
@@ -166,6 +173,11 @@ page("lights", "pattern", "PATTERN", "pattern", "front34", { slot = "pattern", l
 page("lights", "lightcolor", "COLORS", "lightcolor", "front34", { slot = "lightcolor", lights = true })
 page("lights", "aux", "AUX LIGHTS", "aux", "front", { slot = "aux", lights = true })
 page("lights", "siren", "SIREN SET", "siren", "front34", { slot = "siren", lights = true })
+page("lights", "sirenSound", "SIREN SOUND", "siren", "front34", {
+	kind = "levels",
+	options = { "sirenPitch", "sirenHigh", "sirenLow" },
+	lights = true,
+})
 page("lights", "horn", "HORN", "horn", "front", { slot = "horn" })
 
 page("department", "livery", "LIVERY", "livery", "side", { slot = "livery" })

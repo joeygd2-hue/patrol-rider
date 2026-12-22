@@ -375,11 +375,23 @@ EngineAudio.TUNING = {
 	stockLevelDb = { shut = -3, open = 1 },
 }
 
+-- The muffler and the three tone sliders of the garage (VehicleStyle options
+-- muffler, exhaustPop, exhaustThroat, exhaustBass). `open` moves the exhaust
+-- that share of the way to straight pipes. "Delete sounds like sport" ->
+-- raise delete.open / levelDb; "too much" -> lower crackle first.
+EngineAudio.MUFFLER = {
+	stock = { open = 0, levelDb = 0, crackle = 0, pop = 0, bark = 0 },
+	sport = { open = 0.35, levelDb = 1.5, crackle = 1.5, pop = 0.08, bark = 0.15 },
+	delete = { open = 0.8, levelDb = 3.5, crackle = 4, pop = 0.22, bark = 0.35 },
+} :: { [string]: { open: number, levelDb: number, crackle: number, pop: number, bark: number } }
+
 -- Remote cars (rpm guessed from replicated speed): throttle guess from the
 -- acceleration (studs/s^2).
 EngineAudio.REMOTE = { accelOn = 6, decelOff = -6, cruiseThrottle = 0.35, gears = 6 }
 
 export type Stages = { exhaust: number, turbo: number, engine: number }
+-- The garage's exhaust voicing: decibels of the three bands.
+export type Voicing = { muffler: string, pop: number, throat: number, bass: number }
 
 -- The effect of one car's exhaust and garage stages on its sound.
 export type Tune = {
@@ -445,14 +457,18 @@ end
 
 -- What the garage stages make of a profile. Every stage of the exhaust is
 -- louder, brighter and more overdriven than the one before. A turbo stage on an engine
--- without forced induction fits one. Pure.
-function EngineAudio.tune(p: Profile, stages: { [string]: any }?): Tune
+-- without forced induction fits one. The voicing (muffler, tone sliders) comes
+-- on top. Pure.
+function EngineAudio.tune(p: Profile, stages: { [string]: any }?, voicing: Voicing?): Tune
 	local exhaust = stageOf(stages, "exhaust")
 	local turbo = stageOf(stages, "turbo")
 	local engine = stageOf(stages, "engine")
 	local T = EngineAudio.TUNING
 	local open = math.clamp(p.open, 0, 1)
 	local openness = open + (1 - open) * exhaust / EngineAudio.STAGES
+	local muffler = EngineAudio.MUFFLER[if voicing then voicing.muffler else "stock"] or EngineAudio.MUFFLER.stock
+	openness += (1 - openness) * muffler.open
+	local pop = if voicing then voicing.pop else 0
 	local shut, wide = EngineAudio.EXHAUST.shut, EngineAudio.EXHAUST.open
 	local drive = math.clamp(lerp(shut.drive, wide.drive, openness ^ 1.4) + T.engine.drive * engine, 0, 0.7)
 	-- half of what the overdrive adds in loudness is taken out again, the rest is the point
@@ -468,17 +484,23 @@ function EngineAudio.tune(p: Profile, stages: { [string]: any }?): Tune
 	return {
 		levelDb = lerp(T.stockLevelDb.shut, T.stockLevelDb.open, open)
 			+ T.exhaust.levelDb * exhaust
-			+ T.engine.levelDb * engine,
+			+ T.engine.levelDb * engine
+			+ muffler.levelDb,
 		onHz = shut.onHz * (wide.onHz / shut.onHz) ^ openness,
 		offHz = shut.offHz * (wide.offHz / shut.offHz) ^ openness,
-		lowDb = lerp(shut.lowDb, wide.lowDb, openness) + makeup,
-		midDb = lerp(shut.midDb, wide.midDb, openness) + makeup,
-		highDb = lerp(shut.highDb, wide.highDb, openness) + makeup,
+		lowDb = lerp(shut.lowDb, wide.lowDb, openness) + makeup + (if voicing then voicing.bass else 0),
+		midDb = lerp(shut.midDb, wide.midDb, openness) + makeup + (if voicing then voicing.throat else 0),
+		highDb = lerp(shut.highDb, wide.highDb, openness) + makeup + pop,
 		drive = drive,
-		crackle = p.crackle + T.exhaust.crackle * exhaust,
+		-- more or fewer pops with the pop slider, never pops on a car that has none
+		crackle = (p.crackle + T.exhaust.crackle * exhaust + muffler.crackle) * (1 + pop / 12),
 		crackleTime = 0.9 + T.exhaust.crackleTime * exhaust,
-		popVolume = 0.55 + T.exhaust.popVolume * exhaust,
-		bark = if p.bark > 0 or exhaust > 0 then p.bark + T.exhaust.bark * exhaust else 0,
+		popVolume = (0.55 + T.exhaust.popVolume * exhaust + muffler.pop) * 10 ^ (pop / 20),
+		bark = if p.bark > 0
+				or exhaust > 0
+				or muffler.bark > 0
+			then p.bark + T.exhaust.bark * exhaust + muffler.bark
+			else 0,
 		launch = if exhaust >= 2 then exhaust - 1 else 0,
 		limiterDepth = math.clamp(EngineAudio.LIMITER.depth + T.engine.limiterDepth * engine, 0, 1),
 		limiterShots = T.engine.limiterShots * math.max(exhaust, engine) * (if exhaust > 0 then 1 else 0),
