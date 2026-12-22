@@ -35,6 +35,7 @@ local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
+local Layout = require(UI.Layout)
 local Theme = require(UI.Theme)
 local BayIcons = require(UI.Bay.BayIcons)
 local BayKit = require(UI.Bay.BayKit)
@@ -55,6 +56,7 @@ export type Scene = {
 	isOpen: (id: string) -> boolean,
 	closeAll: () -> (),
 	showSpots: (visible: boolean) -> (),
+	look: (eye: Vector3) -> (),
 	step: (dt: number) -> (),
 	destroy: () -> (),
 }
@@ -73,8 +75,10 @@ local BayScene = {}
 
 BayScene.TITLE = "CUSTOMIZATION"
 BayScene.TITLE_DISTANCE = 30 -- studs ahead of the ring: hidden by the car -> raise TITLE_HEIGHT
-BayScene.TITLE_HEIGHT = 9.5
-BayScene.TITLE_LAYERS = 6 -- depth of the letters: stacked copies, 0.35 studs apart
+BayScene.TITLE_HEIGHT = 8.5
+BayScene.TITLE_LAYERS = 6 -- depth of the letters: stacked copies, 0.22 studs apart
+BayScene.SPOT = 44 -- hot spot size in pixels; phones get SPOT_SMALL (they are close together there)
+BayScene.SPOT_SMALL = 34
 BayScene.SWING = 4.5 -- panel speed, 1/s
 BayScene.ANGLES = { hood = 52, trunk = 62, doorL = 58, doorR = 58 }
 -- Without a bay in the world the scene floats here, out of sight of the map.
@@ -119,8 +123,8 @@ local function buildTitle(parent: Instance, spot: CFrame)
 		local sheet = prop(
 			parent,
 			"Title",
-			base * CFrame.new(0, 0, -(layer - 1) * 0.35),
-			Vector3.new(76, 13, 0.05),
+			base * CFrame.new(0, 0, -(layer - 1) * 0.22),
+			Vector3.new(60, 8, 0.05),
 			Theme.Color.White,
 			SMOOTH
 		)
@@ -139,8 +143,8 @@ local function buildTitle(parent: Instance, spot: CFrame)
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
 			Text = BayScene.TITLE,
-			FontFace = Theme.Font.HeadingUpright,
-			TextSize = 100,
+			FontFace = Theme.Font.Block,
+			TextSize = 62,
 			TextColor3 = if front then Theme.Color.White else rgb(150, 154, 162),
 			Parent = gui,
 		})
@@ -285,7 +289,7 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 	car:PivotTo(spot * CFrame.new(0, g.chassisY, 0))
 	car.Parent = folder
 	buildTitle(folder, spot)
-	local bench = make("Folder", { Name = "UnderPanels", Parent = folder })
+	local bench = make("Folder", { Name = "UnderPanels" }) -- shown while a panel is up
 
 	-- the bay's own wall sign would show through the letters
 	local sign = if found then workspace:FindFirstChild("BayTitle", true) else nil
@@ -330,36 +334,43 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 				now = if before then before.now else 0,
 			}
 		end
-		local panels: { [string]: BasePart } = {}
-		local body = car:FindFirstChild("Body") or car
-		for _, part in body:GetDescendants() do
-			if part:IsA("BasePart") then
-				local panel = part:GetAttribute("Panel")
-				if part.Name == "DoorL" or part.Name == "DoorR" then
-					panels[part.Name] = part
-				elseif (panel == "hood" or panel == "trunk") and not panels[panel] then
-					panels[panel] = part
-				end
+		-- a mesh rig stands in its own container; the parts it hides swing along
+		local rig = car:FindFirstChild("MeshCar")
+		local panels: { [string]: { BasePart } } = {}
+		for _, part in car:GetDescendants() do
+			if not part:IsA("BasePart") then
+				continue
+			end
+			local id: any = part:GetAttribute("Panel")
+			if part.Name == "DoorL" or part.Name == "DoorR" then
+				id = if rig then nil else part.Name -- meshes have all doors in one piece
+			elseif id ~= "hood" and id ~= "trunk" then
+				id = nil
+			end
+			if id then
+				local list = panels[id] or {}
+				panels[id] = list
+				-- the visible one leads: it sets the hinge line
+				table.insert(list, if rig and part:IsDescendantOf(rig) then 1 else #list + 1, part)
 			end
 		end
-		if panels.hood then
-			add("hood", panels.hood, {}, true, 0)
-		end
-		if panels.trunk then
-			add("trunk", panels.trunk, {}, false, 0)
+		for id, rear in { hood = true, trunk = false } :: { [string]: boolean } do
+			local list = panels[id]
+			if list then
+				add(id, table.remove(list, 1) :: BasePart, list, rear, 0)
+			end
 		end
 		for _, side in { "L", "R" } do
-			local door = panels["Door" .. side]
-			if door then
-				local extra: { BasePart } = {}
+			local list = panels["Door" .. side]
+			if list then
 				for _, name in { "DoorCard" .. side, "Mirror" .. side } do
 					local piece = car:FindFirstChild(name, true)
 					if piece and piece:IsA("BasePart") then
-						table.insert(extra, piece)
+						table.insert(list, piece)
 					end
 				end
 				-- opens away from the car
-				add("door" .. side, door, extra, false, if side == "L" then -1 else 1)
+				add("door" .. side, table.remove(list, 1) :: BasePart, list, false, if side == "L" then -1 else 1)
 			end
 		end
 	end
@@ -398,19 +409,21 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 				pose(hinge)
 			end
 		end
-		if #bench:GetChildren() == 0 then
-			local hood, trunk = hinges.hood, hinges.trunk
-			if hood then
-				local part = hood.parts[1]
-				buildEngine(bench, hood.rest[1] * CFrame.new(0, 0.03 - part.Size.Y / 2, 0), part.Size)
-			end
-			if trunk then
-				local part = trunk.parts[1]
-				buildTrunk(bench, trunk.rest[1] * CFrame.new(0, 0.03 - part.Size.Y / 2, 0), part.Size)
-			end
-			for _, part in bench:GetChildren() do
-				(part :: BasePart).Transparency = 1 -- shown with the panel up
-			end
+	end
+
+	-- What lies under a panel, built when it is first lifted (by then the
+	-- car wears its final meshes).
+	local function fill(id: string, hinge: Hinge)
+		local size = hinge.parts[1].Size
+		local tray = hinge.rest[1] * CFrame.new(0, 0.03 - size.Y / 2, 0)
+		if bench:GetAttribute(id) == true then
+			return
+		end
+		bench:SetAttribute(id, true)
+		if id == "hood" then
+			buildEngine(bench, tray, size)
+		elseif id == "trunk" then
+			buildTrunk(bench, tray, size)
 		end
 	end
 
@@ -429,11 +442,21 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 		return hinges[id] ~= nil and hinges[id].open
 	end
 	function scene.toggle(id: string): boolean
+		local still = true
+		for _, hinge in hinges do
+			still = still and hinge.now == 0
+		end
+		if still then
+			collect() -- a mesh rig may have arrived since
+		end
 		local hinge = hinges[id]
 		if not hinge then
 			return false
 		end
 		hinge.open = not hinge.open
+		if hinge.open then
+			fill(id, hinge)
+		end
 		return hinge.open
 	end
 	function scene.closeAll()
@@ -451,15 +474,15 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 				pose(hinge)
 			end
 		end
+		-- closed again: nothing pokes through the panels
 		local up = (hinges.hood ~= nil and hinges.hood.now > 0) or (hinges.trunk ~= nil and hinges.trunk.now > 0)
-		if up ~= (bench:GetAttribute("Shown") == true) then
-			bench:SetAttribute("Shown", up)
-			for _, part in bench:GetChildren() do
-				(part :: BasePart).Transparency = if up then 0 else 1
-			end
+		local parent = if up then folder else nil
+		if bench.Parent ~= parent then
+			bench.Parent = parent
 		end
 	end
 
+	local spotSize = if Layout.viewport().Y < 500 then BayScene.SPOT_SMALL else BayScene.SPOT
 	local function hotspot(id: string, icon: string, position: Vector3)
 		local holder = prop(
 			folder,
@@ -475,7 +498,7 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 			Active = true,
 			AlwaysOnTop = true,
 			LightInfluence = 0,
-			Size = UDim2.fromOffset(46, 46), -- pixels: a thumb-sized target at any distance
+			Size = UDim2.fromOffset(spotSize, spotSize), -- pixels: the same target at any distance
 			MaxDistance = 60,
 			ResetOnSpawn = false,
 			Adornee = holder,
@@ -492,7 +515,7 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 		})
 		Components.corner(button, Theme.Radius.s)
 		Components.hover(button, Components.stroke(button, Theme.Color.White, 0.35, 2))
-		BayIcons.make(icon, 28, Theme.Color.White, button, 2)
+		BayIcons.make(icon, spotSize * 0.6, Theme.Color.White, button, 2)
 		button.Activated:Connect(function()
 			options.onSpot(id)
 		end)
@@ -504,10 +527,28 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 	hotspot("hood", "engine", Vector3.new(0, g.fenderTop + 0.7, g.front + 1.6))
 	hotspot("trunk", "trunk", Vector3.new(0, g.fenderTop + 0.6, g.rear - 0.9))
 
-	function scene.showSpots(visible: boolean)
-		for _, billboard in spots do
-			billboard.Enabled = visible
+	local spotsOn, eyeAt = true, Vector3.new(0, 0, 1)
+	local function showSpots()
+		-- from straight behind or ahead both sides count
+		local side = math.abs(eyeAt.Z) * 0.35
+		for id, billboard in spots do
+			-- hidden behind the car's own body
+			local seen = if id == "hood"
+				then eyeAt.Z < 0
+				elseif id == "trunk" then eyeAt.Z > 0
+				elseif id == "doorL" then eyeAt.X < side
+				else eyeAt.X > -side
+			billboard.Enabled = spotsOn and seen
 		end
+	end
+	function scene.showSpots(visible: boolean)
+		spotsOn = visible
+		showSpots()
+	end
+	-- Shows the hot spots that face the camera; `eye` in the car's own space.
+	function scene.look(eye: Vector3)
+		eyeAt = eye
+		showSpots()
 	end
 
 	-- a billboard takes input only under the PlayerGui
@@ -521,6 +562,7 @@ function BayScene.new(def: VehicleCatalog.VehicleDef, options: { plate: string?,
 		for _, billboard in spots do
 			billboard:Destroy()
 		end
+		bench:Destroy()
 		folder:Destroy()
 		if signGui and signGui.Parent then
 			signGui.Enabled = true

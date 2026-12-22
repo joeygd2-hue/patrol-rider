@@ -416,7 +416,7 @@ function BayEditor.new(options: {
 			scene.toggle("hood")
 		end
 		scene.setLights(def2.lights == true)
-		scene.showSpots(def2.shot ~= "cabin")
+		scene.showSpots(def2.shot ~= "cabin" and def2.shot ~= "wheel")
 		rig.shot(def2.shot)
 		editor.refresh()
 		builds.open(target)

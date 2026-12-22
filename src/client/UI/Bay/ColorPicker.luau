@@ -40,16 +40,18 @@ function ColorPicker.shadeAt(u: number, v: number): (number, number)
 	return math.clamp(u, 0, 1), 1 - math.clamp(v, 0, 1)
 end
 
--- Builds the picker, `size` wide, with rows of eight swatches below.
-function ColorPicker.build(parent: Instance, options: { size: number, swatches: { string } }): Picker
-	local size = options.size
+-- Builds the picker, `size` wide, with rows of eight swatches below. `ring`:
+-- diameter of the wheel when it should be smaller than that.
+function ColorPicker.build(parent: Instance, options: { size: number, ring: number?, swatches: { string } }): Picker
+	local width = options.size
+	local size = math.min(options.ring or width, width)
 	local ringWidth = size * ColorPicker.RING
-	local cell = math.floor((size - 7 * 6) / 8)
+	local cell = math.floor((width - 7 * 6) / 8)
 	local rows = math.ceil(#options.swatches / 8)
 	local frame = make("Frame", {
 		Name = "Picker",
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(size, size + 14 + rows * (math.max(cell, 44) + 6)),
+		Size = UDim2.fromOffset(width, size + 14 + rows * (math.max(cell, 44) + 6)),
 	})
 	local wheel = make("TextButton", {
 		Name = "Wheel",
@@ -57,6 +59,7 @@ function ColorPicker.build(parent: Instance, options: { size: number, swatches: 
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
 		Selectable = false,
+		Position = UDim2.fromOffset((width - size) / 2, 0),
 		Size = UDim2.fromOffset(size, size),
 		Parent = frame,
 	})

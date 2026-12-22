@@ -50,23 +50,23 @@ BayCamera.ZOOM_MIN, BayCamera.ZOOM_MAX = 0.6, 1.45
 BayCamera.PITCH_MIN, BayCamera.PITCH_MAX = 2, 68
 -- Where the car sits on the screen, -1 left edge .. 1 right edge: the panel
 -- covers the right, so the car moves left of centre.
-BayCamera.SHIFT = -0.2
+BayCamera.SHIFT = -0.28
 BayCamera.FLOOR = 0.9 -- lowest eye height over the floor
 -- The bay's inside, from the ring: the eye stays in front of the walls.
 BayCamera.ROOM = { x = 58, front = 62, back = 50, top = 24 }
 
 BayCamera.SHOTS = {
-	rear = { yaw = 14, pitch = 11, distance = 1.3, target = Vector3.new(0, 0.62, 0), fov = 55 },
-	rear34 = { yaw = 42, pitch = 11, distance = 1.18, target = Vector3.new(0, 0.55, 0.1), fov = 52 },
-	side = { yaw = 98, pitch = 7, distance = 1.25, target = Vector3.new(0, 0.55, 0), fov = 52 },
-	front34 = { yaw = 146, pitch = 9, distance = 1.15, target = Vector3.new(0, 0.5, -0.1), fov = 52 },
+	rear = { yaw = 5, pitch = 10, distance = 1.3, target = Vector3.new(0, 0.62, 0), fov = 55 },
+	rear34 = { yaw = 42, pitch = 11, distance = 1.25, target = Vector3.new(0, 0.55, 0.1), fov = 52 },
+	side = { yaw = 98, pitch = 7, distance = 1.45, target = Vector3.new(0, 0.55, 0), fov = 52 },
+	front34 = { yaw = 146, pitch = 9, distance = 1.25, target = Vector3.new(0, 0.5, -0.1), fov = 52 },
 	front = { yaw = 172, pitch = 9, distance = 0.8, target = Vector3.new(0, 0.45, -0.7), fov = 50 },
 	engine = { yaw = 164, pitch = 38, distance = 0.62, target = Vector3.new(0, 0.66, -0.62), fov = 50 },
 	exhaust = { yaw = 16, pitch = 8, distance = 0.55, target = Vector3.new(0, 0.38, 0.9), fov = 50 },
 	trunk = { yaw = 12, pitch = 34, distance = 0.6, target = Vector3.new(0, 0.6, 0.75), fov = 50 },
 	roof = { yaw = 150, pitch = 26, distance = 0.75, target = Vector3.new(0, 0.95, -0.05), fov = 50 },
 	wheel = { yaw = 112, pitch = 5, distance = 7.5, target = Vector3.zero, fov = 48, near = true, anchor = "wheel" },
-	cabin = { yaw = 0, pitch = 14, distance = 0.2, target = Vector3.zero, fov = 72, near = true, anchor = "driver" },
+	cabin = { yaw = 0, pitch = 18, distance = 1.1, target = Vector3.zero, fov = 72, near = true, anchor = "driver" },
 } :: { [string]: Shot }
 
 -- Point a shot looks at, car space. Pure.

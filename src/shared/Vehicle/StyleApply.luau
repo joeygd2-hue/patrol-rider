@@ -10,7 +10,8 @@
 		    -- loadout + style + Tune_ attributes in one go (live in the bay,
 		    -- on the deployed car, on preview models)
 
-	Also written: attribute `Underglow` (true when fitted). The glow starts
+	Also written: attribute `Style` (all values, for clients that swap in
+	other meshes: VehicleStyle.decode + StyleApply.recolor), `Underglow` (true when fitted). The glow starts
 	dark; setUnderglow switches it (server: off duty only; bay: always).
 	Costs at most MAX_INSTANCES instances. Never yields.
 ]]
@@ -43,7 +44,13 @@ local SMOOTH = Enum.Material.SmoothPlastic
 local DARK = Color3.fromRGB(24, 24, 27)
 local ACCESSORY = "accessory"
 
-local function recolour(model: Model, loadout: Types.Loadout, style: Style)
+-- Name of the model attribute that carries the style (VehicleStyle.encode),
+-- so a client that swaps in other meshes can colour them the same way.
+StyleApply.ATTRIBUTE = "Style"
+
+-- Colours every part under `model` that a style changes: paint, accents,
+-- rims, calipers, lamp colours. Run it after the loadout colours.
+function StyleApply.recolor(model: Instance, loadout: Types.Loadout, style: Style)
 	local look = Looks.resolve(loadout)
 	local body = VehicleStyle.color("paint", VehicleStyle.value(style, "paint"))
 	local rim = VehicleStyle.color("rimColor", VehicleStyle.value(style, "rimColor"))
@@ -79,12 +86,13 @@ local function recolour(model: Model, loadout: Types.Loadout, style: Style)
 				part.Color = rim
 			end
 			local tire = part.Parent and part.Parent:FindFirstChild("Tire")
-			if size ~= "stock" and tire and tire:IsA("BasePart") then
+			-- a modelled rim keeps its size
+			if size ~= "stock" and tire and tire:IsA("BasePart") and not part:IsA("MeshPart") then
 				local ratio = math.min(look.rimRatio * (StyleApply.RIM_SCALE[size] or 1), StyleApply.MAX_RATIO)
 				local d = tire.Size.Y * ratio
 				part.Size = Vector3.new(part.Size.X, d, d)
 			end
-		elseif skin == "caliper" and caliper then
+		elseif caliper and (skin == "caliper" or part.Name == "WheelCaliper") then
 			part.Color = caliper
 		end
 		local kind = part:GetAttribute("LampKind")
@@ -269,7 +277,7 @@ function StyleApply.apply(model: Model, def: VehicleCatalog.VehicleDef, loadout:
 	if caliper and not hasSkin(model, "caliper") then
 		addCalipers(kit, body, def, g.chassisY, caliper)
 	end
-	recolour(model, loadout, style)
+	StyleApply.recolor(model, loadout, style)
 
 	local glow = VehicleStyle.color("underglow", VehicleStyle.value(style, "underglow"))
 	if glow then
@@ -305,6 +313,8 @@ function StyleApply.dress(
 	style: Style?,
 	stages: Tuning.Stages?
 )
+	-- before the loadout: its attribute is what mesh rigs refresh on
+	model:SetAttribute(StyleApply.ATTRIBUTE, VehicleStyle.encode(style or {}))
 	VehicleBuilder.applyLoadout(model, def, loadout)
 	-- lamps keep their colours through applyLoadout: back to the standard ones first
 	for _, part in model:GetDescendants() do

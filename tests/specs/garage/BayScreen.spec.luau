@@ -333,6 +333,40 @@ return function(t)
 		expect(hood.CFrame.Position.Y).toBeGreaterThan(rest + 1)
 	end)
 
+	t.it("lifts a mesh hood that arrives after the scene, and shows only the spots facing the camera", function()
+		local ui, Bay = open()
+		local scene = Bay.getSession().scene
+		local R = ui.env.roblox
+		ui.env.advance(1 / 60, 5)
+		expect(scene.spots.trunk.Enabled).toBe(true)
+		expect(scene.spots.hood.Enabled).toBe(false)
+		scene.look(R.Vector3.new(9, 4, -9))
+		expect(scene.spots.hood.Enabled).toBe(true)
+		expect(scene.spots.trunk.Enabled).toBe(false)
+		expect(scene.spots.doorR.Enabled).toBe(true)
+		expect(scene.spots.doorL.Enabled).toBe(false)
+
+		local rig = R.Instance.new("Model")
+		rig.Name = "MeshCar"
+		local hood = R.Instance.new("MeshPart")
+		hood.Name, hood.Size, hood.Anchored = "MeshHood", R.Vector3.new(6, 0.4, 5), true
+		hood.CFrame = scene.spot * R.CFrame.new(0, 3, -6)
+		hood:SetAttribute("Panel", "hood")
+		hood.Parent = rig
+		rig.Parent = scene.car
+		local before = hood.CFrame.Position
+		expect(scene.toggle("doorL")).toBe(false) -- mesh doors are one piece
+		expect(scene.toggle("hood")).toBe(true)
+		ui.env.advance(1 / 60, 90)
+		expect((hood.CFrame.Position - before).Magnitude).toBeGreaterThan(1)
+		expect(scene.folder:FindFirstChild("EngineBlock", true)).toBeTruthy()
+		scene.toggle("hood")
+		ui.env.advance(1 / 60, 200)
+		expect((hood.CFrame.Position - before).Magnitude).toBeLessThan(0.01)
+		expect(scene.folder:FindFirstChild("EngineBlock", true)).toBeNil()
+		Bay.close()
+	end)
+
 	t.it("frames the car left of the panel and turns it with a drag", function()
 		local ui, Bay = open()
 		local BayCamera = ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Bay/BayCamera")

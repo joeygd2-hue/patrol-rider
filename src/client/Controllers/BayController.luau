@@ -124,6 +124,7 @@ local function renderCamera(dt: number)
 	s.scene.step(dt)
 	s.editor.step(dt)
 	local pose, fieldOfView = s.rig.step(dt)
+	s.scene.look((s.scene.spot:Inverse() * pose).Position)
 	if workspace:GetAttribute(GameConfig.DebugAttributes.FreeCamera) == true then
 		return
 	end

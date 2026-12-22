@@ -312,4 +312,25 @@ function VehicleStyle.sanitize(style: any, ownsKit: ((kitId: string) -> boolean)
 	return clean
 end
 
+-- A style as one string for a model attribute ("caliper=lime;paint=D0202A").
+function VehicleStyle.encode(style: { [string]: string }): string
+	local pieces: { string } = {}
+	for id, value in style do
+		table.insert(pieces, id .. "=" .. value)
+	end
+	table.sort(pieces)
+	return table.concat(pieces, ";")
+end
+
+-- The style written by `encode`; anything malformed is dropped.
+function VehicleStyle.decode(text: any): { [string]: string }
+	local style: { [string]: string } = {}
+	if type(text) == "string" then
+		for id, value in string.gmatch(text, "([%w]+)=([%w]+)") do
+			style[id] = value
+		end
+	end
+	return VehicleStyle.sanitize(style)
+end
+
 return VehicleStyle

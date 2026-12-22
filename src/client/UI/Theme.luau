@@ -179,6 +179,8 @@ Theme.Font = {
 	Heading = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold, Enum.FontStyle.Italic),
 	HeadingHeavy = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
 	HeadingUpright = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold),
+	-- heavy upright caps with an outline: the customisation bay
+	Block = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy),
 	Number = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
 	-- speedometer digits (right-aligned so a changing width never moves them;
 	-- digits jitter in Studio -> use Mono here)

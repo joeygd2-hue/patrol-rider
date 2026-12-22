@@ -132,4 +132,22 @@ return function(t)
 			end
 		end
 	end)
+
+	t.it("carries the style on the model so a mesh rig can wear the same colors", function()
+		local def = Catalog.get("sentinel")
+		local loadout = Customization.defaultLoadout(def)
+		local model = VehicleBuilder.build(def, loadout, { plate = "P", display = true })
+		local style = { paint = "FF8800", caliper = another(Style.get("caliper")) }
+		StyleApply.dress(model, def, loadout, style, {})
+		expect(Style.decode(model:GetAttribute(StyleApply.ATTRIBUTE))).toEqual(style)
+		expect(Style.decode("paint=zz;what=1;;=")).toEqual({})
+		expect(Style.decode(nil)).toEqual({})
+		-- parts swapped in later: same Skin attribute, same color
+		local rig = env.roblox.Instance.new("Model")
+		local shell = env.roblox.Instance.new("MeshPart")
+		shell:SetAttribute("Skin", "paint")
+		shell.Parent = rig
+		StyleApply.recolor(rig, loadout, Style.decode(model:GetAttribute(StyleApply.ATTRIBUTE)))
+		expect(shell.Color).toBe(env.roblox.Color3.fromHex("FF8800"))
+	end)
 end

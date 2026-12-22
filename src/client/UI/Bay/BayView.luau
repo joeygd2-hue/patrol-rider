@@ -79,8 +79,9 @@ BayView.METRICS = {
 		tabHeight = 64,
 		tabGap = 14,
 		close = 72,
+		ring = 348,
 		tileWidth = 156,
-		tileHeight = 118,
+		tileHeight = 110,
 		stat = 52,
 		action = 60,
 		detail = 46,
@@ -94,6 +95,7 @@ BayView.METRICS = {
 		tabHeight = 50,
 		tabGap = 8,
 		close = 58,
+		ring = 286,
 		tileWidth = 152,
 		tileHeight = 104,
 		stat = 46,
@@ -169,7 +171,7 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 	})
 	local title = BayKit.label({
 		Name = "PageTitle",
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.Block,
 		TextSize = if compact then 26 else 32,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.fromScale(1, 1),
@@ -395,7 +397,7 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 	-- car and credits ----------------------------------------------------------
 	local carName = BayKit.label({
 		Name = "CarName",
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.Block,
 		TextSize = if compact then 28 else 36,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 28, 1, -(if compact then 72 else 96)),
@@ -558,7 +560,7 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 	function view.showColor(color: Color3, swatches: { string })
 		begin(title.Text)
 		if not picker then
-			local made = ColorPicker.build(body, { size = inner - 4, swatches = swatches })
+			local made = ColorPicker.build(body, { size = inner - 4, ring = m.ring, swatches = swatches })
 			made.changed = on.color
 			made.set(color)
 			picker = made
@@ -634,7 +636,8 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 					Parent = frame,
 				})
 				local label = button:FindFirstChild("Label") :: TextLabel
-				label.TextSize = if count > 3 then 14 else 16
+				label.FontFace = Theme.Font.Block
+				label.TextSize = if count > 3 then 13 else 15
 				button.Activated:Connect(function()
 					on.row(index, each.id)
 				end)

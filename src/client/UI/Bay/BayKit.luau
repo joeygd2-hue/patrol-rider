@@ -128,7 +128,7 @@ function BayKit.button(name: string, text: string, width: number, height: number
 	local label = BayKit.label({
 		Name = "Label",
 		Text = text,
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.Block,
 		TextSize = math.floor(height * 0.36),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextScaled = false,
