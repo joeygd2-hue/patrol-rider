@@ -12,6 +12,7 @@ return function(t)
 		"VehicleController",
 		"DispatchController",
 		"PursuitController",
+		"HighwayController",
 		"HudController",
 	}
 
@@ -364,6 +365,63 @@ return function(t)
 		expect(cells.pill.caption).toBe("ARREST")
 		expect(HudPanels.rankState(RankMath.xpForRank(#Ranks.list)).nextTitle).toBe("MAX RANK")
 		expect(HudPanels.gainText(0, 0)).toBe("")
+	end)
+
+	t.it("shows a highway run: factors, gold points running out, each pass and how it ended", function()
+		local ui, Hud = driving()
+		local gui = ui.gui("Hud")
+		local Theme = ui.module("UI/Theme")
+		ui.profile()
+		local state = {
+			points = 641874,
+			passes = 31,
+			speedX = 9.13,
+			closeX = 1.04,
+			comboX = 4.1,
+			total = 38.93,
+			hold = 0.4,
+		}
+		ui.env.receive("HighwayRun", state)
+		Hud.refresh()
+		ui.env.advance(0.1, 2)
+		expect(ui.find(gui, "Status").Value.Text).toBe("9.1X")
+		expect(ui.find(gui, "Status").Caption.Text).toBe("SPEED")
+		expect(ui.find(gui, "CellA").Value.Text).toBe("1.0X")
+		expect(ui.find(gui, "CellB").Caption.Text).toBe("COMBO")
+		expect(ui.find(gui, "Pill").Value.Text).toBe("38.9X")
+		local bar = ui.find(gui, "Points")
+		expect(bar.Value.Text).toBe("641,874 PTS")
+		expect(bar.PointsCaption.Text).toBe("RUN")
+		expect(bar.BackgroundColor3).toEqual(Theme.Color.Rank)
+		expect(bar.Hold.Visible).toBe(true)
+		expect(bar.Hold.Size.X.Scale).toBeNear(0.4, 1e-6)
+		ui.env.receive("HighwayPass", 9400, true)
+		local gain = ui.find(gui, "Score").Gain
+		expect(gain.Visible).toBe(true)
+		expect(gain.Text).toContain("+9,400")
+		expect(gain.Text).toContain("THREADED")
+		ui.env.receive("HighwayEnd", {
+			crashed = true,
+			shown = true,
+			points = 651274,
+			passes = 32,
+			credits = 807,
+			best = false,
+		})
+		expect(gain.Text).toContain("CRASHED  651,274")
+		expect(gain.Text).toContain("+$807")
+		ui.env.advance(0.1, 2)
+		expect(bar.PointsCaption.Text).toBe("SHIFT")
+		expect(bar.Hold.Visible).toBe(false)
+		expect(bar.BackgroundColor3).toEqual(Theme.Color.Points)
+		-- phones: the strip is there only while a run is on
+		Hud.setLayout("touch")
+		ui.env.advance(0.5, 10)
+		expect(ui.find(gui, "Score").Visible).toBe(false)
+		ui.env.receive("HighwayRun", state)
+		ui.env.advance(0.1, 2)
+		expect(ui.find(gui, "Score").Visible).toBe(true)
+		expect(ui.env.errors()).toEqual({})
 	end)
 
 	t.it("moves the speedometer and credits under the minimap on touch and hides the edge widgets", function()

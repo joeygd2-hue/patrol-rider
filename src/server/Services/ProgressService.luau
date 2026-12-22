@@ -21,6 +21,8 @@
 	  "activity_finished"  activity_finished
 	  "time_on_duty"       time_on_duty        seconds; measured here while a vehicle is deployed
 	  "civilian_hit"       civilian_hit        lowers Conduct
+	  "highway_points"     highway_points      points of one highway run, a MAXIMUM
+	  "highway_combo"      highway_combo       passes in one highway run, a MAXIMUM
 	Unknown names are ignored (logged once). Amounts are clamped per call
 	(MAX_PER_CALL) so a bad caller cannot corrupt a profile.
 
@@ -74,7 +76,12 @@ local MAX_PER_CALL: { [string]: number } = {
 	activity_finished = 5,
 	time_on_duty = 3_600,
 	civilian_hit = 10,
+	highway_points = 1_000_000_000,
+	highway_combo = 100_000,
 }
+
+-- Stats that keep the best value instead of a sum.
+local MAXIMA: { [string]: boolean } = { top_speed = true, highway_points = true, highway_combo = true }
 
 -- Events worth a "DutyEvent" analytics record (frequent telemetry is not).
 local ANALYTICS_EVENTS: { [string]: boolean } = {
@@ -225,8 +232,8 @@ function Service.event(player: Player, name: string, amount: number?, context: {
 	local completed: { Types.DailyChallenge } = {}
 	local ok = DataService.update(player, function(profile)
 		local stats = profile.stats
-		if name == "top_speed" then
-			stats.top_speed = math.max(stats.top_speed or 0, value)
+		if MAXIMA[name] then
+			stats[name] = math.max(stats[name] or 0, value)
 		else
 			stats[name] = (stats[name] or 0) + value
 		end

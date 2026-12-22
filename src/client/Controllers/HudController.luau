@@ -51,6 +51,7 @@ local Motion = require(UI.Motion)
 local Theme = require(UI.Theme)
 
 local DispatchController = require(script.Parent.DispatchController)
+local HighwayController = require(script.Parent.HighwayController)
 local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
 local PursuitController = require(script.Parent.PursuitController)
@@ -77,7 +78,8 @@ local hiddenBy: { [string]: boolean } = {}
 local textTimer, arcTimer, locationTimer = 0, 0, 0
 
 -- Shift bookkeeping (the shift starts when the player takes the wheel).
-local shift = { started = 0, xp = -1, lastXp = -1, lastCredits = -1, gainUntil = 0, profileDirty = true }
+local shift =
+	{ started = 0, xp = -1, lastXp = -1, lastCredits = -1, gainUntil = 0, runTextUntil = 0, profileDirty = true }
 
 -- Cached shown values (write-on-change).
 local shown = {
@@ -87,7 +89,6 @@ local shown = {
 	transmission = "",
 	nearRedline = false,
 	keysDevice = "",
-	points = "",
 	gainShown = false,
 }
 
@@ -134,11 +135,11 @@ local function placeLayout()
 			HudLayout.apply(frame, zone, size.X, size.Y)
 		end
 	end
-	panel.frame.Position = UDim2.new(0.5, 0, 0, HudLayout.SCORE_TOP)
+	panel.frame.Position = UDim2.new(0.5, 0, 0, if touch then HudLayout.TOUCH_STRIP_TOP else HudLayout.SCORE_TOP)
 	where.frame.Visible = not touch
 	column.frame.Visible = not touch
 	rank.frame.Visible = not touch
-	panel.frame.Visible = not touch
+	panel.frame.Visible = not touch or HighwayController.getRun() ~= nil
 end
 
 -- "default" (reference layout) or "touch" (speedometer under the minimap).
@@ -266,8 +267,10 @@ local function updatePatrol()
 	local display = statusDisplay()
 	local sign = DispatchController.getCallSign() or ""
 	local hud = PursuitController.getHud()
+	local run = if hud then nil else HighwayController.getRun()
 	local cells = if hud
 		then HudPanels.pursuitCells(display, sign, hud.elapsed, hud.combo, hud.multiplier)
+		elseif run then HudPanels.runCells(run)
 		else HudPanels.patrolCells(
 			display,
 			sign,
@@ -280,11 +283,13 @@ local function updatePatrol()
 		if shift.xp < 0 then
 			shift.xp = profile.xp
 		end
-		local points = Format.thousands(math.max(profile.xp - shift.xp, 0)) .. " XP"
-		if points ~= shown.points then
-			shown.points = points
-			panel.points.Text = points
-		end
+		HudPanels.applyPoints(
+			panel,
+			if run
+				then Format.thousands(run.points) .. " PTS"
+				else Format.thousands(math.max(profile.xp - shift.xp, 0)) .. " XP",
+			run
+		)
 		if shift.profileDirty then
 			shift.profileDirty = false
 			HudPanels.applyRank(rank, profile.xp)
@@ -295,6 +300,8 @@ local function updatePatrol()
 		end
 	end
 	local gainOn = os.clock() < shift.gainUntil
+	-- phones: only while a run is on, and for the line that says how it ended
+	panel.frame.Visible = layoutMode ~= "touch" or run ~= nil or os.clock() < shift.runTextUntil
 	if gainOn ~= shown.gainShown then
 		shown.gainShown = gainOn
 		panel.gain.Visible = gainOn
@@ -392,6 +399,33 @@ function HudController.step(dt: number)
 	end
 end
 
+-- Shows the line under the score bar for a while.
+local function showGain()
+	if score then
+		shift.gainUntil = os.clock() + HudPanels.GAIN_SECONDS
+		shown.gainShown = false
+		score.gain.Visible = true
+		Motion.tween(score.gain, { TextTransparency = 0 }, Theme.Motion.In)
+	end
+end
+
+local function onPass(points: number, precision: boolean)
+	if score then
+		score.gain.Text = HudPanels.passText(points, precision)
+		showGain()
+		textTimer = math.huge
+	end
+end
+
+local function onRunEnded(result: HighwayController.Result)
+	if score and result.shown then
+		score.gain.Text = HudPanels.runEndText(result.crashed, result.points, result.credits, result.best)
+		shift.runTextUntil = os.clock() + HudPanels.GAIN_SECONDS
+		showGain()
+	end
+	textTimer = math.huge
+end
+
 -- Profile changed: queue the rank / credits rewrite and show what rose.
 local function onProfile(profile: any)
 	shift.profileDirty = true
@@ -401,13 +435,12 @@ local function onProfile(profile: any)
 		local gainedXp = math.max(xp - shift.lastXp, 0)
 		local text = HudPanels.gainText(gainedCredits, gainedXp)
 		if text ~= "" and score and money then
-			score.gain.Text = text
+			if os.clock() >= shift.runTextUntil then -- the end of a run says more than its pay
+				score.gain.Text = text
+			end
 			money.gain.Text = if gainedCredits > 0 then Format.plusCredits(gainedCredits) else ""
-			shift.gainUntil = os.clock() + HudPanels.GAIN_SECONDS
-			shown.gainShown = false
-			score.gain.Visible = true
 			money.gain.Visible = gainedCredits > 0
-			Motion.tween(score.gain, { TextTransparency = 0 }, Theme.Motion.In)
+			showGain()
 		end
 	end
 	shift.lastCredits, shift.lastXp = credits, xp
@@ -459,6 +492,8 @@ function HudController.Init(_self: any)
 end
 
 function HudController.Start(_self: any)
+	HighwayController.Passed:Connect(onPass)
+	HighwayController.Ended:Connect(onRunEnded)
 	VehicleController.Entered:Connect(onEntered)
 	VehicleController.Exited:Connect(applyVisibility)
 	InputController.Action:Connect(onAction)

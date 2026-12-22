@@ -16,7 +16,7 @@
 ]]
 
 export type Car = { id: number, position: Vector3, velocity: Vector3 }
-export type Pass = { officer: number, car: number, kind: "close" | "precision" }
+export type Pass = { officer: number, car: number, kind: "close" | "precision", gap: number }
 
 export type Settings = {
 	minSpeed: number,
@@ -98,7 +98,7 @@ function PursuitPasses.update(
 				paid[car.id] = now
 				local kind: "close" | "precision" = if side <= settings.precisionLateral then "precision" else "close"
 				table.insert(self._pending, {
-					pass = { officer = officerId, car = car.id, kind = kind },
+					pass = { officer = officerId, car = car.id, kind = kind, gap = side },
 					due = now + settings.settleSeconds,
 				})
 			end

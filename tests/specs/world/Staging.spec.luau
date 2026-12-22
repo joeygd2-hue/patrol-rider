@@ -142,6 +142,51 @@ return function(t)
 		end
 	end)
 
+	t.it("stands the leaderboards where a starting driver sees them, off everybody's way", function()
+		local w = city()
+		local boards = {}
+		for _, part in w.env.workspace:GetDescendants() do
+			if part:IsA("BasePart") and part:HasTag(w.Y.boards.tag) then
+				table.insert(boards, w.base:ToObjectSpace(part.CFrame))
+			end
+		end
+		expect(#boards).toBe(#w.Y.boards.list)
+		local start = Vector3.new(w.Y.starts.from, 5, w.Y.starts.deep)
+		local inView = 0
+		for _, frame in boards do
+			local p = frame.Position
+			-- on the kerbed island, legs included, between two masts
+			expect(math.abs(p.X) - w.Y.boards.size.X / 2).toBeGreaterThan(w.Y.row.from)
+			expect(math.abs(p.Z - w.Y.rows[2].deep)).toBeLessThan(0.1)
+			for _, mast in w.Y.mast.at do
+				if mast[2] == w.Y.boards.deep then
+					expect(math.abs(mast[1] - p.X)).toBeGreaterThan(w.Y.boards.size.X / 2 + 1)
+				end
+			end
+			-- its written side looks at the forecourt, and at least two are in the first picture
+			expect((frame * w.env.roblox.CFrame.new(0, 0, 10)).Position.Z).toBeGreaterThan(p.Z)
+			local offset = p - start
+			if math.deg(math.atan2(math.abs(offset.X), -offset.Z)) < 55 then
+				inView += 1
+			end
+		end
+		expect(inView).toBeGreaterOrEqual(2)
+	end)
+
+	t.it("keeps the areas that start a mode clear, beside the way out and not in it", function()
+		local w = city()
+		local Z = w.Y.zones
+		for _, spot in Z.list do
+			expect(math.abs(spot.along) - Z.size.X / 2).toBeGreaterThan(w.Y.starts.from + 14 + CAR.X / 2)
+			local found = hits(w.env.roblox.CFrame.new(spot.along, 0, Z.deep), Z.size, 1)
+			expect(found).toEqual({})
+			local Activities = w.env.require(SHARED .. "Config/Activities")
+			local mode = Activities.get(spot.mode)
+			expect(mode).toBeTruthy()
+			expect(Activities.variant(mode, spot.variant).id).toBe(spot.variant)
+		end
+	end)
+
 	t.it("shows the menu's car clear of players, with nothing between it and the camera", function()
 		local w = city()
 		local show = w.base:ToObjectSpace(w.Staging.show(w.plan))

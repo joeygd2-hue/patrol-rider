@@ -160,7 +160,7 @@ Achievements.list = {
 	{
 		id = "passes_100",
 		name = "Threading Traffic",
-		description = "Make 100 clean close passes while running Code 3.",
+		description = "Make 100 clean close passes.",
 		kind = "stat",
 		stat = "close_pass",
 		goal = 100,
@@ -177,6 +177,18 @@ Achievements.list = {
 		goal = 1_000,
 		credits = 15_000,
 		xp = 600,
+		badgeId = 0,
+	},
+
+	{
+		id = "combo_50",
+		name = "Lane Surgeon",
+		description = "Pass 50 cars in one highway run without a hit.",
+		kind = "stat",
+		stat = "highway_combo",
+		goal = 50,
+		credits = 5_000,
+		xp = 300,
 		badgeId = 0,
 	},
 

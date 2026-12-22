@@ -63,6 +63,44 @@ local YardConfig = {
 	home = { along = -132, deep = 345 },
 	exit = { along = 70, deep = 22 }, -- the pose on the strip that stands for "out of the gate"
 
+	-- Leaderboards on legs, on the kerbed islands either side of the way out:
+	-- the first thing a driver sees from the start bays. `turn` in degrees
+	-- toward the middle; `board` is a LeaderboardService id.
+	boards = {
+		tag = "YardBoard",
+		size = Vector3.new(29, 16.5, 0.7),
+		bottom = 5.6,
+		deep = 280,
+		list = {
+			{ along = -59, turn = 0, board = "highway_combo", title = "TOP COMBOS", unit = "PASSES" },
+			{ along = 59, turn = 0, board = "highway", title = "TOP HIGHWAY RUNS", unit = "POINTS" },
+			{ along = -104, turn = 9, board = "arrests", title = "MOST ARRESTS", unit = "ARRESTS" },
+			{ along = 104, turn = -9, board = "timeattack.beltway_sprint", title = "BELTWAY SPRINT", unit = "TIME" },
+		},
+	},
+	-- Glowing areas by the gate: stop in one to start its mode.
+	zones = {
+		tag = "ModeZone",
+		size = Vector3.new(26, 5, 34),
+		deep = 102,
+		list = {
+			{
+				along = -62,
+				mode = "timeattack",
+				variant = "beltway_sprint",
+				title = "HIGHWAY RACE",
+				color = Color3.fromRGB(255, 196, 0),
+			},
+			{
+				along = 62,
+				mode = "challenge",
+				variant = "rush_hour",
+				title = "PURSUIT CHALLENGE",
+				color = Color3.fromRGB(64, 132, 255),
+			},
+		},
+	},
+
 	-- Tall thin masts. The light sits at the top; an engine light reaches 120
 	-- studs at most, so the even glow comes from the wash sheets.
 	mast = {
