@@ -640,7 +640,7 @@ function DressingController.decorTrees(): { Vector3 }
 	local decor = DecorController.getSet()
 	if decor then
 		for _, cell in decor.cells do
-			for _, item in cell.items do
+			for _, item in cell.all do -- listed in both versions of the roadside
 				if item.kind == "TreeTrunk" then
 					table.insert(trees, item.cframe.Position)
 				end

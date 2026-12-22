@@ -459,13 +459,19 @@ return function(t)
 	end)
 
 	t.describe("settings", function()
-		t.it("has a control for every Types.Settings key", function()
+		t.it("has a control for every setting the player can change", function()
 			local ui = setup()
 			local Settings = ui.controller("SettingsUiController")
 			local Schema = ui.module("Progression/SettingsSchema")
-			for key in Schema.specs do
-				expect(Settings.control(key)).toBeTruthy()
+			local internal = {}
+			for key, spec in Schema.specs do
+				if spec.internal then
+					table.insert(internal, key)
+				else
+					expect(Settings.control(key)).toBeTruthy()
+				end
 			end
+			expect(internal).toEqual({ "graphicsChosen" })
 			expect(Settings.control("hudScale")).toBeTruthy()
 		end)
 

@@ -1,7 +1,8 @@
 --!strict
 --[[
-	RoadPieces — clones of the modelled road furniture (pack `kit_road`) for
-	everything that builds world decoration on the client.
+	RoadPieces — clones of the modelled road furniture and trees (the packs in
+	RoadKitConfig.packs) for everything that builds world decoration on the
+	client.
 
 		RoadPieces.whenReady(callback)              -- once, when every piece is built
 		RoadPieces.ready()
@@ -46,7 +47,7 @@ local function adopt(kit: MeshFactory.Set)
 	end
 	for name in RoadKitConfig.looks do
 		if not sources[name] then
-			return -- an incomplete pack: everybody keeps the blocks
+			return -- a pack is still missing or incomplete: everybody keeps the blocks
 		end
 	end
 	complete = true
@@ -65,7 +66,9 @@ function RoadPieces.whenReady(callback: () -> ())
 	table.insert(waiting, callback)
 	if not requested then
 		requested = true
-		MeshFactory.request(RoadKitConfig.pack, RoadPieces.PRIORITY, adopt)
+		for _, pack in RoadKitConfig.packs do
+			MeshFactory.request(pack, RoadPieces.PRIORITY, adopt)
+		end
 	end
 end
 

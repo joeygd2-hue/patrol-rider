@@ -27,6 +27,7 @@ export type Spec = {
 	max: number?,
 	step: number?,
 	maxLength: number?,
+	internal: boolean?, -- set by the game itself: no control in the settings menu
 }
 
 local SettingsSchema = {}
@@ -55,6 +56,7 @@ SettingsSchema.specs = {
 	cameraShake = { kind = "boolean", default = true },
 	steeringAssist = { kind = "boolean", default = true },
 	graphicsLow = { kind = "boolean", default = false },
+	graphicsChosen = { kind = "boolean", default = false, internal = true }, -- see ProfileController.getSetting
 	hudScale = { kind = "number", default = 1, min = 0.75, max = 1.25, step = 0.05 }, -- UI/Layout.HUD_SCALE_MIN/MAX
 } :: { [string]: Spec }
 

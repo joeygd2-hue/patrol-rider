@@ -1,7 +1,8 @@
 --!strict
 --[[
 	RoadKitConfig — how the modelled road furniture (pack `kit_road`, made by
-	assets/blender/roadkit/) stands along the Beltway.
+	assets/blender/roadkit/) and the trees (pack `kit_trees`, made by
+	assets/blender/treekit/trees.py) stand along the Beltway.
 
 	The server builds plain blocks: they collide, stream in and are what you
 	see far away or when the experience does not allow meshes. The client puts
@@ -23,11 +24,13 @@ export type Look = {
 	shadow: boolean,
 	transparency: number?,
 	reflectance: number?,
+	near: boolean?, -- only within WorldConfig.Decor.nearRadius of the camera
+	tints: { Color3 }?, -- instead of `color`: one per item variant
 }
 
 local RoadKitConfig = {}
 
-RoadKitConfig.pack = "kit_road"
+RoadKitConfig.packs = { "kit_road", "kit_trees" }
 RoadKitConfig.length = 25 -- studs a piece is long; runs are cut into whole pieces, stretched to fit
 RoadKitConfig.overlap = 0.05 -- studs each piece reaches into the next one
 
@@ -54,6 +57,47 @@ local looks: { [string]: Look } = {
 	DeckPierShaft = { material = Enum.Material.Concrete, color = Color3.fromRGB(216, 212, 200), shadow = false },
 	DeckPierBase = { material = Enum.Material.Concrete, color = Color3.fromRGB(216, 212, 200), shadow = false },
 }
+-- Trees: the crown is drawn at every distance, "<name>Leaf" only near the
+-- camera. Tints multiply the painted colours; the last two are for trees far
+-- from the road (darker and bluer).
+--   trees too dark at night            -> lighten the tints
+--   trees look like plastic            -> try another `material` (rough ones: Grass, Fabric)
+--   frame rate drops between the trees -> WorldConfig.Decor.nearRadius
+local function tree(name: string, tints: { Color3 })
+	local material = Enum.Material.Grass
+	looks[name] = { material = material, color = tints[1], tints = tints, shadow = true }
+	looks[name .. "Leaf"] = { material = material, color = tints[1], tints = tints, shadow = false, near = true }
+end
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+RoadKitConfig.trees = {
+	near = 4, -- tints for trees near the road, the rest are far ones
+	broadleaf = { "Oak", "Lime", "Elm" },
+	conifer = { "Spruce", "Spruce", "Pine" },
+	height = { Oak = 26, Lime = 26, Elm = 26, Spruce = 29, Pine = 28 } :: { [string]: number }, -- as modelled, studs
+	bushChance = 0.35, -- a bush beside a tree of a dense clump
+}
+for _, name in { "Oak", "Lime", "Elm", "Bush" } do
+	tree(name, {
+		rgb(255, 255, 255),
+		rgb(236, 248, 226),
+		rgb(255, 246, 214),
+		rgb(222, 236, 224),
+		rgb(196, 212, 214),
+		rgb(184, 204, 214),
+	})
+end
+for _, name in { "Spruce", "Pine" } do
+	tree(name, {
+		rgb(255, 255, 255),
+		rgb(230, 244, 236),
+		rgb(246, 250, 226),
+		rgb(218, 230, 228),
+		rgb(196, 212, 218),
+		rgb(184, 204, 216),
+	})
+end
 RoadKitConfig.looks = looks
 
 -- Heights above the road surface, offsets from the lane edge (studs).

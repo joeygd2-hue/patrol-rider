@@ -123,6 +123,7 @@ export type Settings = {
 	cameraShake: boolean,
 	steeringAssist: boolean,
 	graphicsLow: boolean,
+	graphicsChosen: boolean, -- the player set graphicsLow; until then the device decides
 	hudScale: number, -- 0.75..1.25 multiplier on the HUD's automatic scale
 }
 

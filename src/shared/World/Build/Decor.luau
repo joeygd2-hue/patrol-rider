@@ -92,19 +92,44 @@ local KINDS: { [string]: Kind } = {
 		near = true,
 		blocks = true,
 	},
-	TreeTrunk = { material = Enum.Material.Wood, colors = { V.trunk } },
-	Canopy = { material = Enum.Material.LeafyGrass, colors = V.leavesNear, shape = Enum.PartType.Ball, shadow = true },
+	-- plain trees: trunks and balls (the modelled ones: pack `kit_trees`)
+	TreeTrunk = { material = Enum.Material.Wood, colors = { V.trunk }, blocks = true },
+	Canopy = {
+		material = Enum.Material.LeafyGrass,
+		colors = V.leavesNear,
+		shape = Enum.PartType.Ball,
+		shadow = true,
+		blocks = true,
+	},
 	-- smaller balls around a near canopy: lit crowns and shaded undersides
 	CanopyLobe = {
 		material = Enum.Material.LeafyGrass,
 		colors = LOBE_COLORS,
 		shape = Enum.PartType.Ball,
 		near = true,
+		blocks = true,
 	},
-	CanopyFar = { material = Enum.Material.LeafyGrass, colors = V.leavesFar, shape = Enum.PartType.Ball },
-	Conifer = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball, shadow = true },
-	ConiferTip = { material = Enum.Material.Grass, colors = CONIFER_TOP, shape = Enum.PartType.Ball, near = true },
-	ConiferFar = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball },
+	CanopyFar = {
+		material = Enum.Material.LeafyGrass,
+		colors = V.leavesFar,
+		shape = Enum.PartType.Ball,
+		blocks = true,
+	},
+	Conifer = {
+		material = Enum.Material.Grass,
+		colors = V.conifer,
+		shape = Enum.PartType.Ball,
+		shadow = true,
+		blocks = true,
+	},
+	ConiferTip = {
+		material = Enum.Material.Grass,
+		colors = CONIFER_TOP,
+		shape = Enum.PartType.Ball,
+		near = true,
+		blocks = true,
+	},
+	ConiferFar = { material = Enum.Material.Grass, colors = V.conifer, shape = Enum.PartType.Ball, blocks = true },
 	Delineator = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(226, 226, 220) }, near = true },
 	DelineatorCap = { -- reflector: glows like an amber cat's eye at night
 		material = Enum.Material.SmoothPlastic,
@@ -131,7 +156,8 @@ local KINDS: { [string]: Kind } = {
 for piece, look in RoadKitConfig.looks do
 	KINDS[RoadKit.kind(piece)] = {
 		material = look.material,
-		colors = { look.color },
+		colors = look.tints or { look.color },
+		near = look.near,
 		shadow = look.shadow,
 		mesh = piece,
 	}

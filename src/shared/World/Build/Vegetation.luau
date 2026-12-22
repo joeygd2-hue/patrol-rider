@@ -10,6 +10,10 @@
 	    road), conifers = trunk + 2 (+ a lighter tip near the road);
 	  * leaves darker and bluer with distance; canopies near the road cast
 	    shadows, far ones do not;
+	  * once the tree meshes are built (pack `kit_trees`) the same trees are
+	    modelled ones: a crown at every distance plus leaves near the camera,
+	    three broadleaf and two conifer shapes, stretched to the tree's height
+	    and turned, and a bush beside some trees of the near clumps;
 	  * nothing on roads (+ a clear zone), city blocks, the river or tunnel
 	    hills; trees keep `minGap` apart. Deterministic for the plan seed.
 
@@ -19,7 +23,9 @@
 
 local Corridor = require(script.Parent.Corridor)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local RoadKit = require(script.Parent.RoadKit)
 local Rng = require(script.Parent.Parent.Parent.Core.Rng)
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Plan = PlanTypes.Plan
@@ -27,6 +33,7 @@ type Emit = (string, CFrame, Vector3, number) -> ()
 
 local V = WorldConfig.Vegetation
 local RIVER = WorldConfig.River
+local TREES = RoadKitConfig.trees
 local CELL = 16
 
 local Vegetation = {}
@@ -73,11 +80,36 @@ function Vegetation.blocked(plan: Plan): { [number]: boolean }
 	return cells
 end
 
+-- One modelled tree of height `h`: the crown, and its leaves near the road.
+-- `rng` is the modelled trees' own, so the plain version never shifts.
+local function modelled(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean, names: { string }, h: number)
+	local name = names[rng:NextInteger(1, #names)]
+	local up = h / TREES.height[name]
+	local wide = up * rng:Range(0.9, 1.15)
+	local tints = #(RoadKitConfig.looks[name].tints :: { Color3 })
+	local tint = if far then rng:NextInteger(TREES.near + 1, tints) else rng:NextInteger(1, TREES.near)
+	local frame = CFrame.new(at) * CFrame.Angles(0, rng:Range(0, math.pi * 2), 0)
+	local scale = Vector3.new(wide, up, wide)
+	emit(RoadKit.kind(name), frame, scale, tint)
+	if far then
+		return
+	end
+	emit(RoadKit.kind(name .. "Leaf"), frame, scale, tint)
+	if rng:Chance(TREES.bushChance) then
+		local angle = rng:Range(0, math.pi * 2)
+		local size = rng:Range(0.8, 1.35)
+		local beside = at + Vector3.new(math.cos(angle), 0, math.sin(angle)) * rng:Range(2.5, 4.5)
+		local bush = CFrame.new(beside) * CFrame.Angles(0, angle * 3, 0)
+		emit(RoadKit.kind("Bush"), bush, Vector3.one * size, tint)
+		emit(RoadKit.kind("BushLeaf"), bush, Vector3.one * size, tint)
+	end
+end
+
 -- Broadleaf: trunk + 3 canopy balls (far layer); near the road also
 -- V.lobes smaller lobes (near layer) around the crown: the upper ones in a
 -- lit crown colour, the lower ones in a shaded underside colour, so the
 -- silhouette is lumpy and two-toned instead of one hard dark ball.
-local function broadleaf(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
+local function broadleaf(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean): number
 	local h = rng:Range(V.height[1], V.height[2])
 	local trunkH = h * 0.35
 	emit("TreeTrunk", CFrame.new(at + Vector3.new(0, trunkH / 2, 0)), Vector3.new(1.4, trunkH, 1.4), 1)
@@ -93,7 +125,7 @@ local function broadleaf(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
 		widest = math.max(widest, r)
 	end
 	if far then
-		return
+		return h
 	end
 	local start = rng:Range(0, math.pi * 2)
 	for index = 1, V.lobes do
@@ -110,9 +142,10 @@ local function broadleaf(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
 			variant + (if upper then 0 else 3)
 		)
 	end
+	return h
 end
 
-local function conifer(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
+local function conifer(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean): number
 	local h = rng:Range(V.height[1], V.height[2]) * 1.1
 	local trunkH = h * 0.25
 	emit("TreeTrunk", CFrame.new(at + Vector3.new(0, trunkH / 2, 0)), Vector3.new(1.1, trunkH, 1.1), 1)
@@ -142,11 +175,13 @@ local function conifer(emit: Emit, rng: Rng.Rng, at: Vector3, far: boolean)
 			variant
 		)
 	end
+	return h
 end
 
 -- Decor generator: emits every tree part of the Beltway's clumps. Pure.
 function Vegetation.decor(plan: Plan, emit: Emit)
 	local rng = Rng.new(plan.seed * 17 + 4242)
+	local shapes = Rng.new(plan.seed * 17 + 4243)
 	local blocked = Vegetation.blocked(plan)
 	local trees: { [number]: { Vector3 } } = {} -- 16-stud cells -> tree positions (spacing check)
 	local function free(p: Vector3): boolean
@@ -201,9 +236,11 @@ function Vegetation.decor(plan: Plan, emit: Emit)
 						trees[cell] = trees[cell] or {}
 						table.insert(trees[cell], at)
 						if rng:Chance(V.coniferChance) then
-							conifer(emit, rng, at, far)
+							local h = conifer(emit, rng, at, far)
+							modelled(emit, shapes, at, far, TREES.conifer, h)
 						else
-							broadleaf(emit, rng, at, far)
+							local h = broadleaf(emit, rng, at, far)
+							modelled(emit, shapes, at, far, TREES.broadleaf, h)
 						end
 					end
 				end

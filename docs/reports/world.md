@@ -139,7 +139,7 @@ Measured offline (`tests/specs/world/Corridor.spec.luau`); not yet seen in Studi
 | A6 barriers, rails, poles, gantries | `WorldConfig.Furniture` | barrier/rail sizes, pole height, chevron spacing |
 | A8 tunnels, bridges, water | `WorldConfig.Tunnel`, `Bridge`, `Water` | lamp spacing, light cap, exposure boost |
 | Road kit near the camera | `RoadKitConfig`, `World/Build/RoadKit`, client `CarMesh/RoadPieces` | piece colours, heights, tunnel kerb, pillar sizes |
-| A7 vegetation, verge | `WorldConfig.Vegetation` | clump spacing/bands, tree heights, leaf colours |
+| A7 vegetation, verge | `WorldConfig.Vegetation`; modelled trees `RoadKitConfig.trees` | clump spacing/bands, tree heights, leaf colours; tints, shapes, bushes |
 | A11 skyline, streaming | `WorldConfig.Skyline`; `default.project.json` | towers, hills; `PredictiveStreamingMode` |
 
 **Road kit.** The server builds slim plain blocks (colliders, far view, fallback without meshes). Once the pack
@@ -147,7 +147,15 @@ Measured offline (`tests/specs/world/Corridor.spec.luau`); not yet seen in Studi
 anti-glare blades, W-beam rail, parapet rail, noise wall with a glass top, lamp poles, sign gantries, tunnel kerbs
 and cladding. Raised roads change to box spans on flared pillars as a whole (`Dressing/CorridorKit`). A block that
 shows through a piece is a bug: `tests/specs/world/RoadKit.spec.luau` measures the pieces against the blocks.
-Offline: at most 932 decor parts and 57,000 kit triangles near any Beltway camera.
+
+**Trees.** The pack `kit_trees` (`assets/blender/treekit/trees.py`: plain numpy, no Blender needed; run it again after a
+change) replaces the trunk-and-ball trees at the same places and heights: oak, lime, elm, spruce, pine, plus bushes.
+A tree is two pieces: the crown at every distance, its leaves only within the near radius. Each clone gets a tint
+(`RoadKitConfig.trees`). Both packs appear together, once both are built.
+
+Offline, worst Beltway camera with both packs: 581 decor parts and 197,000 kit triangles (156,000 in trees); on
+`graphicsLow` 353 and 126,000. Before the trees: 932 parts and 57,000 triangles. The frame rate has not been measured.
+`tests/specs/world/RoadKit.spec.luau` holds both limits, `Trees.spec.luau` the placement.
 
 Client cost controls: street SpotLights ≤ 48 (none on `graphicsLow`), tunnel PointLights ≤ 16 (4 low),
 wet streaks ≤ 32 (12 low, 10 Hz), decor radius 720 (420 low), rain 600/s (150 low, no splashes), window

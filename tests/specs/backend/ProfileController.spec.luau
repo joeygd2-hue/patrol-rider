@@ -99,4 +99,56 @@ return function(t)
 		)
 		expect(Controller.getSetting("cameraMode")).toBe("hood")
 	end)
+
+	local function device(touch: boolean, mouse: boolean)
+		local input = env.game:GetService("UserInputService")
+		input.TouchEnabled = touch
+		input.MouseEnabled = mouse
+	end
+
+	t.it("starts phones on low graphics, computers and touch laptops on normal", function()
+		device(true, false)
+		expect(Controller.getSetting("graphicsLow")).toBe(true) -- before the first snapshot too
+		env.receive("ProfileSync", snapshot())
+		expect(Controller.getSetting("graphicsLow")).toBe(true)
+		device(true, true)
+		expect(Controller.getSetting("graphicsLow")).toBe(false)
+		device(false, true)
+		expect(Controller.getSetting("graphicsLow")).toBe(false)
+	end)
+
+	t.it("lets a phone player turn low graphics off, and saves the choice", function()
+		device(true, false)
+		env.receive("ProfileSync", snapshot())
+		local changed = {}
+		Controller.SettingChanged:Connect(function(key, value)
+			table.insert(changed, key .. "=" .. tostring(value))
+		end)
+		expect(Controller.setSetting("graphicsLow", false)).toBe(true)
+		expect(Controller.getSetting("graphicsLow")).toBe(false)
+		expect(changed).toEqual({ "graphicsLow=false" })
+		env.advance(0.1, 6)
+		local fired = env.fired("UpdateSettings")
+		expect(#fired).toBe(1)
+		expect(fired[1].args[1]).toEqual({ graphicsLow = false, graphicsChosen = true })
+		-- the next session: the server's profile carries the choice
+		env.receive(
+			"ProfileSync",
+			snapshot(function(p)
+				p.settings.graphicsChosen = true
+			end)
+		)
+		expect(Controller.getSetting("graphicsLow")).toBe(false)
+	end)
+
+	t.it("keeps a computer player's saved low graphics", function()
+		device(false, true)
+		env.receive(
+			"ProfileSync",
+			snapshot(function(p)
+				p.settings.graphicsLow = true -- saved before `graphicsChosen` existed
+			end)
+		)
+		expect(Controller.getSetting("graphicsLow")).toBe(true)
+	end)
 end
