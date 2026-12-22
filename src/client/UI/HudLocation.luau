@@ -87,6 +87,15 @@ function HudLocation.build(parent: Instance): LocationCluster
 		Size = UDim2.new(1, -20, 0, 32),
 		Parent = sign,
 	})
+	-- cross street and district on a dark plate under the sign (readable over a bright road)
+	local plate = Components.panel({
+		Name = "Where",
+		Position = UDim2.fromOffset(0, 66),
+		Size = UDim2.fromOffset(signWidth, 38),
+		radius = Theme.Radius.s,
+		hud = true,
+		Parent = frame,
+	})
 	local cross = Components.label({
 		Name = "Cross",
 		Text = "",
@@ -94,11 +103,10 @@ function HudLocation.build(parent: Instance): LocationCluster
 		TextSize = Theme.TextSize.Small,
 		TextColor3 = Color.TextDim,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(2, 66),
-		Size = UDim2.fromOffset(signWidth, 18),
-		Parent = frame,
+		Position = UDim2.fromOffset(8, 2),
+		Size = UDim2.new(1, -16, 0, 17),
+		Parent = plate,
 	})
-	Components.textStroke(cross, 0.6)
 	local district = Components.label({
 		Name = "District",
 		Text = "",
@@ -106,11 +114,10 @@ function HudLocation.build(parent: Instance): LocationCluster
 		TextSize = Theme.TextSize.Small,
 		TextColor3 = Color.Text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(2, 84),
-		Size = UDim2.fromOffset(signWidth, 18),
-		Parent = frame,
+		Position = UDim2.fromOffset(8, 19),
+		Size = UDim2.new(1, -16, 0, 17),
+		Parent = plate,
 	})
-	Components.textStroke(district, 0.6)
 
 	-- US style: white rectangle "SPEED LIMIT" + number
 	local limitUs = make("Frame", {

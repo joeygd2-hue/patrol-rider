@@ -55,19 +55,9 @@ function HudViews.speedCluster(parent: Instance): SpeedCluster
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -m, 1, -m),
 		Size = UDim2.fromOffset(size.X, size.Y),
-		BackgroundTransparency = Theme.Transparency.PanelSoft,
+		hud = true, -- even dark glass: digits hold 4.5:1 over a midday sky
 		Parent = parent,
 	})
-	-- fade the glass out towards the left so the cluster sits on the road, not in a box
-	local fill = frame:FindFirstChildOfClass("UIGradient")
-	if fill then
-		fill.Rotation = 0
-		fill.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.7),
-			NumberSequenceKeypoint.new(0.35, 0.1),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-	end
 	Components.stripe({ Size = UDim2.new(1, -24, 0, 2), Position = UDim2.fromOffset(12, 0), Parent = frame })
 
 	local transmissionBox = make("Frame", {
@@ -178,7 +168,7 @@ function HudViews.speedCluster(parent: Instance): SpeedCluster
 	local focusLabel = Components.caption({
 		Name = "FocusCaption",
 		Text = "FOCUS",
-		TextColor3 = Color.TextFaint,
+		TextColor3 = Color.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(1, -36, 0, 46),
@@ -228,6 +218,7 @@ function HudViews.moneyPill(parent: Instance): MoneyPill
 		Position = UDim2.new(0, m, 1, -m),
 		Size = UDim2.fromOffset(size.X, size.Y),
 		radius = Theme.Radius.s,
+		hud = true,
 		Parent = parent,
 	})
 	local badge = make("Frame", {

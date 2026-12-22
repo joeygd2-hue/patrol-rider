@@ -190,8 +190,9 @@ function Components.screen(name: string, opts: Props?): (ScreenGui, Frame, UISca
 end
 
 -- Dark translucent glass panel: top-lit gradient fill, a thin rim brighter
--- at the top, 8 px corners. props.night = more opaque; props.gradient =
--- false for a flat fill; props.radius overrides the corner.
+-- at the top, 8 px corners. props.night = more opaque; props.hud = the
+-- driving-HUD glass (Transparency.Hud, even fill: text over a bright sky);
+-- props.gradient = false for a flat fill; props.radius overrides the corner.
 function Components.panel(props: Props?): Frame
 	local options: Props = props or {}
 	local night = options.night
@@ -200,11 +201,16 @@ function Components.panel(props: Props?): Frame
 	options.gradient = nil
 	local radius = options.radius
 	options.radius = nil
+	local hud = options.hud
+	options.hud = nil
 	local frame = make(
 		"Frame",
 		merge({
 			BackgroundColor3 = Color.Panel,
-			BackgroundTransparency = if night then Theme.Transparency.PanelNight else Theme.Transparency.Panel,
+			BackgroundTransparency = if hud
+				then Theme.Transparency.Hud
+				elseif night then Theme.Transparency.PanelNight
+				else Theme.Transparency.Panel,
 			BorderSizePixel = 0,
 		}, options)
 	)
@@ -215,7 +221,8 @@ function Components.panel(props: Props?): Frame
 		make("UIGradient", {
 			Rotation = 90,
 			Color = Theme.Gradient.Panel,
-			Transparency = NumberSequence.new(0, 0.06),
+			-- HUD glass stays even (text sits on it over a bright sky)
+			Transparency = if hud then NumberSequence.new(0) else NumberSequence.new(0, 0.06),
 			Parent = frame,
 		})
 	end

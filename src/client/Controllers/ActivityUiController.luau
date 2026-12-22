@@ -28,6 +28,7 @@ local WorldData = require(Shared.World.WorldData)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
 local ActivityViews = require(UI.ActivityViews)
+local HudLayout = require(UI.HudLayout)
 local Components = require(UI.Components)
 local Format = require(UI.Format)
 local ModesViews = require(UI.ModesViews)
@@ -451,8 +452,12 @@ end
 local function applyLayout()
 	local view = strip
 	if view then
+		-- touch: the speedometer owns the space under the minimap -> top centre
 		local touch = InputController.getDevice() == "touch"
-		view.frame.Position = UDim2.fromOffset(24, ActivityViews.STRIP_TOP + (if touch then 84 else 0))
+		view.frame.AnchorPoint = if touch then Vector2.new(0.5, 0) else Vector2.new(0, 0)
+		view.frame.Position = if touch
+			then UDim2.new(0.5, 0, 0, HudLayout.TOUCH_STRIP_TOP)
+			else UDim2.fromOffset(24, ActivityViews.STRIP_TOP)
 	end
 end
 

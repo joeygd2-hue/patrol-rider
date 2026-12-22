@@ -21,15 +21,19 @@ RadarViews.SIZE = Vector2.new(560, 132)
 
 export type RadarTheme = { digits: Color3, ghost: Color3, label: Color3, panel: Color3, panelTransparency: number }
 
+-- Night dims the digits a little (glare) but keeps 4.5:1 in their black
+-- window; the head is HUD glass day and night (HudReadability).
 local function variant(digits: Color3, night: boolean): RadarTheme
 	return {
-		digits = if night then digits:Lerp(Color3.new(0, 0, 0), 0.25) else digits,
+		digits = if night then digits:Lerp(Color3.new(0, 0, 0), 0.1) else digits,
 		ghost = digits:Lerp(Color3.new(0, 0, 0), if night then 0.88 else 0.82),
-		label = if night then Color.TextFaint else Color.TextDim,
+		label = Color.TextDim,
 		panel = if night then Color.PanelSunken else Color.Panel,
-		panelTransparency = if night then 0.12 else 0.22,
+		panelTransparency = Theme.Transparency.Hud,
 	}
 end
+
+RadarViews.WINDOW_TRANSPARENCY = 0.12 -- black digit windows: digits wash out at midday -> lower
 
 RadarViews.THEMES = {
 	amber = Color3.fromRGB(255, 176, 40),
@@ -58,7 +62,7 @@ local function window(parent: Instance, name: string, caption: string, x: number
 	local frame = make("Frame", {
 		Name = name,
 		BackgroundColor3 = Color.Black,
-		BackgroundTransparency = 0.45,
+		BackgroundTransparency = RadarViews.WINDOW_TRANSPARENCY,
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(x, 28),
 		Size = UDim2.fromOffset(width, 62),
@@ -136,10 +140,11 @@ function RadarViews.head(parent: Instance): Head
 	local size = RadarViews.SIZE
 	local frame = Components.panel({
 		Name = "Radar",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(0.5, -60, 1, -24),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -88), -- RadarUiController.setLayout places it (HudLayout)
 		Size = UDim2.fromOffset(size.X, size.Y),
 		gradient = false,
+		hud = true,
 		Parent = parent,
 	})
 	-- a transparent button over the head: tap to lock (touch / mouse)
@@ -244,10 +249,11 @@ export type StopPrompt = { frame: Frame, button: TextButton, detail: TextLabel }
 function RadarViews.stopPrompt(parent: Instance): StopPrompt
 	local frame = Components.panel({
 		Name = "StopPrompt",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(0.5, -60, 1, -(24 + RadarViews.SIZE.Y + 8)),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -(88 + RadarViews.SIZE.Y + 8)),
 		Size = UDim2.fromOffset(RadarViews.SIZE.X, 52),
 		Visible = false,
+		hud = true,
 		Parent = parent,
 	})
 	Components.padding(frame, Theme.Space.s, Theme.Space.s)

@@ -32,6 +32,7 @@ local Types = require(Shared.Types)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local Components = require(UI.Components)
 local Format = require(UI.Format)
+local HudLayout = require(UI.HudLayout)
 local TutorialViews = require(UI.TutorialViews)
 
 local AudioController = require(script.Parent.AudioController)
@@ -93,6 +94,15 @@ local function updateCard()
 		setText(view.hint, text.hint)
 		local binding = if text.action then InputController.getBindingText(text.action) else ""
 		local touch = InputController.getDevice() == "touch"
+		-- touch: the speedometer owns the space under the minimap -> top centre
+		local position = if touch
+			then UDim2.new(0.5, 0, 0, HudLayout.TOUCH_STRIP_TOP)
+			else UDim2.fromOffset(24, TutorialViews.TOP)
+		local anchor = if touch then Vector2.new(0.5, 0) else Vector2.new(0, 0)
+		if view.frame.Position ~= position then
+			view.frame.Position = position
+			view.frame.AnchorPoint = anchor
+		end
 		setVisible(view.keyRow, text.action ~= nil)
 		setText(view.keyCaption, if touch or binding == "" then "USE THE ON-SCREEN BUTTON" else "PRESS")
 		local glyph = view.key.Parent :: Frame

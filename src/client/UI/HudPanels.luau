@@ -138,20 +138,10 @@ function HudPanels.rankBar(parent: Instance): RankBar
 		Position = UDim2.new(0.5, 0, 0, HudLayout.RANK_TOP),
 		Size = UDim2.fromOffset(size.X, size.Y),
 		radius = Theme.Radius.pill,
+		hud = true,
 		Parent = parent,
 	})
-	local diamond = make("Frame", {
-		Name = "Diamond",
-		BackgroundColor3 = Color.Rank,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 30, 0.5, 0),
-		Size = UDim2.fromOffset(26, 26),
-		Rotation = 45,
-		Parent = frame,
-	})
-	Components.corner(diamond, Theme.Radius.xs)
-	make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = diamond })
+	-- gold rank disc carrying the dark rank number
 	local badge = Components.label({
 		Name = "Badge",
 		Text = "1",
@@ -159,11 +149,16 @@ function HudPanels.rankBar(parent: Instance): RankBar
 		TextSize = 17,
 		TextColor3 = Color.TextOnLight,
 		TextXAlignment = Enum.TextXAlignment.Center,
+		BackgroundColor3 = Color.Rank,
+		BackgroundTransparency = 0,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 30, 0.5, 0),
-		Size = UDim2.fromOffset(30, 30),
+		Size = UDim2.fromOffset(32, 32),
 		Parent = frame,
 	})
+	Components.corner(badge, Theme.Radius.pill)
+	make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = badge })
+	Components.stroke(badge, Color.White, 0.55, 1.5)
 	local title = Components.label({
 		Name = "RankTitle",
 		Text = "CADET",
@@ -207,7 +202,7 @@ function HudPanels.rankBar(parent: Instance): RankBar
 		Text = "0%",
 		FontFace = Theme.Font.Number,
 		TextSize = Theme.TextSize.Label,
-		TextColor3 = Color.Progress,
+		TextColor3 = Theme.readable(Color.Progress),
 		Position = UDim2.fromOffset(498, 0),
 		Size = UDim2.new(0, 48, 1, 0),
 		Parent = frame,
@@ -280,6 +275,7 @@ local function cell(parent: Instance, name: string, x: number, width: number, pi
 			Position = UDim2.fromOffset(x, 0),
 			Size = UDim2.fromOffset(width, 52),
 			radius = Theme.Radius.s,
+			hud = true,
 			Parent = parent,
 		})
 	end
@@ -342,7 +338,7 @@ function HudPanels.scorePanel(parent: Instance): ScorePanel
 		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Caption,
 		TextColor3 = Color.TextOnLight,
-		TextTransparency = 0.35,
+		TextTransparency = 0.15,
 		Position = UDim2.fromOffset(12, 0),
 		Size = UDim2.new(0, 120, 1, 0),
 		Parent = bar,
@@ -364,12 +360,17 @@ function HudPanels.scorePanel(parent: Instance): ScorePanel
 		FontFace = Theme.Font.Number,
 		TextSize = 20,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 94),
-		Size = UDim2.new(1, 0, 0, 24),
+		BackgroundColor3 = Color.Panel,
+		BackgroundTransparency = Theme.Transparency.Hud,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 94),
+		Size = UDim2.fromOffset(0, 26),
+		AutomaticSize = Enum.AutomaticSize.X,
 		Visible = false,
 		Parent = frame,
 	})
-	Components.textStroke(gain, 0.5)
+	Components.corner(gain, Theme.Radius.pill)
+	Components.padding(gain, 12, 0)
 	return {
 		frame = frame,
 		status = status,
@@ -392,8 +393,9 @@ end
 function HudPanels.applyCells(view: ScorePanel, cells: Cells)
 	setText(view.status.value, cells.status.value)
 	setText(view.status.caption, cells.status.caption)
-	if view.status.value.TextColor3 ~= cells.statusColor then
-		view.status.value.TextColor3 = cells.statusColor
+	local statusColor = Theme.readable(cells.statusColor)
+	if view.status.value.TextColor3 ~= statusColor then
+		view.status.value.TextColor3 = statusColor
 	end
 	setText(view.a.value, cells.a.value)
 	setText(view.a.caption, cells.a.caption)

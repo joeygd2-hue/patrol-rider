@@ -123,31 +123,25 @@ local function placeLayout()
 	if not view or not where or not cash or not column or not rank or not panel then
 		return
 	end
-	local m = HudLayout.MARGIN
-	local h = HudLayout.CLUSTER_SIZE.Y
+	-- zones from HudLayout: the lower-centre band stays clear for the car;
+	-- touch moves the speedometer and credits under the minimap
 	local touch = layoutMode == "touch"
-	if touch then
-		-- thumbs own both bottom corners: speedometer and credits bottom centre,
-		-- no rank bar / tiles / road sign (the touch buttons and minimap cover them)
-		local bottom = HudLayout.CLUSTER_TOUCH_BOTTOM
-		view.frame.AnchorPoint = Vector2.new(0.5, 1)
-		view.frame.Position = UDim2.new(0.5, 0, 1, -bottom)
-		cash.frame.AnchorPoint = Vector2.new(0.5, 1)
-		cash.frame.Position = UDim2.new(0.5, 0, 1, -(bottom + h + 8))
-		panel.frame.Position = UDim2.new(0.5, 0, 0, HudLayout.TOUCH_SCORE_TOP)
-	else
-		view.frame.AnchorPoint = Vector2.new(1, 1)
-		view.frame.Position = UDim2.new(1, -m, 1, -m)
-		cash.frame.AnchorPoint = Vector2.new(0, 1)
-		cash.frame.Position = UDim2.new(0, m, 1, -m)
-		panel.frame.Position = UDim2.new(0.5, 0, 0, HudLayout.SCORE_TOP)
+	local size = HudLayout.rootSize()
+	local mode = if touch then "touch" else "default"
+	for name, frame in { Cluster = view.frame, Money = cash.frame, Location = where.frame } :: { [string]: GuiObject } do
+		local zone = HudLayout.zone(size.X, size.Y, mode, name)
+		if zone then
+			HudLayout.apply(frame, zone, size.X, size.Y)
+		end
 	end
+	panel.frame.Position = UDim2.new(0.5, 0, 0, HudLayout.SCORE_TOP)
 	where.frame.Visible = not touch
 	column.frame.Visible = not touch
 	rank.frame.Visible = not touch
+	panel.frame.Visible = not touch
 end
 
--- "default" (reference layout) or "touch" (speedometer bottom centre).
+-- "default" (reference layout) or "touch" (speedometer under the minimap).
 function HudController.setLayout(mode: string)
 	if mode == layoutMode then
 		return
@@ -344,7 +338,7 @@ local function updateText()
 	local focus = if hud and hud.focus then hud.focus else 0
 	local boosting = hud ~= nil and (hud.boost or 0) > 0
 	view.focus.set(focus, if boosting then Color.Warning else Color.Go)
-	local captionColor = if hud then Color.TextDim else Color.TextFaint
+	local captionColor = if hud then Color.Text else Color.TextDim -- lit in a pursuit, still 4.5:1 outside
 	if view.focusLabel.TextColor3 ~= captionColor then
 		view.focusLabel.TextColor3 = captionColor
 	end
@@ -460,6 +454,9 @@ function HudController.Init(_self: any)
 	cluster = HudViews.speedCluster(root)
 	money = HudViews.moneyPill(root)
 	placeLayout()
+	Layout.onChanged(function()
+		placeLayout() -- the root's size follows the screen: re-fit the edge widgets
+	end)
 end
 
 function HudController.Start(_self: any)

@@ -59,7 +59,7 @@ Theme.Color = {
 	Stroke = rgb(255, 255, 255),
 	Outline = rgb(70, 198, 206), -- thin teal outline of secondary menu buttons
 	Text = rgb(244, 247, 252),
-	TextDim = rgb(156, 168, 188),
+	TextDim = rgb(178, 190, 208), -- captions: 4.5:1 on HUD glass over a white sky (HudReadability)
 	TextFaint = rgb(92, 104, 124),
 	TextOnLight = rgb(14, 16, 22), -- dark text on lime / cream / white fills
 	Track = rgb(44, 52, 68), -- empty part of bars, gauges and segments
@@ -70,10 +70,12 @@ Theme.Color = {
 	Money = rgb(92, 228, 118),
 	Points = rgb(255, 234, 168),
 	Progress = rgb(56, 150, 255),
+	ProgressDeep = rgb(30, 104, 226), -- fills under white text (primary buttons)
 	Multiply = rgb(146, 96, 255),
-	Key = rgb(226, 58, 182),
+	Key = rgb(196, 36, 156), -- deep enough for white key text at 4.5:1
 	Warning = rgb(255, 150, 44),
 	Danger = rgb(240, 54, 70),
+	DangerDeep = rgb(200, 30, 50), -- fills under white text (danger buttons)
 	Rank = rgb(240, 196, 96),
 	PoliceRed = rgb(255, 40, 64),
 	PoliceBlue = rgb(40, 116, 255),
@@ -100,7 +102,8 @@ local Color = Theme.Color
 Theme.Transparency = {
 	Panel = 0.18, -- glass over the world: too see-through -> lower; too heavy -> raise
 	PanelNight = 0.12, -- slightly more opaque for night contrast
-	PanelSoft = 0.42, -- secondary strips that sit over the world
+	PanelSoft = 0.42, -- secondary strips that sit over the world (no text on them)
+	Hud = 0.1, -- driving HUD glass under text: washes out at midday -> lower (keep 4.5:1, HudReadability)
 	Row = 0.45, -- rows / cards inside a panel
 	Stroke = 0.86, -- the glass rim (top of the rim gradient is brighter)
 	StrokeStrong = 0.55,
@@ -128,7 +131,7 @@ Theme.Gradient = {
 		ColorSequenceKeypoint.new(1, rgb(40, 116, 255)),
 	}),
 	-- multiplier pill: blue -> purple
-	Multiply = ColorSequence.new(rgb(56, 150, 255), rgb(146, 96, 255)),
+	Multiply = ColorSequence.new(rgb(30, 104, 226), rgb(118, 60, 228)), -- deep: white text sits on it
 	-- chrome logo lettering (light top, dark band, bright lower lip)
 	Chrome = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, rgb(255, 255, 255)),
@@ -149,6 +152,9 @@ Theme.Font = {
 	HeadingHeavy = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
 	HeadingUpright = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold),
 	Number = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
+	-- speedometer digits (right-aligned so a changing width never moves them;
+	-- digits jitter in Studio -> use Mono here)
+	Speed = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
 	-- Display / DisplayHeavy: numbers and short titles on older screens
 	Display = Font.new(family("BuilderSans"), Enum.FontWeight.Bold),
 	DisplayHeavy = Font.new(family("BuilderSans"), Enum.FontWeight.ExtraBold),
@@ -189,11 +195,11 @@ Theme.Motion = {
 
 -- Button styles: fill colour and label colour.
 local BUTTON_FILL: { [string]: Color3 } = {
-	primary = Color.Progress,
+	primary = Color.ProgressDeep,
 	go = Color.Go,
 	success = Color.Go,
 	money = Color.Money,
-	danger = Color.Danger,
+	danger = Color.DangerDeep,
 	secondary = Color.PanelRaised,
 	ghost = Color.Panel,
 	outline = rgb(8, 11, 17), -- near-black with the teal Outline rim (menu row)
@@ -246,6 +252,48 @@ end
 -- A colour lifted towards white by t (hover states, lit tops).
 function Theme.lift(color: Color3, t: number): Color3
 	return color:Lerp(Color.White, math.clamp(t, 0, 1))
+end
+
+-- Readability (WCAG 2): HUD text must keep MIN_CONTRAST over its panel
+-- composited on a white sky and on a black night (tests/specs/ui/HudReadability).
+Theme.MIN_CONTRAST = 4.5
+
+-- Relative luminance of a colour, 0 (black) .. 1 (white). Pure.
+function Theme.luminance(color: Color3): number
+	local function channel(c: number): number
+		return if c <= 0.04045 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+	end
+	return 0.2126 * channel(color.R) + 0.7152 * channel(color.G) + 0.0722 * channel(color.B)
+end
+
+-- Contrast ratio of two colours, 1 .. 21. Pure.
+function Theme.contrast(a: Color3, b: Color3): number
+	local la, lb = Theme.luminance(a), Theme.luminance(b)
+	return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05)
+end
+
+-- `top` drawn with `transparency` over `bottom`. Pure.
+function Theme.over(top: Color3, transparency: number, bottom: Color3): Color3
+	return bottom:Lerp(top, 1 - math.clamp(transparency, 0, 1))
+end
+
+-- The lightest background HUD text can sit on: HUD glass over a white sky.
+function Theme.hudWorst(): Color3
+	return Theme.over(Color.Panel, Theme.Transparency.Hud, Color.White)
+end
+
+-- `color` lifted towards white just enough to keep MIN_CONTRAST over the
+-- HUD glass on a white sky (status colours used as text). Pure.
+function Theme.readable(color: Color3): Color3
+	local worst = Theme.hudWorst()
+	local out = color
+	for step = 1, 20 do
+		if Theme.contrast(out, worst) >= Theme.MIN_CONTRAST then
+			break
+		end
+		out = color:Lerp(Color.White, step * 0.05)
+	end
+	return out
 end
 
 -- "#RRGGBB" for RichText colour tags.

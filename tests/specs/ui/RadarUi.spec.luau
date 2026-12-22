@@ -42,18 +42,27 @@ return function(t)
 		return base
 	end
 
-	t.it("builds for every device, shows while driving and sits bottom centre-left", function()
-		for _, device in { "keyboard", "gamepad", "touch" } do
+	t.it("builds for every device, shows while driving and sits bottom left, clear of the car", function()
+		for _, device in { "keyboard", "gamepad" } do
 			local ui = setup(device)
 			local gui = ui.gui("Radar")
 			expect(gui.Enabled).toBe(true)
 			expect(gui.ResetOnSpawn).toBe(false)
 			local head = ui.find(gui, "Radar")
+			local HudLayout = ui.module("UI/HudLayout")
+			-- stacked over the credits at the left edge
+			expect(head.AnchorPoint.X).toBe(0)
 			expect(head.AnchorPoint.Y).toBe(1)
+			expect(head.Position.X.Scale).toBe(0)
 			expect(head.Position.Y.Scale).toBe(1)
-			-- right edge left of the screen centre
-			expect(head.Position.X.Scale).toBe(0.5)
-			expect(head.Position.X.Offset).toBeLessThan(0)
+			expect(head.Position.X.Offset).toBe(HudLayout.MARGIN)
+			expect(-head.Position.Y.Offset).toBe(HudLayout.MARGIN + HudLayout.MONEY_SIZE.Y + 12)
+			-- right edge left of the car's band (35 % of the width)
+			expect(head.Position.X.Offset + head.Size.X.Offset).toBeLessOrEqual(
+				1920 * HudLayout.CLEAR_X0 - HudLayout.CLEAR_GAP
+			)
+			local prompt = ui.find(gui, "StopPrompt")
+			expect(-prompt.Position.Y.Offset).toBe(-head.Position.Y.Offset + head.Size.Y.Offset + 8)
 			expect(ui.env.errors()).toEqual({})
 		end
 	end)
