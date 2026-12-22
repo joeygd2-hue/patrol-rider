@@ -576,6 +576,150 @@ do
 	mesh(root, "DrainCover", at(236, 0.33, 200), nil, Enum.Material.Metal)
 end
 
+-- lobby pieces from the owner's second reference set: three leaderboards on a paved strip with
+-- planters between them, and a start gate for a timed run over the aisle to the main gate
+do
+	local FACE_NORTH = CFrame.Angles(0, -math.pi / 2, 0)
+	local GOLD = Color3.fromRGB(226, 182, 76)
+	local INK = Color3.fromRGB(206, 210, 220)
+	local DIM = Color3.fromRGB(124, 130, 148)
+	local function put(gui, x0, y0, x1, y1, words, color, font, size, align)
+		local l = Instance.new("TextLabel")
+		l.Position = UDim2.fromScale(x0, y0)
+		l.Size = UDim2.fromScale(x1 - x0, y1 - y0)
+		l.BackgroundTransparency = 1
+		l.Font = font
+		l.TextSize = size
+		l.TextColor3 = color
+		l.TextXAlignment = align or Enum.TextXAlignment.Left
+		l.Text = words
+		l.Parent = gui
+		return l
+	end
+	-- the board's inner face is 32.6 x 18.6: a 3.2 header, ten rows of 1.32, a 2.2 footer
+	local HEAD, FOOT = 3.2 / 18.6, 2.2 / 18.6
+	local function board(cf, title, sub, unit, rows, footer)
+		mesh(root, "LeaderBoard", cf, nil, Enum.Material.SmoothPlastic)
+		local lens = mesh(root, "LeaderBoardLens", cf, nil, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
+		if lens then
+			lens.CastShadow = false
+		end
+		for _, z in { -13, 13 } do
+			part(root, "BoardLeg", Vector3.new(1.4, 23, 1.4), cf * CFrame.new(0.6, 11.5, z), Color3.new()).Transparency = 1
+		end
+		part(root, "BoardBox", Vector3.new(0.8, 20, 34), cf * CFrame.new(-0.3, 13.4, 0), Color3.new()).Transparency = 1
+		local face = ghost(part(root, "BoardText", Vector3.new(0.1, 18.6, 32.6), cf * CFrame.new(-0.68, 13.4, 0), Color3.new()))
+		face.Transparency = 1
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Left
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 30
+		gui.LightInfluence = 0
+		gui.Brightness = 1
+		gui.MaxDistance = 600
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.Parent = face
+		-- the face is a lit screen: without its own background the board is black on a black sky at night
+		local function band(y0, y1, color)
+			local f = Instance.new("Frame")
+			f.Position = UDim2.fromScale(0, y0)
+			f.Size = UDim2.fromScale(1, y1 - y0)
+			f.BackgroundColor3 = color
+			f.BorderSizePixel = 0
+			f.ZIndex = 0
+			f.Parent = gui
+			return f
+		end
+		band(0, 1, Color3.fromRGB(15, 17, 25))
+		band(0, HEAD, Color3.fromRGB(18, 30, 62))
+		band(1 - FOOT, 1, Color3.fromRGB(18, 30, 62))
+		for k = 1, 10 do
+			local y0 = HEAD + (k - 1) * (1 - HEAD - FOOT) / 10
+			local y1 = HEAD + k * (1 - HEAD - FOOT) / 10
+			if k <= 3 then
+				band(y0, y1, Color3.fromRGB(46, 37, 18))
+			elseif k % 2 == 0 then
+				band(y0, y1, Color3.fromRGB(23, 26, 37))
+			end
+			band(y1 - 0.002, y1, Color3.fromRGB(52, 56, 72))
+		end
+		band(HEAD - 0.006, HEAD, GOLD)
+		put(gui, 0.03, 0.012, 0.72, HEAD * 0.64, title, Color3.fromRGB(240, 242, 246), Enum.Font.GothamBlack, 46)
+		put(gui, 0.03, HEAD * 0.62, 0.7, HEAD * 0.97, sub, DIM, Enum.Font.GothamMedium, 20)
+		put(gui, 0.7, HEAD * 0.62, 0.975, HEAD * 0.97, unit, DIM, Enum.Font.GothamMedium, 20, Enum.TextXAlignment.Right)
+		local step = (1 - HEAD - FOOT) / 10
+		for k, row in rows do
+			local y0 = HEAD + (k - 1) * step
+			local color = if k <= 3 then GOLD else INK
+			put(gui, 0.02, y0, 0.096, y0 + step, tostring(k), color, Enum.Font.GothamBold, 24, Enum.TextXAlignment.Center)
+			put(gui, 0.115, y0, 0.6, y0 + step, row[1], color, if k <= 3 then Enum.Font.GothamBold else Enum.Font.GothamMedium, 24)
+			put(gui, 0.6, y0, 0.8, y0 + step, row[2], DIM, Enum.Font.GothamMedium, 20)
+			put(gui, 0.8, y0, 0.975, y0 + step, row[3], color, Enum.Font.GothamBold, 24, Enum.TextXAlignment.Right)
+		end
+		put(gui, 0.03, 1 - FOOT, 0.975, 1, footer, GOLD, Enum.Font.GothamBold, 22)
+		-- the screen's glow on its own frame, legs and the paving in front
+		for _, z in { -10, 10 } do
+			local glow = Instance.new("Attachment")
+			glow.CFrame = CFrame.new(-9, 2, z)
+			glow.Parent = face
+			local l = Instance.new("PointLight")
+			l.Color = Color3.fromRGB(196, 208, 255)
+			l.Brightness = 1.6
+			l.Range = 30
+			l.Shadows = false
+			l.Parent = glow
+		end
+	end
+
+	local plaza = part(root, "Plaza", Vector3.new(156, 0.12, 30), at(-104, 0.36, 213), Color3.fromRGB(112, 110, 104), Enum.Material.Pavement)
+	plaza.CastShadow = false
+	ghost(part(root, "PlazaEdge", Vector3.new(156, 0.08, 0.6), at(-104, 0.4, 198.3), LINE))
+
+	board(at(-62, 0.3, 216) * FACE_NORTH, "TOP ARRESTS", "THIS MONTH   ·   MERIDIAN COUNTY", "ARRESTS", {
+		{ "nightshift_ray", "1-VICTOR-57", "412" }, { "TrooperVega", "2-ADAM-14", "398" }, { "K9_Marlow", "K-9 UNIT 3", "371" },
+		{ "SgtHolloway", "1-LINCOLN-22", "340" }, { "mile_marker_9", "3-DAVID-08", "322" }, { "QuietSiren", "2-ADAM-31", "305" },
+		{ "CoastlineCop", "4-MARY-19", "288" }, { "badge4417", "1-VICTOR-02", "270" }, { "DeltaWatch", "3-DAVID-45", "256" },
+		{ "RadarLove88", "2-ADAM-07", "249" },
+	}, "TOP 3   ·   COMMENDATION AND $25,000        TOP 10   ·   $5,000")
+	board(at(-104, 0.3, 216) * FACE_NORTH, "FASTEST INTERCEPTS", "CALL TO STOP   ·   ALL TIME", "TIME", {
+		{ "QuietSiren", "HALBERD SENTINEL", "0:38.4" }, { "nightshift_ray", "RONIN", "0:39.1" }, { "DeltaWatch", "AVANTI RS", "0:41.7" },
+		{ "TrooperVega", "RONIN", "0:42.0" }, { "RadarLove88", "HALBERD SENTINEL", "0:43.6" }, { "badge4417", "AVANTI RS", "0:44.2" },
+		{ "K9_Marlow", "HALBERD SENTINEL", "0:45.9" }, { "SgtHolloway", "RONIN", "0:46.3" }, { "CoastlineCop", "AVANTI RS", "0:47.8" },
+		{ "mile_marker_9", "HALBERD SENTINEL", "0:48.5" },
+	}, "RECORD HOLDER   ·   GOLD PLATE FOR THE MONTH")
+	board(at(-146, 0.3, 216) * FACE_NORTH, "PURSUIT COURSE", "BELTWAY LAP   ·   THIS WEEK", "LAP", {
+		{ "DeltaWatch", "RONIN", "5:41.20" }, { "QuietSiren", "RONIN", "5:44.86" }, { "TrooperVega", "AVANTI RS", "5:52.03" },
+		{ "nightshift_ray", "HALBERD SENTINEL", "6:01.55" }, { "badge4417", "RONIN", "6:03.90" }, { "RadarLove88", "AVANTI RS", "6:10.12" },
+		{ "SgtHolloway", "HALBERD SENTINEL", "6:14.48" }, { "K9_Marlow", "AVANTI RS", "6:20.07" }, { "mile_marker_9", "RONIN", "6:22.31" },
+		{ "CoastlineCop", "HALBERD SENTINEL", "6:30.66" },
+	}, "START AT THE YELLOW GATE   ·   CLEAN LAPS ONLY")
+	for _, x in { -41, -83, -125, -167 } do
+		mesh(root, "Planter", at(x, 0.4, 212), nil, Enum.Material.Concrete)
+		part(root, "PlanterBox", Vector3.new(3.4, 2.2, 10), at(x, 1.5, 212), Color3.new(), Enum.Material.Concrete).Transparency = 1
+	end
+
+	local gate = at(0, 0.3, 188) * FACE_NORTH
+	mesh(root, "RaceGate", gate, nil, Enum.Material.SmoothPlastic, Color3.fromRGB(140, 140, 140)) -- Metal, or a full tint, glares yellow under the lamps
+	local lamps = mesh(root, "RaceGateLens", gate, nil, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
+	if lamps then
+		lamps.CastShadow = false
+	end
+	for _, z in { -20, 20 } do
+		part(root, "GatePost", Vector3.new(2.4, 20, 2.4), gate * CFrame.new(0, 10, z), Color3.new()).Transparency = 1
+	end
+	text(root, Vector3.new(0.1, 2.9, 27.2), gate * CFrame.new(-1.2, 17.5, 0), "PURSUIT COURSE   ·   TIMED RUN", Color3.fromRGB(236, 190, 28), Enum.NormalId.Left)
+	local clock = text(root, Vector3.new(0.1, 2.1, 9.8), gate * CFrame.new(-0.86, 20.95, 0), "BEST 5:41.20", Color3.fromRGB(255, 150, 40), Enum.NormalId.Left)
+	clock.SurfaceGui.TextLabel.Font = Enum.Font.RobotoMono
+	-- the start line: two rows of squares across the aisle
+	for i = 0, 17 do
+		for r = 0, 1 do
+			if (i + r) % 2 == 0 then
+				ghost(part(root, "StartLine", Vector3.new(2, 0.06, 2), at(-17 + i * 2, 0.33, 187 + r * 2), LINE))
+			end
+		end
+	end
+end
+
 root.Parent = workspace
 print(string.format("[DevYard] spawn yard: %d parts, built in %.1f s (Studio-only look target)", count, os.clock() - started))
 
@@ -589,7 +733,7 @@ pcall(function()
 	local VehicleService = require(game:GetService("ServerScriptService").Server.Services.VehicleService)
 	VehicleService.validate = function() end
 end)
-local SPAWN = at(0, 3.4, 52) -- in the middle aisle, nose to the garage
+local SPAWN = at(-70, 3.4, 156) * CFrame.Angles(0, math.pi, 0) -- south of the rows, nose to the leaderboards and the start gate
 local vehicles = workspace:WaitForChild("Vehicles")
 local function place(model)
 	if not model:IsA("Model") or model:GetAttribute("OwnerUserId") == nil then

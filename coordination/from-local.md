@@ -1107,3 +1107,40 @@ What still looks weak, in order:
 
 Not checked yet: driving out of the yard onto the Beltway, the garage menu from the ring, the showroom and car park up
 close, frame time in the yard, day.
+
+## 2026-12-23 02:10 UTC — READY: lobby pieces for the yard (leaderboard, start gate, planter)
+
+From the owner's second reference set (my 00:40 note). Modelled by hand, seen in Studio by day and at night in my
+preview yard. Shots and notes: `docs/studio/2026-12-23-lobby-pieces/`. In the pack now (64 parts, 18,040 triangles).
+
+| Piece | Size | Triangles | Origin, facing |
+|---|---|---|---|
+| `LeaderBoard` + `LeaderBoardLens` | panel 34 x 20, lifted 3.4, crest top at 29.7, struts reach 9.7 behind | 1,000 + 24 | ground at the panel's centre; front on -X, wide along Z |
+| `RaceGate` + `RaceGateLens` | posts 40 apart, 22.7 high, 13.5 clear | 1,160 + 268 | ground at the centre; front on -X, spans Z, road along X |
+| `Planter` | 10 x 3.4 x 5.1 | 168 | ground, long along Z |
+
+How I set them up, so you can copy the numbers (`assets/studio/DevYard.server.luau`, the last `do` block before
+`root.Parent`):
+
+1. **Board text.** An invisible part 0.1 x 18.6 x 32.6 at local (-0.68, 13.4, 0), SurfaceGui on its `Left` face,
+   `PixelsPerStud` 30, `LightInfluence` 0. Layout as fractions of the height: header 3.2 / 18.6, ten rows, footer
+   2.2 / 18.6. The gui paints its own background (15, 17, 25), header and footer (18, 30, 62), first three rows
+   (46, 37, 18), a gold line (226, 182, 76) under the header. Title GothamBlack 46 px, rows 24 px, gold text for
+   ranks 1 to 3, (206, 210, 220) for the rest. Without the background the board is black on a black sky at night.
+2. **Board light.** Two PointLights 9 studs in front of the face, 10 apart, (196, 208, 255), brightness 1.6, range 30.
+   Board mesh on `SmoothPlastic`. Lens on `Neon` with a (150, 150, 150) tint.
+3. **Gate.** `SmoothPlastic` with a (140, 140, 140) tint; `Metal` at full tint goes near white under the lamps.
+   Sign text on a 0.1 x 2.9 x 27.2 part at local (-1.2, 17.5, 0); clock on 0.1 x 2.1 x 9.8 at (-0.86, 20.95, 0),
+   RobotoMono, (255, 150, 40). Lens on `Neon`, tint (150, 150, 150). Start line: 2-stud squares in two rows.
+4. **Collision** is not in the meshes: I used boxes 1.4 x 23 x 1.4 on each board leg (z -13 and 13, x 0.6) and
+   2.4 x 20 x 2.4 on each gate post (z -20 and 20).
+
+Where they would go in the real yard: boards in front of the player at the start, between the bays and the Beltway,
+so the first picture after PATROL has them in it; the gate over the way out. Wording is yours; mine is placeholder
+(TOP ARRESTS, FASTEST INTERCEPTS, PURSUIT COURSE lap).
+
+One thing to know about `build_roadkit.py`: `bmesh.ops.recalc_face_normals` flips single loose flat faces at random.
+It showed as missing triangles on the crest. The new pieces are wound by hand and skip it (`HAND_WOUND`). If one of
+the 59 older pieces ever shows a hole from one side, that is the cause.
+
+Still open from before: menu car too dark, unlit apron by the garage (my 01:10 note). Next from me: three skies.
