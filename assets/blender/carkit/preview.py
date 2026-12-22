@@ -42,7 +42,7 @@ if a.view in ('eye', 'cabin'):
 elif a.view.startswith('photo:'):   # photo:<car>:<letter> = through the solved camera of a reference photo, to compare the two pictures
     from mathutils import Matrix, Vector
     from photofit import cameras
-    _, car, k = a.view.split(':'); q = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cars', car + '_cams.json'))[k]; w, h = 2 * q.pp[0], 2 * q.pp[1]; g = lambda v: Vector((v[0] * q.side, -v[2], v[1])); e, d = q.ray(q.pp[0], q.pp[1] + q.dy); r, u = q.ray(q.pp[0] + q.f, q.pp[1] + q.dy)[1] - d, q.ray(q.pp[0], q.pp[1] + q.dy - q.f)[1] - d
+    _, car, k = a.view.split(':'); q = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cars', car + '_cams.json'))[k]; q.bend = 0.; w, h = 2 * q.pp[0], 2 * q.pp[1]; g = lambda v: Vector((v[0] * q.side, -v[2], v[1])); e, d = q.ray(q.pp[0], q.pp[1] + q.dy); r, u = q.ray(q.pp[0] + q.f, q.pp[1] + q.dy)[1] - d, q.ray(q.pp[0], q.pp[1] + q.dy - q.f)[1] - d
     c = render.camera((0, 0, 0), (0, 0, -1)); c.matrix_world = Matrix.Translation(g(e) / 1000) @ Matrix((g(r), g(u), -g(d))).transposed().to_4x4(); c.data.sensor_width = 36; c.data.sensor_fit = 'HORIZONTAL'; c.data.lens = q.f / w * 36; c.data.shift_x = .5 - q.pp[0] / w; c.data.shift_y = q.dy / w; a.size = '%d,%d' % (int(a.size.split(',')[0]), round(int(a.size.split(',')[0]) * h / w))
 elif ':' in a.view: q = [[float(k) for k in t.split(',')] for t in a.view.split(':')]; render.camera(tuple(q[0]), tuple(q[1]), q[2][0])   # eye:target:focal length, in car mm
 else: render.camera(*VIEWS[a.view])
