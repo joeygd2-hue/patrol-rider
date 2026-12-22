@@ -42,6 +42,8 @@ local Labels = require(script.Parent.Parts.Labels)
 local Accessories = require(script.Parent.Parts.Accessories)
 local MeshBody = require(script.Parent.Parts.MeshBody)
 local Lightbar = require(script.Parent.Lightbar)
+local MeshPack = require(script.Parent.Mesh.MeshPack)
+local PackLibrary = require(script.Parent.Mesh.PackLibrary)
 local Colouring = require(script.Parent.Styles.Colouring)
 local Looks = require(script.Parent.Styles.Looks)
 
@@ -214,6 +216,11 @@ function VehicleBuilder.build(def: VehicleDef, loadout: Types.Loadout, options: 
 			Wheels.partVisual(def.body.wheelRadius, def.body.wheelWidth)
 		)
 		Labels.build(body, g, plateText, unitText)
+		-- clients dress this car in its mesh pack: seat the driver where its
+		-- interior expects one (header only, no geometry is read here)
+		local pack = PackLibrary.get(def.id)
+		local seat = pack and MeshPack.empty(pack, "SeatDriver")
+		hip = if seat then seat.position else nil
 	end
 	if not display then
 		newSeat(model, chassis, g, hip)
