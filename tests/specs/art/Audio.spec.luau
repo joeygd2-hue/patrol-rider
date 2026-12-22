@@ -23,7 +23,7 @@ local REPORT = serde.decode("json", fs.readFile("assets/audio/report.json"))
 
 return function(t)
 	local expect = t.expect
-	local env, AudioManifest, Sirens, Customization, VehicleCatalog, GameConfig
+	local env, AudioManifest, Sirens, Customization, VehicleCatalog, GameConfig, EngineAudio, AudioMix
 
 	t.beforeEach(function()
 		env = t.newEnv({ side = "client" })
@@ -32,11 +32,18 @@ return function(t)
 		Customization = env.require("ReplicatedStorage/Shared/Config/Customization")
 		VehicleCatalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
 		GameConfig = env.require("ReplicatedStorage/Shared/Config/GameConfig")
+		EngineAudio = env.require("ReplicatedStorage/Shared/Config/EngineAudio")
+		AudioMix = env.require("ReplicatedStorage/Shared/Config/AudioMix")
 	end)
 
 	t.describe("manifest and files", function()
 		t.it("every entry has the agreed shape", function()
-			local buses = { engine = true, siren = true, radio = true, ambient = true, ui = true }
+			local buses = {}
+			for _, bus in AudioMix.BUSES do
+				if bus ~= "master" then
+					buses[bus] = true
+				end
+			end
 			local n = 0
 			for id, entry in AudioManifest do
 				n += 1
@@ -116,24 +123,41 @@ return function(t)
 			)
 		end)
 
-		t.it("every engine profile in the catalog has three ascending RPM bands", function()
+		t.it("every engine profile has six layers with ascending on- and off-throttle RPMs", function()
 			local profiles = {}
 			for _, def in VehicleCatalog.all() do
+				local id = EngineAudio.resolve(def.id, def.audio)
+				profiles[id] = true
 				profiles[def.audio] = true
 			end
-			for _, p in { "i4_compact", "v6_sedan", "v8_sedan", "v8_muscle", "v6_turbo", "v12_exotic" } do
-				profiles[p] = true
+			for id in EngineAudio.profiles do
+				profiles[id] = true
 			end
+			local count = 0
 			for profile in profiles do
-				local last = 0
-				for _, band in { "low", "mid", "high" } do
-					local entry = AudioManifest["engine_" .. profile .. "_" .. band]
-					expect(entry ~= nil and profile or ("missing " .. profile .. " " .. band)).toBe(profile)
+				count += 1
+				expect(EngineAudio.profiles[profile] ~= nil and profile or ("no runtime profile " .. profile)).toBe(
+					profile
+				)
+				local refs = {}
+				for _, layer in EngineAudio.LAYERS do
+					local entry = AudioManifest["engine_" .. profile .. "_" .. layer]
+					expect(entry ~= nil and profile or ("missing " .. profile .. " " .. layer)).toBe(profile)
 					expect(entry.loop).toBe(true)
 					expect(entry.bus).toBe("engine")
-					expect(entry.refRpm).toBeGreaterThan(last)
-					last = entry.refRpm
+					refs[layer] = entry.refRpm
 				end
+				local p = EngineAudio.profiles[profile]
+				expect(refs.idle).toBeNear(p.idleRpm, p.idleRpm * 0.02)
+				expect(refs.low).toBeGreaterThan(refs.idle)
+				expect(refs.mid).toBeGreaterThan(refs.low)
+				expect(refs.high).toBeGreaterThan(refs.mid)
+				expect(refs.off_high).toBeGreaterThan(refs.off_low)
+			end
+			print(string.format("[measure] engine profiles with six layers: %d", count))
+			for _, id in { "turbo_whistle", "turbo_blowoff", "supercharger_whine", "exhaust_pop_1" } do
+				expect(AudioManifest[id] ~= nil and id or ("missing " .. id)).toBe(id)
+				expect(AudioManifest[id].bus).toBe("engine")
 			end
 		end)
 
