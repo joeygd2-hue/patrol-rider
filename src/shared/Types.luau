@@ -127,6 +127,7 @@ export type Settings = {
 	sky: "sunset" | "sunny" | "cloudy" | "night" | "live", -- World/SkyChoice
 	graphicsLow: boolean,
 	graphicsChosen: boolean, -- the player set graphicsLow; until then the device decides
+	hudStyle: "full" | "clean",
 	hudScale: number, -- 0.75..1.25 multiplier on the HUD's automatic scale
 }
 
@@ -169,6 +170,7 @@ export type Toast = {
 	body: string?,
 	duration: number?,
 	icon: string?,
+	slot: string?, -- a new toast of the same slot takes the old one's place
 }
 
 --------------------------------------------------------------------------

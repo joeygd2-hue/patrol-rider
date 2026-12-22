@@ -112,6 +112,8 @@ export type Camera = {
 	reference: { width: number, length: number, height: number, rideHeight: number },
 	referenceAspect: number,
 	chase: { ChaseKey },
+	near: { ChaseKey },
+	nearKick: number,
 	targets: { ShareTarget },
 	pitchRange: { number },
 	horizonRange: { number },
@@ -153,13 +155,25 @@ VehicleLooks.Camera = {
 		{ mph = 220, distance = 33.7, height = 12.8, pitch = 15, fov = 90 },
 		{ mph = 280, distance = 35.0, height = 13.3, pitch = 15, fov = 95 },
 	},
+	-- The near view (the default): low and close behind the car, which keeps
+	-- its size on the screen at every speed. Owner recording of 2026-12-22,
+	-- 1046 x 588: car 31 % of the picture's width parked, 28-32 % at 116-127
+	-- mph, horizon just above the roof line. Same reading as above; the car
+	-- hides the road ahead -> raise `height` and `pitch` together.
+	near = {
+		{ mph = 0, distance = 20.4, height = 6.3, pitch = 7.5, fov = 56 },
+		{ mph = 55, distance = 20.4, height = 6.3, pitch = 7.5, fov = 58 },
+		{ mph = 125, distance = 20.6, height = 6.4, pitch = 7.5, fov = 62 },
+		{ mph = 200, distance = 21, height = 6.5, pitch = 7.5, fov = 68 },
+		{ mph = 280, distance = 21.4, height = 6.6, pitch = 7.5, fov = 73 },
+	},
+	nearKick = 0.35, -- share of the jolt's distance in the near view (the car stays steady)
 	-- Lens check on recording 2 at 187 mph (mirror width against rear width):
 	-- eye 7.6 m behind the bumper, 86 degrees vertical; ours there: 6.8 m, 89.
 	-- Car width as a share of the view width (reference aspect). Recording 1:
 	-- 35 % parked, 14 % at 55 mph, 9-10 % at 154-163 mph; recording 2
 	-- (docs/studio/2026-12-22-owner-recording-2): 9 % at 188 mph in its far
-	-- chase view (its near view, 15-22 % at 145-179 mph, would be a second
-	-- chase mode: needs a cameraMode value in SettingsSchema, not done).
+	-- chase view.
 	targets = {
 		{ mph = 0, share = 0.35, tolerance = 0.03 },
 		{ mph = 55, share = 0.14, tolerance = 0.015 },

@@ -2,9 +2,11 @@
 --[[
 	CameraController — driving cameras for the local vehicle.
 
-	Modes: "chase" (default), "hood", "cockpit", "cinematic". CameraCycle
-	steps through them and saves the choice in the cameraMode setting;
-	LookBack (held) turns the chase / hood view to face backwards.
+	Modes: "near" (default: low and close behind the car), "chase" (the same,
+	further back), "cockpit", "hood", "bumper", "wheel" (beside the rear wheel,
+	looking along the car), "cinematic". CameraCycle steps through them, says
+	which one it is and saves the choice in the cameraMode setting; LookBack
+	(held) turns every view but the cinematic one to face backwards.
 
 	Chase: a heading spring follows the car's flattened forward vector, so
 	the camera lags behind rotation and swings out in a slide. Distance,
@@ -44,6 +46,7 @@ local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleLooks = require(Shared.Config.VehicleLooks)
 
 local InputController = require(script.Parent.InputController)
+local NotificationController = require(script.Parent.NotificationController)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
 local CockpitCamera = require(script.Parent.Parent.Cockpit.CockpitCamera)
@@ -51,7 +54,16 @@ local Layout = require(script.Parent.Parent.UI.Layout)
 
 local CameraController = { Priority = 40 }
 
-CameraController.MODES = { "chase", "hood", "cockpit", "cinematic" }
+CameraController.MODES = { "near", "chase", "cockpit", "hood", "bumper", "wheel", "cinematic" }
+local NAMES: { [string]: string } = {
+	near = "CHASE",
+	chase = "FAR CHASE",
+	cockpit = "COCKPIT",
+	hood = "HOOD",
+	bumper = "BUMPER",
+	wheel = "WHEEL",
+	cinematic = "CINEMATIC",
+}
 local LOOKS = VehicleLooks.Camera
 CameraController.BASE_FOV = 70 -- on foot and in hood at rest
 CameraController.SPEED_FOV = 16 -- hood: extra degrees at the governed top speed
@@ -60,9 +72,14 @@ local BINDING = "PatrolriderVehicleCamera"
 local IS_STUDIO = RunService:IsStudio()
 local SHAKE_DECAY = 5 -- 1/s
 local SHAKE_STUDS = 0.9 -- offset at amount 1
+-- Bumper view: eye above the road and ahead of the bumper, studs.
+local BUMPER_HEIGHT, BUMPER_GAP = 2, 0.35
+-- Wheel view: eye beside the body, above the road, and behind the middle as a
+-- share of the length (just behind the rear wheel).
+local WHEEL_OUT, WHEEL_HEIGHT, WHEEL_BACK = 1.7, 1.9, 0.52
 local CINEMATIC_RANGE = 140 -- studs before the cinematic camera relocates
 
-local mode = "chase"
+local mode = "near"
 local lookBack = false
 local shakeAmount = 0
 local clock = 0
@@ -112,7 +129,7 @@ function CameraController.getMode(): string
 	return mode
 end
 
--- Selects "chase" | "hood" | "cockpit" | "cinematic"; unknown modes are ignored.
+-- Selects one of MODES; unknown modes are ignored.
 function CameraController.setMode(newMode: string)
 	if table.find(CameraController.MODES, newMode) then
 		if newMode ~= mode then
@@ -179,8 +196,10 @@ function CameraController.computePose(
 	local forward = flat(carFrame.LookVector, Vector3.new(0, 0, -1))
 	local boost = if boosting then CameraController.BOOST_FOV else 0
 	chaseMph.Target = Units.toMph(math.abs(speed))
-	local framing = ChaseCamera.frame(feel.body, math.max(chaseMph:Step(dt), 0))
-	if mode == "chase" then
+	local near = mode == "near"
+	local keys = if near then LOOKS.near else LOOKS.chase
+	local framing = ChaseCamera.frame(feel.body, math.max(chaseMph:Step(dt), 0), keys)
+	if near or mode == "chase" then
 		fov.Target = framing.fov + boost
 	else
 		local speedFraction = math.clamp(math.abs(speed) / feel.topSpeed, 0, 1)
@@ -188,13 +207,27 @@ function CameraController.computePose(
 	end
 	-- the kick has its own spring, so it goes on top of the smoothed framing
 	local fieldOfView = math.clamp(fov:Step(dt) + kick.fov, 40, LOOKS.fovMax)
-	framing.distance += kick.distance * feel.body.width / LOOKS.reference.width
+	framing.distance += kick.distance * feel.body.width / LOOKS.reference.width * (if near then LOOKS.nearKick else 1)
 	local up = Vector3.yAxis
 
 	if mode == "hood" then
 		local eye = carFrame * Vector3.new(0, feel.lookHeight * 0.55, -feel.length * 0.18)
 		local look = if lookBack then -carFrame.LookVector else carFrame.LookVector
 		return CFrame.lookAt(eye, eye + look * 10, carFrame.UpVector), fieldOfView
+	elseif mode == "bumper" or mode == "wheel" then
+		-- `end_`: which end of the car the eye rides at, the other way round when looking back
+		local end_ = if lookBack then -1 else 1
+		local eye: Vector3
+		local look: Vector3
+		if mode == "bumper" then
+			eye = Vector3.new(0, BUMPER_HEIGHT - feel.centreHeight, -end_ * (feel.length / 2 + BUMPER_GAP))
+			look = eye + Vector3.new(0, 0, -end_ * 10)
+		else
+			local side = -feel.body.width / 2
+			eye = Vector3.new(side - WHEEL_OUT, WHEEL_HEIGHT - feel.centreHeight, end_ * feel.length * WHEEL_BACK)
+			look = Vector3.new(side - WHEEL_OUT * 0.55, eye.Y - 0.25, -end_ * feel.length * 0.5)
+		end
+		return CFrame.lookAt(carFrame * eye, carFrame * look, carFrame.UpVector), fieldOfView
 	elseif mode == "cinematic" then
 		local point = cinematicPoint
 		if point == nil or (point - position).Magnitude > CINEMATIC_RANGE then
@@ -204,7 +237,7 @@ function CameraController.computePose(
 		return CFrame.lookAt(point :: Vector3, position), fieldOfView
 	end
 
-	-- chase
+	-- near and far chase
 	heading.Target = aim or forward
 	local fast = math.clamp((chaseMph.Value - 60) / 100, 0, 1)
 	heading.Frequency = feel.stiffness * (1 + LOOKS.headingSpeedGain * fast)
@@ -279,7 +312,7 @@ local function onEntered(model: Model, vehicleId: string)
 	heading:Snap(forward)
 	chaseMph:Snap(0)
 	eyeHeight:Snap(if root then root.CFrame.Position.Y else 0)
-	fov:Snap(ChaseCamera.frame(feel.body, 0).fov)
+	fov:Snap(ChaseCamera.frame(feel.body, 0, if mode == "near" then LOOKS.near else LOOKS.chase).fov)
 	shakeAmount = 0
 	kick = SpeedFeel.kick(0)
 	lookBack = false
@@ -331,6 +364,12 @@ function CameraController.Start(_self: any)
 			local nextMode = CameraController.MODES[index % #CameraController.MODES + 1]
 			CameraController.setMode(nextMode)
 			ProfileController.setSetting("cameraMode", nextMode)
+			NotificationController.toast({
+				kind = "info",
+				title = `{NAMES[nextMode]} VIEW`,
+				duration = 1.4,
+				slot = "camera",
+			})
 		end
 	end)
 end

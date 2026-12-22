@@ -237,10 +237,12 @@ function NotificationController.toast(toast: Types.Toast)
 		return
 	end
 	local now = os.clock()
-	local key = toast.kind .. "|" .. toast.title .. "|" .. (toast.body or "")
+	local key = toast.slot or (toast.kind .. "|" .. toast.title .. "|" .. (toast.body or ""))
 	for _, view in pool do
 		if view.frame.Visible and view.key == key then
 			-- the same toast again: extend it rather than stacking a copy
+			view.title.Text = toast.title
+			view.body.Text = toast.body or ""
 			view.expires = now + (toast.duration or NotificationController.DEFAULT_DURATION)
 			stats.merged += 1
 			return
@@ -258,7 +260,10 @@ function NotificationController.toast(toast: Types.Toast)
 			end
 		end
 	end
-	local target = view :: ToastView
+	if not view then
+		return -- before Start
+	end
+	local target: ToastView = view
 	local color = Theme.kindColor(toast.kind)
 	orderCounter += 1
 	target.order = orderCounter

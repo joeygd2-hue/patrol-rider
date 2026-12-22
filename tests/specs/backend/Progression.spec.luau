@@ -532,6 +532,7 @@ return function(t)
 				"sky",
 				"graphicsLow",
 				"graphicsChosen",
+				"hudStyle",
 				"hudScale",
 			}
 			local defaults = Schema.defaults()
@@ -554,7 +555,7 @@ return function(t)
 			local settings = Schema.sanitize({ speedUnit = "kph", engineVolume = 7, cameraMode = 12, hacked = true })
 			expect(settings.speedUnit).toBe("kph")
 			expect(settings.engineVolume).toBe(1)
-			expect(settings.cameraMode).toBe("chase")
+			expect(settings.cameraMode).toBe("near")
 			expect(settings.hacked).toBeNil()
 			expect(Schema.sanitize("nonsense").transmission).toBe("auto")
 

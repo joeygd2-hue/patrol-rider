@@ -39,7 +39,11 @@ end
 SettingsSchema.specs = {
 	transmission = { kind = "enum", default = "auto", values = { "auto", "manual" } },
 	speedUnit = { kind = "enum", default = "mph", values = { "mph", "kph" } },
-	cameraMode = { kind = "enum", default = "chase", values = { "chase", "hood", "cockpit", "cinematic" } },
+	cameraMode = {
+		kind = "enum",
+		default = "near",
+		values = { "near", "chase", "cockpit", "hood", "bumper", "wheel", "cinematic" },
+	},
 	masterVolume = volume(1),
 	engineVolume = volume(0.8),
 	sirenVolume = volume(0.7),
@@ -60,6 +64,8 @@ SettingsSchema.specs = {
 	sky = { kind = "enum", default = "sunset", values = { "sunset", "sunny", "cloudy", "night", "live" } },
 	graphicsLow = { kind = "boolean", default = false },
 	graphicsChosen = { kind = "boolean", default = false, internal = true }, -- see ProfileController.getSetting
+	-- "clean": one small ring gauge, the rest only while it is needed (HudController)
+	hudStyle = { kind = "enum", default = "full", values = { "full", "clean" } },
 	hudScale = { kind = "number", default = 1, min = 0.75, max = 1.25, step = 0.05 }, -- UI/Layout.HUD_SCALE_MIN/MAX
 } :: { [string]: Spec }
 

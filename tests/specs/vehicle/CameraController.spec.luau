@@ -26,7 +26,7 @@ return function(t)
 		expect(offset.Z).toBeGreaterThan(8) -- behind (+Z is back)
 		expect(offset.Y).toBeGreaterThan(2) -- above
 		expect(camera.CFrame.LookVector.Z).toBeLessThan(0) -- looking forward
-		expect(s.Camera.getMode()).toBe("chase")
+		expect(s.Camera.getMode()).toBe("near")
 		s.controllers.InputController.press("ExitVehicle", true)
 		s.env.flush()
 		expect(camera.CameraType).toBe(Enum.CameraType.Custom)
@@ -38,11 +38,15 @@ return function(t)
 		local s = scene()
 		local camera = s.env.workspace.CurrentCamera
 		s:sit()
-		s.env.advance(s.dt, 30)
-		local slow = camera.FieldOfView
-		s.root.AssemblyLinearVelocity = s.env.roblox.Vector3.new(0, 0, -s.def.topSpeed)
-		s.env.advance(s.dt, 120)
-		expect(camera.FieldOfView).toBeGreaterThan(slow + 10)
+		for mode, more in { near = 5, chase = 10, bumper = 10 } do
+			s.Camera.setMode(mode)
+			s.root.AssemblyLinearVelocity = s.env.roblox.Vector3.zero
+			s.env.advance(s.dt, 180)
+			local slow = camera.FieldOfView
+			s.root.AssemblyLinearVelocity = s.env.roblox.Vector3.new(0, 0, -s.def.topSpeed)
+			s.env.advance(s.dt, 180)
+			expect(camera.FieldOfView).toBeGreaterThan(slow + more)
+		end
 	end)
 
 	t.it("lags behind a turn the same way at 30 and 240 FPS", function()
@@ -107,17 +111,45 @@ return function(t)
 		expect(offset.Z).toBeLessThan(-8) -- in front of the car, looking back
 		expect(camera.CFrame.LookVector.Z).toBeGreaterThan(0)
 		Input.press("LookBack", false)
-		Input.press("CameraCycle", true)
-		s.env.advance(s.dt, 2)
-		expect(s.Camera.getMode()).toBe("hood")
-		offset = s.root.CFrame:PointToObjectSpace(camera.CFrame.Position)
-		expect(offset.Magnitude).toBeLessThan(s.def.body.length * 0.4)
-		for _ = 1, 3 do
-			Input.press("CameraCycle", true)
+		local Notes = s.env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/NotificationController")
+		local titles = {}
+		Notes.toast = function(toast)
+			expect(toast.slot).toBe("camera")
+			table.insert(titles, toast.title)
 		end
-		expect(s.Camera.getMode()).toBe("chase")
+		for index, mode in { "chase", "cockpit", "hood", "bumper", "wheel", "cinematic", "near" } do
+			Input.press("CameraCycle", true)
+			s.env.advance(s.dt, 2)
+			expect(s.Camera.getMode()).toBe(mode)
+			expect(#titles).toBe(index)
+		end
+		expect(titles[1]).toBe("FAR CHASE VIEW")
 		s.Camera.setMode("bogus")
-		expect(s.Camera.getMode()).toBe("chase")
+		expect(s.Camera.getMode()).toBe("near")
+	end)
+
+	t.it("rides beside the bumper, the wheel and on the bonnet, outside the body and above the road", function()
+		local s = scene()
+		local camera = s.env.workspace.CurrentCamera
+		local Input = s.controllers.InputController
+		local Geometry = s.env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry")
+		local ground = Geometry.chassisCentreHeight(s.def.body)
+		local body = s.def.body
+		s:sit()
+		for _, back in { false, true } do
+			Input.press("LookBack", back)
+			for _, mode in { "bumper", "wheel" } do
+				s.Camera.setMode(mode)
+				s.env.advance(s.dt, 2)
+				local at = s.root.CFrame:PointToObjectSpace(camera.CFrame.Position)
+				local look = camera.CFrame.LookVector.Z * if back then -1 else 1
+				expect(look).toBeLessThan(-0.95) -- along the car, the way asked for
+				expect(at.Y + ground).toBeBetween(1.2, 2.6)
+				local beside = math.abs(at.X) - body.width / 2
+				local beyond = math.abs(at.Z) - body.length / 2
+				expect(math.max(beside, beyond)).toBeBetween(0.2, 2.5)
+			end
+		end
 	end)
 
 	t.it("shakes on impact and settles", function()

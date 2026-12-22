@@ -121,7 +121,8 @@ function EnvironmentController.update(now: number, dt: number)
 	local wetValue = workspace:GetAttribute("Wetness")
 	local wetness = if typeof(wetValue) == "number" then wetValue else 0
 	NightDressing.update(now, dt)
-	RoadGrain.update(cameraPosition(), dt, lowGraphics, wetness, RoadMaterial.active())
+	local day = Environment.dayStep(Sky.current().daylight)
+	RoadGrain.update(cameraPosition(), dt, lowGraphics, wetness, RoadMaterial.active(), day)
 
 	if weatherTimer >= 0.1 then
 		local look = Sky.update(now, weatherTimer)

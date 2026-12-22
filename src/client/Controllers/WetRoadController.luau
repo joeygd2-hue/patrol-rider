@@ -1,10 +1,11 @@
 --!strict
 --[[
 	WetRoadController — "emergency light on wet asphalt" without uploads
-	(graphics note 09), all local:
+	(graphics note 09), and the light grey road by day, all local:
 
 	  * road surfaces (tag RoadSurface) and markings (tag RoadMarking) darken
-	    with the Workspace `Wetness` attribute in quantised steps, restyled a
+	    with the Workspace `Wetness` attribute and lighten with the daylight of
+	    the sky shown (WorldConfig.RoadDay) in quantised steps, restyled a
 	    few hundred parts per frame (never a burst on ~10,000 parts);
 	  * a pool of flat Neon reflection streaks under workspace.CurrentCamera:
 	    each lies on the road under one of the nearest lit sources ahead of
@@ -28,7 +29,7 @@ local WorldConfig = require(Shared.Config.WorldConfig)
 local EnvironmentController = require(script.Parent.EnvironmentController)
 local ProfileController = require(script.Parent.ProfileController)
 
-type Surface = { part: BasePart, dry: Color3, factor: number, index: number }
+type Surface = { part: BasePart, dry: Color3, factor: number, lift: Vector3, index: number }
 type Source = { position: Vector3, roadY: number, color: Color3, strength: number, distance: number }
 
 local WetRoadController = {
@@ -36,12 +37,14 @@ local WetRoadController = {
 }
 
 local WET = WorldConfig.Wet
+local DAY = WorldConfig.RoadDay
 local LIGHTS = WorldConfig.Lights
 local trove = Trove.new()
 
 local surfaces: { Surface } = {}
 local surfaceOf: { [Instance]: Surface } = {}
-local targetStep = 0
+local targetStep = 0 -- wetness
+local dayStep = 0
 local restyleCursor = 0 -- 0 = idle, else next surface index to restyle
 
 local reflectors: { [BasePart]: boolean } = {}
@@ -62,17 +65,18 @@ local function wetness(): number
 end
 
 local function restyle(surface: Surface)
-	surface.part.Color = Environment.wetColor(surface.dry, surface.factor, targetStep)
+	surface.part.Color =
+		Environment.wetColor(Environment.dayColor(surface.dry, surface.lift, dayStep), surface.factor, targetStep)
 end
 
-local function track(part: Instance, factor: number)
+local function track(part: Instance, factor: number, lift: Vector3)
 	if not part:IsA("BasePart") or surfaceOf[part] then
 		return
 	end
-	local surface: Surface = { part = part, dry = part.Color, factor = factor, index = #surfaces + 1 }
+	local surface: Surface = { part = part, dry = part.Color, factor = factor, lift = lift, index = #surfaces + 1 }
 	table.insert(surfaces, surface)
 	surfaceOf[part] = surface
-	if targetStep > 0 then
+	if targetStep > 0 or dayStep > 0 then
 		restyle(surface)
 	end
 end
@@ -220,8 +224,9 @@ end
 function WetRoadController.update(dt: number)
 	local wet = wetness()
 	local step = Environment.wetStep(wet)
-	if step ~= targetStep then
-		targetStep = step
+	local day = Environment.dayStep(EnvironmentController.getLighting().daylight)
+	if step ~= targetStep or day ~= dayStep then
+		targetStep, dayStep = step, day
 		restyleCursor = 1
 	end
 	if restyleCursor > 0 then
@@ -260,10 +265,10 @@ function WetRoadController.Init(_self: any) end
 function WetRoadController.Start(_self: any)
 	local tags = WorldConfig.Tags
 	watchTag(tags.RoadSurface, function(part: Instance)
-		track(part, WET.roadFactor)
+		track(part, WET.roadFactor, DAY.road)
 	end, untrack)
 	watchTag(tags.RoadMarking, function(part: Instance)
-		track(part, WET.markingFactor)
+		track(part, WET.markingFactor, DAY.marking)
 	end, untrack)
 	watchTag(tags.WetReflect, function(part: Instance)
 		if part:IsA("BasePart") then

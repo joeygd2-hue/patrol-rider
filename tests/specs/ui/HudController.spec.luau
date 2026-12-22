@@ -450,6 +450,75 @@ return function(t)
 		expect(ui.find(gui, "Score").Visible).toBe(true)
 	end)
 
+	t.it("clean style: one ring gauge, the rest only while a run, call or pursuit needs it", function()
+		local ui, Hud, Vehicle = driving()
+		local gui = ui.gui("Hud")
+		local Profile = ui.controller("ProfileController")
+		local Dispatch = ui.controller("DispatchController")
+		local Minimap = ui.controller("MinimapController")
+		local mapHidden = false
+		Minimap.setHidden = function(reason, hidden)
+			expect(reason).toBe("hudStyle")
+			mapHidden = hidden
+		end
+		local function visible(name)
+			return ui.find(gui, name).Visible
+		end
+		local others = { "SpeedCluster", "RankBar", "Money", "Actions", "Score", "Location" }
+		expect(ui.find(gui, "RingGauge")).toBeNil()
+		Profile.setSetting("hudStyle", "clean")
+		ui.env.advance(0.1, 3)
+		for _, name in others do
+			expect(visible(name)).toBe(false)
+		end
+		expect(visible("RingGauge")).toBe(true)
+		expect(mapHidden).toBe(true)
+		-- it shows what the big one shows
+		local ring = ui.find(gui, "RingGauge")
+		local state = Vehicle.getState()
+		state.speed, state.gear, state.rpm = 187 * 1.5966, 5, state.redline
+		Hud.refresh()
+		expect(ring.Gear.Text).toBe(ui.find(gui, "SpeedCluster").Gear.Text)
+		expect(ring.Speed.Text).toBe(ui.find(gui, "SpeedCluster").Speed.Text)
+		expect(ring.Unit.Text).toBe("MPH")
+		-- a call brings the map and the street back, not the tiles
+		local active = Dispatch.getActive
+		Dispatch.getActive = function()
+			return { phase = "EnRoute", mode = "call" }
+		end
+		ui.env.advance(0.1, 3)
+		expect(mapHidden).toBe(false)
+		expect(visible("Location")).toBe(true)
+		expect(visible("RankBar")).toBe(false)
+		Dispatch.getActive = active
+		ui.env.advance(0.1, 3)
+		expect(mapHidden).toBe(true)
+		-- a highway run shows its score
+		ui.env.receive("HighwayRun", {
+			points = 1200,
+			passes = 3,
+			speedX = 2,
+			closeX = 1,
+			comboX = 1.2,
+			total = 2.4,
+			hold = 0.8,
+		})
+		ui.env.advance(0.1, 2)
+		expect(visible("Score")).toBe(true)
+		Hud.setLayout("touch")
+		expect(visible("RingGauge")).toBe(true)
+		expect(ring.AnchorPoint.X).toBe(0)
+		Hud.setLayout("default")
+		Profile.setSetting("hudStyle", "full")
+		ui.env.advance(0.1, 3)
+		for _, name in others do
+			expect(visible(name)).toBe(true)
+		end
+		expect(visible("RingGauge")).toBe(false)
+		expect(mapHidden).toBe(false)
+		expect(ui.env.errors()).toEqual({})
+	end)
+
 	t.it("stays within its instance budget", function()
 		local ui = driving()
 		local count = #ui.gui("Hud"):GetDescendants()
