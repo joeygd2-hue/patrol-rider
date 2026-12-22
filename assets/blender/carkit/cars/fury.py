@@ -144,7 +144,7 @@ def arches(B):
     S = B.cam['S']
     for L, zc in ARCHES:
         P = np.array([S.at(u, v, 0, 925)[[2, 1]] for u, v in spline(L, 3)]); P = np.concatenate([[(P[0, 0], -200)], P, [(P[-1, 0], -200)]]); b = (480, 2000, -50, 900, zc - 520, zc + 560)
-        B.arch_lip(P, 46, 9, box=b); B.opening(B.region('side', P), B.zone(None, box=b), 420, size=50, paint_lip=16, direction=(-1, 0, 0)); h = 420
+        f = B.region('side', P); B.arch_lip(P, 32, 8, crest=1.5, box=b, size=26); B.recess(lambda m: f(m) - 32, B.zone((1, 0, 0), .2, b), lambda V: -4.5 * step((V[:, 1] - 330) / 220), size=30); B.opening(B.region('side', P), B.zone(None, box=b), 420, size=50, paint_lip=16, direction=(-1, 0, 0)); h = 420
         c = Mesh([(545, 170, zc - h), (545, 520, zc - h), (545, 770, zc - h * .4), (545, 770, zc + h * .4), (545, 520, zc + h), (545, 170, zc + h)], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK)
 
 
@@ -163,7 +163,7 @@ def glasshouse(B):
         q = soft(L, r, (0, 1)); z = B.zone(n, .08, bx); a, _ = B.opening(B.region(v, q), z, 12, size=70, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(5), B.region(v, q, -k), size=70); B.put('Trim', frit, color=GLOSS); B.put('Glass', g); out.append((B.region(v, q, 2), z))
     foot = lambda x: np.interp(abs(x), [0, 240, 400, 560, 720], [330, 354, 393, 447, 510])
     for i, (x0, x1) in enumerate(((-600, 20), (-40, 590))):      # wipers rest along the lower edge of the glass
-        P = [lookup(B.base, x, foot(x) + 16 + 26 * t) + (0, 9, 0) for t in np.linspace(0, 1, 9) for x in (x0 + (x1 - x0) * t,)]; B.whole['Trim_w%d' % i] = sweep(P, [(-7, -5), (7, -5), (3, 6), (-3, 6)], up=(0, 1, 0)).color(rgb(DARK))
+        P = [lookup(B.base, x, foot(x) + 34 + 30 * t) + (0, 13, 0) for t in np.linspace(0, 1, 9) for x in (x0 + (x1 - x0) * t,)]; B.whole['Trim_w%d' % i] = sweep(P, [(-7, -5), (7, -5), (3, 6), (-3, 6)], up=(0, 1, 0)).color(rgb(DARK))
     return out
 
 
@@ -195,14 +195,14 @@ def nose(B):
     F = B.cam['F']; fz = B.zone((.25, 0, -1), -.05, (-1, 960, 100, 800, -1200, -560))
     a, _ = B.opening(B.region('F', soft(MASK, 3)), fz, 260, size=30, wall_color=SATIN, paint_lip=7, direction=(0, 0, 1))
     back = lambda x: np.interp(x, [0, 293, 526, 640, 900], [-785, -752, -712, -690, -680]); X = np.array([0, 60, 150, 293, 410, 526.])
-    sheet = lambda dz, x, y0=540, y1=756: grid(np.array([np.stack([x, 0 * x + y, back(x) + dz], 1) for y in np.linspace(y0, y1, 4)]), toward=(300, 650, -3000)); B.put('Trim', sheet(26, X), color=(7, 7, 8)); B.put('Trim', sheet(4, np.array([536, 600, 700, 800, 872.])), color=(19, 19, 21)); B.keep('Trim', bricks(sheet(0, np.linspace(0, 534, 20), 578, 754), color=(38, 38, 41)))
+    sheet = lambda dz, x, y0=540, y1=756: grid(np.array([np.stack([x, 0 * x + y, back(x) + dz], 1) for y in np.linspace(y0, y1, 4)]), toward=(300, 650, -3000)); B.put('Trim', sheet(26, X), color=(7, 7, 8)); B.put('Trim', sheet(4, np.array([536, 600, 700, 800, 872.])), color=(19, 19, 21)); B.keep('Trim', bricks(sheet(0, np.linspace(0, 534, 20), 578, 754), color=(52, 52, 55)))
     B.put('Trim', box((9, 200, 60), (534, 652, back(530) + 24)), color=SATIN)
     for x, outer in ((789, 1), (609, 0)): lamp(B, np.array([x, 678., -712]), outer)
     # pressed lower intake: flat floor under it runs out to the paint edge
     def sunk(V): y = np.interp(V[:, 0], [0, 400, 640, 760, 830], [196, 194, 180, 182, 230]); return 34 * step((V[:, 1] - y) / 85) * (1 - .55 * np.exp(-((V[:, 0] - 684) / 13) ** 2))
     B.recess(B.region('F', soft(RECESS, 5)), fz, sunk, size=26)
     for L, r in ((INTAKE, 7), (SLOT, 5)):
-        a, _ = B.opening(B.region('F', soft(L, r)), fz, 60, size=30, wall_color=(18, 18, 19)); B.put('Trim', a.inset(58), color=(6, 6, 7)); B.keep('Trim', bricks(a.inset(24), 50, 17.5, 3.4, 9, (36, 36, 39)))
+        a, _ = B.opening(B.region('F', soft(L, r)), fz, 60, size=30, wall_color=(18, 18, 19)); B.put('Trim', a.inset(58), color=(6, 6, 7)); B.keep('Trim', bricks(a.inset(24), 50, 17.5, 3.4, 9, (52, 52, 55)))
 
 
 def lamp(B, c, outer):
@@ -221,29 +221,41 @@ SPLIT_L = [(0, 118, -923), (240, 116, -906), (400, 118, -888), (480, 127, -890),
 def splitter(B):
     """Black lip under the bumper with the step and the wide flared ends that run back to the wheel."""
     f = lambda P: np.interp(np.linspace(0, 1, 34)[:, None] * [1, 1, 1], [0, 1], [0, 1]) * 0 + np.stack([np.interp(np.linspace(0, 1, 34), (lambda L: L / L[-1])(np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(P, float), axis=0), axis=1))]), np.array(P, float)[:, i]) for i in range(3)], 1)
-    U, L = f(spline(SPLIT_T, 3)), f(spline(SPLIT_L, 3)); o = np.gradient(L, axis=0); o = norm(np.stack([o[:, 2], 0 * o[:, 0], -o[:, 0]], 1)); o = np.where((o[:, 2:] > 0) & (o[:, :1] < .5), -o, o); o = np.where(o[:, :1] < 0, -o, o); h = np.interp(L[:, 0], [0, 400, 480, 640, 800, 900], [40, 40, 36, 34, 30, 34])[:, None] * (0, 1, 0)
-    rows = [U - o * 14 + (0, 9, 0), U + o * 3 + (0, 3, 0), U * .5 + (L + h) * .5 + (0, 3, 0), L + h - o * 12, L + h - o * 3 - (0, 4, 0), L + o * 1 + (0, 8, 0), L - o * 1, L - o * 90 + (0, 4, 0)]; B.put('Trim', grid(np.array(rows), (30, 30, 32), hard=34, toward=(300, 160, -4000)))
+    U, L = f(spline(SPLIT_T, 3)), f(spline(SPLIT_L, 3)); a = np.pi / 2 * np.clip(L[:, :1] / 906, 0, 1) ** 4; o = np.concatenate([np.sin(a), 0 * a, -np.cos(a)], 1); h = np.interp(L[:, 0], [0, 400, 480, 640, 800, 900], [40, 40, 36, 34, 30, 34])[:, None] * (0, 1, 0)
+    rows = [U - o * 14 + (0, 9, 0), U + o * 3 + (0, 3, 0), U * .5 + (L + h) * .5 + (0, 3, 0), L + h - o * 12, L + h - o * 3 - (0, 4, 0), L + o * 1 + (0, 8, 0), L - o * 1, L * (.97, 1, 1) - o * 90 * (.3, 1, 1) + (0, 4, 0)]; B.put('Trim', grid(np.array(rows), (30, 30, 32), hard=34, toward=(300, 160, -4000)))
+
+
+# heights of the bonnet, measured in photos F, G and K: crowned dome with its shoulder at 205 mm, flat planes beside it
+HOOD_X = [0, 110, 204, 300, 430, 560, 690, 803]
+HOOD_Y = {-700: (888, 886, 880, 874, 866, 852, 832, 805), -615: (922, 917, 903, 893, 882, 868, 849, 828), -530: (945, 940, 924, 908, 893, 880, 861, 840), -405: (972, 966, 948, 926, 902, 886, 871, 857),
+          -318: (983, 977, 962, 937, 909, 889, 877, 870), -227: (991, 985, 972, 947, 916, 897, 882, 882), -85: (999, 994, 982, 960, 925, 908, 892, 897), 22: (1003, 999, 988, 967, 930, 913, 898, 908), 122: (1007, 1003, 993, 973, 934, 919, 906, 917)}
+RIDGE, IN, OUT = ([-790, -679, -619, -524, -450], [72, 149, 176, 208, 215]), ([-405, -277, -153, -51, 122, 220], [436, 418, 412, 402, 374, 360]), ([-227, -198, -162, -85, 22, 84, 200], [677, 690, 698, 700, 694, 690, 676])      # (z, x) of the edges
+LIP = [(436, -405), (470, -381), (555, -316), (640, -254), (676, -226)]      # front edge of the vent, runs outwards and back
 
 
 def bonnet(B):
-    """Dome that starts at the mesh-filled scoop and widens to the screen, two sunk vents that open to the rear, shut line."""
-    F = B.cam['F']; hz = B.zone((0, 1, -.1), .2, (-1, 900, 560, 1010, -960, 760)); m = B.groove(B.region('F', soft(HOOD, 4, (0, 9, 10, 11, 12))), hz, 4.5 * F.scale((500, 850, -600)), 14, 90)
-    m = refine(m, lambda q: np.zeros(len(q.V)), 19); mouth = lambda x: -556 - 34 * (np.abs(x) / 236) ** 2.6; half = lambda z: np.interp(z, [-700, -577, -450, -265, 0, 190, 430], [236, 246, 297, 333, 342, 360, 392])
+    """Dome that starts at the mesh-filled scoop, trough between two ridges in front of it, two sunk vents that open to the rear, shut line."""
+    from scipy.interpolate import RegularGridInterpolator as Grid
+    F = B.cam['F']; hz = B.zone((0, 1, -.1), .2, (-1, 900, 560, 1060, -960, 760)); m = B.groove(B.region('F', soft(HOOD, 4, (0, 9, 10, 11, 12))), hz, 4.5 * F.scale((500, 850, -600)), 14, 90)
+    m = refine(m, lambda q: np.zeros(len(q.V)), 19); mouth = lambda x: -478 - 52 * (np.abs(x) / 204) ** 2; Zs = sorted(HOOD_Y); T = Grid((np.array(Zs, float), np.array(HOOD_X, float)), np.array([HOOD_Y[z] for z in Zs], float), method='pchip')
     def d(V):
-        x, z = np.abs(V[:, 0]), V[:, 2]; edge = step((760 - x) / 120) * step((z + 800) / 120) * step((560 - z) / 200); out = step((x - half(z) + 18) / 74) * 20 * edge * step((z + 760) / 230)      # beside the dome
-        ramp = np.interp(z, [-790, -740, -640, -556], [0, 6, 38, 58]) * step((np.interp(z, [-790, -680, -577], [200, 229, 238]) - x) / 26 + .35) * (z < mouth(x))
-        lip = np.interp(x, [440, 500, 560, 640, 700, 745], [-462, -474, -458, -408, -350, -262]); s = z - lip; vent = np.where((s > 0) & (x > 430), 36 * np.interp(s, [0, 60, 200, 400, 600], [1, .95, .58, .18, 0]) * step((x - np.interp(z, [-470, -250, 50], [446, 452, 474])) / 60) * step((np.interp(z, [-470, -360, -220, 60], [690, 742, 768, 770]) - x) / 46), 0); return out + ramp + vent
+        x, z = np.abs(V[:, 0]), V[:, 2]; t = T(np.stack([np.clip(z, Zs[0], Zs[-1]), np.clip(x, 0, 803)], 1)); out = np.clip(V[:, 1] - t, 0, None) * step((z + 800) / 110) * step((340 - z) / 215) * step((803 - x) / 85); y = V[:, 1] - out
+        roll = 18 * np.clip(1 - (x / 204) ** 2, 0, 1) * np.exp(-np.clip(z - mouth(x), 0, 999) / 42) * (z >= mouth(x)); floor = np.interp(z, [-800, -700, -615, -500], [860, 875, 881, 884]); ridge = np.interp(z, *RIDGE)
+        ramp = np.clip(y - floor, 0, None) * step((ridge - x) / 30) * (z < mouth(x)); s = z - np.interp(x, [p[0] for p in LIP], [p[1] for p in LIP])
+        inner, outer = np.interp(z, *IN), np.interp(z, *OUT); vent = np.where((s > 0) & (x > 340), np.interp(s, [0, 60, 170, 320, 540], [31, 29, 18, 10, 0]) * step((x - inner) / 26) * step((outer - x) / 26 + (z < -224)), 0); return out + ramp + roll + vent
     # three pieces: behind the mouth, in front of it, and the vents behind their lips, so that every edge stays sharp
-    X = np.linspace(0, 238, 15); front = [(-20, mouth(0))] + [(x, mouth(x)) for x in X] + [(254, -700), (254, -900), (-20, -900)]; low, hi, _, _ = cut(m, B.region('top', front), size=17)
-    lip = [(440, -462), (500, -474), (560, -458), (640, -408), (700, -350), (745, -262)]; back = spline(lip, 4).tolist() + [(790, 90), (600, 180), (430, 100)]; sunk, hi, es, eh = cut(hi, B.region('top', back), size=18); up = lambda V: V * 1
-    a, b, c = press(low, lambda V: d(V - (0, 0, .5))), press(hi, lambda V: d(np.where((np.abs(V[:, :1]) < 238) & (V[:, 2:] < -500), V + (0, 0, .6), V - (0, 0, .6)))), press(sunk, lambda V: d(V + (0, 0, .6)))
+    X = np.linspace(0, 206, 15); front = [(-20, mouth(0))] + [(x, mouth(x)) for x in X] + [(176, -619), (149, -679), (72, -790), (40, -830), (-20, -830)]; low, hi, _, _ = cut(m, B.region('top', front), size=17)
+    lip = LIP; back = spline(lip, 4).tolist() + [(690, -198), (698, -162), (700, -85), (694, 22), (690, 84), (676, 200), (560, 290), (366, 170), (374, 122), (402, -51), (412, -153), (418, -277)]; sunk, hi, es, eh = cut(hi, B.region('top', back), size=18)
+    edge = lambda q, z, x: np.abs(np.abs(q.V[:, 0]) - np.interp(q.V[:, 2], z, x)); sunk = refine(sunk, lambda q: np.minimum(edge(q, IN[0], IN[1]), edge(q, OUT[0], OUT[1])) - 15, 8, reach=9); low = refine(low, lambda q: edge(q, RIDGE[0], RIDGE[1]) - 17, 9, reach=9)
+    a, b, c = press(low, lambda V: d(V - (0, 0, .5))), press(hi, lambda V: d(np.where((np.abs(V[:, :1]) < 206) & (V[:, 2:] < -440), V + (0, 0, .6), V - (0, 0, .6)))), press(sunk, lambda V: d(V + (0, 0, .6)))
     # wall behind the vent lip
     from scipy.interpolate import NearestNDInterpolator as I
     p = np.array(spline(lip, 4)); y = lambda M, q: I(M.V[:, [0, 2]], M.V[:, 1])(q[:, 0], q[:, 1]); y1, y0 = y(b, p - (0, 1)), y(c, p + (0, 1)); ok = y1 - y0 > 1.5; p, y1, y0 = p[ok], y1[ok], y0[ok]; L = lambda yy, dz: np.stack([p[:, 0], yy, p[:, 1] + dz], 1); B.put('Trim', grid(np.array([L(y1, 0), L(y1 - 5, -3), L(y0 + 1, -26)]), (10, 10, 11), toward=(600, 1100, 900))); B.put('Trim', grid(np.array([L(y0, 1), L(y0, -27)]), (10, 10, 11), toward=(600, 2000, -400)))
-    t = np.linspace(486, 712, 16); w = 40 * np.sin(np.pi * np.linspace(0, 1, 16)) ** .5; lz = np.interp(t, p[:, 0], p[:, 1]); hole, c, eh, ec = cut(c, B.region('top', np.concatenate([np.stack([t, lz - 4], 1), np.stack([t, lz + w], 1)[::-1]])), size=14); B.put('Body_hood', a, b, c); B.put('Trim', wall(c, ec, 24), hole.inset(24), color=(8, 8, 9))
-    # mouth: rounded upper lip, dark tunnel with the brick mesh
-    Z = mouth(X); y1, y0 = I(b.V[:, [0, 2]], b.V[:, 1])(X, Z + 3), I(a.V[:, [0, 2]], a.V[:, 1])(X, Z - 3); L = lambda *q: np.stack([np.stack([X, y, Z + dz], 1) for y, dz in q], 1)
-    B.put('Body_hood', grid(L((y1, 0), (y1 - 5, -2), (np.maximum(y1 - 9, y0), 1)), toward=(0, 950, -900))); B.put('Trim', grid(L((np.maximum(y1 - 9, y0), 1), (np.maximum(y1 - 12, y0), 70)), DARK, toward=(0, 900, -470)), grid(L((y0, 0), (y0 - 4, 70)), DARK, toward=(0, 1100, -470)), grid(L((y0 - 4, 52), (y1, 52)), (5, 5, 6), toward=(0, 950, -900))); B.keep('Trim', bricks(grid(L((y0 - 3, 16), (y1 - 6, 16)), toward=(0, 950, -900)), 40, 15, 3.2, 8, (36, 36, 39)))
+    t = np.linspace(443, 673, 18); w = np.interp(t, [443, 456, 480, 560, 640, 673], [90, 150, 170, 150, 105, 30]); lz = np.interp(t, p[:, 0], p[:, 1]); hole, c, eh, ec = cut(c, B.region('top', np.concatenate([np.stack([t, lz - 4], 1), np.stack([t, lz + w], 1)[::-1]])), size=14); B.put('Body_hood', b, c); B.put('Trim', wall(c, ec, 90), hole.inset(88), color=(6, 6, 7))
+    # mouth: rounded upper lip, slanted opening with the brick mesh down to the front end of its floor
+    Z = mouth(X); y1, y0 = I(b.V[:, [0, 2]], b.V[:, 1])(X, Z + 3), I(a.V[:, [0, 2]], a.V[:, 1])(X, Z - 3); x0 = X * 152 / 206; zf = -606 + 0 * X; yf = I(a.V[:, [0, 2]], a.V[:, 1])(x0 * .9, zf); L = lambda *q: np.stack([np.stack(p, 1) for p in q], 1)
+    B.put('Body_hood', grid(L((X, y1, Z), (X, y1 - 6, Z - 2), (X, y1 - 10, Z + 3)), toward=(0, 950, -900))); face = lambda k, h: (X * (1 - k) + x0 * k, (y1 - 9) * (1 - k) + (yf + 2) * k - h, (Z + 2) * (1 - k) + zf * k + h * .6)
+    pit, a, _, ea = cut(a, B.region('top', [(-20, -606), (150, -606), (180, -548), (184, -400), (-20, -400)]), size=12); B.put('Body_hood', a); B.put('Trim', wall(a, ea, 46), pit.inset(44), color=(6, 6, 7)); B.keep('Trim', bricks(grid(L(*[face(k, 24) for k in np.linspace(1, 0, 5)]), toward=(0, 1500, -900)), 40, 15, 3.2, 8, (20, 20, 22)))
 
 
 def sides(B):
@@ -263,7 +275,7 @@ def tail(B, val):
     T = B.cam['T']; rz = B.zone((.3, 0, 1), -.05, (-1, 960, 640, 1010, 3640, 4200)); a, _ = B.opening(B.region('T', soft(BAND, 6, (0, 11))), rz, 46, size=26, wall_color=GLOSS); a = a.inset(42); P, Q = soft(LOOP, 3), soft(INNER, 2)
     pod, band, ep, _ = cut(a, B.region('T', P, 8), size=22); B.put('Trim', band, color=(21, 21, 23)); pod = pod.inset(-4); B.put('Trim', wall(pod, ep, 5), color=GLOSS); lens, rim, el, er = cut(pod, B.region('T', P), size=16); B.put('Trim', rim, wall(rim, er, 5), color=GLOSS)
     gap, lens, eg, eb = strip(lens.inset(3), T, [(690, 290), (692, 306), (687.5, 330), (688, 361), (686, 380)], 3.2, 16); B.put('Trim', gap.inset(8), wall(lens, eb, 8), color=(4, 4, 5)); core, ring, ec, ek = cut(lens, B.region('T', Q), size=14); mid = lambda m: T(m.centers())[:, 0] > 689; ring = ring.inset(-4); B.put('Trim', wall(ring, ek, 9), color=(60, 12, 12))
-    B.put('TailR', ring.keep(mid(ring))); B.put('BrakeR', ring.keep(~mid(ring))); core = core.inset(4); bar, core, eb, _ = cut(core, B.region('T', Q, -3), size=12); out = mid(bar); B.put('Trim', core, color=(34, 25, 27)); B.put('IndicatorRR', bar.keep(out)); B.put('ReverseR', bar.keep(~out))
+    B.put('TailR', ring.keep(mid(ring))); B.put('BrakeR', ring.keep(~mid(ring))); core = core.inset(4); bar, core, eb, _ = cut(core, B.region('T', Q, -7.5), size=12); out = mid(bar); B.put('Trim', core, color=(26, 15, 17)); B.put('IndicatorRR', bar.keep(out)); B.put('ReverseR', bar.keep(~out))
     dz = B.zone((0, 1, .3), .0, (-1, 900, 890, 1200, 3000, 3990)); B.seam('T', [(797, 225), (796, 247), (794, 287)], 5 * px(T, (670, 930, 3900), 1), B.zone(None, box=(600, 760, 890, 1010, 3700, 3990)), size=30); B.seam('top', [(-10, 3330), (400, 3308), (640, 3262), (700, 3262), (706, 3330), (700, 3560), (690, 3760), (680, 3880)], 5, dz, size=40)
     H = [(-20, 440), (252, 440), (249, 452), (229, 487), (205, 543), (189, 562), (163, 568), (-20, 568)]; B.recess(B.region('rear', soft(H, 10, (0, 1, 2, 7))), B.zone((0, 0, 1), .1, (-1, 400, 380, 640, 3800, 4200)), lambda V: hollow(V[:, 0], V[:, 1], 446, 44 / 120, (249, 452, .87, .49)), size=22)
     # valance: reflectors, arches for the pipes, sensors
@@ -321,7 +333,7 @@ def y7_wheel(rim, width, n=7, bevel=(.026, 8), thick=30, size=13):
 def cabin(B, glassy):
     import brawler
     from interior import Cabin, build as interior
-    c = Cabin(kit=brawler, driver=-372, wheel_at=(882, 1112), wheel_tilt=24., wheel_r=186, dash_top=985, dash_z0=640, dash_z1=965, dash_half=742, door_x=762, belt=945, seat_y=490, seat_z=1610, head=1190, rear_z=2420, tunnel_w=250, console_y=600, lever_at=(-30, 612, 1215), cluster=(300, 112), screen=(172, 126), cowl=(575, 700), seat_color=(28, 28, 30), seat_mid=(44, 43, 45), trim=(96, 97, 101), line_to=2800, shelf=(500, 1030, 3150), bright=(170, 171, 175))
+    c = Cabin(kit=brawler, driver=-372, wheel_at=(882, 1112), wheel_tilt=24., wheel_r=186, dash_top=985, dash_z0=640, dash_z1=965, dash_half=742, door_x=762, belt=945, seat_y=490, seat_z=1610, head=1190, rear_z=2420, tunnel_w=250, console_y=600, lever_at=(-30, 612, 1215), lining_error=2.2, cluster=(300, 112), screen=(172, 126), cowl=(575, 700), seat_color=(28, 28, 30), seat_mid=(104, 22, 24), trim=(96, 97, 101), line_to=2800, shelf=(500, 1030, 3150), bright=(170, 171, 175))
     parts, B.empties = interior(c, B.base, glassy, header=(1335, 1255), doors=(720, 2090), end=2720); B.whole.update(parts); B.cabin = c
 
 
@@ -335,5 +347,5 @@ def build(levels=2):
 
 
 RED_SIGNALS = True
-SLIM = {**{n: dict(error=1.45, bend=4) for n in ('Body', 'Body_door')}, 'Body_hood': dict(error=1.7, bend=5), 'Trim': dict(error=3, angle=26), 'Interior': dict(error=1.2), 'WheelTire': 1.6, 'RearTire': 1.6, 'Metal': dict(error=1.6), 'HeadR': 1.6, 'WheelRim': 2, 'RearRim': 2, 'Body_mirror': 1.6}   # triangle reduction
+SLIM = {**{n: dict(error=1.6, bend=4) for n in ('Body', 'Body_door')}, 'Body_hood': dict(error=1.8, bend=5), 'Trim': dict(error=3.4, angle=28), 'Interior': dict(error=1.45), 'WheelTire': 1.6, 'RearTire': 1.6, 'Metal': dict(error=1.6), 'HeadR': 1.6, 'WheelRim': 2, 'RearRim': 2, 'Body_mirror': 1.6}   # triangle reduction
 AXLES = {'F': (1625 / 2, 364, 0), 'R': (1618 / 2, 364, WB)}
