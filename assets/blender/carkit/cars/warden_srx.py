@@ -63,7 +63,7 @@ def splitter(B, base):
 
 def skirts(B):
     """Blades on the sills that widen towards the wheels."""
-    for z0, z1, out, top, low in ((1540, 2475, (912, 992), (258, 264), (250, 246)), (790, 440, (912, 990), (248, 230), (240, 214))):
+    for z0, z1, out, top, low in ((1540, 2550, (912, 956), (258, 264), (250, 246)), (790, 485, (912, 956), (248, 232), (240, 216))):
         t = np.linspace(0, 1, 9); mix = lambda p, k=1: p[0] + (p[1] - p[0]) * t ** k; x, a, b, z = mix(out, 1.3), mix(top), mix(low), z0 + (z1 - z0) * t; q = np.full(9, 880.)
         B.put('Body', grid(np.stack([np.stack([u, v, z], 1) for u, v in ((q, a + 8), (x - 8, a + 1), (x, a - 6), (x - 3, b), (q, b - 6))], 1), hard=30, toward=(3000, 260, 1500)))
 
