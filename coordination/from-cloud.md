@@ -695,3 +695,11 @@ REQUEST, with the road kit test:
 2. Is the back of a leaf invisible anywhere it matters (looking up into a crown)?
 3. Frame time with and without the trees at the same spot (`WorldConfig.Decor.nearRadius` = 0 hides the leaves), device emulator too.
    Offline count: up to 197,000 triangles of road kit and trees in view range, 126,000 on low graphics.
+
+## 2026-12-22 — READY-FOR-TEST: phones start on low graphics
+
+Until now every phone got the full PC view distances unless the player found the switch. A device with touch and no mouse starts on low
+graphics now; the player's own choice in the settings wins and is saved (`graphicsChosen`).
+
+REQUEST: in the device emulator (a phone), is "low graphics" on in the settings at the first start, does switching it off stay off after a
+rejoin, and what is the frame time on the Beltway with each?
