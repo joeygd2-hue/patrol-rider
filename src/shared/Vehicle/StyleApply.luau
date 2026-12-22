@@ -25,6 +25,7 @@ local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleStyle = require(Shared.Config.VehicleStyle)
 local Types = require(Shared.Types)
 local VehicleBuilder = require(script.Parent.VehicleBuilder)
+local Banner = require(script.Parent.Parts.Banner)
 local Geometry = require(script.Parent.Parts.Geometry)
 local Interior = require(script.Parent.Parts.Interior)
 local Kit = require(script.Parent.Parts.Kit)
@@ -35,9 +36,9 @@ type Style = { [string]: string }
 
 local StyleApply = {}
 
--- Everything fitted at once is 33; with the car it must stay inside
+-- Everything fitted at once is 37; with the car it must stay inside
 -- VehicleBuilder.INSTANCE_BUDGET (spec: garage/VehicleStyle).
-StyleApply.MAX_INSTANCES = 34
+StyleApply.MAX_INSTANCES = 38
 -- Rim diameter factor per choice; rims poke through the tyre -> lower MAX_RATIO.
 StyleApply.RIM_SCALE = { small = 0.92, stock = 1, plus1 = 1.08, plus2 = 1.15 } :: { [string]: number }
 StyleApply.MAX_RATIO = 0.88
@@ -294,6 +295,12 @@ function StyleApply.apply(model: Model, def: VehicleCatalog.VehicleDef, loadout:
 		addSpotlight(kit, body, g, spotlight == "both")
 	end
 	addCabin(kit, body, g, style)
+	local banner = VehicleStyle.value(style, "banner")
+	if banner ~= "none" then
+		local choice = VehicleStyle.choice("banner", banner) :: VehicleStyle.Choice
+		local ink = VehicleStyle.color("bannerColor", VehicleStyle.value(style, "bannerColor")) :: Color3
+		Banner.add(kit, body, g, string.upper(choice.name), ink)
+	end
 
 	local unit = VehicleStyle.value(style, "unit")
 	VehicleBuilder.setText(model, "UnitNumber", if unit ~= "" then unit else GameConfig.DepartmentShort)

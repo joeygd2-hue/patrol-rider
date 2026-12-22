@@ -30,6 +30,9 @@ type ChassisInput = ChassisTypes.ChassisInput
 
 local ChassisSteer = {}
 
+local DRIFT_FOLLOW = 0.92
+local DRIFT_STICK = 0.75 -- share of the driver's wheel angle taken out in a held slide
+
 local abs = math.abs
 local atan = math.atan
 local atan2 = math.atan2
@@ -100,6 +103,10 @@ function ChassisSteer.update(
 		end
 		local followFast = if assist then d.steerFollow else d.steerFollow * 0.5
 		follow += (max(followFast, follow) - follow) * highway
+		-- held slide: the wheels point where the car goes, the stick sets its angle
+		local drift = state.drift
+		follow += (max(DRIFT_FOLLOW, follow) - follow) * drift
+		current *= 1 - DRIFT_STICK * drift
 		current = clamp(current + follow * frontAngle, -lock, lock)
 	end
 

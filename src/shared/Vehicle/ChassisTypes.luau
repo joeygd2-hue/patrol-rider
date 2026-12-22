@@ -163,6 +163,7 @@ export type ChassisState = {
 	boost: number, -- boost charge 0..1
 	boosting: boolean,
 	boostLockout: boolean, -- boost ran empty; locked until the button is released
+	drift: number, -- 0..1, how much ChassisDrift holds a slide (traction control off)
 	slide: number, -- 1 while the handbrake is pulled, fades to 0 after it (yaw aids stand back)
 	spool: number, -- 0..1, how much of the tuning's extra torque is there (turbo lag)
 	throttle: number, -- throttle actually applied to the engine after assists, 0..1
@@ -264,6 +265,7 @@ export type ChassisOutput = {
 	absActive: boolean,
 	tcsActive: boolean,
 	stabilityActive: boolean,
+	drift: number, -- 0..1, how much ChassisDrift holds the slide
 	boost: number, -- remaining boost charge 0..1
 	boosting: boolean,
 	substeps: number, -- internal prediction steps used this frame

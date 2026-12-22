@@ -29,6 +29,9 @@ return function(t)
 		end
 		ui.profile(edit)
 		ui.env.advance(1 / 60, 2)
+		if opts.noPictures then
+			ui.env.game:GetService("AssetService"):SetAttribute("ImageDenied", true)
+		end
 		local Garage = ui.controller("GarageUiController")
 		Garage.open()
 		return ui, Garage, ui.gui("Garage")
@@ -76,32 +79,107 @@ return function(t)
 		expect(GarageViews.deltaText(0)).toBe("")
 	end)
 
-	t.it("builds a still for each visible card, only once, and frees them on close", function()
+	t.it("shows each car's picture on its card, and no car that has no model yet", function()
 		local ui, Garage, gui = open()
+		local Preview = ui.module("UI/GaragePreview")
+		local Picture = ui.module("UI/CarPicture")
+		local Catalog = ui.module("Config/VehicleCatalog")
+		ui.env.advance(1 / 60, #Catalog.all())
+		local PackLibrary = ui.module("Vehicle/Mesh/PackLibrary")
+		local pictures, soon = 0, 0
+		for _, def in Catalog.all() do
+			local item = card(ui, gui, def.id)
+			local picture, thumb = item:FindFirstChild("ThumbPicture"), item:FindFirstChild("Thumb")
+			expect(picture.Visible).toBe(PackLibrary.modelled(def.id)) -- every modelled car has its picture
+			expect(Picture.has(def.id)).toBe(picture.Visible)
+			expect(thumb:FindFirstChildOfClass("Model")).toBeNil()
+			if picture.Visible then
+				pictures += 1
+				expect(picture.ImageContent.Uri).toContain("test://image/")
+			else
+				soon += 1
+				expect(item:FindFirstChild("Tag").Text).toBe("COMING SOON")
+			end
+		end
+		expect(pictures).toBeGreaterThan(15)
+		print(pictures, "cars with a picture,", soon, "coming soon")
+		expect(Preview.thumbCount()).toBe(0)
+		-- opening again costs nothing: the images are kept
+		local AssetService = ui.env.game:GetService("AssetService")
+		local made = AssetService:GetAttribute("ImagesCreated")
+		Garage.close()
+		Garage.open()
+		ui.env.advance(1 / 60, #Catalog.all())
+		expect(AssetService:GetAttribute("ImagesCreated")).toBe(made)
+		expect(#ui.env.warnings()).toBe(0)
+	end)
+
+	t.it("neither sells nor lends a car that has no model yet", function()
+		local ui, Garage, gui = open(function(profile)
+			profile.xp, profile.credits = 10000000, 99000000
+		end)
+		Garage.selectVehicle("apex")
+		expect(ui.module("UI/GaragePreview").getShowroom()).toBeNil()
+		expect(ui.find(gui, "Buy").Active).toBe(false)
+		expect(ui.find(gui, "TestDrive").Visible).toBe(false)
+		Garage.selectVehicle("monarch")
+		expect(ui.module("UI/GaragePreview").getShowroom()).toBeTruthy()
+		expect(ui.find(gui, "Buy").Active).toBe(true)
+		expect(ui.find(gui, "TestDrive").Visible).toBe(true)
+	end)
+
+	t.it("previews the starter car in black and white, like the one that is spawned", function()
+		local ui = open()
+		local Customization = ui.module("Config/Customization")
+		local def = ui.module("Config/VehicleCatalog").get("sentinel")
+		-- a saved car holds only what was changed: nothing for a new player
+		local worn = Customization.worn(def, {})
+		expect(worn).toEqual(Customization.defaultLoadout(def))
+		expect(worn.livery).toBe("livery_blackwhite")
+		expect(Customization.worn(def, { paint = "nothing" })).toEqual(worn)
+		local shown = ui.module("UI/GaragePreview").getShowroom()
+		local fresh = ui.module("Vehicle/VehicleBuilder").build(def, worn, { display = true })
+		local function colours(model)
+			local seen = {}
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					local key = part.Color:ToHex()
+					seen[key] = (seen[key] or 0) + 1
+				end
+			end
+			return seen
+		end
+		expect(colours(shown)).toEqual(colours(fresh))
+	end)
+
+	t.it("falls back to a still model per visible card, built only once, freed on close", function()
+		local ui, Garage, gui = open(nil, { noPictures = true })
 		local Preview = ui.module("UI/GaragePreview")
 		local Catalog = ui.module("Config/VehicleCatalog")
 		expect(Garage.getTier()).toBe(0) -- ALL
 		-- a few at once, the rest one per frame
 		expect(Preview.thumbCount()).toBe(Preview.BURST)
 		ui.env.advance(1 / 60, #Catalog.all())
-		local visible = 0
+		local PackLibrary = ui.module("Vehicle/Mesh/PackLibrary")
+		local visible, stills = 0, 0
 		for _, def in Catalog.all() do
 			local item = card(ui, gui, def.id)
 			if item.Visible then
 				visible += 1
 				local thumb = item:FindFirstChild("Thumb")
 				expect(thumb.ClassName).toBe("ViewportFrame")
-				expect(thumb:FindFirstChildOfClass("Model")).toBeTruthy()
+				expect(thumb:FindFirstChildOfClass("Model") ~= nil).toBe(PackLibrary.modelled(def.id))
+				stills += if PackLibrary.modelled(def.id) then 1 else 0
 				expect(thumb:FindFirstChildOfClass("Camera")).toBeTruthy()
 			end
 		end
 		expect(visible).toBe(#Catalog.all())
-		expect(Preview.thumbCount()).toBe(visible)
+		expect(Preview.thumbCount()).toBe(stills)
 		local kept = card(ui, gui, "dart"):FindFirstChild("Thumb"):FindFirstChildOfClass("Model")
 		Garage.refresh()
 		Garage.setTier(2)
 		ui.env.advance(1 / 60, 5)
-		expect(Preview.thumbCount()).toBe(visible) -- no rebuild
+		expect(Preview.thumbCount()).toBe(stills) -- no rebuild
 		expect(card(ui, gui, "dart"):FindFirstChild("Thumb"):FindFirstChildOfClass("Model")).toBe(kept)
 		Garage.close()
 		expect(Preview.thumbCount()).toBe(0)

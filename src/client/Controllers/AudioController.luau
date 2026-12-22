@@ -56,6 +56,7 @@ export type EmitterGroup = {
 	addLoop: (soundId: string) -> LoopHandle,
 	setVolume: (volume: number) -> (),
 	setLowpass: (hz: number) -> (),
+	setTone: (low: number, mid: number, high: number) -> (), -- decibels
 	destroy: () -> (),
 	isNull: boolean,
 }
@@ -331,6 +332,9 @@ function AudioController.newEmitterGroup(part: BasePart, bus: string, kind: stri
 			if filter and not destroyed then
 				filter.Frequency = math.clamp(hz, 200, 20000)
 			end
+		end,
+		setTone = function(low: number, mid: number, high: number)
+			Mixer.setGroupTone(group, low, mid, high)
 		end,
 		destroy = function()
 			if destroyed then

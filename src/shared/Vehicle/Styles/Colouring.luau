@@ -20,6 +20,7 @@ type Look = Looks.Look
 local Colouring = {}
 
 local BLACK = Color3.fromRGB(22, 23, 26)
+Colouring.HEAD_SIZE = 0.62 -- letters of a plate's state name, share of the number's
 Colouring.CABIN_TINT = 0.35 -- share of the seat colour's hue on a baked interior
 
 -- White shifted toward the hue of `color` (its brightest channel scaled to 1),
@@ -81,6 +82,44 @@ function Colouring.all(root: Instance, look: Look)
 	end
 end
 
+-- The strip with a state's name along the top of a plate. The strip exists
+-- only while the plate has one.
+local function plateHead(label: TextLabel, look: Look)
+	local head = label:FindFirstChild("Head") :: TextLabel?
+	if look.plateHead == "" then
+		if head then
+			head:Destroy()
+		end
+		return
+	end
+	if not head then
+		local made = Instance.new("TextLabel")
+		made.Name = "Head"
+		made.BorderSizePixel = 0
+		made.Font = Enum.Font.GothamBold
+		made.TextScaled = false
+		made.TextWrapped = false
+		made.Parent = label
+		head = made
+	end
+	local strip = head :: TextLabel
+	-- the number keeps the middle of the plate, the name goes above it
+	local size = math.max(6, math.floor(label.TextSize * Colouring.HEAD_SIZE))
+	strip.TextSize = size
+	if label.BackgroundTransparency < 1 then
+		strip.Size = UDim2.new(1, 0, 0, size + 2)
+	else
+		-- modelled cars: the label is inset on a part that is the plate
+		-- (Labels.gui: 92 % x 80 %), the strip reaches its edges
+		strip.Size = UDim2.new(1 / 0.92, 0, 0, size + 2)
+		strip.Position = UDim2.fromScale(0.5 - 0.5 / 0.92, -0.1 / 0.8)
+	end
+	strip.Text = look.plateHead
+	strip.TextColor3 = look.plateHeadInk
+	strip.BackgroundColor3 = look.plateBand
+	strip.BackgroundTransparency = if look.plateBand == look.plate then 1 else 0
+end
+
 -- Colours one plate carrier: a SurfaceGui, or a part holding one.
 function Colouring.plate(carrier: Instance, look: Look)
 	local gui = if carrier:IsA("SurfaceGui") then carrier else carrier:FindFirstChildOfClass("SurfaceGui")
@@ -90,6 +129,7 @@ function Colouring.plate(carrier: Instance, look: Look)
 		if label.BackgroundTransparency < 1 then
 			label.BackgroundColor3 = look.plate
 		end
+		plateHead(label, look)
 	end
 	if carrier:IsA("BasePart") then
 		carrier.Color = look.plate

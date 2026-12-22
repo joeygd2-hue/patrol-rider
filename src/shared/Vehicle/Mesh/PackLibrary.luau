@@ -44,6 +44,13 @@ function PackLibrary.get(id: string): MeshPack.Pack?
 	return pack
 end
 
+-- True when car `id` has a modelled body. The garage shows the others as
+-- "coming soon" and the server neither sells nor lends them; a car opens by
+-- itself as soon as its pack is in the game.
+function PackLibrary.modelled(id: string): boolean
+	return moduleOf(id) ~= nil
+end
+
 -- Destroys this client's copy of a pack's base64 text once its meshes are
 -- built (hundreds of kilobytes per car). The header stays usable.
 function PackLibrary.release(id: string)

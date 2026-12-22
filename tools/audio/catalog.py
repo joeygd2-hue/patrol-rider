@@ -114,6 +114,9 @@ add("radar_lock", "ui", True, 0.45, "radar", sounds.radar_lock_tone, rms=-20)
 add("radar_alert", "ui", False, 0.7, "radar", lambda n: sounds.beeps(n, [(2000, 0.06), (0, 0.04), (2000, 0.06), (0, 0.04), (2000, 0.06)], 0.0))
 
 # Ambience
+add("wiper", "effects", False, 0.4, "ambient", sounds.wiper)
+add("thunder_near", "ambient", False, 0.9, "ambient", lambda n: sounds.thunder(n, 1.0), rms=-17)
+add("thunder_far", "ambient", False, 0.6, "ambient", lambda n: sounds.thunder(n, 0.0), rms=-20)
 add("amb_rain", "ambient", True, 0.5, "ambient", sounds.rain, rms=-22)
 add("amb_city", "ambient", True, 0.4, "ambient", sounds.city, rms=-24)
 add("amb_hq", "ambient", True, 0.9, "ambient", music.amb_hq, rms=-20)

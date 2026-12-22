@@ -17,6 +17,16 @@
 	  * frame rate drops in the yard      -> fewer `parkedShare`, wider `wash.spacing`
 ]]
 
+export type ZoneSpot = {
+	along: number,
+	deep: number?, -- `zones.deep` when absent
+	mode: string?, -- Config/Activities id and variant
+	variant: string?,
+	menu: string?, -- MenuController.openPage id
+	title: string,
+	color: Color3,
+}
+
 local YardConfig = {
 	name = "MHP Motor Pool",
 	tag = "StartArea", -- on the lot: the client knows the place has streamed in
@@ -62,6 +72,52 @@ local YardConfig = {
 	-- where characters appear: beside the covered cars, behind the menu camera
 	home = { along = -132, deep = 345 },
 	exit = { along = 70, deep = 22 }, -- the pose on the strip that stands for "out of the gate"
+
+	-- Leaderboards on legs, on the kerbed islands either side of the way out:
+	-- the first thing a driver sees from the start bays. `turn` in degrees
+	-- toward the middle; `board` is a LeaderboardService id.
+	boards = {
+		tag = "YardBoard",
+		size = Vector3.new(29, 16.5, 0.7),
+		bottom = 5.6,
+		deep = 280,
+		list = {
+			{ along = -59, turn = 0, board = "highway_combo", title = "TOP COMBOS", unit = "PASSES" },
+			{ along = 59, turn = 0, board = "highway", title = "TOP HIGHWAY RUNS", unit = "POINTS" },
+			{ along = -104, turn = 9, board = "arrests", title = "MOST ARRESTS", unit = "ARRESTS" },
+			{ along = 104, turn = -9, board = "timeattack.beltway_sprint", title = "BELTWAY SPRINT", unit = "TIME" },
+		},
+	},
+	-- Glowing areas: stop in one to start its mode, or to open a page of the
+	-- menu (`menu`). By the gate, and in front of the showroom.
+	zones = {
+		tag = "ModeZone",
+		size = Vector3.new(26, 5, 34),
+		deep = 102,
+		list = {
+			{
+				along = -62,
+				mode = "timeattack",
+				variant = "beltway_sprint",
+				title = "HIGHWAY RACE",
+				color = Color3.fromRGB(255, 196, 0),
+			},
+			{
+				along = 62,
+				mode = "challenge",
+				variant = "rush_hour",
+				title = "PURSUIT CHALLENGE",
+				color = Color3.fromRGB(64, 132, 255),
+			},
+			{
+				along = -249,
+				deep = 225, -- in front of the showroom, between the parking rows
+				menu = "garage",
+				title = "MHP FLEET SALES",
+				color = Color3.fromRGB(92, 214, 110),
+			},
+		} :: { ZoneSpot },
+	},
 
 	-- Tall thin masts. The light sits at the top; an engine light reaches 120
 	-- studs at most, so the even glow comes from the wash sheets.

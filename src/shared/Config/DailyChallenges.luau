@@ -112,6 +112,16 @@ DailyChallenges.templates = {
 		title = "Reach %d mph",
 	},
 
+	{
+		id = "highway_combo",
+		bucket = "medium",
+		event = "highway_combo",
+		mode = "max",
+		per = 1,
+		goals = { 8, 12, 18, 25 },
+		title = "Pass %d cars in one highway run",
+	},
+
 	-- hard: needs clean or sustained play
 	{
 		id = "clean_arrests",

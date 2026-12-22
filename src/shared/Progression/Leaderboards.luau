@@ -72,6 +72,23 @@ Leaderboards.boards = {
 		scale = 1,
 		unit = "points",
 	},
+	-- one highway run (HighwayService): its points, and the passes in it
+	highway = {
+		id = "highway",
+		title = "Top Highway Runs",
+		kind = "best_high",
+		family = false,
+		scale = 1,
+		unit = "points",
+	},
+	highway_combo = {
+		id = "highway_combo",
+		title = "Top Combos",
+		kind = "best_high",
+		family = false,
+		scale = 1,
+		unit = "count",
+	},
 	elite = { id = "elite", title = "Elite Pursuit", kind = "best_high", family = true, scale = 1, unit = "points" },
 } :: { [string]: BoardDef }
 

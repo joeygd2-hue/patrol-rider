@@ -92,6 +92,13 @@ SettingsDefs.DEFS = {
 		help = "Smooths your steering and counters slides at speed. Turn it off once you can catch a slide yourself.",
 	},
 	{
+		key = "tractionControl",
+		kind = "toggle",
+		label = "Traction control",
+		section = 2,
+		help = "ON keeps the tyres gripping and catches the car after the handbrake. OFF lets you slide: flick with the handbrake, stay on the gas, steer the angle. Key 4 while driving.",
+	},
+	{
 		key = "cameraMode",
 		kind = "choice",
 		label = "Camera",
@@ -115,6 +122,15 @@ SettingsDefs.DEFS = {
 		values = { "mph", "kph" },
 		names = { "MPH", "KM/H" },
 		help = "Speedometer, speed limits and radar readings in miles or kilometres per hour.",
+	},
+	{
+		key = "sky",
+		kind = "choice",
+		label = "Sky",
+		section = 3,
+		values = { "sunset", "sunny", "cloudy", "night", "live" },
+		names = { "SUNSET", "SUNNY", "CLOUDY", "NIGHT", "LIVE DAY" },
+		help = "The sky over your own game; others keep theirs. LIVE DAY moves through day and night. Rain falls for everyone.",
 	},
 	{
 		key = "hudScale",

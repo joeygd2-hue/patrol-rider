@@ -123,6 +123,7 @@ export type Camera = {
 	heightFrequency: number,
 	heightSnap: number,
 	headingSpeedGain: number,
+	driftFollow: number,
 	shareHeight: number,
 }
 
@@ -183,6 +184,7 @@ VehicleLooks.Camera = {
 	-- The heading spring gets this much stiffer from 60 to 160 mph: at speed
 	-- the view stays behind the car through a lane change.
 	headingSpeedGain = 0.8,
+	driftFollow = 0.6, -- share of the direction of travel in the chase view during a held slide
 	feel = {
 		-- Forward acceleration (studs/s^2) that gives the full reaction.
 		-- Everything feels like a rocket -> raise.

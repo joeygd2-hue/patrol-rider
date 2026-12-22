@@ -146,6 +146,13 @@ local defs: { [string]: RemoteDef } = {
 	-- (carId, flags) reliable state change (crashed, pulled over, hazards)
 	TrafficFlags = { kind = "Event", from = "Server" },
 
+	-- Highway run (Services/HighwayService): (state: HighwayRun.View?) 4 x a
+	-- second while a run is on; (points, precision) for one pass; the result:
+	-- { crashed, shown, points, passes, credits, best }
+	HighwayRun = { kind = "Unreliable", from = "Server" },
+	HighwayPass = { kind = "Event", from = "Server" },
+	HighwayEnd = { kind = "Event", from = "Server" },
+
 	-- Client-observed collision of the local vehicle. Server re-validates by
 	-- proximity; only ever costs the reporter or (capped) damages a suspect.
 	-- (kind, targetCarId?, relativeSpeed)

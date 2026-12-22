@@ -4,7 +4,7 @@
 return function(t)
 	local expect = t.expect
 	local Backend = t.load("specs/backend/support/Backend")
-	local world, env, Garage, Data
+	local world, env, Garage, Data, PackLibrary
 
 	local PLATES = 9002
 
@@ -59,6 +59,11 @@ return function(t)
 		env = world.env
 		Garage = world.Garage
 		Data = world.Data
+		-- the mock catalog's cars have no mesh packs; treat them as finished
+		PackLibrary = env.require("ReplicatedStorage/Shared/Vehicle/Mesh/PackLibrary")
+		PackLibrary.modelled = function()
+			return true
+		end
 	end)
 
 	local function call(name, player, ...)
@@ -92,6 +97,18 @@ return function(t)
 			expect(Data.getProfile(player).credits).toBe(19_999)
 			ok, code = call("PurchaseVehicle", player, "sentinel")
 			expect(code).toBe("owned")
+		end)
+
+		t.it("does not sell a car that has no modelled body yet", function()
+			local player = world.join("Rookie", 501)
+			setCredits(player, 45_000, 1_500)
+			PackLibrary.modelled = function()
+				return false
+			end
+			local ok, code = call("PurchaseVehicle", player, "interceptor")
+			expect(ok).toBe(false)
+			expect(code).toBe("coming_soon")
+			expect(Data.getProfile(player).credits).toBe(45_000)
 		end)
 
 		t.it("charges once and delivers, then answers owned without charging again", function()

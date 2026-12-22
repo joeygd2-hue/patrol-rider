@@ -207,7 +207,11 @@ end
 -- True while the modelled body of a car is still on its way.
 function CarMeshController.isPending(model: Model): boolean
 	local entry = entries[model]
-	return entry ~= nil and entry.rig == nil and MeshFactory.get(entry.id) == nil and MeshFactory.has(entry.id)
+	local id = if entry then entry.id else model:GetAttribute("CarId") -- built this frame, not tracked yet
+	if type(id) ~= "string" or model:GetAttribute("BodySource") == "mesh" or (entry and entry.rig) then
+		return false
+	end
+	return MeshFactory.get(id) == nil and MeshFactory.has(id)
 end
 
 -- Per-frame work: refreshes, calipers, distance levels. Never yields.

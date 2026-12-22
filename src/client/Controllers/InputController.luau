@@ -64,7 +64,9 @@ InputController.BINDINGS = {
 	Recover = { K.B, nil },
 	Menu = { K.Tab, nil },
 	Map = { K.M, nil },
+	ScreenNext = { K.N, nil },
 	Secure = { K.K, nil },
+	Traction = { K.Four, nil },
 } :: { [string]: { Enum.KeyCode? } }
 
 -- Smoothing rates (1/s).
@@ -101,6 +103,7 @@ local KEY_TEXT: { [string]: string } = {
 	One = "1",
 	Two = "2",
 	Three = "3",
+	Four = "4",
 }
 
 local drive: DriveInput = { throttle = 0, brake = 0, steer = 0, handbrake = false }

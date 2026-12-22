@@ -601,6 +601,15 @@ return function(t)
 			ui.env.advance(1 / 60, 60)
 			expect(volumeOf(4)).toBeNear(stockVolume, stockVolume * 0.05)
 			expect(engine.inductionHandle).toBeNil()
+			-- the exhaust voicing of the garage (style attribute)
+			local quietBass, quietVolume = tone.LowGain, volumeOf(4)
+			ui.scene.model:SetAttribute("Style", "exhaustBass=5;muffler=delete")
+			ui.env.advance(1 / 60, 60)
+			expect(volumeOf(4)).toBeGreaterThan(quietVolume * 1.2)
+			expect(tone.LowGain).toBeGreaterThan(quietBass + 2)
+			ui.scene.model:SetAttribute("Style", "")
+			ui.env.advance(1 / 60, 60)
+			expect(tone.LowGain).toBeNear(quietBass, 0.01)
 			-- limiter: tremolo engaged at the redline with the throttle down
 			local state = realState()
 			pin.rpm = state.redline * 1.02
@@ -632,6 +641,22 @@ return function(t)
 			expect(countClass(chassis, "AudioEmitter")).toBe(2) -- the siren group
 			expect(chassis:FindFirstChild("Air_siren").ClassName).toBe("AudioFilter")
 			local yelp = chassis:FindFirstChild("Loop_siren_yelp")
+			-- other players hear the voicing too
+			local pitchBefore = yelp.PlaybackSpeed
+			expect(chassis:FindFirstChild("Tone")).toBeNil()
+			remote:SetAttribute("Style", "exhaustPop=-4;sirenPitch=6;sirenHigh=3")
+			ui.env.advance(1 / 30, 2)
+			local tones = {}
+			for _, item in chassis:GetChildren() do
+				if item.Name == "Tone" then
+					table.insert(tones, item.HighGain)
+				end
+			end
+			table.sort(tones)
+			expect(tones).toEqual({ -4, 3 })
+			expect(yelp.PlaybackSpeed / pitchBefore).toBeNear(2 ^ 0.25, 0.01)
+			remote:SetAttribute("Style", "")
+			ui.env.advance(1 / 30, 2)
 			local before = yelp.Volume
 			remote:SetAttribute("Horn", true)
 			ui.env.advance(1 / 30, 2)

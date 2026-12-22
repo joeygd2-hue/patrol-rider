@@ -133,6 +133,21 @@ return function(t)
 		expect(camera.FieldOfView).toBeNear(Chase.frame(s.def.body, 55).fov, 0.05)
 	end)
 
+	t.it("looks along the travel in a held slide and along the nose otherwise", function()
+		local env = t.newEnv({ side = "client" })
+		local Chase = env.require("ReplicatedStorage/Shared/Vehicle/ChaseCamera")
+		local V = env.roblox.Vector3
+		local nose = V.new(0, 0, -1)
+		local travel = V.new(-60, 4, -104) -- 30 degrees to the left of the nose
+		local function degrees(v)
+			return math.deg(math.atan2(-v.X, -v.Z))
+		end
+		expect(degrees(Chase.direction(nose, travel, 0))).toBeNear(0, 1e-3)
+		expect(degrees(Chase.direction(nose, travel, 1))).toBeBetween(15, 21)
+		expect(Chase.direction(nose, travel, 1).Y).toBeNear(0, 1e-6)
+		expect(degrees(Chase.direction(nose, V.new(0, 0, 60), 1))).toBeNear(0, 1e-3) -- rolling backwards
+	end)
+
 	t.it("leaves the camera alone while the Studio DebugFreeCamera attribute is set", function()
 		local s = ClientScene.new(
 			t,

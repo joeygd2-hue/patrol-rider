@@ -28,7 +28,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Dressing = require(Shared.World.Dressing.Dressing)
 local DressingAll = require(Shared.World.Dressing.All)
 local DressingConfig = require(Shared.Config.DressingConfig)
-local Environment = require(Shared.World.Environment)
 local Instancer = require(Shared.World.Dressing.Instancer)
 local Pieces = require(Shared.World.Dressing.Pieces)
 local Signage = require(Shared.World.Dressing.Signage)
@@ -38,6 +37,7 @@ local WorldData = require(Shared.World.WorldData)
 local ParkedMeshes = require(script.Parent.Parent.CarMesh.ParkedMeshes)
 local RoadPieces = require(script.Parent.Parent.CarMesh.RoadPieces)
 local DecorController = require(script.Parent.DecorController)
+local SkyView = require(script.Parent:WaitForChild("Environment"):WaitForChild("SkyView"))
 local ProfileController = require(script.Parent.ProfileController)
 
 type Item = Pieces.Item
@@ -513,7 +513,7 @@ end
 
 local function updateNight()
 	local override = nightOverride
-	local value: boolean = if override ~= nil then override else Environment.isNight(Environment.clockAt(clock()))
+	local value: boolean = if override ~= nil then override else SkyView.isNight(clock())
 	if value ~= night then
 		applyNight(value)
 	end

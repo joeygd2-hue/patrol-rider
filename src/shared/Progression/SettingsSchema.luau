@@ -55,6 +55,9 @@ SettingsSchema.specs = {
 	reducedFlashing = { kind = "boolean", default = false },
 	cameraShake = { kind = "boolean", default = true },
 	steeringAssist = { kind = "boolean", default = true },
+	tractionControl = { kind = "boolean", default = true }, -- off: wheelspin, and slides hold (ChassisDrift)
+	-- World/SkyChoice.ORDER
+	sky = { kind = "enum", default = "sunset", values = { "sunset", "sunny", "cloudy", "night", "live" } },
 	graphicsLow = { kind = "boolean", default = false },
 	graphicsChosen = { kind = "boolean", default = false, internal = true }, -- see ProfileController.getSetting
 	hudScale = { kind = "number", default = 1, min = 0.75, max = 1.25, step = 0.05 }, -- UI/Layout.HUD_SCALE_MIN/MAX

@@ -8,13 +8,13 @@
 	    WorldConfig.Lights.maxActive SpotLights within maxDistance are enabled
 	    (none on graphicsLow); tunnel PointLights culled nearest-first;
 	  * NightDressing: lit windows, cat's eyes, gantry floods, beacons;
-	  * Sky: Lighting.ClockTime follows the shared (warped) clock; at 10 Hz
-	    every lighting value follows Environment.lightingFor(clock, weather)
-	    (the night key is the warm sodium wash, WorldConfig.NightLook), with
+	  * Sky: Lighting.ClockTime and, at 10 Hz, every lighting value follow the
+	    sky the player picked or the shared (warped) clock (SkyView; the night key is the warm sodium wash, WorldConfig.NightLook), with
 	    tunnel eye adaptation, water colour, stars and wind;
 	  * Rain: streak emitters led ahead of the camera, splashes by wetness;
 	  * LitRain: at night, self-lit rain in the car's headlight pool and
 	    under the nearest street lamps;
+	  * Storm: lightning and thunder in heavy rain;
 	  * RoadGrain: asphalt grain overlays on the nearest road surfaces
 	    (uploaded asphalt texture when its id exists, wet variant when wet);
 	  * RoadMaterial: the uploaded asphalt MaterialVariants (dry / wet) when
@@ -47,7 +47,9 @@ local Rain = require(Modules:WaitForChild("Rain"))
 local RoadGrain = require(Modules:WaitForChild("RoadGrain"))
 local RoadMaterial = require(Modules:WaitForChild("RoadMaterial"))
 local Signals = require(Modules:WaitForChild("Signals"))
+local Storm = require(Modules:WaitForChild("Storm"))
 local Sky = require(Modules:WaitForChild("Sky"))
+local SkyView = require(Modules:WaitForChild("SkyView"))
 
 export type Lamp = Lamps.Lamp
 
@@ -84,6 +86,11 @@ function EnvironmentController.getLighting(): Environment.LightingPreset
 	return Sky.current()
 end
 
+-- Under a tunnel roof: no rain, no lightning.
+function EnvironmentController.isCovered(): boolean
+	return Sky.tunnelBoost() > 0.05
+end
+
 -- One frame of environment work at server time `now`; driven by Heartbeat,
 -- exposed for tests. Does not yield.
 function EnvironmentController.update(now: number, dt: number)
@@ -91,7 +98,7 @@ function EnvironmentController.update(now: number, dt: number)
 	lightTimer += dt
 	weatherTimer += dt
 
-	Lighting.ClockTime = Environment.clockAt(now)
+	Lighting.ClockTime = SkyView.clock(now)
 
 	if signalTimer >= 0.1 then
 		signalTimer = 0
@@ -101,7 +108,7 @@ function EnvironmentController.update(now: number, dt: number)
 	if lightTimer >= LIGHTS.cullInterval then
 		lightTimer = 0
 		local low = ProfileController.getSetting("graphicsLow") == true
-		local isNight = Environment.isNight(Environment.clockAt(now))
+		local isNight = SkyView.isNight(now)
 		if isNight ~= night or low ~= lowGraphics then
 			night = isNight
 			lowGraphics = low
@@ -132,6 +139,8 @@ function EnvironmentController.update(now: number, dt: number)
 		RoadMaterial.update(wetness)
 		weatherTimer = 0
 	end
+	local shown = Sky.current()
+	Storm.update(now, shown.rain, shown.exposure + Sky.tunnelBoost(), EnvironmentController.isCovered())
 end
 
 -- Number of tunnel PointLights enabled by the last cull pass.
@@ -168,7 +177,7 @@ end
 function EnvironmentController.Init(_self: any) end
 
 function EnvironmentController.Start(_self: any)
-	night = Environment.isNight(Environment.clockAt(workspace:GetServerTimeNow()))
+	night = SkyView.isNight(workspace:GetServerTimeNow())
 	lowGraphics = ProfileController.getSetting("graphicsLow") == true
 	Lamps.setNight(night == true)
 	NightDressing.setNight(night == true, lowGraphics)

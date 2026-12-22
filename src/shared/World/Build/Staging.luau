@@ -284,6 +284,66 @@ local function markings(kit: Kit, at: At, block: Block)
 	end
 end
 
+-- Leaderboards on the islands (the client writes on them) and the areas that
+-- start a mode (the client lights them): Client/Controllers/YardController.
+local function boards(kit: Kit, at: At)
+	local B = ST.boards
+	local middle = B.bottom + B.size.Y / 2
+	for _, spot in B.list do
+		local stand = at(spot.along, 0, B.deep) * CFrame.Angles(0, math.rad(spot.turn), 0)
+		for _, side in { -1, 1 } do
+			SiteKit.put(
+				kit,
+				"YardBoardLeg",
+				stand * CFrame.new(side * (B.size.X / 2 - 3), B.bottom / 2, 0),
+				Vector3.new(0.8, B.bottom, 0.8),
+				ST.garage.dark,
+				METAL,
+				{ collide = true, shadow = false }
+			)
+		end
+		local panel = SiteKit.put(
+			kit,
+			"YardBoard",
+			stand * CFrame.new(0, middle, 0),
+			B.size,
+			Color3.fromRGB(12, 13, 16),
+			SMOOTH,
+			{ collide = true }
+		)
+		panel:SetAttribute("Board", spot.board)
+		panel:SetAttribute("Title", spot.title)
+		panel:SetAttribute("Unit", spot.unit)
+		panel:AddTag(B.tag)
+	end
+end
+
+local function zones(kit: Kit, at: At)
+	local Z = ST.zones
+	for _, spot in Z.list do
+		local floor = at(spot.along, 0, spot.deep or Z.deep)
+		local area = SiteKit.put(kit, "ModeZone", floor * CFrame.new(0, Z.size.Y / 2, 0), Z.size, spot.color, SMOOTH, {
+			transparency = 1,
+			shadow = false,
+		})
+		area:SetAttribute("Mode", spot.mode)
+		area:SetAttribute("Variant", spot.variant)
+		area:SetAttribute("Menu", spot.menu)
+		area:SetAttribute("Title", spot.title)
+		area:AddTag(Z.tag)
+		for _, side in { -1, 1 } do
+			for _, edge in
+				{
+					{ CFrame.new(side * Z.size.X / 2, PAINT, 0), Vector3.new(0.6, PAINT, Z.size.Z + 0.6) },
+					{ CFrame.new(0, PAINT, side * Z.size.Z / 2), Vector3.new(Z.size.X - 0.6, PAINT, 0.6) },
+				} :: { { any } }
+			do
+				SiteKit.put(kit, "ZoneLine", floor * edge[1], edge[2], spot.color, SMOOTH, { shadow = false })
+			end
+		end
+	end
+end
+
 -- Poles and the invisible lights: the client switches both like street lamps
 -- (Environment/Lamps); the modelled masts are dressing.
 local function lamps(kit: Kit, at: At)
@@ -347,6 +407,8 @@ function Staging.build(kit: Kit, block: Block)
 	gate(kit, at)
 	islands(kit, at)
 	markings(kit, at, block)
+	boards(kit, at)
+	zones(kit, at)
 	lamps(kit, at)
 	Garage.build(kit, function(x: number, y: number, z: number): CFrame
 		return at(x, y, ST.garage.deep + z)

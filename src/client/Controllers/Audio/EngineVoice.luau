@@ -131,19 +131,23 @@ end
 
 --[[
 	Applies the garage stages (`exhaust`, `turbo`, `engine`, each 0..4; missing
-	= stock) to the voice. Cheap; call it when a Tune_* attribute changes.
+	= stock) and the exhaust voicing to the voice. Cheap; call it when a Tune_*
+	attribute or the style changes.
 ]]
-function EngineVoice.setStages(voice: Voice, stages: { [string]: any }?)
-	local tune = EngineAudio.tune(voice.profile, stages)
+function EngineVoice.setStages(voice: Voice, stages: { [string]: any }?, voicing: EngineAudio.Voicing?)
+	local tune = EngineAudio.tune(voice.profile, stages, voicing)
 	voice.tune = tune
 	if voice.drive then
 		voice.drive.Level = tune.drive
 		voice.drive.Bypass = tune.drive < 0.01
 	end
 	if voice.tone then
-		voice.tone.LowGain = tune.lowDb
-		voice.tone.MidGain = tune.midDb
-		voice.tone.HighGain = tune.highDb
+		-- AudioEqualizer takes at most +10 dB
+		voice.tone.LowGain = math.min(tune.lowDb, 10)
+		voice.tone.MidGain = math.min(tune.midDb, 10)
+		voice.tone.HighGain = math.min(tune.highDb, 10)
+	elseif voice.group and voicing then
+		voice.group.setTone(voicing.bass, voicing.throat, voicing.pop)
 	end
 	if voice.tremolo then
 		voice.tremolo.Depth = tune.limiterDepth
@@ -179,7 +183,8 @@ function EngineVoice.new(
 	redline: number,
 	topSpeed: number,
 	part: BasePart?,
-	stages: { [string]: any }?
+	stages: { [string]: any }?,
+	voicing: EngineAudio.Voicing?
 ): Voice?
 	local profileId, profile = EngineAudio.resolve(vehicleId, catalogAudio)
 	local ids: { string }, layers: { EngineModel.Layer } = {}, {}
@@ -199,7 +204,7 @@ function EngineVoice.new(
 		profileId = profileId,
 		profile = profile,
 		bank = bank,
-		tune = EngineAudio.tune(profile, stages),
+		tune = EngineAudio.tune(profile, stages, voicing),
 		layers = layers,
 		ids = ids,
 		handles = {},
@@ -229,7 +234,7 @@ function EngineVoice.new(
 	for _, id in ids do
 		table.insert(voice.handles, addLoop(voice, id))
 	end
-	EngineVoice.setStages(voice, stages)
+	EngineVoice.setStages(voice, stages, voicing)
 	return voice
 end
 

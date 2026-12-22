@@ -8,7 +8,11 @@
 		                     gain line. On patrol the cells are
 		                     [unit status | SHIFT time | CONDUCT | PAY x];
 		                     in a pursuit or stop they switch to
-		                     [unit status | TIME | COMBO | ARREST x].
+		                     [unit status | TIME | COMBO | ARREST x];
+		                     in a highway run to
+		                     [SPEED x | CLOSE x | COMBO x | total x], with the
+		                     run's points on a gold bar whose lower edge runs
+		                     out until the next pass.
 
 	The pure helpers (rankState, payMultiplier, patrolCells, pursuitCells,
 	gainText) turn profile / pursuit data into display strings so the specs
@@ -19,6 +23,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HighwayRun = require(Shared.Highway.HighwayRun)
 local RankMath = require(Shared.Progression.RankMath)
 local Rewards = require(Shared.Progression.Rewards)
 
@@ -99,6 +104,40 @@ function HudPanels.pursuitCells(
 		b = { value = string.format("%dX", combo or 0), caption = "COMBO" },
 		pill = { value = HudPanels.multiplierText(multiplier or 1), caption = "ARREST" },
 	}
+end
+
+-- Highway run cells: the three factors and their product.
+function HudPanels.runCells(run: HighwayRun.View): Cells
+	return {
+		status = { value = string.format("%.1fX", run.speedX), caption = "SPEED" },
+		statusColor = Color.Text,
+		a = { value = string.format("%.1fX", run.closeX), caption = "CLOSE" },
+		b = { value = string.format("%.1fX", run.comboX), caption = "COMBO" },
+		pill = {
+			value = if run.total >= 100 then string.format("%dX", run.total) else string.format("%.1fX", run.total),
+			caption = "TOTAL",
+		},
+	}
+end
+
+-- RichText line under the bar for one pass, and for the end of a run.
+function HudPanels.passText(points: number, precision: boolean): string
+	local gold = Theme.hex(Color.Rank)
+	local text = string.format('<font color="%s">+%s</font>', gold, Format.thousands(points))
+	return if precision then text .. "   THREADED" else text
+end
+
+function HudPanels.runEndText(crashed: boolean, points: number, credits: number, best: boolean): string
+	local word = if crashed then "CRASHED" elseif best then "NEW BEST" else "RUN BANKED"
+	local color = if crashed then Theme.readable(Color.Danger) else Color.Rank
+	return string.format(
+		'<font color="%s">%s  %s</font>   <font color="%s">%s</font>',
+		Theme.hex(color),
+		word,
+		Format.thousands(points),
+		Theme.hex(Color.Money),
+		Format.plusCredits(credits)
+	)
 end
 
 -- RichText gain line: credits in money green, XP in progress blue; "" when nothing rose.
@@ -191,8 +230,10 @@ export type ScorePanel = {
 	a: CellView,
 	b: CellView,
 	pill: CellView,
+	bar: Frame,
 	points: TextLabel,
 	pointsCaption: TextLabel,
+	hold: Frame, -- highway run: time left until the next pass
 	gain: TextLabel,
 }
 
@@ -265,6 +306,17 @@ function HudPanels.scorePanel(parent: Instance): ScorePanel
 		Parent = frame,
 	})
 	Components.corner(bar, Theme.Radius.s)
+	local hold = make("Frame", {
+		Name = "Hold",
+		BackgroundColor3 = Color.TextOnLight,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 3),
+		Visible = false,
+		Parent = bar,
+	})
 	local pointsCaption = Components.label({
 		Name = "PointsCaption",
 		Text = "SHIFT",
@@ -304,6 +356,8 @@ function HudPanels.scorePanel(parent: Instance): ScorePanel
 		a = a,
 		b = b,
 		pill = pill,
+		bar = bar,
+		hold = hold,
 		points = points,
 		pointsCaption = pointsCaption,
 		gain = gain,
@@ -330,6 +384,20 @@ function HudPanels.applyCells(view: ScorePanel, cells: Cells)
 	setText(view.b.caption, cells.b.caption)
 	setText(view.pill.value, cells.pill.value)
 	setText(view.pill.caption, cells.pill.caption)
+end
+
+-- The points bar: the shift's XP (white) or a run's points (gold, running out).
+function HudPanels.applyPoints(view: ScorePanel, text: string, run: HighwayRun.View?)
+	setText(view.points, text)
+	setText(view.pointsCaption, if run then "RUN" else "SHIFT")
+	local color = if run then Color.Rank else Color.Points
+	if view.bar.BackgroundColor3 ~= color then
+		view.bar.BackgroundColor3 = color
+	end
+	view.hold.Visible = run ~= nil
+	if run then
+		view.hold.Size = UDim2.new(run.hold, 0, 0, 3)
+	end
 end
 
 -- Writes the rank bar for a cumulative XP total.

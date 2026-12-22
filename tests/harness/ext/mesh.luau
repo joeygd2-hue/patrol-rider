@@ -7,6 +7,8 @@
 --   MeshBudget  number of EditableMeshes that may be alive; more return nil
 --   OpaqueFails CreateDataModelContentAsync returns PermissionDenied
 --   PartFails   CreateMeshPartAsync throws
+--   ImageDenied CreateEditableImage throws; ImageBudget: number of images, more return nil
+-- An image's last pixels: `Env.images[label.ImageContent.Uri]`.
 
 return {
 	install = function(Env)
@@ -86,7 +88,26 @@ return {
 				return mesh
 			end
 
+			Env.images = Env.images or {}
 			ctx.defineMethods("AssetService", {
+				CreateEditableImage = function(self, options)
+					if self:GetAttribute("ImageDenied") then
+						error("EditableImage is not enabled for this experience", 2)
+					end
+					local count = self:GetAttribute("ImagesCreated") or 0
+					if count >= (self:GetAttribute("ImageBudget") or math.huge) then
+						return nil
+					end
+					self:SetAttribute("ImagesCreated", count + 1)
+					local image = { ClassName = "EditableImage", Size = options.Size }
+					function image:WritePixelsBuffer(position, size, pixels)
+						if buffer.len(pixels) ~= size.X * size.Y * 4 or position + size ~= image.Size then
+							error("the buffer does not fit the image", 2)
+						end
+						image.pixels = pixels
+					end
+					return image
+				end,
 				CreateEditableMesh = function(self)
 					if self:GetAttribute("MeshDenied") then
 						error("EditableMesh is not enabled for this experience", 2)
@@ -159,6 +180,11 @@ return {
 			ctx.state.extraGlobals.Content = {
 				none = { none = true },
 				fromObject = function(object)
+					if object.ClassName == "EditableImage" then
+						local uri = "test://image/" .. tostring(object)
+						Env.images[uri] = object
+						return roblox.Content.fromUri(uri)
+					end
 					local content = { live = true }
 					contents[content] = object
 					return content

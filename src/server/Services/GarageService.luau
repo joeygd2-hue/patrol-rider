@@ -14,6 +14,7 @@
 	  unknown_vehicle     not in Config/VehicleCatalog
 	  unknown_item        not in Config/Customization or Config/VehicleStyle
 	  owned               already owned (nothing charged)
+	  coming_soon         the car has no modelled body yet (PackLibrary)
 	  locked              rank below the vehicle's / item's unlockRank
 	  insufficient_funds  balance below the price
 	  pass_required       needs a game pass the player does not have
@@ -48,6 +49,7 @@ local ProfileTemplate = require(Shared.Progression.ProfileTemplate)
 local RankMath = require(Shared.Progression.RankMath)
 local Signal = require(Shared.Core.Signal)
 local Types = require(Shared.Types)
+local PackLibrary = require(Shared.Vehicle.Mesh.PackLibrary)
 local StyleApply = require(Shared.Vehicle.StyleApply)
 local AnalyticsService = require(script.Parent.AnalyticsService)
 local DataService = require(script.Parent.DataService)
@@ -179,6 +181,9 @@ function GarageService.purchaseVehicle(player: Player, vehicleId: string): (bool
 	end
 	if profile.vehicles[vehicleId] then
 		return false, "owned"
+	end
+	if not PackLibrary.modelled(vehicleId) then
+		return false, "coming_soon"
 	end
 	if rankOf(profile) < def.unlockRank then
 		return false, "locked"

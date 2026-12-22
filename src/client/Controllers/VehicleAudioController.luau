@@ -40,9 +40,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioMath = require(Shared.Audio.AudioMath)
 local AudioMix = require(Shared.Config.AudioMix)
 local EngineModel = require(Shared.Audio.EngineModel)
+local EngineAudio = require(Shared.Config.EngineAudio)
 local GameConfig = require(Shared.Config.GameConfig)
 local Sirens = require(Shared.Config.Sirens)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local VehicleStyle = require(Shared.Config.VehicleStyle)
+local Voicing = require(Shared.Audio.Voicing)
 
 local AudioController = require(script.Parent.AudioController)
 local CarEffects = require(script.Parent.Audio.CarEffects)
@@ -68,6 +71,10 @@ type Voice = {
 	def: VehicleCatalog.VehicleDef?,
 	engine: EngineVoice.Voice?,
 	stages: { exhaust: number, turbo: number, engine: number },
+	style: string, -- the car's Style attribute the voicing was read from
+	exhaust: EngineAudio.Voicing,
+	sirenTone: Voicing.Siren,
+	sirenInput: AudioEqualizer?, -- local car: every siren sound passes it
 	sirenGroup: AudioController.EmitterGroup?,
 	siren: Handle?,
 	sirenKey: string,
@@ -151,7 +158,20 @@ end
 
 local function newSirenHandle(voice: Voice, soundId: string): Handle
 	if voice.isLocal then
-		return AudioController.play2D(soundId, "siren")
+		local input = voice.sirenInput
+		if not input and AudioController.isAvailable(soundId) then
+			local made = Instance.new("AudioEqualizer")
+			made.Name = "SirenTone"
+			made.LowGain, made.HighGain = voice.sirenTone.low, voice.sirenTone.high
+			made.Parent = AudioController.root()
+			local w = Instance.new("Wire")
+			w.SourceInstance = made
+			w.TargetInstance = AudioController.busInput("siren") :: AudioFader
+			w.Parent = made
+			voice.sirenInput = made
+			input = made
+		end
+		return AudioController.play2D(soundId, "siren", input)
 	end
 	if not AudioController.isAvailable(soundId) then
 		return AudioController.play2D(soundId, "siren") -- null handle, creates nothing
@@ -159,6 +179,7 @@ local function newSirenHandle(voice: Voice, soundId: string): Handle
 	local group = voice.sirenGroup
 	if not group then
 		group = AudioController.newEmitterGroup(voice.root, "siren", "siren", true)
+		group.setTone(voice.sirenTone.low, 0, voice.sirenTone.high)
 		voice.sirenGroup = group
 	end
 	return (group :: AudioController.EmitterGroup).addLoop(soundId)
@@ -176,6 +197,9 @@ local function destroyVoice(voice: Voice)
 	end
 	if voice.sirenGroup then
 		voice.sirenGroup.destroy()
+	end
+	if voice.sirenInput then
+		voice.sirenInput:Destroy()
 	end
 	if voice.effects then
 		CarEffects.destroy(voice.effects)
@@ -201,6 +225,27 @@ local function readStages(model: Model, stages: { [string]: number }): boolean
 	return changed
 end
 
+-- Reads the garage's sound options of a car; true when they changed.
+local function readVoicing(voice: Voice): boolean
+	local value = voice.model:GetAttribute("Style")
+	local text = if type(value) == "string" then value else ""
+	if text == voice.style then
+		return false
+	end
+	voice.style = text
+	local style = VehicleStyle.decode(text)
+	voice.exhaust = Voicing.exhaust(style)
+	local tone = Voicing.siren(style)
+	voice.sirenTone = tone
+	if voice.sirenInput then
+		voice.sirenInput.LowGain, voice.sirenInput.HighGain = tone.low, tone.high
+	end
+	if voice.sirenGroup then
+		voice.sirenGroup.setTone(tone.low, 0, tone.high)
+	end
+	return true
+end
+
 local function createVoice(model: Model, isLocal: boolean): Voice?
 	local root = model.PrimaryPart
 	if not root then
@@ -216,6 +261,10 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 		def = def,
 		engine = nil,
 		stages = { exhaust = 0, turbo = 0, engine = 0 },
+		style = "",
+		exhaust = Voicing.exhaust(nil),
+		sirenTone = Voicing.siren(nil),
+		sirenInput = nil,
 		sirenGroup = nil,
 		siren = nil,
 		sirenKey = "",
@@ -229,11 +278,20 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 		doppler = 1,
 		distance = 0,
 	}
+	readVoicing(voice)
 	if def then
 		local idle, redline, top = engineOf(def)
 		readStages(model, voice.stages :: any)
-		voice.engine =
-			EngineVoice.new(id, def.audio, idle, redline, top, if isLocal then nil else root, voice.stages :: any)
+		voice.engine = EngineVoice.new(
+			id,
+			def.audio,
+			idle,
+			redline,
+			top,
+			if isLocal then nil else root,
+			voice.stages :: any,
+			voice.exhaust
+		)
 	end
 	if isLocal then
 		voice.effects = CarEffects.new()
@@ -272,6 +330,7 @@ local function updateSiren(voice: Voice)
 	local soundId, speed, layerId = nil, 1, nil
 	if sounding then
 		soundId, speed, layerId = Sirens.soundFor(setId, tone :: string)
+		speed *= voice.sirenTone.speed
 	end
 	voice.sounding = sounding
 	voice.sirenSpeed = speed
@@ -457,8 +516,11 @@ function VehicleAudioController.step(dt: number)
 	updateScene()
 	VehicleAudioController.refresh()
 	for _, voice in voices do
-		if voice.engine and readStages(voice.model, voice.stages :: any) then
-			EngineVoice.setStages(voice.engine, voice.stages :: any) -- bought or changed in the garage
+		local staged = readStages(voice.model, voice.stages :: any)
+		local voiced = readVoicing(voice)
+		if voice.engine and (staged or voiced) then
+			-- bought or changed in the garage
+			EngineVoice.setStages(voice.engine, voice.stages :: any, voice.exhaust)
 		end
 		if not voice.isLocal then
 			updateRemote(voice, elapsed)

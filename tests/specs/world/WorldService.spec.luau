@@ -100,7 +100,7 @@ return function(t)
 			expect((after - before) % 24).toBeGreaterThan(0.2) -- an hour's worth of real time moves the clock
 			WorldService.update(1.5)
 			expect(env.workspace:GetAttribute("ClockTime")).toBeNear(after, 1e-6)
-			expect(lighting.ClockTime).toBeNear(after, 1e-3)
+			expect(lighting.ClockTime).toBeNear(before, 1e-3) -- each client shows its own sky
 		end)
 
 		t.it("boots night-first lighting with the graphics-library values", function()

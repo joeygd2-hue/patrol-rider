@@ -31,6 +31,8 @@ export type Group = {
 	gain: AudioFader,
 	filter: AudioFilter?,
 	emitter: AudioEmitter,
+	head: Wire, -- from the gain to what follows
+	tone: AudioEqualizer?,
 	volume: number,
 	instances: { Instance },
 	destroyed: boolean,
@@ -277,6 +279,7 @@ function Mixer.newGroup(part: BasePart, bus: string, kind: string, lowpass: bool
 		emitter.AudioInteractionGroup = AudioMix.INTERACTION_GROUP
 	end
 	local instances: { Instance } = { gain, emitter }
+	local head: Wire
 	local filter: AudioFilter? = nil
 	gain.Parent = part
 	emitter.Parent = part
@@ -287,11 +290,13 @@ function Mixer.newGroup(part: BasePart, bus: string, kind: string, lowpass: bool
 		f.Frequency = AudioMix.AIR.nearHz
 		f.Parent = part
 		table.insert(instances, f)
-		table.insert(instances, wire(gain, f, part))
+		head = wire(gain, f, part)
+		table.insert(instances, head)
 		table.insert(instances, wire(f, emitter, part))
 		filter = f
 	else
-		table.insert(instances, wire(gain, emitter, part))
+		head = wire(gain, emitter, part)
+		table.insert(instances, head)
 	end
 	local group: Group = {
 		bus = busName,
@@ -299,6 +304,8 @@ function Mixer.newGroup(part: BasePart, bus: string, kind: string, lowpass: bool
 		gain = gain,
 		filter = filter,
 		emitter = emitter,
+		head = head,
+		tone = nil,
 		volume = 1,
 		instances = instances,
 		destroyed = false,
@@ -315,6 +322,31 @@ function Mixer.setGroupVolume(group: Group, volume: number)
 	end
 	group.volume = math.clamp(volume, 0, 10)
 	group.gain.Volume = groupGain(group)
+end
+
+-- Tone of a group in decibels, low / mid / high. The equaliser is only made for
+-- a group that needs one.
+function Mixer.setGroupTone(group: Group, low: number, mid: number, high: number)
+	if group.destroyed then
+		return
+	end
+	local tone = group.tone
+	if not tone then
+		if low == 0 and mid == 0 and high == 0 then
+			return
+		end
+		local made = Instance.new("AudioEqualizer")
+		made.Name = "Tone"
+		made.Parent = group.part
+		local after = wire(made, group.head.TargetInstance :: Instance, group.part)
+		group.head.TargetInstance = made
+		table.insert(group.instances, made)
+		table.insert(group.instances, after)
+		group.tone = made
+		tone = made
+	end
+	local eq = tone :: AudioEqualizer
+	eq.LowGain, eq.MidGain, eq.HighGain = low, mid, high
 end
 
 -- Destroys a group and everything wired into it that lives on its part.

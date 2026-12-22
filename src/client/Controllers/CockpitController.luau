@@ -3,8 +3,9 @@
 	CockpitController — working cockpits.
 
 	Own car: instrument cluster (needles with inertia, rev limiter flutter,
-	start-up sweep, odometer, tell-tales), police console on the centre
-	screen, steering wheel, lever, pedals and 3D needles, the driver's hands,
+	start-up sweep, odometer, tell-tales), police console with its pages
+	(radar, map, radio, plates, reversing camera) on the centre screen, working
+	mirrors, steering wheel, lever, pedals and 3D needles, the driver's hands,
 	and what the cockpit camera needs (own head hidden, windows cleared).
 	Other cars closer than CockpitConfig.DISTANCE: only the steering wheel.
 
@@ -42,10 +43,12 @@ local CockpitCamera = require(Cockpit.CockpitCamera)
 local Console = require(Cockpit.Console)
 local Draw = require(Cockpit.Draw)
 local Hands = require(Cockpit.Hands)
+local InsideView = require(Cockpit.InsideView)
 local MovingParts = require(Cockpit.MovingParts)
+local ScreenFeed = require(Cockpit.ScreenFeed)
 local PartBuilt = require(script.Parent.Parent.CarMesh.PartBuilt)
+local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
-local RadarController = require(script.Parent.RadarController)
 local VehicleController = require(script.Parent.VehicleController)
 
 local CockpitController = { Priority = 55 }
@@ -79,6 +82,7 @@ type Own = {
 	inside: boolean, -- cockpit view dressing applied
 	fades: { BasePart },
 	arms: Arms.Arms?, -- cockpit view only
+	view: InsideView.View?, -- mirrors, light strips, rain on the glass; cockpit view only
 	input: Instruments.Input,
 	extra: Cluster.Extra,
 	info: Console.Info,
@@ -87,6 +91,7 @@ type Own = {
 local own: Own? = nil
 local others: { [Model]: MovingParts.Rig } = {}
 local checkTimer = 0
+local page = "radar" -- of the centre screen; kept while the player changes cars
 
 local function kitOf(def: VehicleCatalog.VehicleDef): CockpitConfig.Kit
 	return CockpitConfig.get(def.id, def.body.style, def.tier)
@@ -144,16 +149,14 @@ local function buildScreens(o: Own)
 		o.cluster = Cluster.build(clusterPart, kind, o.gauges.scale, theme, needles)
 	end
 	if consolePart then
-		o.console = Console.build(consolePart, theme.accent)
+		o.console = Console.build(consolePart, theme.accent, function(picked: string)
+			page = picked
+		end)
 	end
 end
 
 local function lit(part: BasePart?): boolean
 	return part ~= nil and part.Material == Enum.Material.Neon
-end
-
-local function speedOf(contact: Types.RadarContact?, unit: Units.SpeedUnit): number?
-	return if contact then Units.toDisplaySpeed(contact.speed, unit) else nil
 end
 
 local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.DriveState, dt: number)
@@ -168,31 +171,21 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 		extra.lights = lit(o.lamps.TailL)
 		extra.highBeam = extra.lights and reading.speed >= HIGH_BEAM_MPH
 		extra.brakeWarning = drive.handbrake
-		extra.traction = drive.slip > 0.35 and math.abs(drive.speed) > 8
+		-- lit while it is switched off or working, like the real lamp
+		extra.traction = ProfileController.getSetting("tractionControl") == false
+			or (drive.slip > 0.35 and math.abs(drive.speed) > 8)
 		local stage = o.model:GetAttribute(Attr.LightStage)
 		extra.emergency = if type(stage) == "number" then stage else 0
 		Cluster.update(cluster, reading, extra, dt)
 	end
 	local console = o.console
 	if console then
-		local radar = RadarController.getState()
-		local rear = radar.front.locked == nil
-			and (radar.rear.locked ~= nil or (radar.front.strongest == nil and radar.rear.strongest ~= nil))
-		local antenna = if rear then radar.rear else radar.front
 		local info = o.info
-		info.target = speedOf(antenna.strongest, unit)
-		info.fast = speedOf(antenna.fastest, unit)
-		info.lock = speedOf(antenna.locked, unit)
-		info.locked = antenna.locked ~= nil
-		info.antenna = if rear then "REAR" else "FRONT"
-		info.patrol = Units.toDisplaySpeed(math.abs(drive.speed), unit)
-		local plate = radar.plate
-		info.plate = if plate then plate.plate else ""
-		info.suspect = plate ~= nil and plate.suspect
-		info.stage = o.extra.emergency
-		local tone = o.model:GetAttribute(Attr.SirenTone)
-		info.tone = if type(tone) == "string" then tone else "off"
-		info.horn = o.model:GetAttribute(Attr.Horn) == true
+		info.page = page
+		ScreenFeed.fill(info, o.model, drive.speed, unit, o.extra.emergency, dt)
+		if console.reverse and o.view then
+			ScreenFeed.reverse(info, o.def, drive.steer, InsideView.gap(o.view), unit)
+		end
 		Console.update(console, info, dt)
 	end
 end
@@ -214,11 +207,18 @@ local function applyInside(o: Own)
 			Arms.destroy(o.arms)
 			o.arms = nil
 		end
+		if o.view then
+			InsideView.destroy(o.view)
+			o.view = nil
+		end
 		return
 	end
 	if not o.arms or o.arms.folder.Parent == nil then
 		o.arms = Arms.new(o.model, o.root, CockpitCamera.eyeOf(o.def.id))
 	end
+	local view = o.view or InsideView.new(o.def, o.model, o.root)
+	o.view = view
+	InsideView.dress(view)
 	if character then
 		for _, part in character:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -306,6 +306,7 @@ local function enter(model: Model, vehicleId: string)
 		inside = false,
 		fades = {},
 		arms = nil,
+		view = nil,
 		input = { speed = 0, rpm = 0, gear = 0, throttle = 0, brake = 0, handbrake = false, manual = false },
 		extra = {
 			clock = 0,
@@ -318,19 +319,7 @@ local function enter(model: Model, vehicleId: string)
 			traction = false,
 			emergency = 0,
 		},
-		info = {
-			target = nil,
-			fast = nil,
-			lock = nil,
-			locked = false,
-			antenna = "FRONT",
-			patrol = 0,
-			plate = "",
-			suspect = false,
-			stage = 0,
-			tone = "off",
-			horn = false,
-		},
+		info = ScreenFeed.new(),
 	}
 	own = o
 	bindOwn(o)
@@ -390,6 +379,9 @@ local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
 	end
 	if o.arms then
 		Arms.step(o.arms, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
+	end
+	if o.view then
+		InsideView.step(o.view, o.console, drive.speed, drive.gear < 0, dt)
 	end
 	local close = eye ~= nil and (o.root.CFrame.Position - eye).Magnitude < CockpitController.DRAW_DISTANCE
 	if o.drawn and (inside or close) then
@@ -468,6 +460,12 @@ function CockpitController.Init(_self: any) end
 function CockpitController.Start(_self: any)
 	VehicleController.Entered:Connect(enter)
 	VehicleController.Exited:Connect(leave)
+	ScreenFeed.start()
+	InputController.Action:Connect(function(action: string, pressed: boolean)
+		if action == "ScreenNext" and pressed and own then
+			page = Console.nextPage(page)
+		end
+	end)
 	-- after the camera (+1) and the mesh rigs (+5)
 	RunService:BindToRenderStep(BINDING, Enum.RenderPriority.Camera.Value + 6, function(dt: number)
 		CockpitController.update(dt)

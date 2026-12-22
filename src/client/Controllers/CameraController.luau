@@ -168,7 +168,13 @@ local function setupFeel(vehicleId: string)
 end
 
 -- Pure camera pose for a car pose; used every frame and by tests.
-function CameraController.computePose(carFrame: CFrame, speed: number, dt: number, boosting: boolean): (CFrame, number)
+function CameraController.computePose(
+	carFrame: CFrame,
+	speed: number,
+	dt: number,
+	boosting: boolean,
+	aim: Vector3?
+): (CFrame, number)
 	local position = carFrame.Position
 	local forward = flat(carFrame.LookVector, Vector3.new(0, 0, -1))
 	local boost = if boosting then CameraController.BOOST_FOV else 0
@@ -199,7 +205,7 @@ function CameraController.computePose(carFrame: CFrame, speed: number, dt: numbe
 	end
 
 	-- chase
-	heading.Target = forward
+	heading.Target = aim or forward
 	local fast = math.clamp((chaseMph.Value - 60) / 100, 0, 1)
 	heading.Frequency = feel.stiffness * (1 + LOOKS.headingSpeedGain * fast)
 	if math.abs(position.Y - eyeHeight.Value) > LOOKS.heightSnap then
@@ -251,7 +257,9 @@ local function render(dt: number)
 		cam.Focus = view.focus
 		return
 	end
-	local pose, fieldOfView = CameraController.computePose(root.CFrame, speed, dt, VehicleController.isBoosting())
+	local nose = flat(root.CFrame.LookVector, Vector3.new(0, 0, -1))
+	local aim = ChaseCamera.direction(nose, root.AssemblyLinearVelocity, if state then state.drift else 0)
+	local pose, fieldOfView = CameraController.computePose(root.CFrame, speed, dt, VehicleController.isBoosting(), aim)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = pose + shakeOffset(dt) + trembleOffset(speed)
 	cam.FieldOfView = fieldOfView

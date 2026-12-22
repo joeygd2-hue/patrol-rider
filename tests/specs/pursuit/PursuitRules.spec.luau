@@ -922,9 +922,16 @@ return function(t)
 		end
 
 		t.it("pays a close pass one lane across and a precision pass tighter than that", function()
-			expect(drive(230, 14)).toEqual({ { officer = 1, car = 7, kind = "close" } })
+			local function only(passes, kind)
+				expect(#passes).toBe(1)
+				expect(passes[1].officer).toBe(1)
+				expect(passes[1].car).toBe(7)
+				expect(passes[1].kind).toBe(kind)
+				return passes[1].gap
+			end
+			local wide = only(drive(230, 14), "close")
 			tracker = PursuitPasses.new(PursuitConfig.Precision)
-			expect(drive(230, -9)).toEqual({ { officer = 1, car = 7, kind = "precision" } })
+			expect(only(drive(230, -9), "precision")).toBeLessThan(wide)
 		end)
 
 		t.it("ignores wide passes, slow officers, non-overtakes and overlaps", function()

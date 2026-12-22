@@ -329,6 +329,109 @@ local KEYS: { Key } = {
 	{ t = 24.0, name = "night", p = NIGHT },
 }
 
+-- The skies a player can pick (SkyChoice): the clock that decides lamps and
+-- windows, and one fixed look each.
+--   sunset: pastel blue and pink clouds, soft light, pale road (the default)
+--   sunny:  deep blue behind heavy white clouds, hard shadows, neutral grey road
+--   cloudy: flat, bright, no sun
+local LOOKS: { [string]: { clock: number, p: LightingPreset } } = {
+	sunset = {
+		clock = 17.55,
+		p = preset({
+			-- Local session, seen in Studio on the start yard: with the painted sunset sky
+			-- (AssetRegistry.Sky) the moving cloud layer stays thin so the painted clouds show, and
+			-- the light is brighter and less red (at exposure 0.12 and outdoor (154, 142, 162) a yard
+			-- in tower shadow was near black).
+			brightness = 2.8,
+			ambient = rgb(82, 75, 86),
+			outdoor = rgb(188, 173, 176),
+			shiftTop = rgb(255, 184, 132),
+			diffuse = 1.0,
+			exposure = 0.75,
+			softness = 0.35,
+			atmoDensity = 0.21,
+			atmoOffset = 0.2,
+			atmoColor = rgb(255, 204, 176),
+			atmoDecay = rgb(104, 118, 172),
+			atmoGlare = 0.5,
+			atmoHaze = 1.05,
+			cloudCover = 0.24,
+			cloudDensity = 0.35,
+			cloudColor = rgb(255, 196, 192),
+			bloomIntensity = 0.5,
+			bloomSize = 26,
+			bloomThreshold = 1.6,
+			ccContrast = 0.12,
+			ccSaturation = 0.05,
+			ccTint = rgb(255, 246, 240),
+			sunRays = 0.08,
+			sunSpread = 0.2,
+			daylight = 0.75,
+		}),
+	},
+	sunny = {
+		clock = 14.2,
+		p = preset({
+			brightness = 3.3,
+			ambient = rgb(46, 48, 54),
+			outdoor = rgb(138, 144, 154),
+			shiftTop = rgb(255, 246, 230),
+			diffuse = 1.0,
+			exposure = -0.08,
+			softness = 0.12,
+			atmoDensity = 0.2,
+			atmoOffset = 0.15,
+			atmoColor = rgb(196, 210, 232),
+			atmoDecay = rgb(92, 124, 176),
+			atmoGlare = 0.15,
+			atmoHaze = 0.5,
+			cloudCover = 0.2, -- the painted noon sky carries the heavy white clouds
+			cloudDensity = 0.4,
+			cloudColor = rgb(246, 246, 248),
+			bloomIntensity = 0.3,
+			bloomSize = 22,
+			bloomThreshold = 2.3,
+			ccContrast = 0.17,
+			ccSaturation = 0.1,
+			ccTint = rgb(255, 252, 246),
+			sunRays = 0.04,
+			sunSpread = 0.1,
+			daylight = 1,
+		}),
+	},
+	cloudy = {
+		clock = 12.5,
+		p = preset({
+			brightness = 1.7,
+			ambient = rgb(64, 66, 72),
+			outdoor = rgb(164, 168, 176),
+			shiftTop = rgb(236, 240, 250),
+			diffuse = 1.0,
+			exposure = 0.06,
+			softness = 0.7,
+			atmoDensity = 0.3,
+			atmoOffset = 0.2,
+			atmoColor = rgb(190, 196, 206),
+			atmoDecay = rgb(128, 136, 150),
+			atmoGlare = 0.05,
+			atmoHaze = 1.4,
+			cloudCover = 0.92,
+			cloudDensity = 0.8,
+			cloudColor = rgb(206, 210, 218),
+			bloomIntensity = 0.35,
+			bloomSize = 24,
+			bloomThreshold = 2.0,
+			ccContrast = 0.1,
+			ccSaturation = -0.04,
+			ccTint = rgb(250, 252, 255),
+			sunRays = 0.01,
+			sunSpread = 0.1,
+			daylight = 1,
+		}),
+	},
+	night = { clock = 22.5, p = NIGHT },
+}
+
 -- Weather modifiers applied on top of the clock preset (notes 03, 04, 05).
 -- brightnessScale multiplies; *Add adds; cloud*/atmo* without suffix
 -- replace (cover/density take the max); *Day/*Night colours are mixed by
@@ -408,5 +511,6 @@ return {
 	preset = preset,
 	NIGHT = NIGHT,
 	KEYS = KEYS,
+	LOOKS = LOOKS,
 	WEATHER = WEATHER_MODS,
 }

@@ -166,6 +166,7 @@ Economy.Reasons = {
 	stop = { label = "Traffic stop", transaction = "Gameplay", duty = true },
 	speeder_verified = { label = "Speed verified", transaction = "Gameplay", duty = true },
 	close_pass = { label = "Close pass", transaction = "Gameplay", duty = true },
+	highway = { label = "Highway run", transaction = "Gameplay", duty = true },
 	precision = { label = "Precision", transaction = "Gameplay", duty = true },
 	call_closed = { label = "Call closed", transaction = "Gameplay", duty = true },
 	stolen_recovered = { label = "Vehicle recovered", transaction = "Gameplay", duty = true },

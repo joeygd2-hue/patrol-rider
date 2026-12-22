@@ -25,6 +25,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Core.Net)
 local BaySpot = require(Shared.Garage.BaySpot)
+local PackLibrary = require(Shared.Vehicle.Mesh.PackLibrary)
+local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local DataService = require(script.Parent.DataService)
 local DispatchService = require(script.Parent.DispatchService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -97,6 +99,8 @@ function BayService.testDrive(player: Player, vehicleId: string): (boolean, any)
 		return false, "on_call"
 	elseif os.clock() < (testUntil[player] or 0) then
 		return false, "cooldown"
+	elseif VehicleCatalog.get(vehicleId) and not PackLibrary.modelled(vehicleId) then
+		return false, "coming_soon"
 	end
 	freeCharacter(player)
 	local seconds = BayService.TEST_SECONDS

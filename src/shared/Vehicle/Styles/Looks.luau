@@ -44,6 +44,9 @@ export type Look = {
 	ambient: Color3,
 	plate: Color3,
 	plateInk: Color3,
+	plateHead: string, -- name in the strip along the top, "" = no strip
+	plateBand: Color3, -- colour of that strip
+	plateHeadInk: Color3,
 	siren: string,
 	horn: string,
 	setup: string,
@@ -106,6 +109,9 @@ Looks.DEFAULT = {
 	ambient = Color3.fromRGB(90, 120, 255),
 	plate = Color3.fromRGB(242, 242, 236),
 	plateInk = Color3.fromRGB(24, 34, 80),
+	plateHead = "",
+	plateBand = Color3.fromRGB(242, 242, 236),
+	plateHeadInk = Color3.fromRGB(24, 34, 80),
 	siren = "standard",
 	horn = "standard",
 	setup = "balanced",

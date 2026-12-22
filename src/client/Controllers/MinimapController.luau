@@ -112,6 +112,15 @@ function MinimapController.setHidden(reason: string, hidden: boolean)
 	applyVisibility()
 end
 
+-- The prepared road drawing, shared with the screen in the car. The first call
+-- may take ~0.1 s; does not yield.
+function MinimapController.getGeometry(): MinimapGeometry.Map
+	local built = geometry
+		or MinimapGeometry.build(WorldData.get().plan, { scale = MinimapController.SCALE, cell = 2000, tolerance = 5 })
+	geometry = built
+	return built
+end
+
 -- Builds the road drawing from the plan (once). Returns the number of
 -- instances under the minimap's ScreenGui. May take ~0.1 s; does not yield.
 function MinimapController.build(): number
@@ -119,11 +128,8 @@ function MinimapController.build(): number
 	if not map then
 		return 0
 	end
-	if geometry == nil then
-		local plan = WorldData.get().plan
-		local built = MinimapGeometry.build(plan, { scale = MinimapController.SCALE, cell = 2000, tolerance = 5 })
-		geometry = built
-		for _, cell in built.cellList do
+	if next(cellFrames) == nil then
+		for _, cell in MinimapController.getGeometry().cellList do
 			local frame = Components.make("Frame", {
 				Name = "Cell_" .. cell.key,
 				BackgroundTransparency = 1,
@@ -249,7 +255,7 @@ function MinimapController.update(dt: number)
 	if not model or not map or not turn or not scale then
 		return
 	end
-	if geometry == nil then
+	if next(cellFrames) == nil then
 		MinimapController.build()
 	end
 	local pivotCFrame = model:GetPivot()

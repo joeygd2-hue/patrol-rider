@@ -1701,6 +1701,48 @@
    "sha256": "feccda27cee6734fb5ae08f6ed40762df86c0d2d77667f1426a160e0207f6a40"
   },
   {
+   "id": "wiper",
+   "bus": "effects",
+   "loop": false,
+   "volume": 0.4,
+   "ref_rpm": null,
+   "file": "ambient/wiper.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 45423,
+   "sha256": "5d546113f8e41d9d9be48fbdef59d47c6fcb0a890f4a09a3793ab780f929ac1e"
+  },
+  {
+   "id": "thunder_near",
+   "bus": "ambient",
+   "loop": false,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "ambient/thunder_near.ogg",
+   "rms_target": -17,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 310023,
+   "sha256": "3a829ae81d57ae6bbabda37f410e9e32e143173e0a03b9967267d05055976eea"
+  },
+  {
+   "id": "thunder_far",
+   "bus": "ambient",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "ambient/thunder_far.ogg",
+   "rms_target": -20,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 310023,
+   "sha256": "c4219407c1a17f1821a247095e8344177dff4100e1393d405fe2596a760e864b"
+  },
+  {
    "id": "amb_rain",
    "bus": "ambient",
    "loop": true,

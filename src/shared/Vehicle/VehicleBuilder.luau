@@ -54,7 +54,7 @@ export type WheelAnchors = { FL: Vector3, FR: Vector3, RL: Vector3, RR: Vector3 
 
 local VehicleBuilder = {}
 
-VehicleBuilder.INSTANCE_BUDGET = 220
+VehicleBuilder.INSTANCE_BUDGET = 224
 VehicleBuilder.ROOT_PRIORITY = 127
 VehicleBuilder.MODEL_TAG = "VehicleModel" -- CollectionService tag on every built car
 

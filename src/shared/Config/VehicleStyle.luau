@@ -2,7 +2,8 @@
 --[[
 	VehicleStyle — the garage options that are values, not catalogue items:
 	mixed colours, rim size, lamp and caliper colours, panel accents, unit
-	number, spotlight, radar head and mobile computer.
+	number, spotlight, radar head, mobile computer, and the sound of the exhaust
+	and the siren ("level" options: whole decibels as text, "-6" .. "6").
 
 	Saved per car as `style: { [optionId]: value }`; a default value is left
 	out. An option that names a `kit` needs that kit, bought once with credits
@@ -20,7 +21,7 @@ export type Choice = { id: string, name: string, color: Color3? }
 export type OptionDef = {
 	id: string,
 	name: string,
-	kind: "color" | "choice" | "digits",
+	kind: "color" | "choice" | "digits" | "level",
 	kit: string?,
 	default: string, -- choice id; "" for colours and digits
 	choices: { Choice }?,
@@ -31,6 +32,7 @@ export type KitDef = { id: string, name: string, blurb: string, price: number, u
 local VehicleStyle = {}
 
 VehicleStyle.UNIT_DIGITS = 4
+VehicleStyle.LEVEL_MAX = 6 -- a "level" goes from minus this to plus this
 
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -58,6 +60,15 @@ VehicleStyle.kits = {
 		price = 4_500,
 		unlockRank = 3,
 	},
+	{ id = "kit_exhaust", name = "Exhaust Voicing", blurb = "Muffler and tone.", price = 3_000, unlockRank = 2 },
+	{
+		id = "kit_banner",
+		name = "Window Banner",
+		blurb = "A line across the windscreen.",
+		price = 1_500,
+		unlockRank = 1,
+	},
+	{ id = "kit_siren", name = "Siren Voicing", blurb = "Pitch and tone of the siren.", price = 2_500, unlockRank = 2 },
 } :: { KitDef }
 
 VehicleStyle.options = {
@@ -210,6 +221,56 @@ VehicleStyle.options = {
 			{ id = "laptop", name = "Rugged Laptop" },
 		},
 	},
+	{
+		id = "banner",
+		name = "Window Banner",
+		kind = "choice",
+		kit = "kit_banner",
+		default = "none",
+		choices = {
+			{ id = "none", name = "None" },
+			{ id = "highway", name = "Highway Patrol" },
+			{ id = "interceptor", name = "Interceptor" },
+			{ id = "pursuit", name = "Pursuit Unit" },
+			{ id = "meridian", name = "Meridian" },
+			{ id = "night", name = "Night Shift" },
+			{ id = "canine", name = "K-9 Unit" },
+			{ id = "slow", name = "Slow Down" },
+			{ id = "late", name = "Too Late To Brake" },
+		},
+	},
+	{
+		id = "bannerColor",
+		name = "Banner Letters",
+		kind = "choice",
+		kit = "kit_banner",
+		default = "white",
+		choices = {
+			{ id = "white", name = "White", color = rgb(240, 242, 246) },
+			{ id = "lime", name = "Lime", color = rgb(150, 234, 52) },
+			{ id = "red", name = "Red", color = rgb(232, 44, 44) },
+			{ id = "blue", name = "Blue", color = rgb(72, 140, 255) },
+			{ id = "gold", name = "Gold", color = rgb(226, 178, 78) },
+		},
+	},
+	{
+		id = "muffler",
+		name = "Muffler",
+		kind = "choice",
+		kit = "kit_exhaust",
+		default = "stock",
+		choices = {
+			{ id = "stock", name = "Stock" },
+			{ id = "sport", name = "Sport" },
+			{ id = "delete", name = "Delete" },
+		},
+	},
+	{ id = "exhaustPop", name = "Pop (high)", kind = "level", kit = "kit_exhaust", default = "0" },
+	{ id = "exhaustThroat", name = "Throat (mid)", kind = "level", kit = "kit_exhaust", default = "0" },
+	{ id = "exhaustBass", name = "Bass (low)", kind = "level", kit = "kit_exhaust", default = "0" },
+	{ id = "sirenPitch", name = "Pitch", kind = "level", kit = "kit_siren", default = "0" },
+	{ id = "sirenHigh", name = "Bite (high)", kind = "level", kit = "kit_siren", default = "0" },
+	{ id = "sirenLow", name = "Body (low)", kind = "level", kit = "kit_siren", default = "0" },
 } :: { OptionDef }
 
 -- Swatches offered beside the colour wheel (police colours first).
@@ -273,6 +334,9 @@ function VehicleStyle.isValid(optionId: string, value: any): boolean
 		return string.match(value, "^%x%x%x%x%x%x$") ~= nil
 	elseif option.kind == "digits" then
 		return #value <= VehicleStyle.UNIT_DIGITS and string.match(value, "^%d+$") ~= nil
+	elseif option.kind == "level" then
+		return string.match(value, "^%-?[1-9]$") ~= nil
+			and math.abs(tonumber(value) :: number) <= VehicleStyle.LEVEL_MAX
 	end
 	return VehicleStyle.choice(optionId, value) ~= nil
 end
@@ -282,6 +346,11 @@ function VehicleStyle.value(style: { [string]: string }?, optionId: string): str
 	local option = optionById[optionId]
 	local value = style and style[optionId]
 	return value or (option and option.default) or ""
+end
+
+-- Decibels (or steps) of a "level" option, 0 when it is not set.
+function VehicleStyle.level(style: { [string]: string }?, optionId: string): number
+	return tonumber(VehicleStyle.value(style, optionId)) or 0
 end
 
 -- Colour a value stands for: a mixed colour or the colour of a choice.
@@ -326,7 +395,7 @@ end
 function VehicleStyle.decode(text: any): { [string]: string }
 	local style: { [string]: string } = {}
 	if type(text) == "string" then
-		for id, value in string.gmatch(text, "([%w]+)=([%w]+)") do
+		for id, value in string.gmatch(text, "([%w]+)=([%w%-]+)") do
 			style[id] = value
 		end
 	end

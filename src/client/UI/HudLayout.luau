@@ -28,7 +28,8 @@
 	Touch (phones): minimap, MENU and the radar head along the top left, the
 	speedometer and credits under the minimap, the steering pad bottom left,
 	pedals and the action buttons bottom right (TouchControlsController),
-	no rank bar, score slot, tiles or road sign.
+	no rank bar, tiles or road sign; the score slot only while a highway run
+	is on (TOUCH_STRIP_TOP).
 
 	tests/specs/ui/HudReadability.spec.luau checks the zones stay inside the
 	screen, never overlap and keep the clear band at 16:9, 4:3, 19.5:9 and on

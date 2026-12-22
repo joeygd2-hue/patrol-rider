@@ -21,6 +21,7 @@ local BayKit = require(script.Parent.BayKit)
 local BayMenu = require(script.Parent.BayMenu)
 local BayStats = require(script.Parent.BayStats)
 local ColorPicker = require(script.Parent.ColorPicker)
+local LevelSliders = require(script.Parent.LevelSliders)
 
 local make = Components.make
 local Color = Theme.Color
@@ -37,6 +38,7 @@ export type Handlers = {
 	field: (text: string) -> (),
 	row: (index: number, buttonId: string) -> (),
 	color: (color: Color3, final: boolean) -> (),
+	level: (optionId: string, value: number, final: boolean) -> (),
 }
 
 export type View = {
@@ -58,6 +60,7 @@ export type View = {
 		after: { [string]: BayStats.Figure }?
 	) -> (),
 	showTiles: (tiles: { BayMenu.Tile }, selected: string?) -> (),
+	showLevels: (rows: { LevelSliders.Row }, max: number) -> (),
 	showColor: (color: Color3, swatches: { string }) -> (),
 	showField: (caption: string, text: string, placeholder: string, button: string) -> (),
 	showRows: (rows: { Row }, field: { caption: string, placeholder: string, button: string }?) -> (),
@@ -440,6 +443,8 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 	local tiles: { BayKit.Tile } = {}
 	local rowFrames: { Frame } = {}
 	local picker: ColorPicker.Picker? = nil
+	local sliders: LevelSliders.Column? = nil
+	local slidersOf = ""
 
 	local function clearBody()
 		grid.Visible = false
@@ -454,6 +459,10 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 		if picker then
 			picker.destroy()
 			picker = nil
+		end
+		if sliders then
+			sliders.destroy()
+			sliders = nil
 		end
 	end
 	local shown = ""
@@ -563,6 +572,22 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 			made.changed = on.color
 			made.set(color)
 			picker = made
+		end
+	end
+
+	-- One slider per row; a redraw of the same page only moves the knobs.
+	function view.showLevels(rows: { LevelSliders.Row }, max: number)
+		begin(title.Text)
+		if not sliders or slidersOf ~= title.Text then
+			dropPicker()
+			slidersOf = title.Text
+			local made = LevelSliders.build(body, { width = inner - 4, max = max, rows = rows })
+			made.changed = on.level
+			sliders = made
+			return
+		end
+		for _, row in rows do
+			(sliders :: LevelSliders.Column).set(row.id, row.value)
 		end
 	end
 

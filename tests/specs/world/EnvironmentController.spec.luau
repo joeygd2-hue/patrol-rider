@@ -7,6 +7,7 @@ return function(t)
 	t.beforeEach(function()
 		env = t.newEnv({ side = "client" })
 		env.addPlayer("Driver", 900)
+		env.require("ReplicatedStorage/Shared/Progression/SettingsSchema").specs.sky.default = "live" -- the server's day, not a picked sky
 		Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/EnvironmentController")
 		WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
 		WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")

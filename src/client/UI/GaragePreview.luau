@@ -5,10 +5,11 @@
 		showroom    the selected car in its paint, parts and style, rebuilt
 		            only when the car changes (new looks on the same body are
 		            applied in place), turned by the controller
-		thumbnails  one static display model per grid card, built the first
-		            time the card is shown and kept until the garage closes;
-		            BURST at once, the rest one per step so that opening a
-		            grid of 28 cars does not freeze a phone
+		thumbnails  the car's ready-made picture (CarPicture); a car without
+		            one gets a static display model, built the first time its
+		            card is shown and kept until the garage closes. BURST at
+		            once, the rest one per step so that opening a grid of 28
+		            cars does not freeze a phone
 
 	Models come from VehicleBuilder.build(def, loadout, { display = true });
 	a failed build is logged and leaves the frame empty, never breaks the
@@ -30,6 +31,8 @@ local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleStyle = require(Shared.Config.VehicleStyle)
 
+local CarPicture = require(script.Parent.CarPicture)
+
 local log = Log.scope("Garage")
 
 local GaragePreview = {}
@@ -45,7 +48,7 @@ GaragePreview.BURST = 4 -- stills built at once; grid opens with a hitch -> lowe
 
 -- What a car wears in the garage.
 export type Wear = { loadout: Types.Loadout, style: { [string]: string }, plate: string? }
-export type ThumbCard = { thumb: ViewportFrame, camera: Camera }
+export type ThumbCard = { thumb: ViewportFrame, picture: ImageLabel, camera: Camera }
 export type Still = { card: ThumbCard, def: VehicleCatalog.VehicleDef, wear: Wear }
 
 local showroom: Model? = nil
@@ -152,6 +155,13 @@ function GaragePreview.show(
 end
 
 local function buildStill(still: Still)
+	local picture = still.card.picture
+	if picture.Visible then
+		return
+	elseif CarPicture.apply(picture, still.def.id) then
+		picture.Visible = true
+		return
+	end
 	local model = build(still.def, still.wear)
 	if not model then
 		return
@@ -168,7 +178,7 @@ function GaragePreview.thumbs(list: { Still })
 	table.clear(waiting)
 	local built = 0
 	for _, still in list do
-		if stills[still.def.id] then
+		if stills[still.def.id] or still.card.picture.Visible then
 			continue
 		elseif built < GaragePreview.BURST then
 			built += 1
@@ -185,6 +195,14 @@ function GaragePreview.step()
 	if still then
 		buildStill(still)
 	end
+end
+
+-- Shows the picture of car `id` in place of the showroom model while
+-- `pending` (its meshes are still being built), the model otherwise.
+function GaragePreview.standIn(viewport: ViewportFrame, picture: ImageLabel, id: string, pending: boolean)
+	local shown = pending and CarPicture.apply(picture, id)
+	picture.Visible = shown
+	viewport.ImageTransparency = if shown then 1 else 0
 end
 
 -- Turns the showroom car to `angle` radians.
@@ -208,13 +226,18 @@ function GaragePreview.thumbCount(): number
 	return count
 end
 
--- Destroys every model (garage closed).
-function GaragePreview.clear()
+-- Takes the car out of the showroom.
+function GaragePreview.empty()
 	if showroom then
 		(showroom :: Model):Destroy()
 		showroom = nil
 	end
 	showroomKey = ""
+end
+
+-- Destroys every model (garage closed).
+function GaragePreview.clear()
+	GaragePreview.empty()
 	table.clear(waiting)
 	for id, model in stills do
 		model:Destroy()
