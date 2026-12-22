@@ -252,16 +252,15 @@ def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
 
 
-def police_wheel(rim, width, holes=5, cap=(206, 208, 213), dish=20, nuts=5):
-    """Pressed steel wheel with a few large rounded openings and a big bright centre cap showing the nuts. Returns (rim, cap)."""
-    R = rim - 12; pr = np.array([(-dish - 14, R), (-dish - 16, R * .93), (-dish - 2, R * .88), (-dish + 6, R * .80), (-dish + 10, R * .72), (-dish + 11, R * .56), (-dish + 12, R * .42), (-dish + 10, R * .36), (-dish - 4, R * .33), (-dish - 6, R * .1)]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]; s = np.linspace(0, t[-1], 30); face = lathe(np.stack([np.interp(s, t, pr[:, 0]), np.interp(s, t, pr[:, 1])], 1), 60); face = face if face.N[:, 0].mean() > 0 else face.flipped()
-    def f(m, grow=0.0):
-        r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * holes / (2 * np.pi); a = (a - np.round(a)) * 2 * np.pi / holes * r; u, v = np.abs(a) - R * (.140 + .16 * (r / R - .565)), np.abs(r - R * .565) - R * .080; return np.hypot(np.maximum(u, 0), np.maximum(v, 0)) + np.minimum(np.maximum(u, v), 0) - R * .062 - grow
-    V = face.V.copy(); V[:, 0] -= 7 * np.clip(1 - f(face) / (R * .07), 0, 1) ** 2; face = Mesh(V, face.F); hole, disc, _, e = cut(face, f, size=14); m = join(rim_barrel(rim, width), disc, wall(disc, e, 14)); m.C = None
-    c = lathe([(-dish - 2, R * .355), (-dish + 14, R * .35), (-dish + 22, R * .325), (-dish + 27, R * .27), (-dish + 31, R * .12), (-dish + 31, 1)], 36); out = [c]
-    for i in range(nuts): a = 2 * np.pi * (i + .5) / nuts; p = np.array([0, R * .225 * np.cos(a), R * .225 * np.sin(a)]); out.append(lathe([(-dish + 22, R * .062), (-dish + 31, R * .058), (-dish + 32, R * .040), (-dish + 38, R * .034), (-dish + 38, .5)], 10).moved(p))
-    from surf import facet
-    return m, facet(join(*out), 34).color(rgb(cap))
+def police_wheel(rim, width, holes=15, hole=18.0, at=.735, dish=40, cap=(196, 198, 203), hub=45, nuts=57.5):
+    """Plain steel patrol wheel: flat disc with a ring of small round holes, raised ring, small cap in the middle with the bare nuts around it. Returns (rim, cap)."""
+    R = rim - 12; pr = np.array([(-dish - 26, R), (-dish - 22, R * .95), (-dish - 4, R * .915), (-dish + 1, R * .88), (-dish + 2, R * .64), (-dish + 8, R * .58), (-dish + 20, R * .515), (-dish + 21, R * .485), (-dish + 14, R * .45), (-dish - 6, R * .415), (-dish - 8, R * .1)]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]; s = np.unique(np.r_[np.linspace(0, t[-1], 18), t])
+    face = lathe(np.stack([np.interp(s, t, pr[:, 0]), np.interp(s, t, pr[:, 1])], 1), 60); face = face if face.N[:, 0].mean() > 0 else face.flipped()
+    def f(m): r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * holes / (2 * np.pi); return np.hypot((a - np.round(a)) * 2 * np.pi / holes * r, r - R * at) - hole
+    _, disc, _, e = cut(face, f, size=9); m = join(rim_barrel(rim, width), disc, wall(disc, e, 10)); m.C = None; from surf import facet
+    out = [lathe([(-dish - 6, hub + 26), (-dish - 2, hub + 24), (-dish, hub + 4), (-dish + 22, hub), (-dish + 28, hub * .86), (-dish + 30, hub * .5), (-dish + 30, .5)], 26)]
+    for i in range(5): a = 2 * np.pi * (i + .5) / 5; out.append(lathe([(-dish - 4, 11.5), (-dish + 14, 11), (-dish + 19, 7), (-dish + 20, .5)], 8).moved((0, (nuts + 3) * np.cos(a), (nuts + 3) * np.sin(a))))
+    return m, facet(join(*[q if q.N[:, 0].mean() > 0 else q.flipped() for q in out]), 34).color(rgb(cap))
 
 
 def lattice(patch, cell=(54.0, 36.0), bar=4.6, depth=12.0, axes=(0, 1), color=(40, 41, 44), step=70):
