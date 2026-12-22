@@ -5,6 +5,7 @@
 
 		tools/check.sh build && lune run tools/world/scene.luau out.csv night x,z x,z ...
 
+	`out.csv.lights` and `out.csv.texts` list the lamps and the words on signs within 300 studs of the spots. The run prints where the bay's ring is.
 	Row: shape, material, transparency, r, g, b, sx, sy, sz, 12 CFrame numbers, name.
 ]]
 
@@ -144,6 +145,104 @@ for _, d in folder:GetDescendants() do
 end
 local statics = #rows
 
+-- words on signs near the spots: text, colour, frame of the face (x along the line, z out of it), size
+local texts: { string } = {}
+local FACES: { [string]: { any } } = {
+	Front = { CFrame.new(), "X", "Y", "Z" },
+	Back = { CFrame.Angles(0, math.pi, 0), "X", "Y", "Z" },
+	Right = { CFrame.Angles(0, -math.pi / 2, 0), "Z", "Y", "X" },
+	Left = { CFrame.Angles(0, math.pi / 2, 0), "Z", "Y", "X" },
+}
+local function words(root: any)
+	for _, gui in root:GetDescendants() do
+		local host = gui.Parent
+		local face = if gui:IsA("SurfaceGui") then FACES[gui.Face.Name] else nil
+		if not face or not host:IsA("BasePart") or not near(host.CFrame.Position, 300) then
+			continue
+		end
+		local w, h, d = host.Size[face[2]], host.Size[face[3]], host.Size[face[4]]
+		for _, label in gui:GetDescendants() do
+			if label:IsA("TextLabel") and label.Text ~= "" then
+				local p, z = label.Position, label.Size
+				local x, y = p.X.Scale + z.X.Scale / 2, p.Y.Scale + z.Y.Scale / 2
+				local cf = host.CFrame * face[1] * CFrame.new(w * (0.5 - x), h * (0.5 - y), -d / 2 - 0.05)
+				local n = { cf:GetComponents() }
+				local c = label.TextColor3
+				table.insert(n, w * z.X.Scale)
+				table.insert(n, h * z.Y.Scale)
+				table.insert(n, c.R)
+				table.insert(n, c.G)
+				table.insert(n, c.B)
+				for i, v in n do
+					n[i] = string.format("%.4f", v)
+				end
+				table.insert(texts, table.concat(n, ",") .. "," .. string.gsub(label.Text, "[,\n]", " "))
+			end
+		end
+	end
+end
+words(folder)
+
+-- lamps near the spots: kind, brightness, range, angle, r, g, b, x, y, z, direction, size of a surface lamp
+local LAMPS = { PointLight = true, SpotLight = true, SurfaceLight = true } -- on or off: the clients switch them at dusk
+local NORMALS: { [string]: Vector3 } = {
+	Front = Vector3.new(0, 0, -1),
+	Back = Vector3.new(0, 0, 1),
+	Top = Vector3.new(0, 1, 0),
+	Bottom = Vector3.new(0, -1, 0),
+	Right = Vector3.new(1, 0, 0),
+	Left = Vector3.new(-1, 0, 0),
+}
+local lights: { string } = {}
+for _, d in folder:GetDescendants() do
+	if not LAMPS[d.ClassName] or not d.Parent then
+		continue
+	end
+	local host = if d.Parent:IsA("Attachment") then d.Parent.Parent else d.Parent
+	local at = if d.Parent:IsA("Attachment") then host.CFrame * d.Parent.CFrame else host.CFrame
+	if not near(at.Position, 300) then
+		continue
+	end
+	local dir, w, h = Vector3.yAxis * -1, 0, 0
+	if not d:IsA("PointLight") then
+		local face = NORMALS[d.Face.Name]
+		dir = at:VectorToWorldSpace(face)
+		if d:IsA("SurfaceLight") then
+			at += dir * (math.abs(face:Dot(host.Size)) / 2)
+			local flat = host.Size - host.Size * Vector3.new(math.abs(face.X), math.abs(face.Y), math.abs(face.Z))
+			w, h = math.max(flat.X, flat.Y), if flat.X > flat.Y then math.max(flat.Y, flat.Z) else flat.Z
+		end
+	end
+	local angle = if d:IsA("PointLight") then 360 else d.Angle
+	table.insert(
+		lights,
+		string.format(
+			"%s,%.2f,%.1f,%.0f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%s",
+			d.ClassName,
+			d.Brightness,
+			d.Range,
+			angle,
+			d.Color.R,
+			d.Color.G,
+			d.Color.B,
+			at.X,
+			at.Y,
+			at.Z,
+			dir.X,
+			dir.Y,
+			dir.Z,
+			w,
+			h,
+			host.Name
+		)
+	)
+end
+fs.writeFile(out .. ".lights", table.concat(lights, "\n"))
+local bay = shared("Garage/BaySpot").get()
+if bay then
+	print("bay ring", bay.Position, "nose", bay.LookVector)
+end
+
 -- trees, posts, cat's eyes
 local set = Decor.build(plan)
 local trees = {}
@@ -196,6 +295,8 @@ for _, d in dressed:GetDescendants() do
 		dump(d)
 	end
 end
+words(dressed)
+fs.writeFile(out .. ".texts", table.concat(texts, "\n"))
 fs.writeFile(out, table.concat(rows, "\n"))
 print("static", statics, "total", #rows)
 -- highway lane centres for the camera: lane id, x, y, z

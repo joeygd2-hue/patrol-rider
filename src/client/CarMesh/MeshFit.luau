@@ -23,6 +23,11 @@ export type Hits = { [string]: Vector3 }
 local MeshFit = {}
 
 local GAP = 0.05 -- studs between an accessory and the surface behind it
+-- Heights looked up along the bonnet, studs behind the front of the layout:
+-- a mesh nose starts up to 0.7 behind it (long bumpers) or ahead of it.
+local BONNET = { 0.4, 0.7, 1.0, 1.3, 1.6, 1.9 }
+local EDGE = 0.25 -- the bonnet edge is at least this far behind the nose
+local LOW = 0.72 -- lower than this share of the layout's height is a bumper or the grille
 
 local function probe(axis: string, sign: number, x: number, y: number, z: number): Probe
 	return { axis = axis, sign = sign, at = Vector3.new(x, y, z), point = nil, normal = nil }
@@ -31,7 +36,7 @@ end
 -- Rays shot at the body panels, for a car's layout. Pure.
 function MeshFit.probes(g: Layout): { [string]: Probe }
 	local doorZ = (g.archRearF + g.archFrontR) / 2
-	return {
+	local all = {
 		noseMid = probe("Z", -1, 0, g.lipTop + 0.8, 0),
 		noseSide = probe("Z", -1, g.W * 0.3, g.lipTop + 0.8, 0),
 		grille = probe("Z", -1, g.W * 0.12, g.archTop - 0.32, 0),
@@ -41,6 +46,22 @@ function MeshFit.probes(g: Layout): { [string]: Probe }
 		doorR = probe("X", 1, 0, g.belt - 0.55, doorZ),
 		mirror = probe("X", 1, 0, g.belt + 0.2, math.max(g.wsBase, g.archRearF) + 0.45),
 	}
+	for index, behind in BONNET do
+		all["bonnet" .. index] = probe("Y", 1, 0, 0, g.front + behind)
+	end
+	return all
+end
+
+-- Height of the front edge of the bonnet behind a nose at `nose`; the
+-- layout's height when no probe found it. Pure.
+function MeshFit.bonnetEdge(g: Layout, hits: Hits, nose: number): number
+	for index in BONNET do
+		local point = hits["bonnet" .. index]
+		if point and point.Z > nose + EDGE and point.Y > g.fenderTop * LOW then
+			return point.Y
+		end
+	end
+	return g.fenderTop
 end
 
 -- The ray shot at the glass: where the rear deck lights may go under it. Pure.

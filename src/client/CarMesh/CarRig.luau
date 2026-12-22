@@ -45,10 +45,12 @@ local Equipment = require(script.Parent.Equipment)
 local MeshFactory = require(script.Parent.MeshFactory)
 local MeshFit = require(script.Parent.MeshFit)
 local PartBuilt = require(script.Parent.PartBuilt)
+local RimSize = require(script.Parent.RimSize)
 
 type Piece = MeshFactory.Piece
 
 type Entry = { part: BasePart, home: Instance, near: boolean, accessory: boolean }
+type Wheel = { name: string, hub: BasePart, left: boolean, entry: Entry, piece: Piece }
 type Caliper = { weld: Weld, mount: Weld, offset: CFrame }
 
 local CarRig = {}
@@ -71,6 +73,8 @@ type Fields = {
 	own: { [Instance]: boolean }, -- mesh parts: never hidden
 	hidden: PartBuilt.Hidden,
 	calipers: { Caliper },
+	wheels: { Wheel }, -- rims and tyres
+	rimSize: string, -- VehicleStyle choice they are made for
 	toChassis: CFrame, -- build space -> chassis space
 }
 export type CarRig = typeof(setmetatable({} :: Fields, CarRig))
@@ -146,6 +150,13 @@ local function addWheels(rig: CarRig)
 				local part = piece.template:Clone()
 				join(rig, part, hub, (if left then FLIP else CFrame.identity) * CFrame.new(piece.offset))
 				add(rig, part, rig.container, piece.role.near)
+				if wanted ~= "Disc" then
+					local entry = rig.entries[#rig.entries]
+					table.insert(
+						rig.wheels,
+						{ name = piece.name, hub = hub, left = left, entry = entry, piece = piece }
+					)
+				end
 			end
 		end
 		local mount = hub:FindFirstChild("Mount")
@@ -213,6 +224,8 @@ function CarRig.new(model: Model, set: MeshFactory.Set, def: VehicleCatalog.Vehi
 			own = {},
 			hidden = {},
 			calipers = {},
+			wheels = {},
+			rimSize = "stock",
 			toChassis = CFrame.new(0, -Geometry.chassisCentreHeight(def.body), 0),
 		} :: Fields,
 		CarRig
@@ -371,6 +384,54 @@ local function place(rig: CarRig)
 	rig.container.Parent = if rig.level == "off" then nil else rig.model
 end
 
+-- Puts rims and tyres of `choice` on the hubs. Another size than the pack's
+-- needs tyres that may still be made: the car is refreshed when they are.
+local function applyRims(rig: CarRig, choice: string)
+	if choice == rig.rimSize then
+		return
+	end
+	rig.rimSize = choice
+	local function put(tyres: RimSize.Tyres)
+		for _, wheel in rig.wheels do
+			local entry, piece = wheel.entry, wheel.piece
+			local scale = Vector3.one
+			if string.sub(piece.name, -3) == "Rim" then
+				local k = RimSize.of(rig.set, string.sub(piece.name, 1, -4), choice)
+				scale = Vector3.new(1, k, k)
+			elseif tyres[piece.name] then
+				piece = tyres[piece.name][1]
+			end
+			local part = piece.template:Clone()
+			part.Size *= scale
+			join(
+				rig,
+				part,
+				wheel.hub,
+				(if wheel.left then FLIP else CFrame.identity) * CFrame.new(piece.offset * scale)
+			)
+			part.Parent = entry.part.Parent
+			rig.own[entry.part] = nil
+			rig.own[part] = true
+			entry.part:Destroy()
+			entry.part = part
+		end
+	end
+	if RimSize.INCHES[choice] == 0 then
+		put({})
+		return
+	end
+	local later = false
+	RimSize.request(rig.set, choice, function(tyres: RimSize.Tyres)
+		if rig.rimSize == choice then
+			put(tyres)
+			if later then
+				rig:refresh()
+			end
+		end
+	end)
+	later = true
+end
+
 -- Applies the model's current `Loadout` attribute: hides what the builder
 -- just made, moves accessories, colours everything. Never yields.
 function CarRig.refresh(self: CarRig)
@@ -380,16 +441,14 @@ function CarRig.refresh(self: CarRig)
 	dropAccessories(self)
 	PartBuilt.hide(self.model, self.hidden, self.own)
 	local look = Looks.resolve(Looks.decode(self.model:GetAttribute("Loadout")))
+	local style = VehicleStyle.decode(self.model:GetAttribute(StyleApply.ATTRIBUTE))
 	addAccessories(self, look)
+	applyRims(self, VehicleStyle.value(style, "rimSize"))
 
 	for _, entry in self.entries do
 		Colouring.part(entry.part, look)
 	end
-	StyleApply.recolor(
-		self.model,
-		Looks.decode(self.model:GetAttribute("Loadout")),
-		VehicleStyle.decode(self.model:GetAttribute(StyleApply.ATTRIBUTE))
-	)
+	StyleApply.recolor(self.model, Looks.decode(self.model:GetAttribute("Loadout")), style)
 
 	for _, name in { "PlateFront", "PlateRear" } do
 		local source = labelText(guiNamed(self, name))
@@ -478,6 +537,7 @@ function CarRig.destroy(self: CarRig)
 	table.clear(self.entries)
 	table.clear(self.own)
 	table.clear(self.calipers)
+	table.clear(self.wheels)
 	self.container:Destroy()
 end
 

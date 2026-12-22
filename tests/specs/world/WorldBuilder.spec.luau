@@ -473,7 +473,7 @@ return function(t)
 			end
 		end)
 
-		t.it("lines tunnels with tiles, a chamfer, a dark TunnelRoof and dense sodium lamp lines", function()
+		t.it("closes each tunnel tube: walls on both sides, a chamfer, a dark TunnelRoof, two lamp lines", function()
 			local w = built()
 			local T = w.WorldConfig.Tunnel
 			local names = {}
@@ -483,16 +483,41 @@ return function(t)
 			expect(names.TunnelRoof).toBeGreaterThan(10)
 			expect(names.TunnelChamfer).toBe(names.TunnelRoof)
 			expect(names.TunnelTiles).toBe(names.TunnelRoof)
-			-- teal walls, a warm ceiling strip the TunnelRoof raycast passes through
-			expect(names.TunnelCeilingStrip).toBe(names.TunnelRoof)
+			expect(names.TunnelInnerWall).toBe(names.TunnelRoof)
 			for _, part in partsIn(w.folder.Tunnels) do
-				if part.Name == "TunnelCeilingStrip" then
-					expect(part.Material).toBe(w.env.roblox.Enum.Material.Neon)
-					expect(part.CanQuery).toBe(false)
-					expect(part.CanCollide).toBe(false)
+				if part.Name == "TunnelInnerWall" then
+					expect(part.CanCollide).toBe(true)
 				elseif part.Name == "TunnelTiles" then
-					expect(part.Color.G > part.Color.R and part.Color.B > part.Color.R).toBe(true) -- teal
+					expect(part.Color.G > part.Color.R and part.Color.B > part.Color.R).toBe(true) -- green
 				end
+			end
+			-- the chamfer rises from the wall towards the middle of the road: its
+			-- lower edge is next to the wall, so the lamps in front of it are seen
+			local chamfers, walls = {}, {}
+			for _, part in partsIn(w.folder.Tunnels) do
+				if part.Name == "TunnelChamfer" then
+					table.insert(chamfers, part)
+				elseif part.Name == "TunnelTiles" then
+					table.insert(walls, part)
+				end
+			end
+			for index = 1, #chamfers, 7 do
+				local chamfer = chamfers[index]
+				local best, wall = math.huge, nil
+				for _, part in walls do
+					local d = (part.CFrame.Position - chamfer.CFrame.Position).Magnitude
+					if d < best then
+						best, wall = d, part
+					end
+				end
+				local edge = chamfer.CFrame.RightVector * (chamfer.Size.X / 2)
+				local low = if edge.Y < 0 then chamfer.CFrame.Position + edge else chamfer.CFrame.Position - edge
+				local high = if edge.Y < 0 then chamfer.CFrame.Position - edge else chamfer.CFrame.Position + edge
+				local out = wall.CFrame.RightVector
+				local function away(point): number
+					return math.abs((point - wall.CFrame.Position):Dot(out))
+				end
+				expect(away(low)).toBeLessThan(away(high))
 			end
 			local lamps, lit = 0, 0
 			for _, part in partsIn(w.folder.TunnelLights) do

@@ -113,6 +113,7 @@ local KINDS: { [string]: Kind } = {
 	},
 	-- anti-glare panels on the median wall (roadside rhythm)
 	GlareScreen = { material = Enum.Material.SmoothPlastic, colors = { SIDE.glareColor }, near = true },
+	TunnelRib = { material = Enum.Material.Metal, colors = { WorldConfig.Tunnel.ribColor } },
 	-- steel posts on the road face of the noise walls
 	NoiseWallPost = { material = Enum.Material.Metal, colors = { SIDE.noiseWallPostColor }, near = true },
 }

@@ -24,11 +24,11 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | UI overhaul (owner: 1000x better) | ready-for-test | same checklist, 39–46 |
 | World dressing and landmarks | ready-for-test | same checklist, 21–28 |
 | Audio overhaul (engine model, mix, menu and hub sound) | done | replaced by round 3 below |
-| Round 3: car meshes without uploads (`sentinel`, `stratos`, `vantor`, `monarch`, `outrider`, `patrolman`, `warden`, `mustero`, `fury_interceptor`), police equipment, distance switching | ready-for-test | 19 more cars in work; `assets/blender/carkit/README.md` |
+| Round 3: car meshes without uploads (`sentinel`, `stratos`, `vantor`, `monarch`, `outrider`, `patrolman`, `warden`, `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`, `bastion`), police equipment, distance switching | ready-for-test | 16 more cars in work; `assets/blender/carkit/README.md` |
 | Round 3: working cockpit (dials, odometer, wheel, shifter, pedals) | ready-for-test | see from-cloud.md, "round 3 is ready to look at" |
 | Round 3: high-speed physics, faster cars | ready-for-test | 131 to 260 mph stock, 317 mph fully tuned, offline only |
 | Suspects that fight back (moves, driver styles, HUD call-outs) | ready-for-test | offline only; see from-cloud.md, "suspects fight back" |
-| Round 3: garage bay, dealership, tuning stages, saved builds | ready-for-test | offline only |
+| Round 3: garage bay (workshop interior, car on the lift), dealership, tuning stages, saved builds | ready-for-test | offline only; see from-cloud.md, "the garage bay is a real workshop now" |
 | Round 3: engines from licensed recordings, change with tuning | ready-for-upload | 132 files, 60 first; `docs/AUDIO_PIPELINE.md` |
 | Map closer to the owner's video: roadside city, raised roads, wider corners | ready-for-test | `docs/reports/world.md` "Roadside city"; offline only |
 | Pursuit AI harder and more fun | doing | |
