@@ -41,6 +41,10 @@ local log = Log.scope("Vehicles")
 local Attr = GameConfig.VehicleAttributes
 
 -- Seconds a deploy request waits for the world build before it gives up.
+-- One car's spot on a lane when players deploy or recover next to each other.
+local SPOT_WIDTH = 10 -- studs across (lanes are 14 apart)
+local SPOT_LENGTH = 25 -- studs along (the longest car is under 20)
+local MAX_QUEUE = 6 -- car lengths to look behind before giving up
 local DEPLOY_WORLD_TIMEOUT = 90
 
 local VehicleService = {
@@ -132,6 +136,49 @@ local function place(entry: Entry, pose: CFrame)
 	MotionValidator.grace(entry.track, clock, MOVE_GRACE)
 end
 
+-- True when another player's car stands on the spot at `pose` (same lane).
+local function isTaken(pose: CFrame, ignore: Entry?): boolean
+	for _, other in entries do
+		if other ~= ignore and other.root.Parent then
+			local offset = pose:PointToObjectSpace(other.root.CFrame.Position)
+			if math.abs(offset.X) < SPOT_WIDTH / 2 and math.abs(offset.Z) < SPOT_LENGTH and math.abs(offset.Y) < 12 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The first pose no other player's car stands on; when all are taken, one or
+-- more car lengths behind them on the same lanes.
+local function clearPose(poses: { CFrame }, ignore: Entry?): CFrame
+	for back = 0, MAX_QUEUE do
+		for _, pose in poses do
+			local spot = pose * CFrame.new(0, 0, back * SPOT_LENGTH)
+			if not isTaken(spot, ignore) then
+				return spot
+			end
+		end
+	end
+	return poses[1]
+end
+
+-- Deploy poses for a spawn id; without one, every HQ spawn that faces the
+-- same way as the first (so players line up instead of stacking).
+local function deployPoses(spawnId: string?): { CFrame }
+	local first = WorldService.getSpawn(spawnId)
+	local poses = { first.cframe }
+	if spawnId == nil then
+		for _, spawn in WorldService.getSpawns() do
+			local sameWay = spawn.cframe.LookVector:Dot(first.cframe.LookVector) > 0.9
+			if spawn ~= first and spawn.kind == first.kind and sameWay then
+				table.insert(poses, spawn.cframe)
+			end
+		end
+	end
+	return poses
+end
+
 -- Pose on the nearest lane to `position` (facing travel), or the HQ spawn.
 local function nearestRoadPose(position: Vector3, forward: Vector3?): CFrame
 	local graph = WorldData.get().graph
@@ -162,7 +209,7 @@ function VehicleService.recover(player: Player): boolean
 		return false
 	end
 	local frame = entry.root.CFrame
-	place(entry, nearestRoadPose(frame.Position, frame.LookVector))
+	place(entry, clearPose({ nearestRoadPose(frame.Position, frame.LookVector) }, entry))
 	return true
 end
 
@@ -237,7 +284,7 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 		connections = {},
 		serverHeldUntil = 0,
 	}
-	place(entry, WorldService.getSpawn(spawnId).cframe)
+	place(entry, clearPose(deployPoses(spawnId), entry))
 	model.Parent = workspace:FindFirstChild(GameConfig.Folders.Vehicles) or workspace
 	entries[player] = entry
 
@@ -307,7 +354,7 @@ function VehicleService.validate()
 			entry.serverHeldUntil = clock + VehicleService.RETURN_DELAY
 			local finite = position.X == position.X and math.abs(position.X) < 1e7 and math.abs(position.Z) < 1e7
 			local anchor = if finite then position else WorldService.getSpawn(nil).cframe.Position
-			place(entry, nearestRoadPose(anchor, nil))
+			place(entry, clearPose({ nearestRoadPose(anchor, nil) }, entry))
 			VehicleService.Violation:Fire(player, reason)
 		end
 	end

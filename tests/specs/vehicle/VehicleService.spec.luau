@@ -148,6 +148,51 @@ return function(t)
 			expect(velocity.Magnitude).toBe(0)
 		end)
 
+		t.it("gives every player their own spot: 14 deploys at once never overlap", function()
+			boot()
+			local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+			local first = env.require("ServerScriptService/Server/Services/WorldService").getSpawn(nil).cframe
+			local players = { player }
+			for i = 1, 13 do
+				table.insert(players, env.addPlayer("Unit" .. i, 600 + i))
+			end
+			env.advance(0.1, 2)
+			local roots = {}
+			for _, p in players do
+				local ok, errorCode = Service.deploy(p, "sentinel", nil)
+				expect(errorCode).toBeNil()
+				expect(ok).toBe(true)
+				table.insert(roots, Service.getVehicle(p).PrimaryPart)
+			end
+			for i, a in roots do
+				expect(a.CFrame.LookVector:Dot(first.LookVector)).toBeGreaterThan(0.999)
+				local hit = WorldData.get().graph:nearest(a.CFrame.Position, 20, a.CFrame.LookVector)
+				expect(hit).toBeTruthy()
+				expect(hit.distance).toBeLessThan(3)
+				for j = i + 1, #roots do
+					local offset = a.CFrame:PointToObjectSpace(roots[j].CFrame.Position)
+					-- clear by more than a car's width or a car's length
+					expect(math.abs(offset.X) > 7.5 or math.abs(offset.Z) > 20).toBe(true)
+				end
+			end
+		end)
+
+		t.it("queues behind a named spawn and next to a car already on the recovery spot", function()
+			boot()
+			local a = deploy()
+			local other = env.addPlayer("Second", 777)
+			env.advance(0.1, 2)
+			local id = "hq_downtown"
+			expect((Service.deploy(player, "sentinel", id))).toBe(true)
+			expect((Service.deploy(other, "sentinel", id))).toBe(true)
+			a = Service.getVehicle(player).PrimaryPart
+			local b = Service.getVehicle(other).PrimaryPart
+			expect(a.CFrame:PointToObjectSpace(b.CFrame.Position).Z).toBeNear(25, 0.1) -- behind
+			b.Parent:PivotTo(a.CFrame * CFrame.new(3, 6, 0))
+			env.fireRemote("RequestRecover", other)
+			expect((a.CFrame.Position - b.CFrame.Position).Magnitude).toBeGreaterThan(20)
+		end)
+
 		t.it("refuses unknown and unowned vehicles", function()
 			boot()
 			expect(select(2, Service.deploy(player, "nope", nil))).toBe("unknown_vehicle")
