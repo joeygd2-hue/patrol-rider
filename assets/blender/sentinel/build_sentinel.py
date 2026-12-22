@@ -1,355 +1,198 @@
-"""Sentinel patrol sedan, original design. Builds the model procedurally to "Vehicle mesh contract v1".
+"""Sentinel patrol sedan, original design, to "Vehicle mesh contract v1.1" (split paint panels).
 
     blender -b --factory-startup -P assets/blender/sentinel/build_sentinel.py
 
-Units are studs. In Blender the car faces +Y, left is -X, up is +Z, so the standard
-Y-up conversion (x, z, -y) gives Roblox forward -Z and left -X.
+Units are studs. In Blender the car faces +Y, left is -X, up is +Z, so the standard Y-up
+conversion (x, z, -y) gives Roblox forward -Z and left -X. The shape comes from carkit.Car: the
+curves below are the side view, the plan view and the cross-section of the car.
 Writes sentinel.blend next to this file and sentinel.glb / sentinel.fbx to assets/export/sentinel/.
 """
 import math
 import os
+import sys
 
-import bmesh
 import bpy
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+sys.path.insert(0, os.path.dirname(HERE))
+import carkit  # noqa: E402
+from carkit import WHITE, Builder, Poly, lerp, material, mirror  # noqa: E402
 
-# --- dimensions (VehicleCatalog BODIES.sedan) -------------------------------------------------
+# target size (VehicleCatalog BODIES.sedan)
 L, W, H = 18.6, 6.8, 5.2
-WB, TRACK = 10.6, 5.7
-R, WW = 1.2, 0.9
-HW = 3.36  # body half width at its widest (mirrors reach 3.5)
-ARCH = R + 0.17
 
 # --- colours (linear) -------------------------------------------------------------------------
-PAINT = (1.0, 1.0, 1.0, 1)  # tinted by the part colour in game
-BLACK = (0.014, 0.014, 0.017, 1)  # fixed black panels of the two-tone scheme
+CLAD = (0.020, 0.020, 0.022, 1)
+UNDER = (0.008, 0.008, 0.008, 1)
+GAP = (0.004, 0.004, 0.005, 1)
+GLOSS = (0.008, 0.008, 0.010, 1)
+GRILLE = (0.010, 0.010, 0.012, 1)
+HOUSING = (0.030, 0.030, 0.035, 1)
 DARK = (0.012, 0.012, 0.014, 1)
+SLAT = (0.10, 0.102, 0.108, 1)
 CHROME = (0.55, 0.57, 0.60, 1)
 GLASS = (0.015, 0.02, 0.025, 1)
 TYRE = (0.02, 0.02, 0.02, 1)
-RIM = (0.62, 0.64, 0.67, 1)
-DISC = (0.22, 0.22, 0.23, 1)
+RIM = (0.17, 0.175, 0.19, 1)
+RIM_DARK = (0.05, 0.05, 0.055, 1)
+DISC = (0.20, 0.20, 0.21, 1)
 SEAT = (0.035, 0.035, 0.04, 1)
 DASH = (0.02, 0.02, 0.022, 1)
 FLOOR = (0.012, 0.012, 0.012, 1)
-LINER = (0.16, 0.16, 0.17, 1)
+LINER = (0.11, 0.11, 0.12, 1)
 CARD = (0.045, 0.045, 0.05, 1)
+WELL = (0.010, 0.010, 0.011, 1)
+
+SEAM = {"door_f": 3.62, "door_b": -0.75, "door_r": -3.62, "bump_f": 7.7, "bump_r": -7.9, "hood_r": 4.50, "hood_f": 8.30, "trunk_f": -6.78}
+A_BASE, A_TOP, C_TOP, C_BASE = 4.15, 1.05, -3.5, -6.45
+WS_TOP, WS_BASE, RG_TOP, RG_BASE, SG_FRONT, SG_REAR = 1.5, 4.0, -3.95, -6.3, 3.45, -5.6
+BREAKS = [-8.85, C_BASE, RG_BASE, SG_REAR, RG_TOP, C_TOP, -0.98, -0.52, A_TOP, WS_TOP, SG_FRONT, WS_BASE, A_BASE]
 
 
-def lerp(a, b, t):
-    return a + (b - a) * t
+def near(y, key):
+    return abs(y - SEAM[key]) < 0.021
 
 
-def vlerp(a, b, t):
-    return Vector(a).lerp(Vector(b), t)
-
-
-class Builder:
-    """One bmesh with a per-corner colour layer."""
+class Sentinel(carkit.Car):
+    name = "sentinel"
+    Ra, flare = 1.36, 0.12
+    ledge_h, ledge_w, lean = 0.11, 0.09, 0.36
+    ROWX = (0.86, 0.935, 0.962, 0.988)
+    TAGS = {
+        "body": ("Body", WHITE), "door": ("Body_door", WHITE), "roof": ("Body_roof", WHITE), "hood": ("Body_hood", WHITE),
+        "trunk": ("Body_trunk", WHITE), "front": ("Body_front", WHITE), "rear": ("Body_rear", WHITE),
+        "clad": ("Trim", CLAD), "under": ("Trim", UNDER), "gap": ("Trim", GAP), "surround": ("Trim", GLOSS),
+        "grille": ("Trim", GRILLE), "housing": ("Trim", HOUSING), "glass": ("Glass", GLASS),
+    }
 
     def __init__(self):
-        self.bm = bmesh.new()
-        self.col = self.bm.loops.layers.float_color.new("Col")
+        # plan view: half width of the body side
+        self.W = Poly([(-9.16, 2.66), (-8.9, 2.95), (-8.3, 3.10), (-6.9, 3.20), (6.9, 3.20), (7.9, 3.08), (8.5, 2.90), (8.9, 2.52)])
+        # side view, bottom to top
+        self.zb = Poly([(-9.16, 1.12), (-8.7, 0.98), (-7.3, 0.78), (-6.8, 0.75), (6.8, 0.75), (7.5, 0.80), (8.5, 0.95), (8.9, 1.02)])
+        self.z3 = Poly([(-9.16, 1.34), (-7.0, 1.25), (7.0, 1.25), (8.9, 1.24)])
+        self.z4 = Poly([(-9.16, 1.72), (-7.0, 1.62), (7.0, 1.62), (8.9, 1.60)])
+        self.z5 = Poly([(-9.16, 2.22), (-7.5, 2.08), (7.5, 2.05), (8.9, 2.04)])
+        self.z6 = Poly([(-9.16, 2.70), (-8.0, 2.56), (-6.0, 2.50), (6.0, 2.46), (8.0, 2.26), (8.9, 2.16)])
+        self.zs = Poly([(-9.16, 3.10), (-7.0, 3.10), (-2.0, 3.06), (3.0, 3.00), (6.0, 2.90), (8.0, 2.68), (8.9, 2.56)])
+        self.zbelt = Poly([(-9.16, 3.20), (-7.0, 3.34), (-5.0, 3.42), (0.0, 3.40), (3.8, 3.36), (6.0, 3.12), (8.0, 2.80), (8.9, 2.63)])
+        self.zt = Poly([(-9.16, 3.40), (-8.95, 3.50, 0.1), (-8.0, 3.47), (-6.75, 3.50, 0.25), (-3.9, 4.99, 0.9), (-0.8, 5.19, 1.4), (1.35, 5.06, 0.8), (4.45, 3.42, 0.3), (5.5, 3.30), (7.0, 3.08), (8.2, 2.82), (8.9, 2.66)])
+        self.rail = Poly([(-6.45, 0.30), (-5.8, 0.62), (-3.9, 0.62), (-3.2, 0.26), (4.2, 0.26)])
+        # the edge line: hood edge, A-pillar, roof rail, C-pillar, trunk edge
+        xs, zs = [], []
+        for y in (-9.16, -8.5, -7.5, -6.8):
+            xs.append((y, self.xb(y) - 0.14))
+            zs.append((y, self.zbelt(y) + 0.05))
+        xs += [(C_BASE, self.xb(C_BASE) - 0.14, 0.12), (C_TOP, 2.28, 0.9), (-0.9, 2.33), (A_TOP, 2.26, 0.9), (A_BASE, self.xb(A_BASE) - 0.20, 0.12)]
+        zs += [(C_BASE, self.zbelt(C_BASE) + 0.05, 0.12), (C_TOP, 4.86, 0.9), (-0.9, 5.05), (A_TOP, 4.93, 0.9), (A_BASE, self.zbelt(A_BASE) + 0.05, 0.12)]
+        for y in (4.8, 5.6, 6.6, 7.6, 8.3, 8.9):
+            xs.append((y, self.xb(y) - 0.20))
+            zs.append((y, self.zbelt(y) + 0.05))
+        self.xe, self.ze = Poly(xs), Poly(zs)
+        # side view of the two ends, as y for a given height
+        self.nose = Poly([(1.02, 8.55), (1.24, 8.84, 0.1), (1.45, 8.90), (2.04, 8.90, 0.05), (2.16, 8.82), (2.47, 8.72), (2.66, 8.62)])
+        self.tail = Poly([(1.12, -8.85), (1.34, -9.10, 0.1), (1.6, -9.16), (2.22, -9.16, 0.05), (2.34, -9.04), (2.70, -9.00), (3.01, -8.98, 0.04), (3.2, -9.06), (3.42, -9.16)])
+        self.ys = self.stations()
 
-    def paint(self, faces, color):
-        for f in faces:
-            for loop in f.loops:
-                loop[self.col] = color
+    def stations(self):
+        ys, forced = set(), set(BREAKS)
+        for s in SEAM.values():
+            forced.update((round(s - 0.02, 4), round(s + 0.02, 4)))
 
-    def quad_grid(self, rows, color, flip=False):
-        verts = [[self.bm.verts.new(p) for p in row] for row in rows]
-        faces = []
-        for i in range(len(verts) - 1):
-            for j in range(len(verts[i]) - 1):
-                loop = (verts[i][j], verts[i][j + 1], verts[i + 1][j + 1], verts[i + 1][j])
-                faces.append(self.bm.faces.new(tuple(reversed(loop)) if flip else loop))
-        self.paint(faces, color)
-        return faces
+        def span(a, b, step):
+            n = max(1, round((b - a) / step))
+            for k in range(n + 1):
+                ys.add(round(a + (b - a) * k / n, 4))
 
-    def box(self, size, loc, color, bevel=0.0, rot=None, segments=2):
-        mat = Matrix.Translation(loc) @ (rot or Matrix.Identity(4)) @ Matrix.Diagonal((*size, 1))
-        geom = bmesh.ops.create_cube(self.bm, size=1.0, matrix=mat)
-        verts = geom["verts"]
-        faces = list({f for v in verts for f in v.link_faces})
-        if bevel > 0:
-            edges = list({e for v in verts for e in v.link_edges})
-            out = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=segments, affect="EDGES", profile=0.5)
-            faces = list({f for f in out["faces"]} | {f for f in faces if f.is_valid})
-            faces = list({f for v in {v for f in faces for v in f.verts} for f in v.link_faces})
-        self.paint(faces, color)
-        return faces
+        span(-9.16, -8.76, 0.10)
+        span(-8.76, -6.9, 0.31)
+        span(-6.9, -3.7, 0.20)
+        span(-3.7, 3.7, 0.57)
+        span(3.7, 6.9, 0.20)
+        span(6.9, 8.3, 0.28)
+        span(8.3, 8.90, 0.10)
+        ys = {y for y in ys if all(abs(y - f) > 0.07 for f in forced)} | forced
+        return sorted(ys)
 
-    def cylinder(self, radius, depth, loc, axis, color, segments=20, caps=True, radius2=None, flip=False):
-        rot = {"X": Matrix.Rotation(math.pi / 2, 4, "Y"), "Y": Matrix.Rotation(-math.pi / 2, 4, "X"), "Z": Matrix.Identity(4)}[axis]
-        geom = bmesh.ops.create_cone(self.bm, cap_ends=caps, cap_tris=False, segments=segments, radius1=radius, radius2=radius if radius2 is None else radius2, depth=depth, matrix=Matrix.Translation(loc) @ rot)
-        faces = list({f for v in geom["verts"] for f in v.link_faces})
-        if flip:
-            bmesh.ops.reverse_faces(self.bm, faces=faces)
-        self.paint(faces, color)
-        return faces
+    def tag(self, y, j):
+        if j == 0:
+            return "under"
+        if j <= 2:
+            return "clad"
+        front = y > SEAM["hood_f"] + 0.02
+        if j <= 8:
+            if near(y, "door_f") or near(y, "door_b") or near(y, "door_r"):
+                return "gap"
+            if j <= 6 and (near(y, "bump_f") or near(y, "bump_r")):
+                return "gap"
+            if front or (j <= 6 and y > SEAM["bump_f"]):
+                return "front"
+            if j <= 6 and y < SEAM["bump_r"]:
+                return "rear"
+            return "door" if SEAM["door_r"] < y < SEAM["door_f"] else "body"
+        if j <= 12:
+            if front:
+                return "front"
+            if not (C_BASE < y < A_BASE):
+                return "body"
+            if j == 9:
+                return "surround"
+            if j == 12:
+                return "body"
+            if -0.98 < y < -0.52 or y > SG_FRONT or y < SG_REAR:
+                return "surround"
+            return "glass"
+        if front:
+            return "front"
+        if near(y, "hood_f") or near(y, "hood_r") or near(y, "trunk_f"):
+            return "gap"
+        if y > SEAM["hood_r"]:
+            return "gap" if j == 13 else "hood"
+        if y > WS_BASE:
+            return "surround" if j >= 14 else "body"
+        if y > WS_TOP:
+            return "glass" if j >= 15 else "body"
+        if y > RG_TOP:
+            return "roof"
+        if y > RG_BASE:
+            return "glass" if j >= 15 else "body"
+        if y > SEAM["trunk_f"]:
+            return "surround" if j >= 14 else "body"
+        if y > -8.85:
+            return "gap" if j == 13 else "trunk"
+        return "trunk"
 
-    def revolve_x(self, profile, color_fn, segments=28):
-        """profile: [(x, r)], revolved about the X axis."""
-        rings = []
-        for s in range(segments):
-            a = 2 * math.pi * s / segments
-            rings.append([self.bm.verts.new((x, r * math.cos(a), r * math.sin(a))) for x, r in profile])
-        for s in range(segments):
-            a, b = rings[s], rings[(s + 1) % segments]
-            for k in range(len(profile) - 1):
-                f = self.bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
-                self.paint([f], color_fn(k))
+    def top_extra(self, y, s):
+        # raised centre section on the hood (two crease lines running to the nose)
+        if y < SEAM["hood_r"] or s <= 0.38:
+            return 0.0
+        k = min((s - 0.38) / 0.32, 1.0)
+        fade = min((y - SEAM["hood_r"]) / 0.6, 1.0) * min(max((8.9 - y) / 1.2, 0.0), 1.0)
+        return 0.075 * k * k * (3 - 2 * k) * fade
 
-    def finish(self, name, sharp_angle=35.0):
-        bm = self.bm
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
-        for f in bm.faces:
-            f.smooth = True
-        limit = math.radians(sharp_angle)
-        for e in bm.edges:
-            if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > limit:
-                e.smooth = False
-        bmesh.ops.triangulate(bm, faces=bm.faces)
-        mesh = bpy.data.meshes.new(name)
-        bm.to_mesh(mesh)
-        bm.free()
-        obj = bpy.data.objects.new(name, mesh)
-        bpy.context.collection.objects.link(obj)
-        return obj
+    def front_tag(self, jj, f):
+        if jj <= 2:
+            return "clad", 0.0
+        if jj == 3 and f < 0.78:
+            return "grille", 0.10
+        if jj == 6 and f < 0.46:
+            return "grille", 0.10
+        if jj == 6 and f < 0.96:
+            return "housing", 0.05
+        return "front", 0.0
 
-
-def material(name, base=None, vertex=True, metallic=0.0, roughness=0.5, emission=None, alpha=1.0, coat=0.0):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    tree = mat.node_tree
-    bsdf = tree.nodes.get("Principled BSDF")
-    if vertex:
-        attr = tree.nodes.new("ShaderNodeVertexColor")
-        attr.layer_name = "Col"
-        tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
-    if base:
-        bsdf.inputs["Base Color"].default_value = base
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if coat and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-        bsdf.inputs["Coat Roughness"].default_value = 0.05
-    if emission:
-        bsdf.inputs["Emission Color"].default_value = emission
-        bsdf.inputs["Emission Strength"].default_value = 4.0
-    if alpha < 1:
-        bsdf.inputs["Alpha"].default_value = alpha
-    return mat
-
-
-# --- lower body -------------------------------------------------------------------------------
-# (y, half width, bottom z, shoulder z, deck z, crown)
-STATIONS = [
-    (-9.30, 2.80, 1.05, 2.98, 2.98, 0.00),
-    (-9.12, 3.16, 0.92, 3.18, 3.28, 0.03),
-    (-8.55, 3.31, 0.82, 3.27, 3.42, 0.05),
-    (-7.00, HW, 0.76, 3.30, 3.46, 0.07),
-    (-5.60, HW, 0.75, 3.30, 3.46, 0.07),
-    (-3.00, HW, 0.75, 3.28, 3.22, 0.00),
-    (0.50, HW, 0.75, 3.24, 3.18, 0.00),
-    (3.30, HW, 0.75, 3.20, 3.26, 0.07),
-    (5.50, 3.34, 0.75, 3.06, 3.14, 0.09),
-    (7.80, 3.28, 0.80, 2.86, 2.94, 0.08),
-    (8.80, 3.12, 0.88, 2.70, 2.76, 0.05),
-    (9.15, 2.92, 0.95, 2.58, 2.60, 0.02),
-    (9.30, 2.58, 1.08, 2.46, 2.46, 0.00),
-]
-
-
-def half_section(w, zb, zs, zt, crown):
-    zmid = zb + 0.45 * (zs - zb)
-    return [(0.0, zb), (w * 0.86, zb), (w * 0.975, zb + 0.32), (w, zmid), (w * 0.99, zs - 0.28), (w * 0.93, zs), (w * 0.80, zt), (0.0, zt + crown)]
-
-
-def build_lower():
-    bm = bmesh.new()
-    rings = []
-    for y, w, zb, zs, zt, crown in STATIONS:
-        half = half_section(w, zb, zs, zt, crown)
-        pts = [(x, y, z) for x, z in half] + [(-x, y, z) for x, z in reversed(half[1:-1])]
-        rings.append([bm.verts.new(p) for p in pts])
-    n = len(rings[0])
-    for a, b in zip(rings, rings[1:]):
-        for k in range(n):
-            bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
-    bm.faces.new(rings[0])
-    bm.faces.new(list(reversed(rings[-1])))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    crease = bm.edges.layers.float.new("crease_edge")
-    for ring in (rings[0], rings[-1]):
-        for k in range(n):
-            edge = bm.edges.get((ring[k], ring[(k + 1) % n]))
-            if edge:
-                edge[crease] = 0.55
-    for a, b in zip(rings, rings[1:]):  # shoulder character line
-        for k in (3, n - 3):
-            edge = bm.edges.get((a[k], b[k]))
-            if edge:
-                edge[crease] = 0.30
-        for k in (5, n - 5):
-            edge = bm.edges.get((a[k], b[k]))
-            if edge:
-                edge[crease] = 0.45
-    mesh = bpy.data.meshes.new("LowerCage")
-    bm.to_mesh(mesh)
-    bm.free()
-    obj = bpy.data.objects.new("LowerCage", mesh)
-    bpy.context.collection.objects.link(obj)
-    sub = obj.modifiers.new("Subsurf", "SUBSURF")
-    sub.levels = 2
-    sub.render_levels = 2
-
-    cutters = []
-    for y in (-WB / 2, WB / 2):
-        cb = bmesh.new()
-        bmesh.ops.create_cone(cb, cap_ends=True, segments=40, radius1=ARCH, radius2=ARCH, depth=W + 2, matrix=Matrix.Translation((0, y, R)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
-        cm = bpy.data.meshes.new("Cutter")
-        cb.to_mesh(cm)
-        cb.free()
-        cutter = bpy.data.objects.new("Cutter", cm)
-        bpy.context.collection.objects.link(cutter)
-        cutters.append(cutter)
-        mod = obj.modifiers.new("Arch", "BOOLEAN")
-        mod.operation = "DIFFERENCE"
-        mod.solver = "EXACT"
-        mod.object = cutter
-    dg = bpy.context.evaluated_depsgraph_get()
-    result = bpy.data.meshes.new_from_object(obj.evaluated_get(dg))
-    for cutter in cutters:
-        bpy.data.objects.remove(cutter)
-    bpy.data.objects.remove(obj)
-    return result
-
-
-# --- greenhouse -------------------------------------------------------------------------------
-BELT_X, ROOF_X, ROOF_Z = 2.97, 2.47, 5.08
-LINES = {  # (belt y, roof y)
-    "C_out": (-5.90, -3.30),
-    "C_in": (-4.95, -2.62),
-    "B_r": (-1.05, -1.05),
-    "B_f": (-0.68, -0.68),
-    "A_in": (3.52, 0.80),
-    "A_out": (4.00, 1.00),
-}
-ORDER = ["C_out", "C_in", "B_r", "B_f", "A_in", "A_out"]
-T_ROWS = [0.0, 0.035, 0.91, 1.0]
-S_COLS = [0.0, 0.05, 0.25, 0.5, 0.75, 0.95, 1.0]
-
-
-def belt_z(y):
-    return lerp(3.36, 3.10, (y + 5.9) / 9.9)
-
-
-def side_point(name, t, side):
-    yb, yr = LINES[name]
-    pb = Vector((side * BELT_X, yb, belt_z(yb)))
-    pr = Vector((side * ROOF_X, yr, ROOF_Z))
-    p = pb.lerp(pr, t)
-    p.x += side * 0.10 * math.sin(math.pi * t)  # slight barrel shape to the side glass
-    return p
-
-
-def cross_point(name, s, t, bulge):
-    left, right = side_point(name, t, -1), side_point(name, t, 1)
-    p = left.lerp(right, s)
-    k = 1 - (2 * s - 1) ** 2
-    p.y += bulge * k
-    p.z += 0.13 * k * t
-    return p
-
-
-def build_greenhouse():
-    """Returns (frame builder -> Body colour, glass builder, inner shell builder)."""
-    frame, glass, inner = Builder(), Builder(), Builder()
-    cabin_centre = Vector((0, -1.0, 3.6))
-
-    def emit(rows, is_glass, outward_hint, color=PAINT):
-        target = glass if is_glass else frame
-        faces = target.quad_grid(rows, GLASS if is_glass else color)
-        for f in faces:
-            f.normal_update()
-            if f.normal.dot(outward_hint(f.calc_center_median())) < 0:
-                f.normal_flip()
-        if not is_glass:
-            shrunk = [[cabin_centre + (Vector(p) - cabin_centre) * 0.985 for p in row] for row in rows]
-            for f in inner.quad_grid(shrunk, LINER):
-                f.normal_update()
-                if f.normal.dot(outward_hint(f.calc_center_median())) > 0:
-                    f.normal_flip()
-
-    away = lambda c: c - cabin_centre  # noqa: E731
-    for side in (-1, 1):
-        for a, b in zip(ORDER, ORDER[1:]):
-            window = (a, b) in (("C_in", "B_r"), ("B_f", "A_in"))
-            for t0, t1 in zip(T_ROWS, T_ROWS[1:]):
-                steps = 4 if (t0, t1) == (0.035, 0.91) else 1
-                ts = [lerp(t0, t1, i / steps) for i in range(steps + 1)]
-                rows = [[side_point(a, t, side), side_point(b, t, side)] for t in ts]
-                dark = (a, b) == ("B_r", "B_f") or (window and steps != 4)
-                emit(rows, window and steps == 4, away, BLACK if dark else PAINT)
-    for name, bulge in (("A_out", 0.32), ("C_out", -0.26)):
-        for t0, t1 in zip(T_ROWS, T_ROWS[1:]):
-            steps = 4 if (t0, t1) == (0.035, 0.91) else 1
-            ts = [lerp(t0, t1, i / steps) for i in range(steps + 1)]
-            for s0, s1 in zip(S_COLS, S_COLS[1:]):
-                rows = [[cross_point(name, s0, t, bulge), cross_point(name, s1, t, bulge)] for t in ts]
-                emit(rows, steps == 4 and 0.05 <= s0 and s1 <= 0.95, away)
-    # roof
-    roof_lines = [("C_out", -0.26), ("B_r", 0.0), ("B_f", 0.0), ("A_out", 0.32)]
-    rows = [[cross_point(name, s, 1.0, bulge) for s in S_COLS] for name, bulge in roof_lines]
-    emit(rows, False, away)
-    return frame, glass, inner
-
-
-# --- projection helpers -----------------------------------------------------------------------
-class Surface:
-    def __init__(self, obj):
-        dg = bpy.context.evaluated_depsgraph_get()
-        self.tree = BVHTree.FromObject(obj, dg)
-
-    def hit(self, origin, direction):
-        loc, normal, _, _ = self.tree.ray_cast(Vector(origin), Vector(direction))
-        return loc, normal
-
-    def patch(self, builder, face, u_range, v_range, nu, nv, color, lift=0.012):
-        """Project a grid onto the body. face: front/rear/left/right/top. Returns faces."""
-        rows = []
-        for j in range(nv + 1):
-            v = lerp(v_range[0], v_range[1], j / nv)
-            row = []
-            for i in range(nu + 1):
-                u = lerp(u_range[0], u_range[1], i / nu)
-                if face == "front":
-                    origin, direction = (u, 14, v), (0, -1, 0)
-                elif face == "rear":
-                    origin, direction = (u, -14, v), (0, 1, 0)
-                elif face == "left":
-                    origin, direction = (-8, u, v), (1, 0, 0)
-                elif face == "right":
-                    origin, direction = (8, u, v), (-1, 0, 0)
-                else:
-                    origin, direction = (u, v, 9), (0, 0, -1)
-                loc, normal = self.hit(origin, direction)
-                if loc is None:
-                    return []
-                row.append(loc + normal * lift)
-            rows.append(row)
-        faces = builder.quad_grid(rows, color)
-        want = {"front": (0, 1, 0), "rear": (0, -1, 0), "left": (-1, 0, 0), "right": (1, 0, 0), "top": (0, 0, 1)}[face]
-        for f in faces:
-            f.normal_update()
-            if f.normal.dot(Vector(want)) < 0:
-                f.normal_flip()
-        return faces
+    def rear_tag(self, jj, f):
+        if jj <= 2:
+            return "clad", 0.0
+        if jj == 3:
+            return ("grille", 0.07) if f < 0.78 else ("rear", 0.0)
+        if jj == 4:
+            return "rear", (0.05 if f < 0.30 else 0.0)
+        if jj == 6:
+            return ("housing", 0.05) if f < 0.96 else ("body", 0.0)
+        return "trunk", 0.0
 
 
 def single(name, build, sharp=35.0):
@@ -358,161 +201,154 @@ def single(name, build, sharp=35.0):
     return b.finish(name, sharp)
 
 
-# --- build ------------------------------------------------------------------------------------
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "NONE"
 
-    # Body = lower shell (with the cabin opening cut) + greenhouse frame
-    lower_mesh = build_lower()
-    frame, glass, inner = build_greenhouse()
-    body = Builder()
-    start = len(body.bm.faces)
-    body.bm.from_mesh(lower_mesh)
-    body.bm.faces.ensure_lookup_table()
-    doomed = []
-    for f in body.bm.faces:
-        c = f.calc_center_median()
-        if f.normal.z > 0.5 and -5.45 < c.y < 3.55 and abs(c.x) < 2.52 and c.z > 2.9:
-            doomed.append(f)
-    bmesh.ops.delete(body.bm, geom=doomed, context="FACES")
-    for f in body.bm.faces:
-        c = f.calc_center_median()
-        door = -3.72 < c.y < 3.42 and c.z > 1.14
-        body.paint([f], PAINT if door else BLACK)
-    frame_mesh = bpy.data.meshes.new("tmp")
-    frame.bm.to_mesh(frame_mesh)
-    body.bm.from_mesh(frame_mesh)
-    body_obj = body.finish("Body", 32.0)
-    glass_obj = glass.finish("Glass", 40.0)
-    surf = Surface(body_obj)
+    car = Sentinel()
+    builders = car.build_shell()
+    F, T = car.front_ring, car.rear_ring
+    trim = builders["Trim"]
+    R, WB, TRACK = car.R, car.WB, car.TRACK
 
-    # Trim: grille, intakes, seams, mirrors, handles, liners, exhausts, spotlights, skirts
-    def trim(b):
-        surf.patch(b, "front", (-2.48, 2.48), (2.00, 2.31), 14, 2, DARK)
-        surf.patch(b, "front", (-2.30, 2.30), (1.14, 1.64), 12, 2, DARK)
-        for z in (1.30, 1.47):
-            surf.patch(b, "front", (-2.22, 2.22), (z - 0.022, z + 0.022), 12, 1, CHROME, 0.02)
-        surf.patch(b, "front", (-0.20, 0.20), (2.08, 2.23), 2, 1, CHROME, 0.02)
-        surf.patch(b, "rear", (-2.62, 2.62), (2.40, 2.78), 14, 2, DARK)
-        surf.patch(b, "rear", (-2.30, 2.30), (1.12, 1.52), 12, 2, DARK)
-        for face in ("left", "right"):
-            for y, z0 in ((3.42, 1.02), (-0.86, 1.02), (-3.72, 2.46)):
-                surf.patch(b, face, (y - 0.02, y + 0.02), (z0, 3.12), 1, 8, DARK, 0.008)
-            surf.patch(b, face, (-3.70, 3.40), (0.80, 1.04), 6, 1, DARK, 0.010)
-            for y in (-0.30, -3.20):
-                loc, normal = surf.hit((-8 if face == "left" else 8, y, 2.92), (1 if face == "left" else -1, 0, 0))
-                if loc:
-                    b.box((0.06, 0.62, 0.11), loc + normal * 0.03, CHROME, 0.02)
-        for x in (-2.58, 2.58):
-            surf.patch(b, "top", (x - 0.018, x + 0.018), (3.95, 8.55), 1, 10, DARK, 0.008)
-        surf.patch(b, "top", (-2.58, 2.58), (8.55, 8.59), 10, 1, DARK, 0.008)
-        surf.patch(b, "top", (-2.70, 2.70), (-6.32, -6.28), 10, 1, DARK, 0.008)
-        for side in (-1, 1):
-            b.box((0.46, 0.40, 0.30), (side * 3.25, 3.30, 3.42), DARK, 0.08)
-            b.box((0.34, 0.14, 0.09), (side * 3.02, 3.34, 3.30), DARK, 0.02)
-            b.box((0.36, 0.02, 0.21), (side * 3.25, 3.095, 3.42), CHROME, 0.0)
-            # A-pillar spotlight
-            b.cylinder(0.17, 0.26, (side * 3.02, 3.62, 3.62), "Y", CHROME, 14)
-            b.cylinder(0.035, 0.30, (side * 2.96, 3.60, 3.44), "Z", DARK, 8)
-            for y in (-WB / 2, WB / 2):
-                arc = [math.radians(-14 + 208 * i / 18) for i in range(19)]
-                rr = ARCH - 0.015
-                rows = [[(side * 1.95, y + rr * math.cos(a), R + rr * math.sin(a)), (side * 3.24, y + rr * math.cos(a), R + rr * math.sin(a))] for a in arc]
-                for f in b.quad_grid(rows, DARK):
-                    f.normal_update()
-                    if f.normal.dot(Vector((0, y, R)) - f.calc_center_median()) < 0:
-                        f.normal_flip()
-                cap = b.bm.faces.new([b.bm.verts.new((side * 1.95, y + rr * math.cos(a), R + rr * math.sin(a))) for a in arc])
-                cap.normal_update()
-                if cap.normal.x * side < 0:
-                    cap.normal_flip()
-                b.paint([cap], DARK)
-            b.cylinder(0.17, 0.34, (side * 1.55, -9.22, 1.22), "Y", CHROME, 14)
-            b.cylinder(0.13, 0.36, (side * 1.55, -9.23, 1.22), "Y", DARK, 14)
+    # --- trim details ---------------------------------------------------------------------------
+    car.liners(trim, WELL)
+    # grille slats and badge
+    for k in range(1, 4):
+        z = lerp(F[3].z, F[4].z, k / 4)
+        car.cap_patch(trim, F, 1, car.bow_front, -1.9, 1.9, z - 0.025, z + 0.025, SLAT, depth=0.06, nx=10)
+    zg = (F[6].z + F[7].z) / 2
+    for dz in (-0.07, 0.07):
+        car.cap_patch(trim, F, 1, car.bow_front, -1.08, 1.08, zg + dz - 0.02, zg + dz + 0.02, SLAT, depth=0.06, nx=8)
+    car.cap_patch(trim, F, 1, car.bow_front, -0.22, 0.22, zg - 0.07, zg + 0.07, CHROME, depth=0.03, nx=2)
+    for z in (F[6].z + 0.012, F[7].z - 0.012):
+        car.cap_patch(trim, F, 1, car.bow_front, -1.16, 1.16, z - 0.014, z + 0.014, CHROME, depth=-0.008, nx=8)
+    # push bar
+    yb = car.cap_point(F, 1, car.bow_front, 0.95, 1.8).y + 0.13
+    for sx in (-0.95, 0.95):
+        trim.box((0.16, 0.12, 1.25), (sx, yb, 1.80), DARK, 0.035)
+        for z in (1.45, 2.05):
+            trim.box((0.10, 0.20, 0.10), (sx, yb - 0.12, z), DARK, 0.0)
+    for z in (1.32, 2.28):
+        trim.cylinder(0.06, 2.9, (0, yb, z), "X", DARK, 10)
+    # exhausts, diffuser fins, rear badge
+    ze_ = (T[3].z + T[4].z) / 2
+    for sx in (-1.55, 1.55):
+        y = car.cap_point(T, -1, car.bow_rear, sx, ze_).y
+        trim.cylinder(0.15, 0.26, (sx, y + 0.02, ze_), "Y", CHROME, 14)
+        trim.cylinder(0.115, 0.28, (sx, y + 0.02, ze_), "Y", GAP, 12)
+    for sx in (-0.7, 0.0, 0.7):
+        y = car.cap_point(T, -1, car.bow_rear, sx, ze_, 0.07).y
+        trim.box((0.05, 0.12, T[4].z - T[3].z - 0.06), (sx, y - 0.04, ze_), DARK, 0.0)
+    zb_ = (T[5].z + T[6].z) / 2
+    car.cap_patch(trim, T, -1, car.bow_rear, -0.5, 0.5, zb_ - 0.05, zb_ + 0.05, CHROME, depth=-0.012, nx=4)
+    # door handles
+    for side in (-1, 1):
+        for y in (-0.22, -3.10):
+            z = car.zs(y) - 0.34
+            rows = []
+            for dz in (-0.09, 0.09):
+                row = []
+                for dy in (-0.34, 0.0, 0.34):
+                    p, n = car.side_point(y + dy, z + dz, 0.006)
+                    row.append(p if side > 0 else mirror(p))
+                rows.append(row)
+            trim.facing(trim.quad_grid(rows, GAP), direction=(side, 0, 0))
+            p, n = car.side_point(y, z, 0.035)
+            p = p if side > 0 else mirror(p)
+            trim.box((0.06, 0.52, 0.075), p, DARK, 0.02)
+    # mirrors (housing is paint, stalk and glass are trim)
+    mirrors = Builder()
+    for side in (-1, 1):
+        zm = car.zbelt(3.5) + 0.20
+        mirrors.ellipsoid((0.21, 0.21, 0.155), (side * 3.27, 3.50, zm), WHITE, 12, 7, flat_back=(1, -1, 0.45))
+        trim.box((0.30, 0.14, 0.07), (side * 3.07, 3.55, zm - 0.09), DARK, 0.02)
+        trim.box((0.30, 0.012, 0.20), (side * 3.27, 3.50 - 0.21 * 0.45 - 0.008, zm), CHROME, 0.0)
+    # wipers
+    for x0, x1 in ((-2.0, -0.25), (0.15, 1.9)):
+        rows = [[car.top_point(3.99 + dy - 0.10 * (x - x0) / (x1 - x0), x, 0.045)[0] for x in (x0, lerp(x0, x1, 0.33), lerp(x0, x1, 0.66), x1)] for dy in (-0.035, 0.035)]
+        trim.facing(trim.quad_grid(rows, DARK), direction=(0, 0, 1))
+        trim.cylinder(0.06, 0.07, car.top_point(4.02, x0, 0.04)[0], "Z", DARK, 8)
+    # antennas
+    base, _ = car.top_point(-7.6, 1.7)
+    trim.cylinder(0.022, 1.55, base + Vector((0, -0.16, 0.76)), "Z", DARK, 6, rot=Matrix.Rotation(math.radians(12), 4, "X"))
+    trim.cylinder(0.07, 0.07, base + Vector((0, 0, 0.03)), "Z", DARK, 8)
+    puck, _ = car.top_point(-2.6, 0.0)
+    trim.cylinder(0.15, 0.06, puck + Vector((0, 0, 0.03)), "Z", DARK, 12)
+    # A-pillar spotlight (driver side)
+    sp, _ = car.side_point(3.72, car.zbelt(3.72) + 0.30)
+    sp = mirror(sp)
+    trim.cylinder(0.15, 0.24, sp + Vector((-0.16, 0.05, 0.10)), "Y", CHROME, 12)
+    trim.cylinder(0.03, 0.22, sp + Vector((-0.10, 0.02, 0.0)), "Z", DARK, 6)
 
-    trim_obj = single("Trim", trim)
+    objects = {name: b.finish(name, 35.0) for name, b in builders.items()}
+    objects["Body_mirror"] = mirrors.finish("Body_mirror", 40.0)
 
-    # Lamps: thin LED strips that follow the body
+    # --- lamps ----------------------------------------------------------------------------------
+    fz, fh = F[6].z, F[7].z - F[6].z
+    tz, th = T[6].z, T[7].z - T[6].z
     lamp_specs = {
-        "Head": ("front", (1.22, 2.44), (2.08, 2.24), (1, 1, 0.96, 1)),
-        "IndicatorF": ("front", (1.22, 2.44), (1.90, 1.965), (1, 0.55, 0.08, 1)),
-        "Tail": ("rear", (0.14, 2.46), (2.63, 2.73), (0.75, 0.02, 0.02, 1)),
-        "Brake": ("rear", (1.24, 2.46), (2.46, 2.56), (0.9, 0.03, 0.03, 1)),
-        "Reverse": ("rear", (0.50, 0.84), (2.46, 2.56), (0.95, 0.95, 0.95, 1)),
-        "IndicatorR": ("rear", (2.49, 2.61), (2.46, 2.73), (1, 0.5, 0.06, 1)),
+        "Head": (F, 1, car.bow_front, (1.30, 2.40), (fz + 0.52 * fh, fz + fh - 0.035), (1, 1, 0.96, 1)),
+        "IndicatorF": (F, 1, car.bow_front, (1.30, 2.40), (fz + 0.16 * fh, fz + 0.38 * fh), (1, 0.55, 0.08, 1)),
+        "Tail": (T, -1, car.bow_rear, (0.08, 2.34), (tz + 0.58 * th, tz + 0.88 * th), (0.75, 0.02, 0.02, 1)),
+        "Brake": (T, -1, car.bow_rear, (1.20, 2.34), (tz + 0.14 * th, tz + 0.46 * th), (0.9, 0.03, 0.03, 1)),
+        "Reverse": (T, -1, car.bow_rear, (0.60, 1.10), (tz + 0.14 * th, tz + 0.46 * th), (0.95, 0.95, 0.95, 1)),
+        "IndicatorR": (T, -1, car.bow_rear, (2.38, 2.52), (tz + 0.14 * th, tz + 0.88 * th), (1, 0.5, 0.06, 1)),
     }
     lamps = []
-    for base, (face, (x0, x1), zr, color) in lamp_specs.items():
+    for base_name, (ring, sgn, bow, (x0, x1), (z0, z1), color) in lamp_specs.items():
         for suffix, sign in (("L", -1), ("R", 1)):
-            name = {"IndicatorF": "IndicatorF" + suffix, "IndicatorR": "IndicatorR" + suffix}.get(base, base + suffix)
-            xr = (x0 * sign, x1 * sign) if sign > 0 else (-x1, -x0)
-            obj = single(name, lambda b, face=face, xr=xr, zr=zr, color=color: surf.patch(b, face, xr, zr, 8, 1, color, 0.024))
+            name = {"IndicatorF": "IndicatorF" + suffix, "IndicatorR": "IndicatorR" + suffix}.get(base_name, base_name + suffix)
+            xa, xb = (x0, x1) if sign > 0 else (-x1, -x0)
+            obj = single(name, lambda b, ring=ring, sgn=sgn, bow=bow, xa=xa, xb=xb, z0=z0, z1=z1, color=color: car.cap_patch(b, ring, sgn, bow, xa, xb, z0, z1, color, depth=0.03, nx=6))
             lamps.append((obj, color))
 
-    # Plates and screens (flat quads)
+    # --- plates and screens (flat quads) ----------------------------------------------------------
     def quad(name, centre, width, height, normal_y):
         def make(b):
             cx, cy, cz = centre
             rows = [[(cx - width / 2, cy, cz - height / 2), (cx + width / 2, cy, cz - height / 2)], [(cx - width / 2, cy, cz + height / 2), (cx + width / 2, cy, cz + height / 2)]]
-            for f in b.quad_grid(rows, (0.9, 0.9, 0.9, 1)):
-                f.normal_update()
-                if f.normal.y * normal_y < 0:
-                    f.normal_flip()
+            b.facing(b.quad_grid(rows, (0.9, 0.9, 0.9, 1)), direction=(0, normal_y, 0))
         return single(name, make)
 
-    front_hit, _ = surf.hit((0, 14, 1.42), (0, -1, 0))
-    rear_hit, _ = surf.hit((0, -14, 1.95), (0, 1, 0))
-    plate_front = quad("PlateFront", (0, front_hit.y + 0.035, 1.42), 1.30, 0.62, 1)
-    plate_rear = quad("PlateRear", (0, rear_hit.y - 0.035, 1.95), 1.30, 0.62, -1)
+    pz = (F[4].z + F[5].z) / 2
+    plate_front = quad("PlateFront", (0, car.cap_point(F, 1, car.bow_front, 0, pz).y + 0.03, pz), 1.60, 0.76, 1)
+    rz = (T[4].z + T[5].z) / 2
+    plate_rear = quad("PlateRear", (0, car.cap_point(T, -1, car.bow_rear, 0, rz, 0.05).y - 0.02, rz), 1.56, 0.74, -1)
     cluster = quad("ClusterScreen", (-1.45, 2.98, 3.02), 0.92, 0.36, -1)
     dash = quad("DashScreen", (0.0, 2.96, 2.86), 1.05, 0.56, -1)
 
-    # Interior
+    # --- interior -------------------------------------------------------------------------------
     def interior(b):
-        inner_mesh = bpy.data.meshes.new("tmp2")
-        inner.bm.to_mesh(inner_mesh)
-        b.bm.from_mesh(inner_mesh)
-        b.paint(b.bm.faces, LINER)
-        # tub (inward facing): floor, sides, firewall, rear wall
-        x, y0, y1, z0, z1 = 2.86, -5.55, 3.80, 0.98, 3.20
-        b.quad_grid([[(-x, y0, z0), (x, y0, z0)], [(-x, y1, z0), (x, y1, z0)]], FLOOR)
-        b.quad_grid([[(-x, y0, z0), (-x, y1, z0)], [(-x, y0, z1), (-x, y1, z1)]], CARD)
-        b.quad_grid([[(x, y1, z0), (x, y0, z0)], [(x, y1, z1), (x, y0, z1)]], CARD)
-        b.quad_grid([[(-x, y1, z0), (x, y1, z0)], [(-x, y1, z1), (x, y1, z1)]], DASH)
-        b.quad_grid([[(x, y0, z0), (-x, y0, z0)], [(x, y0, z1), (-x, y0, z1)]], CARD)
-        # rear shelf and dashboard
-        b.box((5.7, 1.0, 0.10), (0, -5.0, 3.22), DASH, 0.03)
-        b.box((5.72, 1.35, 0.95), (0, 3.20, 2.62), DASH, 0.16, segments=3)
+        car.inner_shell(b, LINER, C_BASE - 0.1, A_BASE + 0.25)
+        x, y0, y1, z0, z1 = 2.80, -5.55, 3.80, 0.98, 3.22
+        b.facing(b.quad_grid([[(-x, y0, z0), (x, y0, z0)], [(-x, y1, z0), (x, y1, z0)]], FLOOR), direction=(0, 0, 1))
+        b.facing(b.quad_grid([[(-x, y0, z0), (-x, y1, z0)], [(-x, y0, z1), (-x, y1, z1)]], CARD), direction=(1, 0, 0))
+        b.facing(b.quad_grid([[(x, y1, z0), (x, y0, z0)], [(x, y1, z1), (x, y0, z1)]], CARD), direction=(-1, 0, 0))
+        b.facing(b.quad_grid([[(-x, y1, z0), (x, y1, z0)], [(-x, y1, z1), (x, y1, z1)]], DASH), direction=(0, -1, 0))
+        b.facing(b.quad_grid([[(x, y0, z0), (-x, y0, z0)], [(x, y0, z1), (-x, y0, z1)]], CARD), direction=(0, 1, 0))
+        b.box((5.6, 1.0, 0.10), (0, -5.0, 3.24), DASH, 0.03)
+        b.box((5.60, 1.35, 0.95), (0, 3.20, 2.62), DASH, 0.16, segments=3)
         b.box((1.50, 0.70, 0.36), (-1.45, 3.05, 3.16), DASH, 0.12, segments=3)
         b.box((1.25, 0.14, 0.72), (0.0, 2.50, 2.86), DARK, 0.04)
         b.box((1.05, 4.6, 0.62), (0, 0.9, 1.50), CARD, 0.08)
         b.box((0.60, 1.3, 0.16), (0, 0.2, 1.90), DASH, 0.05)
-        # steering wheel + column
         tilt = Matrix.Rotation(math.radians(-68), 4, "X")
-        ring = bmesh.ops.create_circle(b.bm, segments=20, radius=0.62, matrix=Matrix.Translation((-1.45, 2.10, 2.78)) @ tilt)
-        del ring
         wheel_centre = Vector((-1.45, 2.10, 2.78))
         normal = tilt.to_3x3() @ Vector((0, 0, 1))
         u = Vector((1, 0, 0))
         v = normal.cross(u).normalized()
-        segs, minor = 20, 8
-        grid = []
+        segs, minor, grid = 20, 8, []
         for i in range(segs + 1):
             a = 2 * math.pi * i / segs
-            centre = wheel_centre + (u * math.cos(a) + v * math.sin(a)) * 0.62
-            radial = (u * math.cos(a) + v * math.sin(a))
-            row = []
-            for j in range(minor + 1):
-                c = 2 * math.pi * j / minor
-                row.append(centre + (radial * math.cos(c) + normal * math.sin(c)) * 0.075)
-            grid.append(row)
-        b.quad_grid(grid, DARK)
+            radial = u * math.cos(a) + v * math.sin(a)
+            centre = wheel_centre + radial * 0.62
+            grid.append([centre + (radial * math.cos(2 * math.pi * j / minor) + normal * math.sin(2 * math.pi * j / minor)) * 0.075 for j in range(minor + 1)])
+        b.facing(b.quad_grid(grid, DARK), away_from=wheel_centre)
         b.box((1.20, 0.10, 0.14), wheel_centre, DARK, 0.03, rot=tilt)
         b.box((0.34, 0.14, 0.34), wheel_centre + normal * 0.02, CARD, 0.06, rot=tilt)
         b.cylinder(0.10, 0.95, wheel_centre + Vector((0, 0.42, 0.17)), "Y", DARK, 10)
-        # seats
         recline = Matrix.Rotation(math.radians(-14), 4, "X")
         for sx in (-1.45, 1.45):
             b.box((1.75, 2.05, 0.42), (sx, 0.25, 1.52), SEAT, 0.14, segments=3)
@@ -520,28 +356,28 @@ def main():
             b.box((0.86, 0.34, 0.50), (sx, -1.36, 3.98), SEAT, 0.13, rot=recline, segments=3)
         b.box((5.30, 1.95, 0.44), (0, -3.25, 1.52), SEAT, 0.14, segments=3)
         b.box((5.30, 0.46, 2.00), (0, -4.42, 2.52), SEAT, 0.16, rot=recline, segments=3)
-        # partition bar (patrol car cage, simple)
-        b.box((5.6, 0.08, 0.10), (0, -1.62, 3.55), DARK, 0.02)
+        b.box((5.5, 0.08, 0.10), (0, -1.62, 3.55), DARK, 0.02)
 
     interior_obj = single("Interior", interior, 40.0)
 
-    # Wheel (outer face toward +X)
+    # --- wheel (outer face toward +X) -------------------------------------------------------------
     def wheel(b):
-        tyre = [(-0.45, 0.88), (-0.45, 1.04), (-0.40, 1.14), (-0.28, 1.195), (0.28, 1.195), (0.40, 1.14), (0.45, 1.04), (0.45, 0.88)]
+        tyre = [(-0.45, 0.93), (-0.45, 1.06), (-0.40, 1.15), (-0.28, 1.195), (0.28, 1.195), (0.40, 1.15), (0.45, 1.06), (0.45, 0.93)]
         b.revolve_x(tyre, lambda k: TYRE, 24)
-        barrel = [(0.45, 0.88), (0.43, 0.82), (0.22, 0.79), (-0.40, 0.79), (-0.45, 0.88)]
-        b.revolve_x(barrel, lambda k: RIM if k < 2 else DISC, 24)
-        b.cylinder(0.66, 0.06, (0.10, 0, 0), "X", DISC, 20)
-        b.cylinder(0.19, 0.16, (0.36, 0, 0), "X", RIM, 12)
+        barrel = [(0.45, 0.93), (0.44, 0.89), (0.36, 0.86), (0.20, 0.83), (-0.40, 0.83), (-0.45, 0.93)]
+        b.revolve_x(barrel, lambda k: RIM if k < 3 else RIM_DARK, 24)
+        b.cylinder(0.70, 0.06, (0.04, 0, 0), "X", DISC, 20)
+        b.cylinder(0.21, 0.14, (0.33, 0, 0), "X", RIM, 12)
+        b.cylinder(0.83, 0.02, (-0.10, 0, 0), "X", RIM_DARK, 20)
         for i in range(5):
-            a = 2 * math.pi * i / 5
-            rot = Matrix.Rotation(a, 4, "X")
-            for off in (-0.095, 0.095):
-                b.box((0.10, 0.075, 0.70), rot @ Vector((0.35, off, 0.47)), RIM, 0.0, rot=rot)
+            rot = Matrix.Rotation(2 * math.pi * i / 5, 4, "X")
+            for off, lean in ((-0.11, -0.10), (0.11, 0.10)):
+                spoke = rot @ Matrix.Translation((0.30, off, 0.52)) @ Matrix.Rotation(lean, 4, "X")
+                b.box((0.09, 0.085, 0.70), (0, 0, 0), RIM, 0.0, rot=spoke)
 
     wheel_obj = single("Wheel", wheel, 30.0)
 
-    # empties
+    # --- empties --------------------------------------------------------------------------------
     def empty(name, loc):
         obj = bpy.data.objects.new(name, None)
         obj.empty_display_type = "PLAIN_AXES"
@@ -551,59 +387,30 @@ def main():
 
     for name, (x, y) in {"WheelFL": (-TRACK / 2, WB / 2), "WheelFR": (TRACK / 2, WB / 2), "WheelRL": (-TRACK / 2, -WB / 2), "WheelRR": (TRACK / 2, -WB / 2)}.items():
         empty(name, (x, y, R))
-    empty("SeatDriver", (-1.45, -0.15, 1.78))
-    empty("LightbarMount", (0, -0.9, H + 0.02))
+    empty("SeatDriver", (-1.25, -0.15, 1.78))
+    empty("LightbarMount", (0, -0.9, car.top_point(-0.9, 0.0)[0].z + 0.02))
 
-    # materials
+    # --- materials ------------------------------------------------------------------------------
     paint = material("Paint", metallic=0.0, roughness=0.22, coat=1.0)
-    for obj, mat in (
-        (body_obj, paint),
-        (glass_obj, material("Glass", roughness=0.03, metallic=0.2)),
-        (trim_obj, material("Trim", roughness=0.35, metallic=0.1)),
-        (interior_obj, material("Interior", roughness=0.75)),
-        (wheel_obj, material("Wheel", roughness=0.4, metallic=0.3)),
-        (plate_front, material("Plate", roughness=0.5)),
-        (plate_rear, bpy.data.materials["Plate"]),
-        (cluster, material("Screen", roughness=0.2, emission=(0.2, 0.5, 1, 1))),
-        (dash, bpy.data.materials["Screen"]),
-    ):
-        obj.data.materials.append(mat)
+    for name, obj in objects.items():
+        if name == "Body" or name.startswith("Body_"):
+            obj.data.materials.append(paint)
+    objects["Glass"].data.materials.append(material("Glass", roughness=0.03, metallic=0.2))
+    objects["Trim"].data.materials.append(material("Trim", roughness=0.35, metallic=0.1))
+    interior_obj.data.materials.append(material("Interior", roughness=0.75))
+    wheel_obj.data.materials.append(material("Wheel", roughness=0.4, metallic=0.3))
+    plate = material("Plate", roughness=0.5)
+    plate_front.data.materials.append(plate)
+    plate_rear.data.materials.append(plate)
+    screen = material("Screen", roughness=0.2, emission=(0.2, 0.5, 1, 1))
+    cluster.data.materials.append(screen)
+    dash.data.materials.append(screen)
     for obj, color in lamps:
         key = "Lamp_%d_%d_%d" % tuple(int(c * 255) for c in color[:3])
-        mat = bpy.data.materials.get(key) or material(key, roughness=0.15, emission=color)
-        obj.data.materials.append(mat)
-    for obj in scene.objects:
-        if obj.type == "MESH" and obj.data.color_attributes:
-            obj.data.color_attributes.active_color = obj.data.color_attributes[0]
-            obj.data.color_attributes.render_color_index = 0
+        obj.data.materials.append(bpy.data.materials.get(key) or material(key, roughness=0.15, emission=color))
 
-    # report
-    report = {}
-    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
-    for obj in scene.objects:
-        if obj.type != "MESH":
-            continue
-        report[obj.name] = len(obj.data.polygons)
-        if obj.name == "Wheel":
-            continue
-        for vtx in obj.data.vertices:
-            lo = Vector(map(min, lo, vtx.co))
-            hi = Vector(map(max, hi, vtx.co))
-    size = hi - lo
-    print("SENTINEL tris", report, "total", sum(report.values()))
-    print("SENTINEL body+trim", report["Body"] + report["Trim"], "interior", report["Interior"], "wheel", report["Wheel"])
-    print("SENTINEL size x=%.2f y=%.2f z(top)=%.2f min z=%.2f  target %.1f x %.1f x %.1f" % (size.x, size.y, hi.z, lo.z, W, L, H))
-    print("SENTINEL objects", len([o for o in scene.objects if o.type == "MESH"]), "meshes")
-
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "sentinel.blend"))
-    out = os.path.join(ROOT, "assets", "export", "sentinel")
-    os.makedirs(out, exist_ok=True)
-    try:
-        bpy.ops.export_scene.gltf(filepath=os.path.join(out, "sentinel.glb"), export_format="GLB", export_apply=True, export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
-    except TypeError:
-        bpy.ops.export_scene.gltf(filepath=os.path.join(out, "sentinel.glb"), export_format="GLB", export_apply=True, export_yup=True)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(out, "sentinel.fbx"), apply_scale_options="FBX_SCALE_UNITS", use_mesh_modifiers=True, object_types={"MESH", "EMPTY"}, colors_type="LINEAR", axis_forward="-Z", axis_up="Y")
-    print("SENTINEL saved and exported")
+    print("SENTINEL stations", len(car.ys), "roof underside at driver %.2f" % (car.top_point(-0.4, -1.45)[0].z - 0.07))
+    carkit.finalize(target="%.1f x %.1f x %.1f (x, y, z)" % (W, L, H), out_dir=os.path.join(ROOT, "assets", "export", "sentinel"), blend_path=os.path.join(HERE, "sentinel.blend"), name="sentinel")
 
 
 main()
