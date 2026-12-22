@@ -46,6 +46,7 @@ MeshBody.EMPTIES = { "WheelFL", "WheelFR", "WheelRL", "WheelRR", "SeatDriver", "
 MeshBody.SHELL = { "Body", "Trim", "Glass", "Interior" }
 MeshBody.PANELS = PartRoles.PANELS
 MeshBody.WHEEL_PARTS = { "WheelRim", "WheelTire", "WheelDisc", "WheelCaliper" }
+MeshBody.REAR_PARTS = { "RearRim", "RearTire", "RearDisc", "RearCaliper" } -- optional: replace the Wheel* ones there
 MeshBody.QUADS = { PlateFront = "Front", PlateRear = "Back", ClusterScreen = "Back", DashScreen = "Back" }
 
 export type Info = {
@@ -85,7 +86,10 @@ local function panelOf(name: string): string?
 end
 
 local function isWheel(instance: Instance): boolean
-	return instance.Name == "Wheel" or table.find(MeshBody.WHEEL_PARTS, instance.Name) ~= nil
+	local name = instance.Name
+	return name == "Wheel"
+		or table.find(MeshBody.WHEEL_PARTS, name) ~= nil
+		or table.find(MeshBody.REAR_PARTS, name) ~= nil
 end
 
 local function isEmpty(instance: Instance): boolean
@@ -210,11 +214,13 @@ function MeshBody.build(
 	local clone = template:Clone()
 	local toBuild = info.frame:Inverse()
 	local wheelTemplates: { BasePart } = {}
+	local wheelNames: { [string]: boolean } = {}
 	local placed: { BasePart } = {}
 	for _, d in clone:GetDescendants() do
 		if d:IsA("BasePart") then
 			if isWheel(d) then
 				table.insert(wheelTemplates, d)
+				wheelNames[d.Name] = true
 			elseif not isEmpty(d) then
 				table.insert(placed, d)
 			end
@@ -277,8 +283,16 @@ function MeshBody.build(
 		anchors[name] = Vector3.new(p.X, p.Y - chassisY, p.Z)
 	end
 	Wheels.rig(kit, wheels, chassis, anchors, function(wheelKit: Kit, wheel: Model, hub: BasePart, name: string)
-		local left = string.sub(name, 2, 2) == "L"
+		local left, rear = string.sub(name, 2, 2) == "L", string.sub(name, 1, 1) == "R"
 		for _, wheelTemplate in wheelTemplates do
+			local part = wheelTemplate.Name -- "Wheel", "WheelRim", "RearRim", ...
+			if string.sub(part, 1, 4) == "Rear" then
+				if not rear then
+					continue
+				end
+			elseif rear and wheelNames["Rear" .. string.sub(part, 6)] then
+				continue
+			end
 			local copy = wheelTemplate:Clone()
 			for _, child in copy:GetChildren() do
 				if child:IsA("Attachment") or child:IsA("JointInstance") or child:IsA("WeldConstraint") then

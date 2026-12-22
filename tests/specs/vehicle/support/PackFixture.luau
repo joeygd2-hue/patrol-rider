@@ -26,7 +26,7 @@ function PackFixture.load(): boolean
 		PackFixture.error = result.stderr
 		return false
 	end
-	for _, id in { "demo", "civ_sedan", "big" } do
+	for _, id in { "demo", "civ_sedan", "big", "detailed" } do
 		sources[id] = {}
 		for _, file in fs.readDir(out .. "/" .. id) do
 			sources[id][string.gsub(file, "%.luau$", "")] = fs.readFile(out .. "/" .. id .. "/" .. file)

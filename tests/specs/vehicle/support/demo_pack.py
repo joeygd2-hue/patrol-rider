@@ -189,6 +189,43 @@ def civilian():
     return parts, wheel_empties()
 
 
+def sheet(name, triangles, lift, colors=None, mirror=False):
+    """A bumpy strip with exactly `triangles` triangles over the right half of the car."""
+    cells = triangles // 2
+    rows = 50
+    columns = -(-cells // rows)
+    u, w = np.meshgrid(np.arange(columns + 1), np.arange(rows + 1), indexing="ij")
+    x, z = w / rows * WIDTH / 2, u / columns * LENGTH - LENGTH / 2
+    verts = np.stack([x, lift + 0.1 * np.sin(u * 0.7) * np.cos(w * 0.5), z], axis=-1).reshape(-1, 3)
+    a = (u[:-1, :-1] * (rows + 1) + w[:-1, :-1]).reshape(-1)[:cells]
+    below = a + rows + 1
+    tris = np.concatenate([np.stack([a, below + 1, a + 1], 1), np.stack([a, below, below + 1], 1)])
+    return meshpack.part(name, verts, tris, None, colors, mirror)
+
+
+def detailed():
+    """The demo car at the size of a real modelled one: Trim close to one mesh's limit,
+    a Body above it, and rear wheels of their own (wider, larger, other brakes)."""
+    parts, empties = car()
+    dark = np.array([20, 20, 22])
+    swap = {
+        "Trim": sheet("Trim", 9_980, 1.0, dark, True),  # 19,960 drawn
+        "Body": sheet("Body", 10_400, 3.0, None, True),  # 20,800 drawn: two meshes
+    }
+    parts = [swap.get(p["name"], p) for p in parts if not p["name"].startswith("Rear")]
+    parts += [
+        wheel("RearTire", RADIUS * 1.05, 1.2, dark, 60),
+        wheel("RearRim", RADIUS * 0.8, 1.24, None, 60),
+        wheel("RearDisc", 0.7, 0.1, np.array([140, 140, 146])),
+        box("RearCaliper", (0.05, 0.1, -0.6), (0.25, 0.5, 0.25), np.array([30, 60, 200])),
+    ]
+    # a fin modelled whole across the centre line: right_half cuts it
+    fin = box("Metal", (0, HEIGHT + 0.1, 3.0), (0.2, 0.2, 0.6), dark)
+    parts = [p for p in parts if p["name"] != "Metal"]
+    parts.append(meshpack.right_half("Metal", fin["verts"], fin["tris"], fin["normals"], fin["colors"]))
+    return parts, empties
+
+
 def lua(value):
     if isinstance(value, dict):
         return "{ " + ", ".join(f'["{k}"] = {lua(v)}' for k, v in value.items()) + " }"
@@ -229,6 +266,7 @@ def main():
         "demo": meshpack.write_pack(out / "demo", parts, empties),
         "civ_sedan": meshpack.write_pack(out / "civ_sedan", *civilian()),
         "big": meshpack.write_pack(out / "big", [big], {}),
+        "detailed": meshpack.write_pack(out / "detailed", *detailed()),
     }
     text = "return { parts = " + lua(expected(parts)) + ", empties = "
     text += lua({k: list(v) + [0] * (6 - len(v)) for k, v in empties.items()})

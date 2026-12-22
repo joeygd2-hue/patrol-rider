@@ -143,7 +143,8 @@ local function addWheels(rig: CarRig)
 			end
 		end
 		local mount = hub:FindFirstChild("Mount")
-		for _, piece in byName[if left then "WheelCaliperL" else "WheelCaliper"] or {} do
+		local caliper = if left then "CaliperL" else "Caliper"
+		for _, piece in (if rear then byName["Rear" .. caliper] else nil) or byName["Wheel" .. caliper] or {} do
 			local part = piece.template:Clone()
 			part.Name = "WheelCaliper"
 			local offset = CFrame.new(piece.offset)

@@ -26,8 +26,8 @@ return function(t)
 		AssetService = env.game:GetService("AssetService")
 	end)
 
-	local function start(id)
-		Packs.install(env, "demo", id or "sentinel")
+	local function start(id, pack)
+		Packs.install(env, pack or "demo", id or "sentinel")
 		Controller = env.require(CLIENT .. "Controllers/CarMeshController")
 		Factory = env.require(CLIENT .. "CarMesh/MeshFactory")
 		Controller.Start(Controller)
@@ -523,6 +523,58 @@ return function(t)
 		local hits = Controller.get(model).set.hits
 		expect(hits.doorR.X).toBeNear(3.42, 0.01)
 		expect(hits.roof.Y).toBeNear(5.2, 0.01)
+	end)
+
+	t.it("takes a pack of real size: Trim near one mesh's limit, Body above it, own rear wheels", function()
+		start("sentinel", "detailed")
+		expect(table.concat(Packs.expect.results.detailed.problems, "; ")).toBe("")
+		local model = spawnCar()
+		track(model)
+		settle(3)
+		local rig = Controller.get(model)
+		expect(rig).never.toBeNil()
+		local count, triangles, byHub = {}, {}, {}
+		for _, part in meshParts(model) do
+			count[part.Name] = (count[part.Name] or 0) + 1
+			triangles[part.Name] = (triangles[part.Name] or 0) + part:GetAttribute("TestTriangles")
+			expect(part:GetAttribute("TestTriangles")).toBeLessOrEqual(20000)
+			local joint = part:FindFirstChild("Joint")
+			if joint and joint.Part0.Name == "Hub" then
+				byHub[joint.Part0.Parent.Name .. part.Name] = part
+			end
+		end
+		expect(count.Trim).toBe(1)
+		expect(triangles.Trim).toBe(19960)
+		expect(count.Body).toBe(2)
+		expect(triangles.Body).toBe(20800)
+		-- the fin was cut in half and mirrored back to its full width
+		local metal = model.MeshCar:FindFirstChild("Metal")
+		expect(metal.Size.X).toBeNear(0.2, 1e-3)
+		for _, side in { "L", "R" } do
+			expect(byHub["F" .. side .. "WheelTire"].Size.Y).toBeNear(2.4, 0.01)
+			expect(byHub["R" .. side .. "WheelTire"]).toBeNil()
+			expect(byHub["R" .. side .. "RearTire"].Size.Y).toBeNear(2.52, 0.01)
+			expect(byHub["R" .. side .. "RearRim"].Size.X).toBeNear(1.24, 0.01)
+			expect(byHub["R" .. side .. "RearDisc"].Size.Y).toBeNear(1.4, 0.01)
+			expect(byHub["R" .. side .. "RearRim"]:GetAttribute("Skin")).toBe("rim")
+		end
+		expect(count.WheelCaliper).toBe(4)
+		expect(count.RearTire).toBe(2)
+		-- rear calipers sit where the rear part has them, on both sides
+		for _, name in { "RL", "RR" } do
+			local hub = model.Wheels[name].Hub
+			local nearest = math.huge
+			for _, part in meshParts(model) do
+				if part.Name == "WheelCaliper" then
+					local at = hub.CFrame.Rotation:Inverse() * (part.CFrame.Position - hub.CFrame.Position)
+					if at.Magnitude < 2 then
+						nearest = at.Z
+					end
+				end
+			end
+			expect(nearest).toBeNear(-0.6, 0.01)
+		end
+		print(string.format("[measure] detailed pack: %d mesh parts", #meshParts(model)))
 	end)
 
 	t.it("an uploaded template wins over the pack", function()

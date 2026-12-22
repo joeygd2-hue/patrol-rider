@@ -57,7 +57,11 @@ LAMPS = [
 PANELS = ["door", "roof", "hood", "trunk", "fascia", "front", "rear", "mirror", "spoiler"]
 SHELL = ["Body", "Trim", "Metal", "Glass", "Interior"]
 QUADS = ["PlateFront", "PlateRear", "ClusterScreen", "DashScreen"]
-WHEELS = ["WheelRim", "WheelTire", "WheelDisc", "WheelCaliper", "RearRim", "RearTire"]
+# Rear* parts are optional: without them the rear axle uses the Wheel* ones.
+WHEELS = [
+    "WheelRim", "WheelTire", "WheelDisc", "WheelCaliper",
+    "RearRim", "RearTire", "RearDisc", "RearCaliper",
+]  # fmt: skip
 MOVING = ["SteeringWheel", "Shifter", "PedalThrottle", "PedalBrake", "NeedleRpm", "NeedleSpeed"]
 # Optional extension: seat / dash / door-card surfaces the loadout recolours (white, like Body).
 INTERIOR = ["Interior_seat", "Interior_dash", "Interior_panel"]
@@ -124,11 +128,6 @@ def part(name: str, verts, tris, normals=None, colors=None, mirror: bool = False
     bad = ~(length > 1e-9)
     n = np.where(bad[:, None], (0.0, 1.0, 0.0), n / np.where(bad, 1.0, length)[:, None])
     c = None if colors is None else _colors_u8(colors, len(v), name)
-    if mirror:
-        if v[:, 0].min() < -1e-3:
-            raise PackError(f"{name}: mirror=True stores the right half, but x goes down to {v[:, 0].min():.3f}")
-        v[:, 0] = np.maximum(v[:, 0], 0.0)
-
     # drop degenerate triangles and unused vertices
     keep = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
     t = t[keep]
@@ -138,6 +137,11 @@ def part(name: str, verts, tris, normals=None, colors=None, mirror: bool = False
         remap[used] = np.arange(len(used))
         v, n, t = v[used], n[used], remap[t]
         c = None if c is None else c[used]
+    if mirror:
+        if v[:, 0].min() < -1e-3:
+            low = v[:, 0].min()
+            raise PackError(f"{name}: mirror=True stores the right half, but x goes down to {low:.3f} (see right_half)")
+        v[:, 0] = np.maximum(v[:, 0], 0.0)
     if len(v) > MAX_VERTS:
         raise PackError(f"{name}: {len(v)} vertices (max {MAX_VERTS}); split the part or decimate")
     return {"name": name, "verts": v, "tris": t, "normals": n, "colors": c, "mirror": bool(mirror)}
@@ -161,18 +165,35 @@ def from_corners(name: str, positions, normals, colors=None, mirror: bool = Fals
 
 
 def right_half(name: str, verts, tris, normals=None, colors=None, eps: float = 1e-4) -> dict:
-    """A mirror part cut from a whole symmetric mesh: keeps the triangles with x >= 0.
-    The mesh must have an edge loop at x = 0 (Blender's Mirror modifier leaves one)."""
-    v = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
+    """A mirror part cut from a whole symmetric mesh: keeps x >= 0. Triangles that
+    cross x = 0 (a roof fin, a centred badge, a bumper without a middle edge loop)
+    are cut there. Also right for a half model with a few pieces over the centre."""
+    v = np.asarray(verts, dtype=np.float64).reshape(-1, 3).copy()
     t = np.asarray(tris, dtype=np.int64).reshape(-1, 3)
-    x = v[:, 0][t]
-    crossing = (x.min(axis=1) < -eps) & (x.max(axis=1) > eps)
-    if crossing.any():
-        raise PackError(f"{name}: {int(crossing.sum())} triangles cross x = 0, cannot take the right half")
-    n = face_normals(v, t) if normals is None else normals
-    v = v.copy()
+    n = face_normals(v, t) if normals is None else np.asarray(normals, dtype=np.float64).reshape(-1, 3)
+    c = None if colors is None else _colors_u8(colors, len(v), name)
     v[np.abs(v[:, 0]) <= eps, 0] = 0.0
-    return part(name, v, t[x.min(axis=1) >= -eps], n, colors, mirror=True)
+    x = v[:, 0][t]
+    crossing = (x.min(axis=1) < 0) & (x.max(axis=1) > 0)
+    # a triangle lying in the centre plane belongs to neither side
+    keep = [t[(x.min(axis=1) >= 0) & (x.max(axis=1) > 0)]]
+    rows = [np.hstack([v, n] + ([c.astype(np.float64)] if c is not None else []))]
+    count = len(v)
+    for tri in t[crossing]:
+        ring = []
+        for i in range(3):
+            a, b = rows[0][tri[i]], rows[0][tri[(i + 1) % 3]]
+            if a[0] >= 0:
+                ring.append(a)
+            if a[0] * b[0] < 0:
+                cut = a + (b - a) * (a[0] / (a[0] - b[0]))
+                cut[0] = 0.0
+                ring.append(cut)
+        rows.append(np.array(ring))
+        keep.append(np.array([[count, count + i, count + i + 1] for i in range(1, len(ring) - 1)]))
+        count += len(ring)
+    row = np.vstack(rows)
+    return part(name, row[:, :3], np.vstack(keep), row[:, 3:6], None if c is None else np.round(row[:, 6:]).astype(int), True)
 
 
 def encode(p: dict) -> bytes:

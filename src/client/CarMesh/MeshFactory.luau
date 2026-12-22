@@ -181,8 +181,8 @@ local function buildCar(pack: Pack, draft: Draft)
 				continue
 			end
 			draft.set.pivots[info.name] = pivot
-		elseif info.name == "WheelCaliper" then
-			addPiece(draft, "WheelCaliperL", found, MeshPack.mirror(mesh))
+		elseif info.name == "WheelCaliper" or info.name == "RearCaliper" then
+			addPiece(draft, info.name .. "L", found, MeshPack.mirror(mesh))
 		end
 		addPiece(draft, info.name, found, mesh)
 	end

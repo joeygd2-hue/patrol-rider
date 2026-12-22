@@ -87,6 +87,8 @@ local roles: { [string]: Role } = {
 }
 roles.RearRim = roles.WheelRim
 roles.RearTire = roles.WheelTire
+roles.RearDisc = roles.WheelDisc
+roles.RearCaliper = roles.WheelCaliper
 for _, panel in PartRoles.PANELS do
 	roles["Body_" .. panel] = role("body", "paint", { panel = panel, shadow = panel ~= "mirror" })
 end
