@@ -37,6 +37,7 @@ export type Arms = {
 	eye: Vector3, -- chassis space
 	folder: Folder,
 	limbs: { Limb },
+	light: Attachment, -- the cabin light
 	meshes: boolean, -- modelled arms, not the stand-ins
 	travel: Hands.Travel,
 }
@@ -178,7 +179,23 @@ function Arms.prepare()
 	MeshFactory.request(Arms.PACK, ARMS.priority, function() end)
 end
 
--- Arms on `chassis` for an eye at `eye` (chassis space), shown at once.
+local function cabinLight(chassis: BasePart, eye: Vector3): Attachment
+	local look = CockpitConfig.CabinLight
+	local at = Instance.new("Attachment")
+	at.Name = "CabinLight"
+	at.Position = eye + look.at
+	local light = Instance.new("PointLight")
+	light.Color = look.color
+	light.Brightness = look.brightness
+	light.Range = look.range
+	light.Shadows = false
+	light.Parent = at
+	at.Parent = chassis
+	return at
+end
+
+-- Arms and cabin light on `chassis` for an eye at `eye` (chassis space), shown
+-- at once.
 function Arms.new(model: Model, chassis: BasePart, eye: Vector3): Arms
 	local folder = Instance.new("Folder")
 	folder.Name = Arms.FOLDER
@@ -187,6 +204,7 @@ function Arms.new(model: Model, chassis: BasePart, eye: Vector3): Arms
 		eye = eye,
 		folder = folder,
 		limbs = {},
+		light = cabinLight(chassis, eye),
 		meshes = false,
 		travel = Hands.travel(),
 	}
@@ -197,6 +215,7 @@ end
 
 function Arms.destroy(arms: Arms)
 	arms.folder:Destroy()
+	arms.light:Destroy()
 	table.clear(arms.limbs)
 end
 

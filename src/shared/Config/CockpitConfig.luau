@@ -109,7 +109,8 @@ CockpitConfig.DISTANCE = 45 -- studs: steering wheels of other cars turn closer 
 CockpitConfig.Hands = {
 	grip = 0.9, -- hand position as a share of the wheel radius
 	angle = 80, -- degrees either side of the top: 90 = quarter to three
-	follow = 100, -- hands turn with the rim up to this many degrees, then let it slide
+	follow = 60, -- hands turn with the rim up to this many degrees, then let it slide
+	-- (100 laid the outer arm straight across the hub at full lock: Studio, 2026-12-22)
 	reach = 0.16, -- seconds for the hand to travel to the lever and back
 	rest = 0.18, -- seconds the hand stays on the lever after a change
 	smoothTime = 0.04,
@@ -119,12 +120,23 @@ CockpitConfig.Hands = {
 
 CockpitConfig.Arms = {
 	shoulder = Vector3.new(0.68, -0.85, 0.2), -- from the eye: aside, up, back; sleeves too close -> lower y
-	bend = 0.94, -- longest reach as a share of the arm's length: elbows look locked -> lower
+	bend = 0.9, -- longest reach as a share of the arm's length: elbows look locked -> lower
 	elbow = Vector3.new(0.55, -1, 0.15), -- where the elbows point: aside, up, back
 	rim = 0.06, -- half the thickness of a modelled wheel's rim
 	priority = 90, -- mesh queue: before the other cars of the street
 	sleeve = Color3.fromRGB(41, 51, 78), -- plain stand-ins while the meshes are built
 	glove = Color3.fromRGB(36, 36, 40),
+}
+
+-- Light on the dashboard, wheel and sleeves in the cockpit view: without it the
+-- cabin is black at night (measured in Studio, 2026-12-22). Only on the own
+-- screen, and only while the view is on.
+--   "cabin glows like a lamp" -> lower brightness; "wheel still black" -> raise it
+CockpitConfig.CabinLight = {
+	at = Vector3.new(0, 0.35, -0.2), -- from the eye: aside, up, back
+	color = Color3.fromRGB(255, 240, 222),
+	brightness = 0.55,
+	range = 7,
 }
 
 -- Cockpit camera ---------------------------------------------------------------

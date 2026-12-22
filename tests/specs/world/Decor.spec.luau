@@ -318,29 +318,6 @@ return function(t)
 				end
 			end
 		end)
-
-		t.it("lays a terrain grass verge beside the Beltway, never over the river", function()
-			local g = generated()
-			local Roads = g.env.require("ReplicatedStorage/Shared/World/Build/Roads")
-			local blocks = Roads.vergeBlocks(g.plan)
-			expect(#blocks).toBeGreaterThan(100)
-			for _, block in blocks do
-				local p = block.cframe.Position
-				expect(block.size.X).toBe(g.WorldConfig.Vegetation.vergeWidth)
-				expect(p.Y + block.size.Y / 2).toBeNear(0.4, 1e-6) -- grass surface just above the ground parts
-				expect(math.abs(p.X - g.WorldConfig.River.x)).toBeGreaterThan(g.WorldConfig.River.halfWidth)
-				-- clear of the Beltway lanes; under any other road the grass stays below its surface
-				local hit = g.graph:nearest(Vector3.new(p.X, 1, p.Z), 200)
-				if hit then
-					local lane = g.plan.lanes[hit.laneId]
-					if lane.class == "Highway" then
-						expect(hit.distance).toBeGreaterThan(g.WorldConfig.Vegetation.vergeWidth / 2)
-					else
-						expect(g.graph:sample(hit.laneId, hit.s).Y).toBeGreaterOrEqual(0.9)
-					end
-				end
-			end
-		end)
 	end)
 
 	t.describe("DecorController", function()

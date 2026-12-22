@@ -493,9 +493,15 @@ return function(t)
 			end
 		end
 		expect(glass.LocalTransparencyModifier).toBeGreaterThan(0.5)
+		-- the dashboard is lit at night: one light by the driver's head, gone with the view
+		local lamp = s.root:FindFirstChild("CabinLight")
+		expect(lamp ~= nil).toBe(true)
+		expect((lamp.Position - at).Magnitude).toBeLessThan(1.2)
+		expect(lamp.PointLight.Range).toBeGreaterOrEqual(5)
 
 		s.controllers.CameraController.setMode("chase")
 		s.env.advance(s.dt, 5)
+		expect(s.root:FindFirstChild("CabinLight")).toBe(nil)
 		expect(character.Head.LocalTransparencyModifier).toBe(0)
 		expect(glass.LocalTransparencyModifier).toBe(0)
 	end)
