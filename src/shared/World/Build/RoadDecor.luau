@@ -29,11 +29,6 @@ local RoadDecor = {}
 -- the urban noise walls.
 -- `emit(kind, cframe, size, variant)`. Pure; same runs as the builder.
 
--- The carriageway of a median-separated pair that emits the shared median's
--- glare screens: exactly one of two opposite directions points along this
--- fixed axis (a skewed axis, so no straight of the loop is perpendicular).
-local GLARE_AXIS = Vector3.new(1, 0, 0.37).Unit
-
 function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
 	local rampCells = RoadMath.classCells(plan, "Ramp")
 	local city = RoadMath.cityCells(plan)
@@ -97,8 +92,8 @@ function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> 
 						s += F.postSpacing
 					end
 				end
-				-- anti-glare panels on the median wall (one carriageway of the pair)
-				if direction:Dot(GLARE_AXIS) > 0 then
+				-- anti-glare panels on the median wall
+				if RoadMath.ownsMedian(road) then
 					local g = SIDE.glareSize
 					local centreLine = RoadMath.rightOf(a, b) * -half
 					local yaw = CFrame.Angles(0, math.rad(SIDE.glareYaw), 0)
@@ -113,7 +108,8 @@ function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> 
 				-- posts on the road face of urban noise walls (wall at half + 6)
 				local urban = RoadMath.nearCity(city, (a + b) / 2 + RoadMath.rightOf(a, b) * (half + 200))
 				if urban then
-					local wallFace = RoadMath.rightOf(a, b) * (half + 6 - 0.4 - SIDE.noiseWallPostSize.X / 2)
+					local wallFace = RoadMath.rightOf(a, b)
+						* (half + F.noiseWallOut - F.noiseWallThick / 2 - SIDE.noiseWallPostSize.X / 2)
 					local postSize =
 						Vector3.new(SIDE.noiseWallPostSize.X, VEG.noiseWallHeight + 0.6, SIDE.noiseWallPostSize.Z)
 					for _, span in rails do

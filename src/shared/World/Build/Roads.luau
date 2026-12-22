@@ -221,6 +221,7 @@ local function highwayRoad(
 	local half = width / 2
 	local tunnel = road.tunnel == true
 	local elevated = road.elevated == true
+	local median = RoadMath.ownsMedian(road)
 	local thickness = if elevated then DECK_THICKNESS else ROAD_THICKNESS
 	local lanes = road.lanesPerDirection
 	local stations = data.stations
@@ -277,26 +278,28 @@ local function highwayRoad(
 			)
 		end
 		-- concrete median barrier on the loop centre line, F-shape approximated
-		-- by a sloped (grime-darkened) base and a stem; each side builds half
-		kit:slab("Barriers", a, b, F.barrierBaseHalf, F.barrierBaseHeight + 1, {
-			color = F.barrierBase,
-			material = Enum.Material.Concrete,
-			collide = true,
-			lateral = -half + F.barrierBaseHalf / 2,
-			raise = F.barrierBaseHeight,
-			extend = extend,
-			name = "BarrierBase",
-		})
-		kit:slab("Barriers", a, b, F.barrierStemHalf, F.barrierHeight - F.barrierBaseHeight + 0.2, {
-			color = C.Concrete,
-			material = Enum.Material.Concrete,
-			collide = true,
-			lateral = -half + F.barrierStemHalf / 2,
-			raise = F.barrierHeight,
-			extend = extend,
-			shadow = true,
-			name = "BarrierStem",
-		})
+		-- by a grime-darkened base and a stem; the inner carriageway builds it
+		if median then
+			kit:slab("Barriers", a, b, F.barrierBaseHalf * 2, F.barrierBaseHeight + 1, {
+				color = F.barrierBase,
+				material = Enum.Material.Concrete,
+				collide = true,
+				lateral = -half,
+				raise = F.barrierBaseHeight,
+				extend = extend,
+				name = "BarrierBase",
+			})
+			kit:slab("Barriers", a, b, F.barrierStemHalf * 2, F.barrierHeight - F.barrierBaseHeight + 0.2, {
+				color = C.Concrete,
+				material = Enum.Material.Concrete,
+				collide = true,
+				lateral = -half,
+				raise = F.barrierHeight,
+				extend = extend,
+				shadow = true,
+				name = "BarrierStem",
+			})
+		end
 		if tunnel then
 			Structures.tunnelRun(kit, a, b, half, extend, travelled, stations)
 		elseif lanes == HW.lanes then
@@ -311,30 +314,23 @@ local function highwayRoad(
 					-- noise wall behind the rail facing the city (alternating panel colours)
 					wallIndex += 1
 					local colors = VEG.noiseWallColors
-					kit:slab("Guardrails", p0, p1, 0.8, VEG.noiseWallHeight + 1, {
+					kit:slab("Guardrails", p0, p1, F.noiseWallThick, VEG.noiseWallHeight + 1, {
 						color = colors[(wallIndex + math.floor(a.X / 97)) % #colors + 1],
 						material = Enum.Material.Concrete,
 						collide = true,
-						lateral = half + 6,
+						lateral = half + F.noiseWallOut,
 						raise = VEG.noiseWallHeight,
 						shadow = true,
 						name = "NoiseWall",
 					})
 				end
-				kit:slab("Guardrails", p0, p1, 0.3, F.railHeight, {
+				kit:slab("Guardrails", p0, p1, F.railThick, F.railHeight, {
 					color = F.railColor,
 					material = Enum.Material.Metal,
 					collide = true,
-					lateral = half - 0.25,
+					lateral = half + F.railOffset,
 					raise = F.railTop,
 					name = "GuardRail",
-				})
-				kit:slab("Guardrails", p0, p1, 0.35, 0.2, {
-					color = F.lipColor,
-					material = Enum.Material.Metal,
-					lateral = half - 0.25,
-					raise = F.railTop - 0.55,
-					name = "RailLip",
 				})
 			end
 		end

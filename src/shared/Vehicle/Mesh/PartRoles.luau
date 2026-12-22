@@ -23,6 +23,8 @@ export type Role = {
 	near: boolean, -- drawn only on nearby cars
 }
 
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
+
 local PartRoles = {}
 
 PartRoles.PANELS = { "door", "roof", "hood", "trunk", "fascia", "front", "rear", "mirror", "spoiler" }
@@ -126,6 +128,15 @@ function PartRoles.equipment(piece: string): Role
 		return role("body", "vertex", { reflectance = 0.08, shadow = true })
 	elseif DRIVER[piece] then
 		return role("body", "vertex", { near = true })
+	end
+	local road = RoadKitConfig.looks[piece]
+	if road then -- road furniture (pack `kit_road`)
+		return role("body", "vertex", {
+			material = road.material,
+			color = road.color,
+			shadow = road.shadow,
+			reflectance = road.reflectance or 0,
+		})
 	end
 	return role("light", "light", { material = Enum.Material.Glass })
 end

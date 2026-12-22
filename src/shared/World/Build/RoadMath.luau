@@ -56,6 +56,14 @@ function RoadMath.runs(points: { Vector3 }, tolerance: number): { Run }
 	return result
 end
 
+-- True for the carriageway that builds the shared median (barrier, screens):
+-- the inner ring, which runs clockwise round the origin without a gap. One
+-- owner keeps the two halves of the median on the same line in bends. Pure.
+function RoadMath.ownsMedian(road: PlanTypes.Road): boolean
+	local a, b = road.points[1], road.points[2]
+	return road.class == "Highway" and a.X * (b.Z - a.Z) - a.Z * (b.X - a.X) > 0
+end
+
 --[[
 	How far each run of a road reaches past its two joints, so the outer edges
 	of a horizontal turn close without a gap: half the width × tan(turn / 2),

@@ -364,7 +364,7 @@ return function(t)
 			expect(w.builder.kit.counts.CatsEyes).toBeNil()
 		end)
 
-		t.it("profiles the median barrier and splits the guardrail into rail and lip", function()
+		t.it("profiles the median barrier and builds a plain rail inside the modelled one", function()
 			local w = built()
 			local F = w.WorldConfig.Furniture
 			local names = {}
@@ -372,26 +372,22 @@ return function(t)
 				names[part.Name] = (names[part.Name] or 0) + 1
 				expect(part.CanCollide).toBe(true)
 				if part.Name == "BarrierStem" then
-					expect(part.Size.X).toBeNear(F.barrierStemHalf, 1e-3)
+					expect(part.Size.X).toBeNear(F.barrierStemHalf * 2, 1e-3)
 				elseif part.Name == "BarrierBase" then
-					expect(part.Size.X).toBeNear(F.barrierBaseHalf, 1e-3)
+					expect(part.Size.X).toBeNear(F.barrierBaseHalf * 2, 1e-3)
 				end
 			end
 			expect(names.BarrierStem).toBeGreaterThan(100)
 			expect(names.BarrierBase).toBe(names.BarrierStem)
-			local rails, lips = 0, 0
+			local rails = 0
 			for _, part in partsIn(w.folder.Guardrails) do
 				if part.Name == "GuardRail" then
 					rails += 1
 					expect(part.CanCollide).toBe(true)
 					expect(part.Size.Y).toBeNear(F.railHeight, 1e-3)
-				elseif part.Name == "RailLip" then
-					lips += 1
-					expect(part.CanCollide).toBe(false)
 				end
 			end
 			expect(rails).toBeGreaterThan(50)
-			expect(lips).toBe(rails)
 			-- noise walls only next to the city, behind the rail, collidable
 			for _, part in partsIn(w.folder.Guardrails) do
 				if part.Name == "NoiseWall" then
