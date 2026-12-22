@@ -117,3 +117,12 @@ No photo of the right-hand side? A mirrored copy of a left-hand photo is a full 
 `CIVS` at the top says which police car a body comes from, which wheels it gets and which police parts are left out; `--parts` lists the loose pieces
 with their places. Run it again after the police car changed. A new body type also needs an entry in `src/shared/Config/CivilianVehicles.luau` with the
 size of the car. The loader merges a pack into ten parts at most and draws the windows opaque.
+
+## Vans, trucks and buses
+
+`python big.py <van | boxtruck | bus | semi>` builds the large traffic vehicles without photos on the desk: `solid.py` makes a solid from the side, top and
+front outline (`both` cuts them with one edge radius, `either` melts two solids together, `lean` slopes a curved windscreen), `nets` turns it into a mesh
+with smooth normals, and the usual cuts of the kit add windows, doors, lamps and grilles. Sizes are the published ones, in the comment of each function.
+`--raw --cache x.pkl` gives a quick look without reduction; look at it with `preview.py x.pkl out.jpg free --eye=<eye x,y,z>,<target x,y,z>,<lens>`.
+The left side of the van and the bus is built separately, their doors are only on the right.
+Two things to know: faces of two boxes must not lie in the same plane (they flicker), and a cut takes the surface away, so cut doors before a window band that crosses them.
