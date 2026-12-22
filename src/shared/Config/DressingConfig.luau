@@ -29,6 +29,7 @@ export type LightDef = {
 	brightness: number,
 	angle: number?, -- Spot only
 	face: Enum.NormalId?, -- Spot only: face of the part the cone leaves from
+	drop: number?, -- studs below the part's centre, for a light that shines up at it
 }
 
 export type BlinkDef = { hz: number, duty: number, nightOnly: boolean }
@@ -306,6 +307,16 @@ DressingConfig.Looks = looks
 
 -- Lights (only the nearest `budget.lights` are alive, at night).
 local lights: { [string]: LightDef } = {
+	-- under every piece of raised road, or its underside is a black slab over a
+	-- lit street (engine-tested: range 60, brightness 0.9)
+	--   "raised roads float like flat boxes" -> raise DeckUnder.brightness
+	DeckUnder = {
+		kind = "Point",
+		color = Color3.fromRGB(255, 218, 140),
+		range = 60,
+		brightness = 0.9,
+		drop = 14,
+	},
 	--   "stadium pitch too dark at night"     -> raise StadiumFlood.brightness
 	StadiumFlood = {
 		kind = "Spot",
@@ -643,7 +654,7 @@ DressingConfig.parked = {
 	bodies = { "sedan", "midsize", "charger", "suv", "coupe", "muscle", "compact", "hatchback", "van" }, -- fit a 9 x 19 stall
 	stallWidth = 9.5,
 	stallDepth = 19,
-	occupancy = 0.54,
+	occupancy = 0.55,
 	driveway = 0.45, -- share of houses with a car on a pad beside them
 	collide = true, -- parked cars block the player (their Body part only)
 	stripPlates = true, -- drop the plate SurfaceGui (saves 2 instances per car)

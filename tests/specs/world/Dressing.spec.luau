@@ -620,7 +620,12 @@ return function(t)
 					night.peakFrame
 				)
 			)
-			expect(night.instances).toBeLessOrEqual(Config.budget.cellInstances + Config.budget.landmarkInstances)
+			-- the total holds all three classes, each with a budget of its own
+			-- (the city beside the Beltway is the third)
+			local budget = Config.budget
+			expect(night.instances).toBeLessOrEqual(
+				budget.cellInstances + budget.skylineInstances + budget.landmarkInstances
+			)
 			expect(night.guis).toBeLessOrEqual(Config.budget.guis)
 
 			print(

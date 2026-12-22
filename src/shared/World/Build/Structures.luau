@@ -188,7 +188,12 @@ function Structures.tunnelRun(
 				light.Color = T.lightColor
 				light.Shadows = false
 				light.Enabled = false -- the client enables the nearest few
-				light.Parent = lamp
+				-- hangs off the wall, toward the road
+				local hook = Instance.new("Attachment")
+				hook.Name = "LightHook"
+				hook.Position = Vector3.new(if lineIndex == 1 then -T.lightOff.X else T.lightOff.X, T.lightOff.Y, 0)
+				hook.Parent = lamp
+				light.Parent = hook
 				lamp:AddTag(WorldConfig.Tags.TunnelLight)
 			end
 		end

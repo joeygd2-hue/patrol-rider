@@ -283,13 +283,16 @@ WorldConfig.Tunnel = {
 	rampLength = 50,
 	rampSpacing = 6,
 	rampLampLength = 4.5,
-	lightEvery = 5,
+	lightEvery = 3,
 	rampLightEvery = 2,
 	lampColor = Color3.fromRGB(255, 232, 196),
-	lightColor = Color3.fromRGB(255, 206, 140),
-	lightRange = 34,
-	lightBrightness = 1.8,
-	-- Walls (NightLook.tunnelAmbient is the matching teal wash):
+	-- Engine-tested on the local session's test road: the light hangs off the
+	-- wall; right on the lens it only lit the ceiling.
+	lightColor = Color3.fromRGB(255, 214, 160),
+	lightRange = 46,
+	lightBrightness = 1.2,
+	lightOff = Vector3.new(5, -3.5, 0), -- from the lens: toward the road, down
+	-- Walls (their colour comes from the paint, NightLook.tunnelAmbient is neutral):
 	--   walls read black             -> raise tileColor / ribColor together
 	--   walls read grey, not green   -> more G/B in tileColor
 	--   ribs flicker at speed        -> ribEvery up, or ribColor closer to tileColor
@@ -302,8 +305,8 @@ WorldConfig.Tunnel = {
 	ribColor = Color3.fromRGB(34, 124, 106),
 	ribEvery = 2.2, -- client decor: long ribs up both walls
 	ribSize = Vector2.new(0.3, 0.55), -- depth, height
-	maxLights = 16,
-	lowMaxLights = 4,
+	maxLights = 24,
+	lowMaxLights = 6,
 	lightDistance = 260,
 	exposureBoost = 0.3,
 	exposureBlend = 1.5,
@@ -456,8 +459,8 @@ WorldConfig.Colors = {
 	Window = Color3.fromRGB(255, 214, 150),
 	WindowDay = Color3.fromRGB(70, 90, 110),
 	TunnelLight = Color3.fromRGB(255, 190, 110),
-	StreetLight = Color3.fromRGB(255, 176, 92), -- sodium lamp lens, lit
-	SodiumLight = Color3.fromRGB(255, 190, 120), -- sodium SpotLight colour
+	StreetLight = Color3.fromRGB(255, 206, 116), -- sodium lamp lens, lit
+	SodiumLight = Color3.fromRGB(255, 212, 118), -- sodium SpotLight colour
 	LedLamp = Color3.fromRGB(236, 242, 255), -- LED lamp lens, lit (downtown)
 	LedLight = Color3.fromRGB(225, 235, 255), -- LED SpotLight colour
 	LampOff = Color3.fromRGB(70, 70, 72), -- unlit lens
@@ -470,41 +473,42 @@ WorldConfig.Colors = {
 -- graphicsLow. `kinds` are selected by the lens attribute `Lamp`.
 export type LampKind = { lens: Color3, light: Color3, range: number, brightness: number, angle: number }
 local lampKinds: { [string]: LampKind } = {
-	-- Double-arm lamps on the Beltway median. Values from the local session's
-	-- test road in Studio (docs/studio/2026-12-22-expressway): at brightness 2.6
-	-- everything blew out, at 1.25 the road went dark.
+	-- Double-arm lamps on the Beltway median. Values measured in Studio against
+	-- the owner's recording (docs/studio/2026-12-22-reference-research): the
+	-- lamps are the yellow source, their pools overlap at 100 studs spacing.
+	-- road orange -> raise G; picture sickly green -> raise R:G and B.
 	highway = {
 		lens = WorldConfig.Colors.StreetLight,
-		light = Color3.fromRGB(255, 178, 92),
+		light = Color3.fromRGB(255, 218, 106),
 		range = 118,
-		brightness = 1.8,
+		brightness = 2.1,
 		angle = 158,
 	},
 	sodium = {
 		lens = WorldConfig.Colors.StreetLight,
 		light = WorldConfig.Colors.SodiumLight,
-		range = 64,
+		range = 98,
 		brightness = 1.7,
-		angle = 140,
+		angle = 150,
 	},
 	led = {
 		lens = WorldConfig.Colors.LedLamp,
 		light = WorldConfig.Colors.LedLight,
-		range = 60,
-		brightness = 1.5,
-		angle = 135,
+		range = 94,
+		brightness = 1.6,
+		angle = 148,
 	},
 	-- white floods over the staging area: the start must read as a lit place
 	yard = {
 		lens = WorldConfig.Colors.LedLamp,
 		light = WorldConfig.Colors.LedLight,
-		range = 86,
-		brightness = 2.2,
+		range = 100,
+		brightness = 1.7,
 		angle = 150,
 	},
 }
--- The night wash (NightLook) alone leaves the asphalt nearly black in the
--- engine (docs/studio/2026-12-22-round2-first-look/04), so the lamps light the
+-- The ambient (NightLook) alone leaves the asphalt nearly black, on purpose:
+-- what no lamp reaches is dark, as in the owner's recording. The lamps light the
 -- road: every lamp ahead within `maxDistance`, up to `maxActive`, and only
 -- `behind` studs of those behind the camera. Road dark far ahead -> raise both;
 -- frame time too high beside the lamps -> lower `maxActive` first.
@@ -574,30 +578,31 @@ WorldConfig.BootBudget = {
 	roadJobLength = 700,
 }
 
--- Night look (owner recordings 2026-12-21 and 2026-12-22; Ghost Driver recipe
--- in our own values): a flat warm sodium WASH on everything lit (roads,
--- barriers, overpass undersides, facades) with no black gaps, a dark navy
--- sky with faint clouds and stars, and distant things fading into dark navy
--- haze (tree and skyline silhouettes, no bright horizon band). The wash is
--- the outdoor/indoor ambient plus a warm grade, so it costs no lights; the
--- nearest street lamps only add soft pools on top. Read by EnvironmentKeys
--- (night key) and WorldService (boot lighting).
+-- Night look, measured in Studio against the owner's recordings
+-- (docs/studio/2026-12-22-reference-research, 2026-12-22-main-round3): the
+-- ambient is neutral and low, the street lamps are the one yellow source. What
+-- a lamp reaches is olive yellow, what none reaches is nearly black, the sky
+-- is dark navy and distant things fade into it. An earlier version made the
+-- ambient itself yellow: white cars glowed and nothing was ever dark.
+-- Read by EnvironmentKeys (night key) and WorldService (boot lighting).
 -- Targets on screen (capture colours): lit asphalt ~ (80-100, 65-86, 20),
 -- overpass undersides ~ (91, 91, 57), sky ~ (10, 15, 28).
 WorldConfig.NightLook = {
-	-- Lighting.OutdoorAmbient: THE wash on everything open to the sky.
-	-- road / barriers too dark, black between lamps -> raise all three
-	-- channels; wash too green/olive -> lower G; too orange -> raise G and B;
-	-- grass and trees glow yellow -> lower Colors.Grass / Vegetation colours.
-	outdoorAmbient = Color3.fromRGB(165, 140, 80),
+	-- Lighting.OutdoorAmbient: everything open to the sky. Neutral: colour
+	-- belongs to the lamps. Tested between (52, 52, 60) (closest to the
+	-- recording) and (84, 80, 80).
+	-- black between the lamps of a side street -> raise the lamp's range first,
+	-- then all three channels.
+	outdoorAmbient = Color3.fromRGB(62, 61, 67),
 	-- Lighting.Ambient: under roofs (overpass undersides, tunnels, building
 	-- interiors). overpass undersides black -> raise; tunnels too yellow ->
 	-- see tunnelAmbient.
-	indoorAmbient = Color3.fromRGB(120, 104, 64),
-	-- inside a tunnel (camera under a TunnelRoof) Ambient eases to this
-	-- teal-green (the reference tunnel: teal walls, warm ceiling strip).
-	-- tunnel walls too dark -> raise; too green -> lower G.
-	tunnelAmbient = Color3.fromRGB(70, 118, 104),
+	indoorAmbient = Color3.fromRGB(50, 49, 53),
+	-- inside a tunnel (camera under a TunnelRoof) Ambient eases to this. The
+	-- green belongs to the walls' paint: a green ambient turned the car and the
+	-- lane lines green too.
+	-- tunnel too dark between lamps -> raise Tunnel.lightBrightness, then this.
+	tunnelAmbient = Color3.fromRGB(60, 60, 63),
 	-- Lighting.Brightness (moonlight). hard moon shadows streak the road ->
 	-- lower; buildings flat with no shape -> raise. Rain/overcast scale it 0.6.
 	moonBrightness = 0.7,
@@ -607,7 +612,8 @@ WorldConfig.NightLook = {
 	skyDiffuse = 0.12,
 	-- ExposureCompensation. everything too dark -> raise; sky turns grey or
 	-- the horizon glows -> lower and raise outdoorAmbient instead.
-	exposure = 0.6,
+	-- White paint glows -> lower; unlit walls pure black -> raise (floor 0.3).
+	exposure = 0.3,
 	shadowSoftness = 0.3,
 	-- Atmosphere. distant city / terrain too visible and flat -> raise
 	-- hazeDensity; the road 200 studs ahead already foggy -> lower it.
@@ -628,16 +634,16 @@ WorldConfig.NightLook = {
 	stars = 2000, -- Sky.StarCount
 	-- Bloom: lamps and windows bloom, the washed road never does.
 	-- road / barriers glow -> raise bloomThreshold; lamps look dull -> lower it.
-	bloomIntensity = 0.9,
-	bloomSize = 28,
-	bloomThreshold = 0.95,
+	bloomIntensity = 0.5,
+	bloomSize = 24,
+	bloomThreshold = 1.45,
 	-- ColorCorrection: warm, punchy grade. picture looks grey and flat ->
 	-- raise gradeContrast; sky turns olive -> make gradeTint less yellow
 	-- (raise its B).
 	gradeBrightness = 0,
 	gradeContrast = 0.16,
-	gradeSaturation = 0.1,
-	gradeTint = Color3.fromRGB(255, 238, 205),
+	gradeSaturation = -0.04,
+	gradeTint = Color3.fromRGB(255, 246, 232),
 	-- Ground off the road at night (grass tiles and Terrain grass, client
 	-- only): darker than the washed road so the carriageway leads the eye,
 	-- never black. Kept in the albedo midtones (>= ~50 sRGB, darker than
@@ -936,7 +942,7 @@ WorldConfig.Facades = {
 		house = { atlas = "facade_b", studs = Vector2.new(48, 96), cells = Vector2.new(6, 8) },
 	} :: { [string]: { atlas: string, studs: Vector2, cells: Vector2 } },
 	coolLooks = { facadeCool = true, facadeWhite = true } :: { [string]: boolean },
-	nightBrightness = 1.6,
+	nightBrightness = 2,
 }
 
 -- Houses (first-run problem 3): plaster body, a gable roof of two wedges

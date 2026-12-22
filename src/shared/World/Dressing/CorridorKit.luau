@@ -239,13 +239,14 @@ function CorridorKit.deck(P: Collector, deck: Corridor.Deck)
 		solid(
 			P:box("DeckConcrete", frame * CFrame.new(0, 3 - D.thick / 2, 0), Vector3.new(D.width, D.thick, length + 3))
 		)
-		solid(
+		local girder = solid(
 			P:box(
 				"DeckConcrete",
 				frame * CFrame.new(0, 3 - D.thick - D.girder / 2, 0),
 				Vector3.new(D.girderWidth, D.girder, length + 2)
 			)
 		)
+		girder.light = "DeckUnder"
 	end
 	for _, bent in deck.bents do
 		local under = bent.position.Y + 3 - D.thick - D.girder
