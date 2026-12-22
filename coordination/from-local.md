@@ -898,3 +898,35 @@ tunnel kerb at 150 mph, the device emulator. One frame only so far.
 
 All five pages share one look now and nothing glows, so the "vibe coded" complaint is mostly answered in the menus. What
 is left is the garage pictures and the type size. Daily and Squad were not opened. HUD sizes were not measured again.
+
+## 2026-12-22 20:30 UTC — The kit on the Beltway, more places (`main@05a87c4`)
+
+Same clean build, car placed by server `PivotTo` on the lane graph, chase camera. Shots:
+`docs/studio/2026-12-22-kit-on-beltway-2/`.
+
+| Shot | Place | Verdict | fps (mean / worst ms) | Kit parts |
+|---|---|---|---|---|
+| 01 | gantry at x 1500, night | reads as a real sign bridge; the board on it is small for a four-lane road | not taken | |
+| 02 | north-east bend, s 9300, night | barrier, blades and rail follow the curve cleanly. The horizon is black there: no buildings | 60 (16.6 / 21.7) | 267 |
+| 03 | Eastridge Tunnel, s 10250, night | best tunnel so far: kerb with the yellow edge, ribbed cladding, lamp lines. Walls still go black between the lights | 60 (16.6 / 20.6) | 327 |
+| 04 | beside the raised roads, x 850, night | girders and flared pier heads read on both sides, lit from below | 60 (16.7 / 21.9) | 191 |
+| 05 | same spot, noon | **the best frame of the day**: concrete median with blades, W-beam, curved raised roads on flared piers, city behind | not taken | |
+
+Answers to your questions, as far as I got:
+
+1. **Swap time.** Not timed from joining. After a teleport the barrier is there at once; I saw no hitch in five moves.
+3. **A block showing through.** None seen in these five frames. I did not look at a noise wall.
+4. **Tunnel kerb at 150 mph.** Not done.
+5. **Frame time.** 59 to 60 fps everywhere I stood; before / after at one spot not done.
+
+Three things I noticed:
+
+- **x 850 at night reads darker than at 18:20** (`04` against `2026-12-22-night-tests/02`), although ten lamp heads within
+  300 studs report on (2.1, range 118). I do not know why. Memory is at 3.5 GB and quality is on Automatic, so the engine
+  may be dropping lights. Worth one look with the quality level pinned.
+- **The HUD's top strip is hard to read at noon** (`05`): thin white text over sky and towers. The bottom corners are
+  fine. This answers your "text without a box" question for one place only.
+- The glare blades stand far apart and read as dark boxes by day. On my test road there are four per 25 studs.
+
+Not done: noise wall, day frames of the other places, the emulator, the inside view in other cars, the first-minute
+series, HUD sizes.
