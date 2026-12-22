@@ -76,6 +76,7 @@ class Cabin:
     back, head = 24.0, 1165                                                # backrest angle, top of the head restraint
     floor, tunnel_w, console_y = 255, 250, 590
     rear_seat, rear_z, shelf = True, 2380, None                            # shelf: rear corner (x, y, z) of the parcel shelf, keep it below the boot lid
+    hood_rise, hood_out, cluster_at = 0., 58., (-50., -12.)               # hood over the dials: extra height, overhang towards the driver; dials from (dash_top, dash_z1)
     screen, cluster = (268, 108), (300, 112)
     cowl = (575, 690)                                                      # z of the windscreen base: centre, corner
     accent, seat_color, seat_mid, trim = (206, 96, 34), (30, 30, 33), (206, 96, 34), CARBON
@@ -99,8 +100,8 @@ def dash_classic(c):
     """Wide flat saloon dashboard: soft top, hooded dials, radio and climate stack, plain vents, glovebox."""
     out = []; x = np.array([-1, -.94, -.84, -.74, -.62, -.48, -.34, -.24, -.16, -.06, .08, .24, .42, .62, .82, .94, 1.]) * c.dash_half; hood = np.exp(-((x - c.driver) / 262) ** 6); T, z0, z1 = c.dash_top, c.dash_z0, c.dash_z1
     end = np.abs(x) / c.dash_half; back = 40 * end ** 6; rows = []; mid = np.exp(-(x / 190) ** 8)
-    prof = [(0, 4, 0), (0, 8, 2), (z0 + 170, 6, 14), (z1 - 80, 2, 34), (z1 - 30, -4, 36), (z1 - 14, -16, 27), (z1 - 26, -34, -2), (z1 - 36, -54, 0), (z1 - 26, -92, 0), (z1 - 14, -128, 0), (z1 - 18, -200, 0), (z1 - 46, -262, 0), (z1 - 120, -340, 0)]
-    for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h, (z - back + (hood * 58 if 3 <= i <= 5 else 0) + (mid * 16 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
+    prof = [(0, 4, 0), (0, 8, 2), (z0 + 170, 6, 14), (z1 - 80, 2, 34), (z1 - 30, -4, 36), (z1 - 14, -16, 27), (z1 - 26, -34, -2), (z1 - 36, -54, 0), (z1 - 26, -92, 0), (z1 - 14, -128, 0), (z1 - 18, -200, 0), (z1 - 46, -262, 0), (z1 - 120, -340, 0)]; lift = c.hood_rise * np.array([0, 0, .35, 1, 1, 1, 2, 1, .3, 0, 0, 0, 0])
+    for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * (h + lift[i]), (z - back + (hood * c.hood_out if 3 <= i <= 5 else 0) + (mid * 16 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
     col = np.array([c.upper] * 8 + [c.lower] * 5, float)[:, None].repeat(len(x), 1); out.append(grid(np.array(rows), col, hard=34, toward=(0, 1500, 1500))); f = facing(6); z = z1 + 4
     vent = lambda p, a, w, h: [plate(rrect(w, h, 8, 3), 22, p, a, (26, 26, 28), 3), plate(rrect(w - 14, h - 14, 5, 3), 3, np.add(p, a @ (0, 0, 1.5)), a, (5, 5, 6))] + [box((w - 18, 3, 10), np.add(p, a @ (0, r, 3)), 1, a).color(rgb((40, 40, 43))) for r in np.linspace(-h / 2 + 15, h / 2 - 15, 4)] + [box((3, h - 18, 8), np.add(p, a @ (q, 0, 2)), 1, a).color(rgb((40, 40, 43))) for q in (-w * .22, w * .22)]
     out.append(plate(rrect(318, 262, 14, 3), 26, (0, T - 172, z), f, (30, 31, 34), 4))
@@ -221,7 +222,7 @@ def dashboard(c):
 def screens(c):
     """Bezels (static) and the two screen quads the game draws on."""
     y, z = c.dash_top, c.dash_z1; w, h = c.cluster; W, H = c.screen; out = []
-    a = facing(13); p = np.array([c.driver, y - 50, z - 12.]); b = facing(9, -7); q = np.array([-6., y + 10, z - 4]) if c.style == 'modern' else np.array([0., y - 30, z + 2])
+    a = facing(13); p = np.array([c.driver, y + c.cluster_at[0], z + c.cluster_at[1]]); b = facing(9, -7); q = np.array([-6., y + 10, z - 4]) if c.style == 'modern' else np.array([0., y - 30, z + 2])
     out.append(plate(rrect(w + 44, h + 26, 18, 3), 30, p, a, PIANO, 3)); out.append(plate(rrect(W + 20, H + 18, 9, 3), 16, q, b, PIANO, 2.5)); out.append(box((W * .5, 60, 26), q + (0, -40, -26), 6, b).color(rgb(LOW)))
     if c.style == 'modern':   # one piece of black glass from the cluster to the centre screen
         x0, x1 = p[0] + w / 2 + 6, q[0] - W / 2; out.append(grid([[(x0, p[1] + 60, p[2] - 30), (x1, q[1] + 52, q[2] - 6)], [(x0, p[1] - 58, p[2] + 24), (x1, q[1] - 56, q[2] + 10)]], PIANO, toward=(c.driver, 1100, 1700)))

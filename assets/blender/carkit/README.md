@@ -27,6 +27,8 @@ Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` an
      Leave wheels out of photos where they are steered. A lowered car gets `"drop": <mm>` in its photo entry.
    - A point seen in one photo only does not measure anything. Points on **both** sides of the same photo (`O` and `O2`) do; every photo needs a few.
    - Fix the nose and the tail on the centre line at the published length (`"fix": [0, null, z]`), and give a focal length only if you know it from EXIF.
+   - The points agree, but a line that crosses the car lies differently on its left and right half: trace whole lines as `lines` in the fit file and run
+     `python linefit.py cars/<id>_fit.json` (15 seconds, after `photofit.py`). It bends the cameras until every line is one symmetric curve in all photos (`fury`: under 1 px).
 5. **Cage** (`cage.py`, tables `STA`, `ROWS`, `FRONT`, `REAR`, `TOP`). Rows run from the underside to the belt line; put the first and last station
    on the real front and rear corners, and rows on real creases (`crease_rows`, `crease_vert`). The surface passes exactly through the numbers.
    `photofit.meet` gives the 3D point of two pixels, `Photo.at(u, v, axis, value)` the point of one pixel at a known x, y or z.
@@ -43,10 +45,14 @@ Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` an
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
    `lattice` (diamond mesh for grilles and intakes), `Builder.rim` (outer edge of a patch, for `wall`), `police_wheel` / `oval_wheel` (steel wheels), `clean` (drops slivers, call it last),
    `cut` + `wall` (raised or inset pieces), `bars` (grille), `hexes` (honeycomb from 8 to 16 triangles a cell; the older `honeycomb` needs ten times that), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
-   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut.
+   `B.arch_lip` raises a lip around a wheel arch and turns the body in to the opening; do it before anything is cut. `recess(..., raised=True)` with a negative depth raises a region: the sharp
+   step around such a lip, a badge plate. `bricks` in `cars/fury.py` is a running-bond mesh for `B.keep`.
+   Pressings (domes, scoops, vents): triangulate their corners first (`photofit.meet` over two or three photos). When the surface itself is wrong there, press it down to a
+   table of measured heights (`HOOD_Y` in `cars/fury.py`), and cut the mesh along every sharp edge before pressing, otherwise the edge comes out serrated.
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
-   `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever). Low tail: `line_to` ends the inside lining and
+   `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever), `brawler.py` the one of the big muscle coupe (two round dials
+   behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console). Low tail: `line_to` ends the inside lining and
    `shelf` sets the corner of the parcel shelf, or both show through the boot lid.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
@@ -65,14 +71,20 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 - Nothing hangs out below the body: wheel housing plates end above the sill, the underbody plane stays inside the bumpers, exhaust pipes sit where the photo has them.
 - No broken lines: narrow lines are cut with `seam`, `strip` or `groove`, never with `cut(B.line(...))` (that one skips places where the mesh is coarse).
   Pressed lines in body colour: `seam(..., paint=True)`.
+- No splinters: `cut` returns one edge list per piece, and a piece that is cut again gets new vertex numbers. `wall(piece, edges, ...)` with the list of another piece, or of an earlier cut, weaves triangles across the opening. Make the wall before the next cut.
+- Outlines traced in a slanted photo also hit the far side of the car. Limit them with a tight `B.zone(box=...)`, then look at the rear window and the roof.
+- Small shapes (under about 30 mm) need `size=` near a quarter of their width, long ones do not: fine cuts in a lamp cost several hundred triangles.
 - Reflections are calm: no dents or kinks beside lamps, arches and pillars. If there are, a cage number is off; fix the number, do not smooth it over.
 - Grille pattern is whole to the edge, with a dark plate behind it; lamps have depth and inner detail; plate and handles sit on the surface.
 - Lamp colours: most American cars have a red rear turn signal, then set `RED_SIGNALS = True` in the car file.
+  The cache remembers it, so `preview.py` shows them red without `--red-signals`.
+- Lamp insides: `dish` (kit) makes a reflector bowl with light and dark facets as vertex colours. Do not use `Metal` in small bowls, it mirrors the bowl's own walls and looks shattered.
 - From the driver's eye: cluster fully visible above the wheel hub, no daylight or engine parts between dash and windscreen, pillars and mirror in place.
 - `python export.py` ends with `problems: []`, 40,000 to 60,000 triangles.
 
 Cabin options for police cars: `layout='police'` (equipment console, computer on a mount), `partition=<z>` (cage behind the front seats), `lever='column'`,
 `style='classic'` (saloon dash with round dials), `wheel_style='classic'`, `bright=`, `bolster=`, `upper=`, `lower=`.
+Dials hidden from the driver (`eye` view)? `cluster_at=(up, back)` moves them, `hood_rise` lifts the hood of the classic dash, `hood_out` (58) is its overhang; a high eye point needs a short one.
 `dash=<function(cabin) -> parts>` in the car file gives a car its own dashboard and keeps everything else (`sentinel_pi`); `bulkhead=True` closes the gap below the parcel shelf
 (needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
 
@@ -87,6 +99,8 @@ through them, also where no row or station of the cage runs (bonnet vents, fende
 from the body mesh; its `sheet()` lays an even, smooth grid through the patch first.
 
 A photo cropped to a wide strip (side views often are) has its optical centre off the middle: give it `"centre": 1` in the fit file, else the camera height comes out wrong.
+Straight body lines that come out bowed near the photo's edge are lens distortion: give that photo `"bend": -.03` (try -.06 to .03, keep what lowers its median error).
+No photo of the right-hand side? A mirrored copy of a left-hand photo is a full extra view (`dart`, photo I); ignore everything that differs between the sides.
 
 ## Rules
 
@@ -95,3 +109,10 @@ A photo cropped to a wide strip (side views often are) has its optical centre of
 - Paint is `Body` / `Body_*`, without colours. `Trim`, `Metal`, `Interior`, tyres, discs and calipers carry vertex colours (0 to 255 through `rgb`).
 - `B.whole` holds parts that are not mirrored, `B.empties` the pivots and mounts, `B.wheels` one right-hand wheel per axle, `AXLES` the hub positions.
 - Part and empty names: `docs/briefs/round3-contracts.md`, section C3.
+
+## Traffic versions
+
+`python civ.py <body id>` makes the light traffic version of a finished car (about 15 s) and writes `src/shared/CarMeshes/civ_<body id>`. The table
+`CIVS` at the top says which police car a body comes from, which wheels it gets and which police parts are left out; `--parts` lists the loose pieces
+with their places. Run it again after the police car changed. A new body type also needs an entry in `src/shared/Config/CivilianVehicles.luau` with the
+size of the car. The loader merges a pack into ten parts at most and draws the windows opaque.

@@ -82,6 +82,17 @@ function TrafficMeshes.variant(
 		return nil
 	end
 	local paint = CivilianVehicles.colors[colorIndex]
+	return TrafficMeshes.dress(set, if paint then paint.color else nil, plate, collider, colliderOffset)
+end
+
+-- The same for any traffic set and paint colour (parked cars use it too).
+function TrafficMeshes.dress(
+	set: MeshFactory.Set,
+	paint: Color3?,
+	plate: string,
+	collider: BasePart,
+	colliderOffset: CFrame
+): Variant
 	local parts: { BasePart }, offsets: { CFrame } = { collider }, { colliderOffset }
 	local byName: { [string]: { BasePart } } = {}
 	for _, piece in set.pieces do
@@ -89,7 +100,7 @@ function TrafficMeshes.variant(
 		part.Anchored = true
 		part.CollisionGroup = GameConfig.CollisionGroups.Traffic
 		if piece.role.skin == "paint" and paint then
-			part.Color = paint.color
+			part.Color = paint
 			part.Reflectance = 0.06
 		elseif piece.role.skin == "glass" then
 			-- opaque dark glass like the simple cars: no overdraw

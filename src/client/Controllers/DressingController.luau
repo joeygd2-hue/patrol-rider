@@ -35,6 +35,7 @@ local Signage = require(Shared.World.Dressing.Signage)
 local Trove = require(Shared.Core.Trove)
 local WorldData = require(Shared.World.WorldData)
 
+local ParkedMeshes = require(script.Parent.Parent.CarMesh.ParkedMeshes)
 local DecorController = require(script.Parent.DecorController)
 local ProfileController = require(script.Parent.ProfileController)
 
@@ -76,6 +77,7 @@ local started = false
 local refreshTimer = math.huge
 local lightTimer = math.huge
 local animTimer = 0
+local detailTimer = 0
 local night = false
 local nightOverride: boolean? = nil
 local lastFrameInstances = 0
@@ -520,6 +522,16 @@ function DressingController.update(dt: number)
 		refreshTimer = 0
 		refresh(origin)
 	end
+	detailTimer += dt
+	if detailTimer >= CFG.parked.detailInterval and inst then
+		detailTimer = 0
+		local low = isLow()
+		inst:detail(
+			origin,
+			if low then CFG.parked.lowMeshRadius else CFG.parked.meshRadius,
+			if low then CFG.parked.lowMeshCars else CFG.parked.meshCars
+		)
+	end
 	buildSome(if isLow() then CFG.lowInstancesPerFrame else CFG.instancesPerFrame)
 	lightTimer += dt
 	if lightTimer >= CFG.lightInterval then
@@ -620,6 +632,7 @@ function DressingController.Start(_self: any)
 	localFolder.Name = "LocalDressing"
 	localFolder.Parent = workspace
 	inst = Instancer.new(localFolder)
+	Instancer.meshCar = ParkedMeshes.template
 	trove:Add(localFolder)
 	trove:Add(RunService.Heartbeat:Connect(DressingController.update))
 end

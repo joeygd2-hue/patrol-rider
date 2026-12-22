@@ -217,7 +217,8 @@ return function(t)
 					end
 					if cframe then
 						local behind = (cframe * CFrame.new(0, 0, if step == "radar" then 90 else 45)).Position
-						driver.step(behind, 140, velocity)
+						-- close to the starter car's 211 studs/s (132 mph): slower, the suspect gets away on the highway
+						driver.step(behind, 205, velocity)
 						if step == "radar" then
 							lockAt = lockAt or elapsed + 1
 							if elapsed >= lockAt then
