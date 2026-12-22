@@ -57,6 +57,7 @@ local DataService = require(script.Parent.DataService)
 local DispatchService = require(script.Parent.DispatchService)
 local EconomyService = require(script.Parent.EconomyService)
 local ProgressService = require(script.Parent.ProgressService)
+local RadarService = require(script.Parent.RadarService)
 local TrafficService = require(script.Parent.TrafficService)
 local VehicleService = require(script.Parent.VehicleService)
 
@@ -123,6 +124,18 @@ local function countActive(): (number, number)
 		end
 	end
 	return active, open
+end
+
+-- Incidents somebody is working on. A call nobody has taken never blocks an
+-- officer's own stop.
+local function countTaken(): number
+	local taken = 0
+	for _, incident in incidents do
+		if #incident.units > 0 or incident.state.mode ~= "call" then
+			taken += 1
+		end
+	end
+	return taken
 end
 
 local function pursuerTop(player: Player?): (number?, number)
@@ -610,6 +623,16 @@ local function createAt(
 	return newIncident(def, origin, carId, chosen, Incidents.fleeTopSpeed(chosen, top))
 end
 
+-- True when the officer locked this car's speed as a violation a moment ago:
+-- drivers brake when a patrol car closes in, the reading still counts.
+local function radarEvidence(player: Player, carId: number): boolean
+	local lock = RadarService.getLock(player)
+	return lock ~= nil
+		and lock.carId == carId
+		and lock.overLimit > Service.speedingMargin
+		and workspace:GetServerTimeNow() - lock.time <= Service.evidenceSeconds
+end
+
 -- InitiateStop(carId) -> (true, incidentId) | (false, errorCode)
 local function onInitiateStop(player: Player, carId: number): (boolean, any)
 	local car = TrafficService.getCar(carId)
@@ -652,11 +675,10 @@ local function onInitiateStop(player: Player, carId: number): (boolean, any)
 		if current then
 			return false, "busy"
 		end
-		if car.speed <= car.speedLimit + Service.speedingMargin then
+		if car.speed <= car.speedLimit + Service.speedingMargin and not radarEvidence(player, carId) then
 			return false, "not_violator"
 		end
-		local active = countActive()
-		if active >= IncidentScheduler.maxActive(#Players:GetPlayers()) then
+		if countTaken() >= IncidentScheduler.maxActive(#Players:GetPlayers()) then
 			return false, "limit"
 		end
 		local def = Incidents.get("speeding") :: Incidents.IncidentDef

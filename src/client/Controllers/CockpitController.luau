@@ -36,6 +36,7 @@ local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleLooks = require(Shared.Config.VehicleLooks)
 
 local Cockpit = script.Parent.Parent.Cockpit
+local Arms = require(Cockpit.Arms)
 local Cluster = require(Cockpit.Cluster)
 local CockpitCamera = require(Cockpit.CockpitCamera)
 local Console = require(Cockpit.Console)
@@ -77,6 +78,7 @@ type Own = {
 	drawn: boolean, -- drawing failed once: leave the screens alone
 	inside: boolean, -- cockpit view dressing applied
 	fades: { BasePart },
+	arms: Arms.Arms?, -- cockpit view only
 	input: Instruments.Input,
 	extra: Cluster.Extra,
 	info: Console.Info,
@@ -196,59 +198,11 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 end
 
 --------------------------------------------------------------------------
--- Cockpit view dressing: own head away, own windows clear, own arms thin,
--- a faint cabin light (CockpitConfig.Inside)
+-- Cockpit view dressing: own avatar away, driver's arms in, own windows clear
 --------------------------------------------------------------------------
-
-local ARM_PARTS = { "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm" }
-local HAND_PARTS = { "LeftHand", "RightHand" }
-local thinned: { [BasePart]: Vector3 } = {} -- part -> its real size
-local cabinLight: PointLight? = nil
-
-local function restoreBody()
-	for part, size in thinned do
-		if part.Parent then
-			part.Size = size
-		end
-	end
-	table.clear(thinned)
-	if cabinLight then
-		cabinLight:Destroy()
-		cabinLight = nil
-	end
-end
-
-local function thinBody(character: Model)
-	local inside = CockpitConfig.Inside
-	local function thin(name: string, scale: number)
-		local part = character:FindFirstChild(name)
-		if part and part:IsA("BasePart") and not thinned[part] then
-			thinned[part] = part.Size
-			part.Size = Vector3.new(part.Size.X * scale, part.Size.Y, part.Size.Z * scale)
-		end
-	end
-	for _, name in ARM_PARTS do
-		thin(name, inside.armScale)
-	end
-	for _, name in HAND_PARTS do
-		thin(name, inside.handScale)
-	end
-	local head = character:FindFirstChild("Head")
-	if head and head:IsA("BasePart") then
-		local light = Instance.new("PointLight")
-		light.Name = "CabinLight"
-		light.Color = inside.lightColor
-		light.Brightness = inside.lightBrightness
-		light.Range = inside.lightRange
-		light.Shadows = false
-		light.Parent = head
-		cabinLight = light
-	end
-end
 
 local function applyInside(o: Own)
 	local character = Players.LocalPlayer and Players.LocalPlayer.Character
-	restoreBody()
 	for _, part in o.fades do
 		if part.Parent and string.sub(part.Name, 1, #PartBuilt.PREFIX) ~= PartBuilt.PREFIX then
 			part.LocalTransparencyModifier = 0
@@ -256,13 +210,18 @@ local function applyInside(o: Own)
 	end
 	table.clear(o.fades)
 	if not o.inside then
+		if o.arms then
+			Arms.destroy(o.arms)
+			o.arms = nil
+		end
 		return
 	end
+	if not o.arms or o.arms.folder.Parent == nil then
+		o.arms = Arms.new(o.model, o.root, CockpitCamera.eyeOf(o.def.id))
+	end
 	if character then
-		thinBody(character)
-		for _, child in character:GetChildren() do
-			local part = if child:IsA("Accessory") then child:FindFirstChildWhichIsA("BasePart") else child
-			if part and part:IsA("BasePart") and (child:IsA("Accessory") or child.Name == "Head") then
+		for _, part in character:GetDescendants() do
+			if part:IsA("BasePart") then
 				part.LocalTransparencyModifier = 1
 				table.insert(o.fades, part)
 			end
@@ -346,6 +305,7 @@ local function enter(model: Model, vehicleId: string)
 		drawn = true,
 		inside = false,
 		fades = {},
+		arms = nil,
 		input = { speed = 0, rpm = 0, gear = 0, throttle = 0, brake = 0, handbrake = false, manual = false },
 		extra = {
 			clock = 0,
@@ -379,6 +339,7 @@ local function enter(model: Model, vehicleId: string)
 	if humanoid then
 		o.hands = Hands.new(humanoid, root)
 	end
+	Arms.prepare()
 end
 
 local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
@@ -426,6 +387,9 @@ local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
 	if o.hands then
 		-- paddles: the hand stays on the wheel for a sequential change
 		Hands.step(o.hands, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
+	end
+	if o.arms then
+		Arms.step(o.arms, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
 	end
 	local close = eye ~= nil and (o.root.CFrame.Position - eye).Magnitude < CockpitController.DRAW_DISTANCE
 	if o.drawn and (inside or close) then

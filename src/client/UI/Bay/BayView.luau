@@ -336,7 +336,6 @@ function BayView.build(root: Frame, compact: boolean, on: Handlers): View
 	Components.corner(close, Theme.Radius.xs)
 	Components.hover(close, Components.stroke(close, Color.White, 0.55, 2))
 	Components.press(close)
-	make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = close })
 	for _, angle in { 45, -45 } do
 		for _, layer in { { 0.66, 0.26, Color.Black, 2 }, { 0.58, 0.15, Color.White, 3 } } do
 			local bar = make("Frame", {

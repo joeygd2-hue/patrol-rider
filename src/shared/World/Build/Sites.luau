@@ -2,14 +2,16 @@
 --[[
 	Sites — the special blocks: the Meridian Highway Patrol headquarters hub
 	(HQ and HQFleet blocks, built by Hub: GarageTerminal kiosks with
-	ProximityPrompts, the character SpawnLocation, outfitting bay, showcase
-	turntable, boards, gateway arch), City Hall, the Eastgate substation, gas
+	ProximityPrompts, outfitting bay, showcase
+	turntable, boards, gateway arch), the staging area where players start
+	(Staging, with the character SpawnLocation), City Hall, the Eastgate substation, gas
 	stations, rest area lots and the Proving Grounds skidpad and slalom.
 ]]
 
 local Hub = require(script.Parent.Hub)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local Staging = require(script.Parent.Staging)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
@@ -306,6 +308,7 @@ local SITES: { [string]: (Kit, Block) -> () } = {
 	RestStopLot = restLot,
 	Skidpad = skidpad,
 	Slalom = slalom,
+	Staging = Staging.build,
 }
 
 -- Jobs that build every special block.

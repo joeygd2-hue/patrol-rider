@@ -111,10 +111,12 @@ class Builder:
         else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
         return a, ea
 
-    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False):
+    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False, lines=()):
         """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains.
-        fine > 0: triangles inside are split to that size first, for depths with sharp folds.
+        fine > 0: triangles inside are split to that size first, for depths with sharp folds; lines = fields whose zero lines
+        become edges of the mesh, so that the folds of the depth run along them (crisper, and with far fewer triangles than fine).
         raised: the depth is negative, the region comes out and its step faces outwards."""
+        for f in lines: p, q, _, _ = cut(self.shell, f, where=where); self.shell = weld(join(p, q)) if len(p.F) else q
         a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
         if fine: a = refine(a, lambda m: np.zeros(len(m.V)), fine)
         if w is not None:
@@ -237,6 +239,23 @@ def tyre(radius, width, rim, seg=44, tread=True):
         for x in (.36, .64): p += [(-w * (x - .018), r + 1), (-w * (x - .012), r - 7), (-w * (x + .012), r - 7), (-w * (x + .018), r + 1)]
     p += [(-w * .90, r), (-w * .955, r - 5), (-w * 1.012, rim + s * .8), (-w * 1.028, rim + s * .45), (-w, rim)]
     m = lathe(p, seg); from surf import facet; return facet(m, 42).color(rgb((21, 21, 23)))
+
+
+def lugged_tyre(radius, width, rim, n=20, depth=13, seg=40):
+    """All-terrain tyre around x, outer face at x = 0: plain carcass with raised blocks. Shoulder blocks, long and short in turn, run over the edge
+    onto the sidewall; two rows of slanted blocks lie between them. `radius` is measured over the blocks. About 2,000 triangles at n = 20."""
+    from surf import facet
+    w, r, s = width, radius - depth, radius - rim; black = rgb((21, 21, 23)); m = facet(lathe([(-w * .5, rim - 4), (-w * .02, rim - 2), (w * .015, rim + s * .12), (w * .03, rim + s * .48), (w * .008, rim + s * .78), (-w * .05, r - 4), (-w * .12, r), (-w * .88, r), (-w * .95, r - 4), (-w * 1.008, rim + s * .78), (-w * 1.03, rim + s * .48), (-w, rim)], seg), 42).color(black)
+    def block(top, base, a, b, skew=0.0):   # top / base: outline points (x, radius); from angle a to b, `skew` = angle by which the inner end runs ahead
+        k = len(top); P = np.array(list(top) + list(base), float); t = skew * (P[:, 0] - P[0, 0]) / min(np.ptp(P[:, 0]), w); V = np.concatenate([np.stack([P[:, 0], P[:, 1] * np.cos(q + t), P[:, 1] * np.sin(q + t)], 1) for q in (a, b)]); j = 2 * k; q = [f for i in range(k - 1) for f in ((i, i + 1, j + i + 1, j + i), (i, k + i, k + i + 1, i + 1), (j + i, j + i + 1, j + k + i + 1, j + k + i))] + [(0, j, j + k, k), (k - 1, 2 * k - 1, j + 2 * k - 1, j + k - 1)]
+        b = Mesh(V, [f for c in q for f in ((c[0], c[1], c[2]), (c[0], c[2], c[3]))]); c = V.mean(0); g = np.cross(V[b.F[:, 1]] - V[b.F[:, 0]], V[b.F[:, 2]] - V[b.F[:, 0]]); o = (g * (V[b.F].mean(1) - c)).sum(1) < 0; F = b.F.copy(); F[o] = F[o][:, ::-1]; return Mesh(V, F)
+    out, p = [], 2 * np.pi / n
+    for i in range(n):
+        for side in (0, 1):
+            f = (lambda x: x * w) if side == 0 else (lambda x: (-1 - x) * w); L = .30 if (i + side) % 2 else .235; e = .70 if (i + side) % 2 else .80; a = (i + .5 * side) * p
+            out.append(block([(f(-L), radius), (f(-.075), radius), (f(-.006), radius - 15), (f(.022), rim + s * e)], [(f(-L), r - 2), (f(-.12), r - 2), (f(-.05), r - 8), (f(.004), rim + s * e)], a - .36 * p, a + .36 * p))
+        for j, (x0, x1) in enumerate(((-.335, -.485), (-.515, -.665))): a = (i + .25 + .5 * j) * p; out.append(block([(x0 * w, radius), (x1 * w, radius)], [(x0 * w, r - 2), (x1 * w, r - 2)], a - .33 * p, a + .33 * p, .22 * p * (1 if j else -1)))
+    return join(m, facet(join(*out), 25).color(black))
 
 
 def rim_barrel(rim, width, seg=48, lip=9):

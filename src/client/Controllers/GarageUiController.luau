@@ -53,6 +53,7 @@ local Layout = require(UI.Layout)
 local MenuScene = require(UI.MenuScene)
 local MenuViews = require(UI.MenuViews)
 local Motion = require(UI.Motion)
+local RoadEntry = require(UI.RoadEntry)
 local Theme = require(UI.Theme)
 
 local ActivityUiController = require(script.Parent.ActivityUiController)
@@ -391,14 +392,16 @@ function GarageUiController.spawn()
 			end
 		end
 		setMessage("Bringing your car round...", Color.TextDim)
-		local ok, code = call("RequestDeploy", id)
+		local ok, code = RoadEntry.go(function()
+			return call("RequestDeploy", id)
+		end, function()
+			AudioController.playUi("confirm")
+			setMessage("")
+			leaveForRoad()
+		end)
 		if not ok then
 			fail(code)
-			return
 		end
-		AudioController.playUi("confirm")
-		setMessage("")
-		leaveForRoad()
 	end)
 end
 

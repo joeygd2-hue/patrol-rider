@@ -238,6 +238,7 @@ return function(t)
 			for _, name in { "Head", "LeftHand", "RightHand", "LeftUpperArm", "RightUpperArm" } do
 				local part = Instance.new("Part")
 				part.Name = name
+				part.LocalTransparencyModifier = 0
 				part.Parent = character
 			end
 			local hat = Instance.new("Accessory")
@@ -564,6 +565,117 @@ return function(t)
 		s.env.flush()
 		expect(s.humanoid:FindFirstChildOfClass("IKControl")).toBeNil()
 		expect(s.root:FindFirstChild("GripLeft")).toBeNil()
+	end)
+
+	-- pose of the driver's arm part `name`, chassis space
+	local function limb(s, name)
+		local folder = s.model:FindFirstChild("DriverArms")
+		local part = folder and folder:FindFirstChild(name)
+		return part and part.Arm.C0, part
+	end
+
+	t.it("cockpit view: slim driver's arms hold the rim instead of the avatar", function()
+		for _, id in { "sentinel", "fury" } do
+			local s = scene({ id = id, rig = true })
+			local Arms = s.env.require(CLIENT .. "Cockpit/Arms")
+			local character = s.player.Character
+			s:sit()
+			s.env.advance(s.dt, 30)
+			expect(s.model:FindFirstChild("DriverArms")).toBeNil() -- chase view: the avatar
+			expect(character.LeftHand.LocalTransparencyModifier).toBe(0)
+
+			s.controllers.CameraController.setMode("cockpit")
+			s.env.advance(s.dt, 60)
+			for _, name in { "Head", "LeftHand", "RightUpperArm" } do
+				expect(character[name].LocalTransparencyModifier).toBe(1)
+			end
+			local wheel = s.find("SteeringWheel")
+			local hub = wheel.Motion.C0.Position
+			for _, side in { "L", "R" } do
+				local sign = if side == "L" then -1 else 1
+				local glove, hand = limb(s, "Glove" .. side)
+				local fore, sleeve = limb(s, "Forearm" .. side)
+				local upper = limb(s, "UpperArm" .. side)
+				-- each hand on its own side of the rim, both parts far slimmer than the wheel
+				expect(sign * (glove.Position.X - hub.X)).toBeBetween(0.4, 0.9)
+				expect(math.max(hand.Size.X, hand.Size.Y)).toBeLessThan(0.5)
+				expect(math.min(sleeve.Size.Y, sleeve.Size.Z)).toBeLessThan(0.4)
+				-- the arm comes from the driver, below the eye
+				expect(upper.Position.Z).toBeGreaterThan(fore.Position.Z)
+				expect(fore.Position.Z).toBeGreaterThan(hub.Z)
+				local eye = s.root.CFrame:PointToObjectSpace(s.camera.CFrame.Position)
+				expect(upper.Position.Y).toBeLessThan(eye.Y - 0.6)
+				expect(hand.CanCollide or hand.CanQuery or not hand.Massless).toBe(false)
+			end
+			expect(#s.model.DriverArms:GetChildren()).toBe(6)
+			expect(Arms.FOREARM + Arms.UPPER).toBeLessThan(2)
+
+			s.controllers.CameraController.setMode("chase")
+			s.env.advance(s.dt, 5)
+			expect(s.model:FindFirstChild("DriverArms")).toBeNil()
+			expect(character.LeftHand.LocalTransparencyModifier).toBe(0)
+
+			-- leaving the car from the cockpit view gives the avatar back too
+			s.controllers.CameraController.setMode("cockpit")
+			s.env.advance(s.dt, 60)
+			expect(s.model:FindFirstChild("DriverArms")).never.toBeNil()
+			s.controllers.InputController.press("ExitVehicle", true)
+			s.env.flush()
+			s.env.advance(s.dt, 5)
+			expect(s.model:FindFirstChild("DriverArms")).toBeNil()
+			expect(character.RightUpperArm.LocalTransparencyModifier).toBe(0)
+			expect(s.env.errors()).toEqual({})
+		end
+	end)
+
+	t.it("driver's arms: hands follow the rim, the right one shifts, joints never come apart", function()
+		local s = scene({ id = "fury" }) -- no avatar limbs needed
+		s:sit()
+		s.controllers.CameraController.setMode("cockpit")
+		s.env.advance(s.dt, 30)
+		local start = limb(s, "GloveR")
+		s.steer(12)
+		s.drive({ gear = 1, throttle = 0.5, transmission = "manual" }, 2)
+		local turned = limb(s, "GloveR")
+		expect(turned.Position.Y).toBeLessThan(start.Position.Y - 0.1) -- right turn: down on the right
+		s.steer(0)
+		s.drive({ gear = 1 }, 2)
+		s.drive({ gear = 2, throttle = 0.5 }, 0.25)
+		local lever = s.find("Shifter")
+		local knob = lever.Motion.C0 * lever.Motion.C1:Inverse() * CFrame.new(0, lever.Size.Y / 2, 0)
+		expect((limb(s, "GloveR").Position - knob.Position).Magnitude).toBeLessThan(0.2)
+
+		local Arms = s.env.require(CLIENT .. "Cockpit/Arms")
+		for _, wrist in
+			{
+				Vector3.new(0.6, -1, -2.2),
+				Vector3.new(0.6, -1, -4),
+				Vector3.new(0.3, -0.9, -0.4),
+				Vector3.new(0.68, -0.85, 0.2),
+			}
+		do
+			local elbow, shoulder = Arms.elbow(Vector3.new(0.68, -0.85, 0.2), wrist, 1)
+			expect((elbow - wrist).Magnitude).toBeNear(Arms.FOREARM, 1e-3)
+			expect((elbow - shoulder).Magnitude).toBeNear(Arms.UPPER, 1e-3)
+			expect(elbow.Y).toBeLessThan(math.max(wrist.Y, shoulder.Y) + 1e-3) -- elbows hang down
+		end
+	end)
+
+	t.it("ships modelled arms that open and decode", function()
+		local env = t.newEnv({ side = "client" })
+		local pack = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_driver")
+		local MeshPack = env.require(SHARED .. "Vehicle/Mesh/MeshPack")
+		expect(#pack.data.parts).toBe(4)
+		local PartRoles = env.require(SHARED .. "Vehicle/Mesh/PartRoles")
+		expect(pack.data.triangles).toBeLessThan(12000)
+		for _, info in pack.data.parts do
+			expect(table.find({ "GloveL", "GloveR", "Forearm", "UpperArm" }, info.name)).never.toBeNil()
+			-- cloth and leather in their own colours, not lamp glass
+			expect(PartRoles.equipment(info.name).skin).toBe("vertex")
+			expect(PartRoles.equipment(info.name).material).toBe(roblox.Enum.Material.SmoothPlastic)
+			local _, size = MeshPack.centre(MeshPack.read(pack, info.name))
+			expect(size.Magnitude).toBeLessThan(1.4)
+		end
 	end)
 
 	t.it("a character without R15 limbs simply has no hands on the wheel", function()

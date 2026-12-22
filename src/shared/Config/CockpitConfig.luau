@@ -115,21 +115,16 @@ CockpitConfig.Hands = {
 	smoothTime = 0.04,
 }
 
--- Inside view: the driver's own arms and the cabin light ------------------------
--- An R15 arm is 1.04 studs (29 cm) thick and its upper part sits 1.9 studs from
--- the eye: at full size the two arms cover the lower half of the screen and the
--- dials (Studio 2026-12-22; the owner: "the arms are too thick"). The local
--- driver's arms are thinned while the cockpit view is on, nobody else sees it.
---   arms still cover the dials        -> lower armScale
---   hands look like sticks            -> raise handScale
---   wheel and dashboard black at night -> raise lightBrightness
---   cabin looks lit by a lamp         -> lower lightBrightness or lightRange
-CockpitConfig.Inside = {
-	armScale = 0.32, -- thickness of upper and lower arm (length stays)
-	handScale = 0.45,
-	lightColor = Color3.fromRGB(255, 240, 222),
-	lightBrightness = 0.55,
-	lightRange = 7,
+-- Driver's arms in the cockpit view (client Cockpit/Arms), studs ----------------
+
+CockpitConfig.Arms = {
+	shoulder = Vector3.new(0.68, -0.85, 0.2), -- from the eye: aside, up, back; sleeves too close -> lower y
+	bend = 0.94, -- longest reach as a share of the arm's length: elbows look locked -> lower
+	elbow = Vector3.new(0.55, -1, 0.15), -- where the elbows point: aside, up, back
+	rim = 0.06, -- half the thickness of a modelled wheel's rim
+	priority = 90, -- mesh queue: before the other cars of the street
+	sleeve = Color3.fromRGB(41, 51, 78), -- plain stand-ins while the meshes are built
+	glove = Color3.fromRGB(36, 36, 40),
 }
 
 -- Cockpit camera ---------------------------------------------------------------

@@ -72,7 +72,7 @@ local ActivityService = {
 }
 
 ActivityService.SEND_INTERVAL = 0.25 -- seconds between state sends of one run
-ActivityService.KEEP_RADIUS = 80 -- a car already this close to the start spawn is kept
+ActivityService.KEEP_RADIUS = 80 -- a car already this close to the start spawn (at the staging area: any bay) is kept
 
 local runs: { [Player]: Run } = {}
 local starting: { [Player]: boolean } = {}
@@ -219,8 +219,12 @@ function ActivityService.start(
 	local keep = options ~= nil and options.keepVehicle == true and VehicleService.getVehicle(player) ~= nil
 	local pose = VehicleService.getPose(player)
 	if pose and variant.spawn then
-		local spawn = WorldService.getSpawn(variant.spawn).cframe.Position
-		keep = keep or (pose.Position - spawn).Magnitude <= ActivityService.KEEP_RADIUS
+		local start = WorldService.getSpawn(variant.spawn)
+		for _, spawn in WorldService.getSpawns() do
+			-- every bay of the staging area is as good as the first one
+			local same = spawn == start or (start.kind == "Staging" and spawn.kind == "Staging")
+			keep = keep or (same and (pose.Position - spawn.cframe.Position).Magnitude <= ActivityService.KEEP_RADIUS)
+		end
 	end
 	if mode.needsVehicle and not keep then
 		redeploying[player] = true

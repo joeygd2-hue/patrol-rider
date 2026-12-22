@@ -120,10 +120,15 @@ return function(t)
 			expect(nearB).toBe(0)
 			TrafficService.clearDensityScale(zone)
 			steps(200)
-			nearB = #TrafficService.getCarsNear(spawnB.cframe.Position, 2200)
+			-- cars drive in and out of the circle all the time: the mean of six looks
+			nearB = 0
+			for _ = 1, 6 do
+				nearB += #TrafficService.getCarsNear(spawnB.cframe.Position, 2200) / 6
+				steps(50)
+			end
 			print(
 				string.format(
-					"two players: %d / %d cars",
+					"two players: %d / %.1f cars",
 					#TrafficService.getCarsNear(spawnA.cframe.Position, 2200),
 					nearB
 				)

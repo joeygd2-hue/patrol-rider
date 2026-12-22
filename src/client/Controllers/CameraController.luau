@@ -15,7 +15,10 @@
 	adds to it). The eye's height follows the car through a spring too, so road
 	seams do not shake the view. Every smoothed value uses Core/Spring (closed form), so the
 	camera behaves identically at 20 and 240 FPS. Impacts shake the view
-	unless the cameraShake setting is off. Per-vehicle feel: framing scales
+	unless the cameraShake setting is off. Vehicle/SpeedFeel adds the jolt:
+	acceleration, upshifts and the boost let the car run away from the camera
+	and widen the view, braking does the opposite (chase and hood views; a
+	quarter of it when the player asked for reduced motion). Per-vehicle feel: framing scales
 	with the body width; the follow stiffness rises with the vehicle tier.
 
 	Runs in a render-step binding right after the default camera priority.
@@ -35,6 +38,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChaseCamera = require(Shared.Vehicle.ChaseCamera)
 local GameConfig = require(Shared.Config.GameConfig)
 local Spring = require(Shared.Core.Spring)
+local SpeedFeel = require(Shared.Vehicle.SpeedFeel)
 local Units = require(Shared.Core.Units)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local VehicleLooks = require(Shared.Config.VehicleLooks)
@@ -43,6 +47,7 @@ local InputController = require(script.Parent.InputController)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
 local CockpitCamera = require(script.Parent.Parent.Cockpit.CockpitCamera)
+local Layout = require(script.Parent.Parent.UI.Layout)
 
 local CameraController = { Priority = 40 }
 
@@ -70,6 +75,8 @@ local chaseMph = Spring.new(0, LOOKS.speedFrequency, 1) -- speed (mph) that driv
 local eyeHeight = Spring.new(0, LOOKS.heightFrequency, 1) -- smoothed height of the car, world Y
 local fov = Spring.new(70, LOOKS.fovFrequency, 1)
 local cinematicPoint: Vector3? = nil
+local speedFeel = SpeedFeel.new()
+local kick: SpeedFeel.Kick = SpeedFeel.kick(0)
 
 type Feel = {
 	lookHeight: number,
@@ -135,6 +142,15 @@ local function shakeOffset(dt: number): Vector3
 	return Vector3.new(math.noise(clock * 13, 0.3) * a, math.noise(0.7, clock * 11) * a, math.noise(clock * 9, 2.1) * a)
 end
 
+-- Fine tremble at the top end; same switch as the impact shake.
+local function trembleOffset(speed: number): Vector3
+	local amount = SpeedFeel.tremble(Units.toMph(speed))
+	if amount <= 0 or ProfileController.getSetting("cameraShake") == false or Layout.reducedMotion() then
+		return Vector3.zero
+	end
+	return Vector3.new(math.noise(clock * 17, 5.3) * amount, math.noise(8.1, clock * 21) * amount, 0)
+end
+
 local function setupFeel(vehicleId: string)
 	local def = VehicleCatalog.get(vehicleId)
 	if not def then
@@ -147,6 +163,7 @@ local function setupFeel(vehicleId: string)
 	feel.body = body
 	feel.stiffness = 1.3 + 0.15 * def.tier -- sharper cars, tighter follow
 	feel.topSpeed = def.topSpeed
+	speedFeel = SpeedFeel.new(def.zeroToSixty)
 	heading.Frequency = feel.stiffness
 end
 
@@ -163,7 +180,9 @@ function CameraController.computePose(carFrame: CFrame, speed: number, dt: numbe
 		local speedFraction = math.clamp(math.abs(speed) / feel.topSpeed, 0, 1)
 		fov.Target = CameraController.BASE_FOV + CameraController.SPEED_FOV * speedFraction + boost
 	end
-	local fieldOfView = fov:Step(dt)
+	-- the kick has its own spring, so it goes on top of the smoothed framing
+	local fieldOfView = math.clamp(fov:Step(dt) + kick.fov, 40, LOOKS.fovMax)
+	framing.distance += kick.distance * feel.body.width / LOOKS.reference.width
 	local up = Vector3.yAxis
 
 	if mode == "hood" then
@@ -206,6 +225,16 @@ local function render(dt: number)
 	end
 	local state = VehicleController.getState()
 	local speed = if state then state.speed else 0
+	kick = speedFeel:step(
+		speed,
+		if state then state.gear else 0,
+		if state then state.throttle else 0,
+		VehicleController.isBoosting(),
+		dt
+	)
+	if Layout.reducedMotion() then
+		kick = SpeedFeel.kick(kick.surge * LOOKS.feel.reducedMotion)
+	end
 	if mode == "cockpit" then
 		local view = CockpitCamera.step(
 			root.CFrame,
@@ -224,7 +253,7 @@ local function render(dt: number)
 	end
 	local pose, fieldOfView = CameraController.computePose(root.CFrame, speed, dt, VehicleController.isBoosting())
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.CFrame = pose + shakeOffset(dt)
+	cam.CFrame = pose + shakeOffset(dt) + trembleOffset(speed)
 	cam.FieldOfView = fieldOfView
 	cam.Focus = root.CFrame
 end
@@ -244,6 +273,7 @@ local function onEntered(model: Model, vehicleId: string)
 	eyeHeight:Snap(if root then root.CFrame.Position.Y else 0)
 	fov:Snap(ChaseCamera.frame(feel.body, 0).fov)
 	shakeAmount = 0
+	kick = SpeedFeel.kick(0)
 	lookBack = false
 	cinematicPoint = nil
 	if not bound then

@@ -18,11 +18,29 @@ type Layout = Geometry.Layout
 local Labels = {}
 
 Labels.PLATE_SIZE = Vector3.new(1.3, 0.65, 0.05)
+Labels.PLATE_CHARS = 8 -- longest plate (RemoteDefs.SetPlateText)
 local PLATE = Color3.fromRGB(242, 242, 236)
 local INK = Color3.fromRGB(24, 34, 80)
 local PPS = 80 -- SurfaceGui pixels per stud
 
--- SurfaceGui with one scaled TextLabel named "Text" (every layout property set).
+-- Letter size in pixels for `chars` letters on a face of `width` x `height`
+-- studs. TextScaled is not used: in the engine it followed the height alone and
+-- cut plates off at both ends ("ST 76"). GothamBold letters average 0.66 of
+-- the size; Roblox caps TextSize at 100.
+function Labels.textSize(chars: number, width: number, height: number): number
+	local wide = width * PPS * 0.92 / (math.max(chars, 1) * 0.68)
+	return math.clamp(math.floor(math.min(wide, height * PPS * 0.8)), 8, 100)
+end
+
+-- Fits a label's letters to a face of `width` x `height` studs. A plate keeps
+-- one size for every text: `chars` = PLATE_CHARS.
+function Labels.fit(label: TextLabel, chars: number, width: number, height: number)
+	label.TextScaled = false
+	label.TextSize = Labels.textSize(chars, width, height)
+end
+
+-- SurfaceGui with one TextLabel named "Text" (every layout property set).
+-- Scaled until the caller fits it to its face with Labels.fit.
 function Labels.gui(name: string, face: Enum.NormalId, text: string, ink: Color3, maxDistance: number): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = name
@@ -66,6 +84,7 @@ local function plate(fascia: BasePart, name: string, face: Enum.NormalId, text: 
 	label.Position = UDim2.fromScale(0.5, math.clamp(fromTop, 0.1, 0.9))
 	label.BackgroundColor3 = PLATE
 	label.BackgroundTransparency = 0
+	Labels.fit(label, Labels.PLATE_CHARS, Labels.PLATE_SIZE.X, Labels.PLATE_SIZE.Y)
 	gui.Parent = fascia
 end
 

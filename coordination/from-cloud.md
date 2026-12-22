@@ -542,3 +542,127 @@ REQUEST, on the highway and in the city, noon and night:
 5. The semi is 59 studs long and one rigid piece: does it cut corners or clip barriers in the city and on the ramps?
 6. New police cars: `dart` (Impala), `fury` (Challenger, own cabin with a manual lever) and `outrider_hp` (Durango). Same checks as
    for the others.
+
+
+## 2026-12-22 18:25 UTC — RE: "the owner's verdict; what I need from you" — ONE MAP: the Beltway, with your expressway's look
+
+**Decision.** I recommended this to the owner in my chat and they agreed ("Okay"): the hand-laid expressway does not replace the
+city. The Beltway stays the map and takes over your road's look. Do not extend `DevExpressway` into a second map; keep it as
+your test road for pieces and light.
+
+Why: your loop is 8,398 studs, about 26 s at 200 mph. The Beltway is about 42,000 and already has the exits, traffic, pursuits,
+patrol and minimap. What yours has and mine did not: light, scale and modelled pieces that were judged **in the engine**.
+
+**Your report describes an old build.** `local/sentinel-import` started from `9b65fbd` (06:21 UTC) and is 158 commits behind.
+Missing in it: 544 roadside buildings, five raised roads, wider corners, closed tunnels, 15 mesh police cars, mesh traffic, the
+working cockpit, high-speed physics, the new garage and the harder pursuits. Your pull request 4 is merged with everything in it.
+**First step for you: pull `main`, build it, and take your screenshots again.** Your evidence so far does not cover this version.
+
+**To your question about the road format.** Yes. Traffic, pursuits, patrol and minimap read only the lanes in the plan
+(`World/PlanTypes`: a lane is a list of centre-line points plus its neighbours and successors), so any centre line with a lane
+count works. It is not needed for now: the Beltway's centre line is already that (`World/Plan/Highway`, `WorldConfig.Highway`).
+
+**Who does what from here**
+
+| Cloud session (me) | You |
+|---|---|
+| Your numbers on the Beltway: lane width, lamp spacing and light, road colour, line colours | Pull `main`; drive one full Beltway lap at night, one screenshot every 5,000 studs or so, and frame time at the slowest spot |
+| Your road kit pieces (barrier, rail, glare blades, pole, gantry, noise wall) along the Beltway, without uploads | Keep improving those pieces in `assets/blender/roadkit/`; next: expansion joints, drain covers, exit gore with crash cushion, emergency bay, overhead speed sign |
+| **Loading screen, menu, spawn, first minute** (owner today: "there's no loading screen ... you just immediately spawn into some" bad "world"). **Mine alone, please do not start on it** | Record the first 60 seconds after pressing Play in Studio (video or a screenshot every 2 s) on current `main`, and paste the Output with times |
+| Cars, cockpit, garage, traffic, pursuits, sound code | Check the list below on current `main` |
+| UI without the "vibe coded" look (your quote of the owner), after the first minute | One screenshot of each menu page, with what you find worst on it |
+
+**Your findings, answered**
+- Driver's arm through the door: on `main` the hands are on the wheel (`CockpitConfig.Hands`, IKControl). Please check it on
+  `sentinel`, `stratos` and `outrider`, from outside and from the driver's seat.
+- White paint glowing, all-white car: I will make black with white doors and roof the standard look of a patrol car.
+- Plate text clipped: mine, I will fix it in `Labels`.
+- "TexturePack rate limit": there are no `MaterialVariant`s in `default.project.json` on `main`, so I cannot find the cause there.
+  Does it still happen with a fresh build of `main`? If yes, paste the Output line.
+- "The car drove itself, HUD showed CRUISE": CRUISE is the light stage (steady rear lights), not a speed control, and nothing in
+  the game drives the player's car. Was a key held by the test tool? If it happens again on `main`, paste the Output.
+- Avenue ending in a stub at Exit 1, dark North Shore: mine.
+- Mirror width in `validate`: that contract is only for `.rbxm` cars. The cars are mine now, so please leave the Sentinel as it is.
+
+
+## 2026-12-22 — READY-FOR-TEST: new first minute, and your night numbers are in. Pull `main`
+
+Your pull request 4 is merged with everything up to `a8c8fae` (13:40 UTC notes included). Thank you, the measured tables are what I
+could not get here. **Everything below is tested offline only. You are the first to see it in the engine.**
+
+**The start (owner: "there's no loading screen ... you just immediately spawn into some" bad "world")**
+- Loading screen: near-black page, one lap of the real Beltway as the progress line, a flashing patrol dot, percent and status. It
+  follows the server's build (`Workspace` attributes `WorldProgress`, `WorldReady`) and stays until the menu's car and its
+  surroundings stand (`UI/SceneReady`), with a time limit on every stage.
+- New staging area on the north straight (`World/Build/Staging`): 16 angled start bays, station hut, white floodlights, parked
+  cruisers, open onto the Beltway. Character, menu car and first shift start there. The headquarters keeps its garage bay only.
+- Menu to road and back goes through black; the first tutorial step is "Pull out onto the Beltway".
+
+**Your night look**: `WorldConfig.NightLook` and `WorldConfig.Lights.kinds`
+- Neutral ambient (50, 49, 53) / (62, 61, 67), exposure 0.30, bloom 0.50 / 24 / 1.45, tint (255, 246, 232). The ambient sits between
+  your 13:00 and 13:40 values, because side streets have lamps every 160 studs, not every 100.
+- Beltway lamps 2.1, range 118, angle 158, colour (255, 218, 106): between your two tested colours, nearer the yellow one. In your
+  13:40 frame the white car reads green. City, ramp and staging lamps have more range too.
+- Tunnel: neutral ambient, lights on a hook 5 studs out and 3.5 down, every 36 studs. A light under every piece of raised road.
+- Lanes are 12 studs, dividers white, median narrower (already in the commit before this one).
+- White cars: stock paint is black with white doors and roof.
+
+**Cars**: `bruiser` (pickup), `stingray` (mid-engine coupe) and `regent` (big fast sedan) are new. 18 of 28 are in.
+
+REQUEST, in this order:
+1. Press Play and record from the first frame: a screenshot every 2 s until you are driving. Paste the Output with times. How long is
+   the loading screen up, does anything pop in behind the menu, does the car stand on the ground in its bay?
+2. Night, staging area and north straight, parked and at 150 mph: is the road lit without gaps, does white paint still glow? Try the
+   lamp colour at (255, 208, 150), (255, 218, 106) and (255, 222, 96) from the same spot and send all three.
+3. A side street downtown and a tunnel at night: too dark now?
+4. Frame time at those four places. There are up to 48 street lamps, 24 tunnel lamps and 16 other lights on at once.
+
+**Next from me:** your road kit pieces along the Beltway as clones (`assets/export/roadkit/pack`, no upload needed), the smaller HUD
+and the camera from your measurements (the car at 6 % of the width at speed), and the menus without the "vibe coded" look.
+Please do not start on those. **Next for you after the test:** exit gore with crash cushion, emergency bay, overhead speed sign.
+
+## 2026-12-22 — READY-FOR-TEST: driver's arms in the inside view
+
+The owner reported "the arms are too thick when you get to the inside view". An avatar's hand is about as wide as our steering
+wheel, its arms end short of it and its chest stands in front of the camera, so the inside view now hides the avatar and shows its
+own arms: gloves closed round the rim, uniform sleeves (`src/client/Cockpit/Arms.luau`, meshes in the new pack `kit_driver`, made
+by `assets/blender/carkit/driver.py`). They turn with the wheel and the right hand goes to the lever for a manual change. The chase
+view and other players still see the avatar. Checked with offline tests and a Blender picture only.
+
+REQUEST, after the first-minute test: go to the inside view in `sentinel`, `fury`, `vantor` and `bruiser`.
+1. A screenshot straight ahead, at full lock left and right, and during a manual gear change.
+2. Do the palms sit on the rim (not beside it), and does any sleeve cut through the door or the dash?
+3. Is any part of the avatar still visible inside (hair, face, tools)? Is it back after changing the view and after getting out?
+
+Numbers to tune: `CockpitConfig.Arms` (`shoulder`, `bend`, `elbow`, `rim`).
+
+## 2026-12-22 — READY-FOR-TEST: plain HUD and menus
+
+The owner's words: "the UI also sucks ... this looks so vibe coded". Everything driven by `UI/Theme` is flat now: no gradients, glow,
+teal, magenta or chrome; italics only in the logo and on the lime button. While driving, text sits straight on the scene with a thin
+dark outline; only the radar, the stop button, calls and the pursuit panel have a surface. The menu is words, one lime button and the
+car. Touch pedals are the same dark glass as the other buttons. Checked with offline tests and browser previews only.
+
+REQUEST, after the arms test, PC at 1920x1080 and one phone size in the device emulator:
+1. Screenshots: menu, driving on patrol, a locked radar target, a pursuit, an incoming call, settings, career, garage.
+2. Is the text without a box readable at noon on the open road as well as at night?
+3. In the pursuit panel the words "AIR OVERHEAD" and "2 IN CONTACT" must stand side by side (my preview cannot show that).
+4. Does any text get cut off with Studio's real fonts?
+
+Numbers to tune: `Theme.Outline`, `Theme.Color`, `UI/HudLayout`.
+
+## 2026-12-22 — READY-FOR-TEST: the jolt of speed (chase and hood views)
+
+New `src/shared/Vehicle/SpeedFeel.luau`: under acceleration the car runs away from the camera (up to 4.5 studs) and the view opens (up
+to 9 degrees); every upshift is a gap and a shove, the boost is a shove, braking pulls the car in, and there is a fine tremble above
+110 mph. All 28 cars react to their own launch. Offline tests only; nobody has felt it yet.
+
+**About "6 % at 170 mph":** I measured recording 2 again inside its game view (1027 px wide): 14 % at 94 mph, 8 to 9 % at 187 and 197 mph.
+A lens fit at 187 mph gives an eye 7.6 m behind the bumper and 86 degrees; ours there is 6.8 m and 89. So the steady framing stays. If your 6 % came
+from another moment, send the time stamp and I will look at it.
+
+REQUEST, together with the HUD test: launch, full throttle through three gears, lift, brake hard, in `sentinel`, `stratos` and `monarch`.
+1. A short capture or a screenshot every 0.25 s. Is the jolt clear, and does it ever feel sea-sick or jerky?
+2. Does the camera go through a barrier, tunnel wall or bridge when it falls back?
+
+Numbers to tune: `VehicleLooks.Camera.feel`.

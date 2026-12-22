@@ -66,7 +66,7 @@ type AuxSpec = { a: number, b: number, kind: "off" | "on", key: string }
 local Highway = {}
 
 local cfg = WorldConfig.Highway
-local LANE = WorldConfig.LaneWidth
+local LANE = cfg.laneWidth
 local ROAD_Y = WorldConfig.RoadY
 
 function Highway.build(ctx: Context): Result
@@ -313,6 +313,7 @@ function Highway.build(ctx: Context): Result
 					end),
 					speedLimit = speed,
 					roadName = cfg.name,
+					width = LANE,
 					elevated = if elevated then true else nil,
 					tunnel = if tunnel then true else nil,
 				})
@@ -349,6 +350,7 @@ function Highway.build(ctx: Context): Result
 					points = lanePoints(carriageway, knots, a, b, offset, 25),
 					speedLimit = WorldConfig.Speeds.Aux,
 					roadName = cfg.name,
+					width = LANE,
 					turn = if aux.kind == "on" then "merge" else nil,
 				})
 				ctx:neighbours(ids[cfg.lanes], auxLane.id)
@@ -425,7 +427,7 @@ function Highway.build(ctx: Context): Result
 				name = rest.name,
 				class = "Ramp",
 				points = lane.points,
-				width = LANE + 8,
+				width = WorldConfig.LaneWidth + 8,
 				lanesPerDirection = 1,
 				oneWay = true,
 				speedLimit = lane.speedLimit,

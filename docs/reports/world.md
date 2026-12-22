@@ -47,7 +47,7 @@ tools/check.sh test world                                    # the world specs
   - **Old Town** and **Southside** residential streets: 25 mph, all-way stops.
   - **Harborside**: industry, with port lots and cranes along the river.
   - **Civic Center**: MHP Headquarters (apron, 6 garage bays, 2 `GarageTerminal` kiosks with ProximityPrompts,
-    character SpawnLocation, HQ spawn row on Patrol Drive eastbound) and City Hall.
+    garage bay; the start is the staging area, see below) and City Hall.
   - **Eastgate Substation** (its own spawn).
   - **Proving Grounds**: closed one-way 2-lane circuit with 1,400-stud straights and a 150 mph limit, a
     300-stud skidpad, a slalom pad and a `TestTrack` spawn.
@@ -155,8 +155,8 @@ restyle every 2 s, wet restyle 400 parts per frame. No street light or tunnel li
 - Each lane's `next[1]` is the "keep going" choice, so `graph:advance` without a chooser stays on the Beltway.
 - On interchange approaches, `describe()` names the cross road. Example: Beltway at Exit 1 gives cross
   `Meridian Avenue`.
-- HQ spawns `hq`, `hq_2`…`hq_6` sit on Patrol Drive eastbound in front of the headquarters. `plan.spawns[1]`
-  is `hq`.
+- Players start on the staging area beside the northern Beltway (`WorldConfig.Staging`, `World/Build/Staging`): 16 angled bays,
+  `plan.spawns[1]` is the first. The character's SpawnLocation `StagingSpawn` stands behind them. The headquarters no longer has one.
 - Workspace attributes: `ClockTime` (0–24), `Weather` (`clear`/`overcast`/`rain`/`fog`), `Wetness` (0–1).
   The clock is `Environment.clockAt(serverTime)`; one day lasts 24 real minutes but is **warped**
   (night 20.5–5 h takes 10.8 min, golden/blue hour 16.5–20 h 6.7 min); `Environment.serverTimeFor(clock)`

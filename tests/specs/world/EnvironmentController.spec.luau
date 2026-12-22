@@ -249,12 +249,15 @@ return function(t)
 			Controller.update(Environment.serverTimeFor(23), 0.3)
 			local enabled, worstOn, bestOff = 0, 0, math.huge
 			for _, head in heads do
-				local d = (head.CFrame.Position - origin).Magnitude
+				local offset = head.CFrame.Position - origin
+				local d = offset.Magnitude
+				local ahead = offset:Dot(camera.CFrame.LookVector) >= -LIGHTS.behind
 				if head.SpotLight.Enabled then
 					enabled += 1
 					worstOn = math.max(worstOn, d)
 					expect(d).toBeLessOrEqual(LIGHTS.maxDistance)
-				elseif d <= LIGHTS.maxDistance then
+					expect(ahead).toBe(true)
+				elseif d <= LIGHTS.maxDistance and ahead then
 					bestOff = math.min(bestOff, d)
 				end
 			end
@@ -282,12 +285,22 @@ return function(t)
 		gone.Parent = nil
 		table.remove(heads, 3)
 		expect(check(Vector3.new(0, 10, 0))).toBe(LIGHTS.maxActive)
-		-- graphicsLow: no SpotLights at all, lenses still lit
+		-- facing down the row: the lamps left behind go dark, the road ahead stays lit
+		local eye = Vector3.new(700, 10, 0)
+		camera.CFrame = CFrame.lookAt(eye, eye + Vector3.new(1, 0, 0))
+		Controller.update(Environment.serverTimeFor(23), 0.3)
+		for _, head in heads do
+			if head.CFrame.Position.X < eye.X - LIGHTS.behind - 1 then
+				expect(head.SpotLight.Enabled).toBe(false)
+			end
+		end
+		expect(Controller.activeStreetLights()).toBe(LIGHTS.maxActive)
+		-- graphicsLow: only the few lamps round the car, lenses still lit
 		local ProfileController = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/ProfileController")
 		ProfileController.getSetting = function(key)
 			return key == "graphicsLow"
 		end
-		expect(check(Vector3.new(0, 10, 0))).toBe(0)
+		expect(check(Vector3.new(0, 10, 0))).toBe(LIGHTS.lowMaxActive)
 		expect(heads[1].Material).toBe(Enum.Material.Neon)
 		ProfileController.getSetting = function()
 			return nil

@@ -126,6 +126,19 @@ function RoadMath.classCells(plan: Plan, class: string): { [number]: boolean }
 			end
 		end
 	end
+	if class == "Ramp" then
+		-- the staging area opens onto the shoulder like a ramp: no rail there
+		for _, block in plan.blocks do
+			if block.kind == "Staging" then
+				local frame = CFrame.new(block.center) * CFrame.Angles(0, block.rotation, 0)
+				local reach = block.size.X / 2 - 40 -- rails stay clear of cells by up to 48 studs
+				for along = -reach, reach, 16 do
+					local p = frame * Vector3.new(along, 0, -block.size.Z / 2)
+					cells[math.floor(p.X / 32) * 100000 + math.floor(p.Z / 32)] = true
+				end
+			end
+		end
+	end
 	return cells
 end
 
@@ -264,6 +277,16 @@ function RoadMath.polylineLength(points: { Vector3 }): number
 		length += (points[index] - points[index - 1]).Magnitude
 	end
 	return length
+end
+
+-- True when `at` lies in one of the { from, to } spans.
+function RoadMath.inSpans(spans: { any }, at: number): boolean
+	for _, span in spans do
+		if at >= span[1] and at <= span[2] then
+			return true
+		end
+	end
+	return false
 end
 
 return RoadMath

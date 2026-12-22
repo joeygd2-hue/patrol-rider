@@ -304,7 +304,7 @@ return function(t)
 				end
 				expect(p.X >= hq.minX and p.X <= hq.maxX and p.Z >= hq.minZ and p.Z <= hq.maxZ).toBe(false)
 				local block = clearance:blockAt(p.X, p.Z, 0)
-				if block then
+				if block and block.kind ~= "Staging" then -- its yard dresses it
 					table.insert(inBlock, `{item.look} in {block.kind} block {block.id}`)
 				end
 				expect(p.X > g.plan.min.X and p.X < g.plan.max.X and p.Z > g.plan.min.Z and p.Z < g.plan.max.Z).toBe(
@@ -620,7 +620,12 @@ return function(t)
 					night.peakFrame
 				)
 			)
-			expect(night.instances).toBeLessOrEqual(Config.budget.cellInstances + Config.budget.landmarkInstances)
+			-- the total holds all three classes, each with a budget of its own
+			-- (the city beside the Beltway is the third)
+			local budget = Config.budget
+			expect(night.instances).toBeLessOrEqual(
+				budget.cellInstances + budget.skylineInstances + budget.landmarkInstances
+			)
 			expect(night.guis).toBeLessOrEqual(Config.budget.guis)
 
 			print(

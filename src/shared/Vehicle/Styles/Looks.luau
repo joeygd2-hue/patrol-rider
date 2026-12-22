@@ -76,7 +76,7 @@ Looks.SLOT_ORDER = {
 }
 
 Looks.DEFAULT = {
-	paint = Color3.fromRGB(236, 238, 242),
+	paint = Color3.fromRGB(22, 23, 26),
 	paintMaterial = "SmoothPlastic",
 	paintReflectance = 0.12, -- local session, seen in Studio on the mesh Sentinel: 0.08 is matte, 0.22 blows out under street lamps
 	secondary = Color3.fromRGB(22, 23, 26),

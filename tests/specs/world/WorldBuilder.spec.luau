@@ -258,7 +258,14 @@ return function(t)
 
 		t.it("leaves every lane clear of collidable obstacles", function()
 			local w = built()
-			local surfaceNames = { Apron = true, Skidpad = true, Intersection = true, HeadquartersSpawn = true }
+			local surfaceNames = {
+				Apron = true,
+				Skidpad = true,
+				Intersection = true,
+				StagingSpawn = true,
+				StagingPad = true,
+				StagingTaper = true,
+			}
 			local cells = {}
 			for _, category in w.folder:GetChildren() do
 				if category.Name == "Roads" or category.Name == "Ground" then
@@ -523,9 +530,11 @@ return function(t)
 			for _, part in partsIn(w.folder.TunnelLights) do
 				lamps += 1
 				expect(part.Color).toEqual(T.lampColor)
-				local light = part:FindFirstChildOfClass("PointLight")
+				local light = part:FindFirstChildWhichIsA("PointLight", true)
 				if light then
 					lit += 1
+					-- hangs off the wall toward the road, under the lamp line
+					expect(light.Parent.Position.Y).toBeLessThan(-2)
 					expect(light.Enabled).toBe(false) -- client culls them
 					expect(light.Range).toBe(T.lightRange)
 					expect(part:HasTag(w.WorldConfig.Tags.TunnelLight)).toBe(true)
@@ -760,13 +769,20 @@ return function(t)
 			end
 			expect(kinds.sodium).toBeGreaterThan(100)
 			expect(kinds.led).toBeGreaterThan(10)
-			local housings = 0
+			expect(kinds.highway).toBeGreaterThan(600) -- two per median pole
+			-- housings and arms are client parts (Environment/Lamps), asked for by the lens
+			-- (the headquarters' parking lamps bring their own)
+			local arms, own = 0, 0
 			for _, part in partsIn(w.folder.StreetLights) do
-				if part.Name == "LampHousing" then
-					housings += 1
+				expect(part.Name ~= "LightArm").toBe(true)
+				if part:GetAttribute("Arm") then
+					arms += 1
+				elseif part.Name == "LampHousing" then
+					own += 1
 				end
 			end
-			expect(housings).toBe(kinds.sodium + kinds.led)
+			expect(own).toBeLessThan(20)
+			expect(arms + own).toBe(kinds.sodium + kinds.led + kinds.highway + kinds.yard)
 		end)
 
 		t.it(

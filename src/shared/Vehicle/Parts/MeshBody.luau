@@ -260,6 +260,12 @@ function MeshBody.build(
 					part:SetAttribute("Skin", "plate")
 					local gui =
 						Labels.gui("Gui", (Enum.NormalId :: any)[face], plateText, Color3.fromRGB(24, 34, 80), 90)
+					Labels.fit(
+						gui:FindFirstChild("Text") :: TextLabel,
+						Labels.PLATE_CHARS,
+						math.max(part.Size.X, part.Size.Z),
+						part.Size.Y
+					)
 					gui.Parent = part
 				else
 					part:SetAttribute("Face", face)

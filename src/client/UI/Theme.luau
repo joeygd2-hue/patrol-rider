@@ -1,33 +1,24 @@
 --!strict
 --[[
-	Theme — the single visual language of every PATROLRIDER screen
-	("Meridian night glass"). Structure and colour roles follow the owner's
-	reference recordings (docs/studio/2026-12-22-owner-recording-2/notes.md);
-	the art, names and logo are our own.
+	Theme — the single visual language of every PATROLRIDER screen.
 
-	Surfaces   dark navy glass, slightly translucent, a lighter top tone that
-	           fades towards near-black (UIGradient), a thin rim that is
-	           brighter at the top. Corners 4-8 px (automotive, not bubbly).
-	Identity   the lightbar stripe: a thin red | white | blue rule under the
-	           logo and titles, on the active tab and over the speedometer.
-	           The logo is heavy italic caps with a chrome gradient.
-	Meanings   one accent per meaning, never mixed:
-	             Go        lime      deploy, confirm, buy, available
+	The picture is the background. While driving, text and gauges sit straight
+	on the scene with a dark outline (Components.onScene); a surface appears
+	only where something has to be read or chosen.
+
+	Surfaces   flat, near-black, neutral. No gradients, no glow, no rims.
+	Colour     white, two greys and black. A colour always means something:
+	             Go        lime      the one thing to press next (PATROL, BUY)
 	             Money     green     credits and credits gained
-	             Points    cream     the patrol score bar (dark text on it)
-	             Progress  blue      XP, progress bars, info, the MHP brand
-	             Multiply  purple    pay / score multipliers (blue -> purple pill)
-	             Key       magenta   key-hint pills under buttons
+	             Progress  blue      XP, info, the selected item
 	             Warning   orange    over the limit, losing the suspect
 	             Danger    red       pursuit, close, error, redline
-	             Rank      gold      promotions, commendations
-	           Police red / blue appear only in the lightbar stripe and the
-	           lights tile.
-	Type       heavy italic Montserrat caps for titles and buttons, BuilderSans
-	           ExtraBold for numbers (speed, money, score cells), BuilderSans
-	           for body text, RobotoMono for radar digits / plates,
-	           HighwayGothic for road signs. Sizes are pixels at the
-	           1920 x 1080 reference; Layout's UIScale maps them to the screen.
+	           Police red / blue appear only on the lights tile.
+	Type       Montserrat heavy italic for the logo and the lime button only,
+	           Montserrat bold for titles and buttons, BuilderSans for text and
+	           numbers, RobotoMono for radar digits and plates, HighwayGothic
+	           for road names. Sizes are pixels at the 1920 x 1080 reference;
+	           Layout's UIScale maps them to the screen.
 	Motion     0.18 s Quad Out in, 0.12 s out, 0.08 s hover; no bounce;
 	           skipped when GuiService.ReducedMotionEnabled is on (UI/Motion).
 
@@ -49,30 +40,28 @@ end
 Theme.Reference = Vector2.new(1920, 1080)
 
 Theme.Color = {
-	-- glass surfaces. Panel is the TOP tone; the panel gradient darkens it
-	-- towards the bottom (panels look flat -> darken Gradient.Panel's end).
-	Panel = rgb(22, 27, 38),
-	PanelRaised = rgb(32, 39, 54), -- cards and rows inside a panel
-	PanelHover = rgb(46, 57, 80), -- hovered / selected rows
-	PanelSunken = rgb(6, 8, 13), -- wells (viewports, inputs, minimap base)
-	Scrim = rgb(3, 5, 10),
+	-- flat neutral surfaces
+	Panel = rgb(15, 16, 19),
+	PanelRaised = rgb(31, 33, 38), -- cards and rows inside a panel
+	PanelHover = rgb(54, 57, 64), -- hovered / selected rows
+	PanelSunken = rgb(8, 9, 11), -- wells (viewports, inputs, minimap base)
+	Scrim = rgb(4, 5, 7),
 	Stroke = rgb(255, 255, 255),
-	Outline = rgb(70, 198, 206), -- thin teal outline of secondary menu buttons
-	Text = rgb(244, 247, 252),
-	TextDim = rgb(178, 190, 208), -- captions: 4.5:1 on HUD glass over a white sky (HudReadability)
-	TextFaint = rgb(92, 104, 124),
-	TextOnLight = rgb(14, 16, 22), -- dark text on lime / cream / white fills
-	Track = rgb(44, 52, 68), -- empty part of bars, gauges and segments
-	Tile = rgb(240, 243, 248), -- white action tiles (HUD right column)
+	Outline = rgb(112, 117, 126), -- edge of inputs and dropdowns
+	Text = rgb(246, 247, 249),
+	TextDim = rgb(186, 190, 198), -- captions: 4.5:1 on HUD surfaces over a white sky (HudReadability)
+	TextFaint = rgb(104, 109, 118),
+	TextOnLight = rgb(14, 15, 18), -- dark text on lime / white fills
+	Track = rgb(58, 61, 68), -- empty part of bars, gauges and segments
+	Tile = rgb(12, 13, 16), -- action tiles (HUD right column)
 
 	-- one accent per meaning (see the header)
-	Go = rgb(150, 234, 52), -- lime: PATROL / confirm / buy
+	Go = rgb(168, 224, 48), -- lime: PATROL / confirm / buy
 	Money = rgb(92, 228, 118),
-	Points = rgb(255, 234, 168),
+	Points = rgb(236, 238, 242),
 	Progress = rgb(56, 150, 255),
 	ProgressDeep = rgb(30, 104, 226), -- fills under white text (primary buttons)
-	Multiply = rgb(146, 96, 255),
-	Key = rgb(196, 36, 156), -- deep enough for white key text at 4.5:1
+	Key = rgb(72, 76, 84), -- key hints: white text at 4.5:1
 	Warning = rgb(255, 150, 44),
 	Danger = rgb(240, 54, 70),
 	DangerDeep = rgb(200, 30, 50), -- fills under white text (danger buttons)
@@ -100,29 +89,19 @@ Theme.Color = {
 local Color = Theme.Color
 
 Theme.Transparency = {
-	Panel = 0.18, -- glass over the world: too see-through -> lower; too heavy -> raise
-	PanelNight = 0.12, -- slightly more opaque for night contrast
+	Panel = 0.1, -- surfaces over the world: too see-through -> lower; too heavy -> raise
+	PanelNight = 0.06, -- slightly more opaque for night contrast
 	PanelSoft = 0.42, -- secondary strips that sit over the world (no text on them)
 	Hud = 0.1, -- driving HUD glass under text: washes out at midday -> lower (keep 4.5:1, HudReadability)
 	Row = 0.45, -- rows / cards inside a panel
-	Stroke = 0.86, -- the glass rim (top of the rim gradient is brighter)
+	Stroke = 1, -- a panel's rim is invisible until its owner lights it
 	StrokeStrong = 0.55,
 	Scrim = 0.35, -- full-screen dim behind menus
 }
 
 -- Gradients (ColorSequences multiply the fill colour; NumberSequences add transparency).
 Theme.Gradient = {
-	-- panel fill: top tone -> darker bottom (multiplier on Color.Panel)
-	Panel = ColorSequence.new(rgb(255, 255, 255), rgb(112, 122, 146)),
-	-- glass rim: brighter at the top edge, almost gone at the bottom
-	Rim = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.5, 0.55),
-		NumberSequenceKeypoint.new(1, 0.8),
-	}),
-	-- filled buttons: lit top, deeper bottom (multiplier on the style colour)
-	Button = ColorSequence.new(rgb(255, 255, 255), rgb(186, 190, 198)),
-	-- the identity stripe
+	-- police red | white | blue, for the lights themselves
 	Lightbar = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, rgb(255, 40, 64)),
 		ColorSequenceKeypoint.new(0.45, rgb(255, 40, 64)),
@@ -130,34 +109,23 @@ Theme.Gradient = {
 		ColorSequenceKeypoint.new(0.55, rgb(40, 116, 255)),
 		ColorSequenceKeypoint.new(1, rgb(40, 116, 255)),
 	}),
-	-- multiplier pill: blue -> purple
-	Multiply = ColorSequence.new(rgb(30, 104, 226), rgb(118, 60, 228)), -- deep: white text sits on it
-	-- chrome logo lettering (light top, dark band, bright lower lip)
-	Chrome = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, rgb(255, 255, 255)),
-		ColorSequenceKeypoint.new(0.42, rgb(214, 222, 236)),
-		ColorSequenceKeypoint.new(0.5, rgb(108, 120, 144)),
-		ColorSequenceKeypoint.new(0.6, rgb(236, 242, 250)),
-		ColorSequenceKeypoint.new(1, rgb(150, 162, 186)),
-	}),
 }
 
 -- Night map (minimap and the full map): a deep navy base, roads that glow
 -- brighter by class, the route in lime. Roads hard to tell apart at night
 -- -> spread the class colours; the base too bright -> darken Base.
 Theme.Map = {
-	Base = rgb(7, 11, 19),
-	BaseTransparency = 0.06,
-	Grid = rgb(20, 30, 46),
+	Base = rgb(12, 13, 16),
+	BaseTransparency = 0.2,
+	Grid = rgb(30, 32, 37),
 	Road = {
-		Highway = rgb(150, 212, 255),
-		Ramp = rgb(118, 176, 228),
-		Arterial = rgb(104, 124, 158),
-		Street = rgb(58, 72, 96),
+		Highway = rgb(236, 238, 242),
+		Ramp = rgb(176, 180, 188),
+		Arterial = rgb(122, 127, 136),
+		Street = rgb(70, 74, 82),
 	} :: { [string]: Color3 },
 	RoadTransparency = { Highway = 0, Ramp = 0.05, Arterial = 0.1, Street = 0.2 } :: { [string]: number },
-	Glow = 0.55, -- highway glow stroke transparency: no glow -> lower
-	Route = rgb(150, 234, 52),
+	Route = rgb(56, 150, 255),
 	-- district washes on the full map, by district kind
 	District = {
 		Downtown = rgb(56, 150, 255),
@@ -170,14 +138,14 @@ Theme.Map = {
 	DistrictTransparency = 0.9,
 }
 
--- Italic faces: if Studio shows upright text, the family has no italic face
+-- Brand (logo, lime button) is the only italic face: if Studio shows upright text, the family has no italic face
 -- and the engine fell back; switch HEADING_FAMILY to one that ships italics.
 local HEADING_FAMILY = "Montserrat"
 
 Theme.Font = {
 	Brand = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
-	Heading = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold, Enum.FontStyle.Italic),
-	HeadingHeavy = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy, Enum.FontStyle.Italic),
+	Heading = Font.new(family(HEADING_FAMILY), Enum.FontWeight.SemiBold),
+	HeadingHeavy = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold),
 	HeadingUpright = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Bold),
 	-- heavy upright caps with an outline: the customisation bay
 	Block = Font.new(family(HEADING_FAMILY), Enum.FontWeight.Heavy),
@@ -198,7 +166,7 @@ Theme.Font = {
 Theme.TextSize = {
 	Speed = 64, -- speedometer digits: hard to read at a glance -> raise
 	Huge = 64,
-	Logo = 92,
+	Logo = 68,
 	Title = 34,
 	Heading = 24,
 	Toast = 26,
@@ -213,7 +181,7 @@ Theme.TextSize = {
 Theme.Space = { xs = 4, s = 8, m = 12, l = 16, xl = 24, xxl = 32, xxxl = 48 }
 
 -- Corner radii: rounder looks toy-like, sharper looks automotive.
-Theme.Radius = { xs = 3, s = 5, m = 8, l = 12, xl = 16, pill = 999 }
+Theme.Radius = { xs = 2, s = 3, m = 4, l = 6, xl = 8, pill = 999 }
 
 Theme.Motion = {
 	In = 0.18,
@@ -239,10 +207,11 @@ local BUTTON_FILL: { [string]: Color3 } = {
 	danger = Color.DangerDeep,
 	secondary = Color.PanelRaised,
 	ghost = Color.Panel,
-	outline = rgb(8, 11, 17), -- near-black with the teal Outline rim (menu row)
+	outline = rgb(12, 13, 16), -- near-black
+	text = rgb(12, 13, 16), -- no fill, only the words (menu)
 }
 local BUTTON_TEXT: { [string]: Color3 } = {
-	go = Color.TextOnLight, -- black heavy italic on lime
+	go = Color.TextOnLight, -- black on lime
 	success = Color.TextOnLight,
 	money = Color.TextOnLight,
 }
@@ -314,9 +283,16 @@ function Theme.over(top: Color3, transparency: number, bottom: Color3): Color3
 	return bottom:Lerp(top, 1 - math.clamp(transparency, 0, 1))
 end
 
--- The lightest background HUD text can sit on: HUD glass over a white sky.
+-- Outline of text that sits straight on the scene (Components.onScene): the
+-- outline, not the sky, is what the eye reads the letters against.
+Theme.Outline = { thickness = 1.6, transparency = 0.22 }
+
+-- The lightest background HUD text can sit on: a HUD surface or a text
+-- outline over a white sky.
 function Theme.hudWorst(): Color3
-	return Theme.over(Color.Panel, Theme.Transparency.Hud, Color.White)
+	local surface = Theme.over(Color.Panel, Theme.Transparency.Hud, Color.White)
+	local outline = Theme.over(Color.Black, Theme.Outline.transparency, Color.White)
+	return if Theme.luminance(outline) > Theme.luminance(surface) then outline else surface
 end
 
 -- `color` lifted towards white just enough to keep MIN_CONTRAST over the

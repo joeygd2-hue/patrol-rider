@@ -244,14 +244,14 @@ return function(t)
 			Data.update(player, function(profile)
 				profile.credits = 1357
 				profile.vehicles.cruiser =
-					{ loadout = { paint = "paint_black" }, plate = "", odometer = 12, pursuits = 2 }
+					{ loadout = { paint = "paint_white" }, plate = "", odometer = 12, pursuits = 2 }
 				profile.settings.speedUnit = "kph"
 			end)
 			world.leave(player)
 			local again = world.join("Rookie", 501)
 			local profile = Data.getProfile(again)
 			expect(profile.credits).toBe(1357)
-			expect(profile.vehicles.cruiser.loadout.paint).toBe("paint_black")
+			expect(profile.vehicles.cruiser.loadout.paint).toBe("paint_white")
 			expect(profile.settings.speedUnit).toBe("kph")
 			expect(profile.sessions).toBe(2)
 		end)

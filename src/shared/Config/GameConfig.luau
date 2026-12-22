@@ -119,4 +119,11 @@ GameConfig.DebugAttributes = {
 -- load, Init or Start; the main menu shows it instead of waiting forever.
 GameConfig.BootErrorAttribute = "BootError"
 
+-- Workspace attributes the server sets while it builds the city; the loading
+-- screen (src/first) shows the first and waits for the second.
+GameConfig.WorldAttributes = {
+	Progress = "WorldProgress", -- 0..1
+	Ready = "WorldReady", -- boolean
+}
+
 return GameConfig
