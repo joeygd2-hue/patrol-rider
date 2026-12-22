@@ -24,6 +24,9 @@ AudioMix.BUSES = { "master", "engine", "effects", "siren", "radio", "ambient", "
 AudioMix.WORLD_BUSES = { engine = true, effects = true, siren = true } :: { [string]: boolean }
 
 -- Mix level of each bus in dB (on top of the user's volume setting).
+--   master   overall loudness against other games; the glue compressor and
+--            limiter keep peaks safe. "Whole game quieter than other games"
+--            -> raise; "pumping / squashed at full throttle" -> lower.
 --   engine   the player's own engine is the loudest sound while driving.
 --            "Engine buried" -> lower the others before raising this.
 --   effects  wind, tyre roar, squeal, thumps, impacts. "Wind drowns the
@@ -35,7 +38,7 @@ AudioMix.WORLD_BUSES = { engine = true, effects = true, siren = true } :: { [str
 --   music    menu / loading music. "Music too loud in the menu" -> lower.
 --   ui       clicks and cues. "Clicks too sharp" -> lower.
 AudioMix.LEVEL_DB = {
-	master = 0,
+	master = 3,
 	engine = 0,
 	effects = -3,
 	siren = -7,

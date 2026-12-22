@@ -18,6 +18,7 @@ import build  # noqa: E402
 import catalog  # noqa: E402
 import dsp  # noqa: E402
 import engines  # noqa: E402
+import mixsheet  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
@@ -126,6 +127,14 @@ def test_apply_ids_records_the_uploaded_file_hash():
         assert ledger["click"]["asset"] == 42
         assert ledger["click"]["file"] == "ui/click.ogg"
         assert len(ledger["click"]["sha256"]) == 64
+
+
+def test_mix_sheet_rules_hold():
+    # the player's engine is the loudest source while driving; peaks stay near the limiter
+    cfg = mixsheet.config()
+    rows = mixsheet.scenes(cfg)
+    assert any(r["driving"] for r in rows)
+    assert mixsheet.check(cfg, rows) == [], mixsheet.check(cfg, rows)
 
 
 if __name__ == "__main__":
