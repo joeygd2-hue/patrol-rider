@@ -4,10 +4,11 @@
 
 		main menu    on join (unless GameConfig.Debug.SkipMenu), over a slow
 		             cinematic orbit of headquarters: PATROL (deploys the active
-		             vehicle through RequestDeploy), GARAGE, CAREER FILE, SETTINGS,
-		             and the officer card (rank, XP, credits, active vehicle)
-		pause menu   the Menu action (Tab) while driving: RESUME, GARAGE, CAREER
-		             FILE, SETTINGS, RETURN TO STATION (RequestDespawn)
+		             vehicle through RequestDeploy), MODES, GARAGE, CAREER FILE,
+		             SETTINGS, and the officer card (rank, XP, credits, active vehicle)
+		pause menu   the Menu action (Tab) while driving: RESUME, MODES, GARAGE,
+		             CAREER FILE, SETTINGS, RETURN TO STATION (RequestDespawn)
+		modes        ActivityUiController's Modes page (owner: modes)
 		career file  rank ladder, service record, daily orders with CLAIM
 		             (ClaimDaily), commendations
 
@@ -18,7 +19,7 @@
 
 		MenuController.open(state?)    -- "main" | "pause"
 		MenuController.close()
-		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "garage" | "settings"
+		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "garage" | "settings" | "modes"
 		MenuController.deploy()        -- Patrol
 ]]
 
@@ -43,6 +44,7 @@ local Format = require(UI.Format)
 local MenuViews = require(UI.MenuViews)
 local Theme = require(UI.Theme)
 
+local ActivityUiController = require(script.Parent.ActivityUiController)
 local AudioController = require(script.Parent.AudioController)
 local DispatchUiController = require(script.Parent.DispatchUiController)
 local GarageUiController = require(script.Parent.GarageUiController)
@@ -84,6 +86,7 @@ local function setGameplayHidden(hidden: boolean)
 	DispatchUiController.setHidden("menu", hidden)
 	RadarUiController.setHidden("menu", hidden)
 	MinimapController.setHidden("menu", hidden)
+	ActivityUiController.setHidden("menu", hidden)
 end
 
 local function selectButton(button: GuiObject?)
@@ -249,6 +252,7 @@ end
 function MenuController.close()
 	GarageUiController.close()
 	SettingsUiController.close()
+	ActivityUiController.closeModes()
 	state = "hidden"
 	apply()
 	selectButton(nil)
@@ -282,6 +286,15 @@ local function openSettings()
 	state = "settings"
 	apply()
 	SettingsUiController.open(backToMenu)
+end
+
+local function openModes()
+	state = "modes"
+	apply()
+	ActivityUiController.openModes(backToMenu, function()
+		state = "hidden"
+		apply()
+	end)
 end
 
 -- Deploys the active vehicle (the Patrol button). Yields in its own thread.
@@ -366,6 +379,7 @@ function MenuController.Start(_self: any)
 	view.buttons.Garage.Activated:Connect(openGarage)
 	view.buttons.Career.Activated:Connect(openCareer)
 	view.buttons.Settings.Activated:Connect(openSettings)
+	view.buttons.Modes.Activated:Connect(openModes)
 	view.buttons.Station.Activated:Connect(function()
 		AudioController.playUi("confirm")
 		Net.fire("RequestDespawn")
@@ -394,9 +408,10 @@ function MenuController.Start(_self: any)
 			end
 		elseif state == "pause" then
 			MenuController.close()
-		elseif state == "career" or state == "garage" or state == "settings" then
+		elseif state == "career" or state == "garage" or state == "settings" or state == "modes" then
 			GarageUiController.close()
 			SettingsUiController.close()
+			ActivityUiController.closeModes()
 			backToMenu()
 		end
 	end)

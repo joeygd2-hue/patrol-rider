@@ -64,6 +64,7 @@ local clip: CanvasGroup? = nil
 local pivot: Frame? = nil
 local zoomScale: UIScale? = nil
 local mapFrame: Frame? = nil
+local overlayFrame: Frame? = nil
 local cellFrames: { [string]: Frame } = {}
 local geometry: MinimapGeometry.Map? = nil
 local routeBars: { Frame } = {}
@@ -327,6 +328,7 @@ function MinimapController.Init(_self: any)
 	mapFrame = map
 	-- overlays on the map (rotate and zoom with it), drawn above the roads
 	local overlay = Components.make("Frame", { Name = "Overlay", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), ZIndex = 3, Parent = map })
+	overlayFrame = overlay
 	for index = 1, MinimapController.ROUTE_BARS do
 		local bar = Components.make("Frame", {
 			Name = "Route" .. index,
@@ -400,6 +402,19 @@ end
 -- The CanvasGroup the map renders into (tests, screenshots).
 function MinimapController.getClip(): CanvasGroup?
 	return clip
+end
+
+-- (added by modes) The overlay frame that rotates and zooms with the map:
+-- other controllers parent their own pooled markers here (squadmates,
+-- checkpoints) and place them with MinimapController.mapOffset.
+function MinimapController.getOverlay(): Frame?
+	return overlayFrame
+end
+
+-- (added by modes) Offset of a world position inside the overlay, as a UDim2.
+function MinimapController.mapOffset(position: Vector3): UDim2
+	local x, y = toMap(position)
+	return UDim2.fromOffset(x, y)
 end
 
 return MinimapController
