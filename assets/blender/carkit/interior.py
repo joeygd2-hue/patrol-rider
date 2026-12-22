@@ -82,6 +82,8 @@ class Cabin:
     lever, style, pillars = 'console', 'modern', 30
     bright, bolster, wheel_style = SILVER, 1.0, 'sport'                    # colour of the thin trim lines; seat shape; steering wheel
     layout, upper, lower = 'sport', TOP, LOW                               # 'police': equipment console, computer mount, partition
+    kit = None                                                             # module with its own dash, console, wheel and lever (exotic.py)
+    line_from, line_z = 960, 560                                           # the inside of the body is lined above this height, behind this z
     partition = 0                                                          # z of the partition behind the front seats, 0 = none
 
     def __init__(self, **k):
@@ -254,9 +256,9 @@ def tub(c, z_end=2700):
     return out
 
 
-def lining(base, holes, inset=30, color=(40, 40, 43), y0=960, extra=None):
+def lining(base, holes, inset=30, color=(40, 40, 43), y0=960, z0=560):
     """Headliner and pillar trims: the body above the belt, moved inwards, without the window openings."""
-    m = base.keep((base.centers()[:, 1] > y0) & (base.centers()[:, 2] > 560))
+    m = base.keep((base.centers()[:, 1] > y0) & (base.centers()[:, 2] > z0))
     for f, where in holes:
         if len(m.F): m = cut(m, f, size=90, where=where)[1]
     r = m.inset(inset).flipped().color(rgb(color)); return [r, r.mirrored()]
@@ -322,18 +324,18 @@ def pedals():
 
 def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=2700):
     """Returns ({part: full mesh}, {empty: (position, axis)}) in car millimetres."""
-    police = c.layout == 'police'; s, cl, ds = screens(c); st = dash_classic(c) if c.style == 'classic' else dashboard(c)
+    police = c.layout == 'police'; X = c.kit; s, cl, ds = X.screens(c) if X else screens(c); st = X.dashboard(c) if X else dash_classic(c) if c.style == 'classic' else dashboard(c)
     if police: more, ds = computer(c); s = s[:1] + more
-    st += s + (police_console(c) if police else console(c)) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
+    st += s + (X.console(c) if X else police_console(c) if police else console(c)) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
     st += cowl(c)
     if c.partition: st += partition(c, c.partition)
     for side in (-1, 1): st += seat(c, side)
     if c.rear_seat: st += rear_bench(c)
-    if base is not None: st += lining(base, holes, c.pillars)
+    if base is not None: st += lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z)
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
     t, b = pedals(); lev = np.array([-28., c.console_y + 12, c.dash_z1 + 215]) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)
-    parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': (wheel_classic(c) if c.wheel_style == 'classic' else steering_wheel(c)).transform(rot('x', -c.wheel_tilt)), 'Shifter': shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
+    parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': (X.steering_wheel(c) if X else wheel_classic(c) if c.wheel_style == 'classic' else steering_wheel(c)).transform(rot('x', -c.wheel_tilt)), 'Shifter': X.shifter(c) if X else shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
     head = np.array([c.driver, c.head - 45, c.seat_z + 44 + np.tan(np.radians(c.back)) * (c.head - 45 - c.seat_y) - 150])
     emp = {'SteeringWheel': (hub, axis), 'Shifter': (lev, (1, 0, 0)), 'PedalThrottle': (np.array([c.driver + 132, c.floor + 26, z]), (-1, 0, 0)), 'PedalBrake': (np.array([c.driver + 22, c.floor + 330, z - 40]), (1, 0, 0)), 'EyeDriver': (head, (0, 0, -1)), 'SeatDriver': (np.array([c.driver, c.seat_y, c.seat_z]), (0, 0, -1))}
     return parts, emp

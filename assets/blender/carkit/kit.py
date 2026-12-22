@@ -4,7 +4,7 @@ Outlines live in a projection: 'side' (z, y), 'top' (x, z), 'front' / 'rear' (x,
 so a lamp or shut line traced on a photo lands exactly where the photo shows it.
 """
 import numpy as np
-from surf import Mesh, cut, join, lathe, norm, rot, rounded, sd_line, sd_poly, spline, sweep, wall, weld
+from surf import refine, Mesh, cut, join, lathe, norm, rot, rounded, sd_line, sd_poly, spline, sweep, wall, weld
 
 BLACK, GLOSS, DARK = (28, 28, 30), (16, 16, 18), (9, 9, 10)
 rgb = lambda c: np.asarray(c, float) / 255
@@ -247,7 +247,7 @@ def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=
         p = m.V[:, list(axes)]; best = np.full(len(p), 1e9)
         for off in (np.zeros(2), np.array([cell / 2, h])): q = p - off; q = q - np.stack([np.round(q[:, 0] / cell) * cell, np.round(q[:, 1] / (2 * h)) * 2 * h], 1); best = np.minimum(best, np.abs(q @ n.T).max(1))
         return cell / 2 - bar / 2 - best
-    b, _, e, _ = cut(patch, f, size=size); return join(b, wall(b, e, depth)).color(rgb(color))
+    fine = refine(patch, lambda m: np.zeros(len(m.V)), bar * 2); b, _, e, _ = cut(fine, f, size=size); return join(b, wall(b, e, depth)).color(rgb(color))
 
 
 def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):

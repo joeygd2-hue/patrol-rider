@@ -285,7 +285,7 @@ return function(t)
 			expect(profile.createdAt).toBe(1700000000)
 			expect(#world.quarantined(777)).toBe(0) -- a migration is not damage
 			world.leave(player)
-			expect(world.saved(777).version).toBe(2)
+			expect(world.saved(777).version).toBe(world.shared("Progression/ProfileTemplate").VERSION)
 			expect(world.saved(777).stats.arrest).toBe(5)
 		end)
 

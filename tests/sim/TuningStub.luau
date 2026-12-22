@@ -30,6 +30,7 @@ function Tuning.resolve(stages)
 		boostLag = 0.3 * engine,
 	}
 end
+function Tuning.write() end -- the garage calls it on deploy; specs set the attributes
 return Tuning
 ]]
 

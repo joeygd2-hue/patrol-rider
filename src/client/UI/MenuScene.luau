@@ -10,7 +10,7 @@
 	Only this client sees the scene: the car is anchored, never collides,
 	never queries, and is removed the moment the player deploys.
 
-		MenuScene.show(def, loadout, plate, anchor)   -- (re)builds the car
+		MenuScene.show(def, loadout, plate, anchor, style?)  -- (re)builds the car
 		MenuScene.pose(centre, angle): CFrame        -- pure camera pose
 		MenuScene.setBlur(on) / MenuScene.clear()
 ]]
@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Log = require(Shared.Core.Log)
+local StyleApply = require(Shared.Vehicle.StyleApply)
 local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 
 local Components = require(script.Parent.Components)
@@ -103,6 +104,11 @@ function MenuScene.setBlur(active: boolean, page: boolean?)
 	end
 end
 
+-- What setBlur last asked for: scene shown, page blur.
+function MenuScene.getBlur(): (boolean, boolean)
+	return wanted.active, wanted.page
+end
+
 local function light(parent: Instance, name: string, cframe: CFrame, kind: string, color: Color3, brightness: number)
 	local holder = make("Part", {
 		Name = name,
@@ -134,8 +140,8 @@ end
 -- Builds (or keeps) the showcased car. `anchor` is the spawn CFrame on the
 -- ground; the car stands at its centre-of-mass height like a deployed one.
 -- Returns false when the car could not be built (the menu still works).
-function MenuScene.show(def: any, loadout: any, plate: string?, anchor: CFrame): boolean
-	local key = string.format("%s|%s|%s", def.id, tostring(plate), tostring(loadout))
+function MenuScene.show(def: any, loadout: any, plate: string?, anchor: CFrame, style: any): boolean
+	local key = string.format("%s|%s|%s|%s", def.id, tostring(plate), tostring(loadout), tostring(style))
 	if car and car.Parent and key == shownKey then
 		return true
 	end
@@ -146,6 +152,12 @@ function MenuScene.show(def: any, loadout: any, plate: string?, anchor: CFrame):
 		return false
 	end
 	local model = result :: Model
+	if style and next(style) ~= nil then
+		local dressed, err = pcall(StyleApply.dress, model, def, loadout, style)
+		if not dressed then
+			log.warn("menu car %s style failed: %s", tostring(def.id), tostring(err))
+		end
+	end
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = true

@@ -5,6 +5,7 @@
 		local rig = CarRig.new(model, set, def)
 		rig:setLevel("near" | "mid" | "off")
 		rig:refresh()     after a loadout change
+		rig:setKit(kit)   modelled light bars, push bars, spoilers
 		rig:step()        every frame while near (brake calipers)
 		rig:destroy()
 
@@ -19,7 +20,8 @@
 	`Group` attributes as the part-built ones, which PartBuilt hides, so the
 	colouring code, EmergencyLightsController and RoadLights treat them alike.
 	Accessories of the loadout (light bar, push bar, spoiler, ...) are cloned
-	and moved onto the mesh's surface (MeshFit).
+	and moved onto the mesh's surface (MeshFit), or swapped for the modelled
+	police equipment once its pack is built (`rig:setKit`, Equipment).
 
 	Levels: "near" everything; "mid" without interior, moving parts, discs and
 	calipers; "off" shows the part-built car.
@@ -35,8 +37,11 @@ local Labels = require(Shared.Vehicle.Parts.Labels)
 local Looks = require(Shared.Vehicle.Styles.Looks)
 local Motion = require(Shared.Vehicle.Parts.Motion)
 local PartRoles = require(Shared.Vehicle.Mesh.PartRoles)
+local StyleApply = require(Shared.Vehicle.StyleApply)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local VehicleStyle = require(Shared.Config.VehicleStyle)
 local Wheels = require(Shared.Vehicle.Parts.Wheels)
+local Equipment = require(script.Parent.Equipment)
 local MeshFactory = require(script.Parent.MeshFactory)
 local MeshFit = require(script.Parent.MeshFit)
 local PartBuilt = require(script.Parent.PartBuilt)
@@ -56,6 +61,7 @@ local PLATE_THICKNESS = 0.02
 type Fields = {
 	model: Model,
 	set: MeshFactory.Set,
+	kit: MeshFactory.Set?, -- modelled equipment, nil: simple parts
 	chassis: BasePart,
 	display: boolean,
 	layout: Geometry.Layout,
@@ -197,6 +203,7 @@ function CarRig.new(model: Model, set: MeshFactory.Set, def: VehicleCatalog.Vehi
 		{
 			model = model,
 			set = set,
+			kit = nil,
 			chassis = chassis,
 			display = model:GetAttribute("Display") == true,
 			layout = Geometry.layout(def.body),
@@ -259,37 +266,86 @@ local function guiNamed(rig: CarRig, name: string): Instance?
 	return found
 end
 
--- Light modules, push bar and spoiler: clones moved onto the mesh.
-local function addAccessories(rig: CarRig)
+local LIGHT_ATTRIBUTES = { "Side", "Index", "Pos", "Color", "OnColor", "OffColor", "AltColor" }
+local CLEAR = Color3.fromRGB(176, 182, 190) -- unlit clear optics
+local DOME_TRANSPARENCY = 0.3 -- shows the reflectors inside
+local LENS_TRANSPARENCY = 0.8
+
+type Accessory = { part: BasePart, group: any, shadow: boolean, home: Instance, at: CFrame }
+
+-- One mesh of the police equipment; a light takes over the attributes of the
+-- simple module it replaces.
+local function addEquipment(rig: CarRig, entry: Equipment.Placed, from: Accessory?)
+	local part = entry.piece.template:Clone()
+	part.Size *= entry.scale
+	local light = entry.piece.role.group == "light"
+	if from then
+		part.Name = entry.source or part.Name
+		part:SetAttribute("Group", from.group)
+		for _, name in LIGHT_ATTRIBUTES do
+			part:SetAttribute(name, from.part:GetAttribute(name))
+		end
+		part.Color = from.part.Color
+		part.Transparency = if string.sub(entry.piece.name, 1, 4) == "led."
+			then from.part.Transparency
+			else DOME_TRANSPARENCY
+	elseif light then
+		part.Color = CLEAR
+	elseif string.sub(entry.piece.name, -5) == ".Lens" then
+		part.Transparency = LENS_TRANSPARENCY
+	end
+	join(rig, part, rig.chassis, rig.toChassis * entry.cframe)
+	add(rig, part, if from then from.home else rig.container, false, true)
+end
+
+-- Light modules, push bar and spoiler: the modelled equipment, or clones of
+-- the simple parts moved onto the mesh.
+local function addAccessories(rig: CarRig, look: Looks.Look)
 	local chassisInverse = rig.chassis.CFrame:Inverse()
 	local toBuild = rig.toChassis:Inverse()
 	local lightbar = rig.model:FindFirstChild("Lightbar")
+	local found: { [string]: Accessory } = {}
+	local sources: { Equipment.Source } = {}
 	for source, saved in rig.hidden do
 		if not source:IsA("BasePart") or source:GetAttribute("Optional") ~= "accessory" then
 			continue
 		end
-		local part = source:Clone()
+		local group = if type(saved.group) == "string" then saved.group else nil
+		local built = toBuild * (chassisInverse * source.CFrame)
+		local at = MeshFit.place(saved.name, group, built, source.Size, rig.layout, rig.set.hits, rig.set.empties)
+		found[saved.name] = {
+			part = source,
+			group = saved.group,
+			shadow = saved.shadow == true,
+			home = if lightbar and source.Parent == lightbar then lightbar else rig.container,
+			at = at,
+		}
+		table.insert(sources, { name = saved.name, group = group, at = at, size = source.Size })
+	end
+
+	local covered: { [string]: boolean } = {}
+	if rig.kit then
+		local placed: { Equipment.Placed }
+		placed, covered = Equipment.plan(sources, look, rig.layout, rig.set.hits, rig.set.empties, rig.kit)
+		for _, entry in placed do
+			addEquipment(rig, entry, if entry.source then found[entry.source] else nil)
+		end
+	end
+	for name, entry in found do
+		if covered[name] then
+			continue
+		end
+		local part = entry.part:Clone()
 		for _, child in part:GetChildren() do
 			child:Destroy()
 		end
-		part.Name = saved.name
+		part.Name = name
 		part.LocalTransparencyModifier = 0
-		part.CastShadow = saved.shadow == true
+		part.CastShadow = entry.shadow
 		part:SetAttribute("Optional", nil)
-		part:SetAttribute("Group", saved.group)
-		local built = toBuild * (chassisInverse * source.CFrame)
-		local at = MeshFit.place(
-			saved.name,
-			if type(saved.group) == "string" then saved.group else nil,
-			built,
-			part.Size,
-			rig.layout,
-			rig.set.hits,
-			rig.set.empties
-		)
-		join(rig, part, rig.chassis, rig.toChassis * at)
-		local home = if lightbar and source.Parent == lightbar then lightbar else rig.container
-		add(rig, part, home, false, true)
+		part:SetAttribute("Group", entry.group)
+		join(rig, part, rig.chassis, rig.toChassis * entry.at)
+		add(rig, part, entry.home, false, true)
 	end
 end
 
@@ -323,12 +379,17 @@ function CarRig.refresh(self: CarRig)
 	end
 	dropAccessories(self)
 	PartBuilt.hide(self.model, self.hidden, self.own)
-	addAccessories(self)
-
 	local look = Looks.resolve(Looks.decode(self.model:GetAttribute("Loadout")))
+	addAccessories(self, look)
+
 	for _, entry in self.entries do
 		Colouring.part(entry.part, look)
 	end
+	StyleApply.recolor(
+		self.model,
+		Looks.decode(self.model:GetAttribute("Loadout")),
+		VehicleStyle.decode(self.model:GetAttribute(StyleApply.ATTRIBUTE))
+	)
 
 	for _, name in { "PlateFront", "PlateRear" } do
 		local source = labelText(guiNamed(self, name))
@@ -362,6 +423,14 @@ function CarRig.refresh(self: CarRig)
 		end
 	end
 	place(self)
+end
+
+-- Hands the rig the built police equipment. Never yields.
+function CarRig.setKit(self: CarRig, kit: MeshFactory.Set)
+	if self.kit ~= kit then
+		self.kit = kit
+		self:refresh()
+	end
 end
 
 -- Shows a level of detail (see header). Never yields.

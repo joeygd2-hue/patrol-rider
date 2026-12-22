@@ -4,7 +4,8 @@ Builds a car from **measured photos** and writes the mesh pack the game loads (`
 Needs Python 3 with `numpy`, `scipy`, `pillow`. Only `render.py` / `preview.py` need Blender's Python (`bpy`).
 
 The rule: a car is done when its outline, lamps, grille, windows and shut lines lie **on the photo** in the overlay, and it looks
-right in the render. Never judge by numbers alone. Two finished examples, copy the structure of the closer one: `cars/stratos.py` (sports coupe,
+right in the render. Never judge by numbers alone. Three finished examples, copy the structure of the closest one: `cars/vantor.py` (mid-engine wedge, own
+cockpit module, **the newest and fastest method, read it first**), `cars/stratos.py` (sports coupe,
 digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin with equipment console, computer and partition).
 
 ## Steps for one car
@@ -19,18 +20,28 @@ digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin wit
 4. **Cameras.** `python photofit.py cars/<id>_fit.json`. Good: median error under 3 px and a nose at minus the published overhang. A point that is
    off by more than 10 px was read wrongly or is not the same point in both photos. A side photo is usually a telephoto from 15 to 40 m, a few
    degrees off broadside: give a far starting eye (z < 0 when you see the grille, z > 3000 when you see the tail).
+   What usually goes wrong here, and the remedy:
+   - Wheels are the scale of the car. Trace the **rims** (clean circles of known radius), not the tyre bottoms, and give those points `"weight": 4` and a `"fix"`.
+     Leave wheels out of photos where they are steered. A lowered car gets `"drop": <mm>` in its photo entry.
+   - A point seen in one photo only does not measure anything. Points on **both** sides of the same photo (`O` and `O2`) do; every photo needs a few.
+   - Fix the nose and the tail on the centre line at the published length (`"fix": [0, null, z]`), and give a focal length only if you know it from EXIF.
 5. **Cage** (`cage.py`, tables `STA`, `ROWS`, `FRONT`, `REAR`, `TOP`). Rows run from the underside to the belt line; put the first and last station
    on the real front and rear corners, and rows on real creases (`crease_rows`, `crease_vert`). The surface passes exactly through the numbers.
    `photofit.meet` gives the 3D point of two pixels, `Photo.at(u, v, axis, value)` the point of one pixel at a known x, y or z.
    Check with `quick.draw` and `quick.silhouette` over the photo (2 seconds) until the outline fits in all three photos.
+   **Do not tune the numbers by hand.** Get the tables right to about 60 mm, trace outline, window line, roof rail, sill, bumper edges in all photos as `TRACE`
+   and run `python cagefit.py <id>`: it pulls the cage onto the lines in all photos at once (8 seconds, typical error 4 mm) and prints which line does not
+   fit; that line was traced wrongly or belongs to another row. Put cage columns on real kinks of the bumpers. `cage()` then ends with `return c.load('<id>')`.
+   A crease of `3.0` or more is also a hard line in the shading: use it for real body edges, or the car looks like soap.
 6. **Details** (`kit.Builder`). Outlines are lists of photo pixels, cut into the surface through that camera:
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
    `cut` + `wall` (raised or inset pieces), `bars` (grille), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
-7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible.
+7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
+   its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
 9. **Export.** `python export.py <id> --cache car.pkl` (about 45 s), then `python preview.py car.pkl out.jpg front` (`rear`, `side`, `nose`, `tail`, `high`,
-   `eye`, `cabin`). Aim for 40,000 to 55,000 triangles in total; raise `--error` before removing details.
+   `eye`, `cabin`). `--equip <equipment cache>:led,guard` adds police equipment, `--doors r,g,b` paints the doors. Aim for 40,000 to 55,000 triangles in total; raise `--error` before removing details.
 
 ## Before a car is called done
 
