@@ -53,8 +53,9 @@ local DressingConfig = {}
 --   "frame drops when entering downtown"            -> lower radius.medium
 --   "billboards appear late at highway speed"       -> raise radius.large
 DressingConfig.cellSize = 256
-DressingConfig.radius = { small = 280, medium = 560, large = 1150 }
-DressingConfig.lowRadius = { small = 160, medium = 320, large = 700 }
+--   "towers beside the Beltway appear late"          -> raise radius.skyline
+DressingConfig.radius = { small = 280, medium = 560, large = 1150, skyline = 2400 }
+DressingConfig.lowRadius = { small = 160, medium = 320, large = 700, skyline = 1150 }
 DressingConfig.hysteresis = 140 -- extra distance before a built cell is released
 DressingConfig.refreshInterval = 0.3 -- seconds between re-plans of the cells to build
 -- Instances created per frame (a parked car counts all its parts).
@@ -82,6 +83,8 @@ DressingConfig.animHz = 30 -- animation updates per second (cost: one PivotTo pe
 --   "spec fails: too many instances near X" -> lower kits.chance / parked.occupancy
 DressingConfig.budget = {
 	cellInstances = 800, -- small + medium + large items around any camera on a road
+	skylineInstances = 1100, -- buildings and raised roads beside the Beltway in range
+	lowSkylineInstances = 700,
 	landmarkInstances = 320, -- far + near pieces of every landmark in range
 	lights = 16, -- lights alive at once (the pool size; nearest carriers win)
 	lowLights = 4,
@@ -157,6 +160,16 @@ local looks: { [string]: Look } = {
 	Black = { color = Color3.fromRGB(22, 22, 25), material = Enum.Material.SmoothPlastic },
 	Rubber = { color = Color3.fromRGB(28, 28, 30), material = Enum.Material.Rubber },
 	Seats = { color = Color3.fromRGB(54, 66, 96), material = Enum.Material.SmoothPlastic },
+	-- buildings and raised roads beside the Beltway (CorridorKit; `tint` varies the wall)
+	--   "raised roads look black from below" -> lighten DeckConcrete
+	--   "car parks glow too hard"            -> darken SodiumDim's glow
+	DeckConcrete = { color = Color3.fromRGB(158, 154, 144), material = Enum.Material.Concrete },
+	FacadePanel = { color = Color3.fromRGB(56, 66, 78), material = Enum.Material.SmoothPlastic },
+	SodiumDim = {
+		color = Color3.fromRGB(54, 52, 48),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(150, 104, 52),
+	},
 	Invisible = { color = Color3.new(0, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 1 },
 	-- painted equipment
 	SafetyOrange = { color = Color3.fromRGB(230, 110, 30), material = Enum.Material.SmoothPlastic },

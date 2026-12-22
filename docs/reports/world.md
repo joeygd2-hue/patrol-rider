@@ -13,16 +13,19 @@ tools/check.sh test world                                    # the world specs
 
 - **Meridian Beltway**: a divided loop, 4 lanes per direction (14-stud lanes), 16-stud median with a concrete
   barrier, 8-stud right shoulder. It is a rounded rectangle 12,800 × 9,600 studs with corner radii of
-  1,600–1,800 studs. The clockwise (inner) carriageway exits to the city side.
-  - Centre-line length is **41,924 studs** (11.7 km), from the config geometry. Measured lane-1 chains are
-    41,832 studs (inner) and 42,021 studs (outer).
-  - Straights are 6,200–9,500 studs long. Limits: 75 mph on straights, 70 mph in the sweepers, 65 mph in the
+  2,000–2,200 studs (1,600–1,800 until 2026-12-22; widened for cars above 240 mph). The clockwise (inner) carriageway exits to the city side.
+  - Centre-line length is **41,238 studs** (11.5 km), from the config geometry. Measured lane-1 chains are
+    41,145 studs (inner) and 41,334 studs (outer).
+  - Straights are 5,400–8,700 studs long. Limits: 75 mph on straights, 70 mph in the sweepers, 65 mph in the
     tunnels.
   - **Bridges**: Meridian River Bridge (north) and Harbor Bridge (south). Each rises 24 studs over 700-stud
     ramps (3.4 %) and is elevated across the river.
   - **Tunnels**: Eastridge (NE sweeper) and Hollow Hill (SE sweeper). Each is 1,000 studs long, with warm
     lamps every 60 studs and a rock mass on top.
-  - **Crests**: two gentle crests of 8 and 10 studs on the east side.
+  - **Crests**: two gentle crests of 7.5 and 9 studs on the east side.
+- **Roadside city** (2026-12-22, `World/Build/Corridor`, `World/Dressing/CorridorKit`): 544 buildings in rows on
+  both sides of the Beltway and five raised roads (`CorridorConfig`). Built on each client near the camera, never
+  replicated. See "Roadside city" below.
 - **Six diamond interchanges** (Exits 1–6: Meridian Ave north/south, Lakeshore Ave north/south, Central Blvd
   east/west):
   - The cross road passes over the Beltway on a 22-stud **overpass**. Its terminals sit 520 studs inside and
@@ -88,6 +91,36 @@ Delineator 702 · DelineatorCap 702.
 
 Block kinds: House 934, Commercial 180, Tower 156 (146 above 120 studs carry a beacon), Warehouse 85,
 Civic 37, Port 26, special sites 12.
+
+The table above is from the first build. On 2026-12-22 the builder makes 29,847 replicated parts (budget
+30,000), so everything new goes into the client's dressing.
+
+## Roadside city
+
+Measured offline (`tests/specs/world/Corridor.spec.luau`); not yet seen in Studio.
+
+| Item | Value |
+|---|---|
+| Buildings | 544: tower 72, stepped tower 48, old flats 108, office 90, car park 18, second row 208 |
+| Raised roads | 5: two cross the Beltway on the north and west straight, one on the south, two run beside it |
+| Beltway samples with a building within 330 studs on the right | 96 % |
+| Parts in range (radius 2,400) | worst 962, mean 441; `graphicsLow` (radius 1,150) worst 557 |
+| Window panels drawn by `FacadeController` | 1,506 |
+| Walls and pillars a car can hit | 1,197 |
+| Layout / all dressing, once per client | about 0.1 s / 1.0 s in the harness, in steps |
+
+- To change what stands where: `CorridorConfig.zones` (stretches of the loop, `s` = studs clockwise from the west end
+  of the north straight) and `CorridorConfig.kinds`. Raised roads: `CorridorConfig.decks`.
+- To look at it without Studio: `lune run tools/world/scene.luau scene.csv night x,z ...`, then
+  `tools/world/look.py scene.csv out.jpg --eye=x,y,z --at=x,y,z --car` (Blender's Python; `--mesh` adds a car).
+
+| Look for in Studio | If wrong, adjust |
+|---|---|
+| Buildings pop in while driving at 200 mph | `DressingConfig.radius.skyline` |
+| Frame time beside the towers | `DressingConfig.radius.skyline`, then `CorridorConfig.setback` / `gap` |
+| Windows too bright, or all of one colour | `NightLooks`, `Facades.dimTransparency` in `WorldConfig` |
+| Light flickers on far windows | `Facades.styles.strips` and `flats`: fewer rows |
+| Car catches on a raised road's pillar base | `CorridorConfig.Deck` pillar size |
 
 ## Visual systems (track A of `docs/VISUAL_UPGRADE_PLAN.md`)
 

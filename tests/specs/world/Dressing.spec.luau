@@ -57,7 +57,7 @@ return function(t)
 	local function allItems(set)
 		local list = {}
 		for _, cell in set.cells do
-			for _, class in { "small", "medium", "large" } do
+			for _, class in { "small", "medium", "large", "skyline" } do
 				for _, item in cell[class] do
 					table.insert(list, item)
 				end
@@ -518,7 +518,10 @@ return function(t)
 				if child:IsA("BasePart") then
 					expect(child.Anchored).toBe(true)
 					expect(child.CanTouch).toBe(false)
-					expect(child.CanCollide).toBe(false)
+					-- only the walls and pillars beside the Beltway stop a car
+					if not string.find(child.Name, "Concrete") then
+						expect(child.CanCollide).toBe(false)
+					end
 				else
 					expect(child:IsA("Model")).toBe(true)
 					for _, part in child:GetDescendants() do

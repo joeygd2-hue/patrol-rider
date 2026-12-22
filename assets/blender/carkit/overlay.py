@@ -9,8 +9,9 @@ import quick  # noqa: E402
 from photofit import cameras  # noqa: E402
 
 p = argparse.ArgumentParser(); p.add_argument('car'); p.add_argument('photos'); p.add_argument('out'); p.add_argument('what', nargs='?', default='shell'); p.add_argument('views', nargs='?', default=''); p.add_argument('--zoom'); p.add_argument('--plain', action='store_true'); a = p.parse_args()
-fit = json.load(open(f'{HERE}/cars/{a.car}_fit.json')); cam = cameras(f'{HERE}/cars/{a.car}_cams.json'); cage = None
-if a.what == 'shell': mod = importlib.import_module(a.car); cage = mod.cage(); P = {'Body': cage.surface(2, shape=mod.shape)}
+mod = importlib.import_module(a.car); base = getattr(mod, 'PHOTOS', a.car)     # two cars with one body may share photos and cameras
+fit = json.load(open(f'{HERE}/cars/{base}_fit.json')); cam = cameras(f'{HERE}/cars/{base}_cams.json'); cage = None
+if a.what == 'shell': cage = mod.cage(); P = {'Body': cage.surface(2, shape=mod.shape)}
 else:
     raw, E, AX = pickle.load(open(a.what, 'rb')); P = {}
     for n, (m, s) in raw.items():

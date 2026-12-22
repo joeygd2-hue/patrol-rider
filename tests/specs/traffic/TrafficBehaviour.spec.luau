@@ -443,6 +443,62 @@ return function(t)
 			expect(bit32.band(model.flags[suspect], 64)).toBe(64)
 		end)
 
+		t.it("two cars merging into one lane from both sides keep apart", function()
+			local graph, section = beltway()
+			local model = TrafficModel.new(graph, { seed = 1 })
+			local LaneChange = env.require("ReplicatedStorage/Shared/Traffic/TrafficLaneChange")
+			-- the faster car behind has just started to move right into lane 2 ...
+			local behind = model.add({ laneId = section[1], s = 200, personality = "normal", speed = 150 })
+			local ahead = model.add({ laneId = section[3], s = 270, personality = "normal", speed = 115 })
+			model.step(DT, DT)
+			LaneChange.execute(model, behind, section[2], 1, model.s[behind])
+			run(model, 0.4, DT)
+			-- ... and the car ahead moves left into the same lane
+			LaneChange.execute(model, ahead, section[2], -1, model.s[ahead])
+			local overlaps, closest = 0, math.huge
+			run(model, 5, 0.5, function()
+				overlaps += TrafficCheck.overlaps(model)
+				if model.laneId[behind] == model.laneId[ahead] then
+					closest = math.min(closest, model.s[ahead] - model.s[behind])
+				end
+			end)
+			print(string.format("merging from both sides: closest %.1f studs centre to centre", closest))
+			expect(overlaps).toBe(0)
+			expect(closest).toBeGreaterThan(20)
+			expect(model.stats.clampEvents).toBe(0)
+		end)
+
+		t.it("a lane change never moves a car sideways in one step, also where an exit splits off", function()
+			local graph = WorldData.get().graph
+			local LaneChange = env.require("ReplicatedStorage/Shared/Traffic/TrafficLaneChange")
+			local info = TrafficModel.new(graph, { seed = 1 }).info
+			local tested = 0
+			for id, lane in graph.plan.lanes do
+				if lane.class == "Highway" and lane.right and info.exitLane[lane.right] and tested < 6 then
+					tested += 1
+					for _, s in { 20, 60, 150, 300 } do
+						local model = TrafficModel.new(graph, { seed = 1 })
+						local slot = model.add({ laneId = id, s = s, personality = "normal", speed = 110 })
+						model.step(DT, DT)
+						local before = graph:sampleCFrame(id, model.s[slot], model.lateral[slot]).Position
+						LaneChange.execute(
+							model,
+							slot,
+							lane.right,
+							1,
+							graph:mapToNeighbour(id, model.s[slot], lane.right)
+						)
+						local after =
+							graph:sampleCFrame(model.laneId[slot], model.s[slot], model.lateral[slot]).Position
+						local _, along = graph:sample(model.laneId[slot], model.s[slot])
+						local move = after - before
+						expect(math.abs(move.X * along.Z - move.Z * along.X)).toBeLessThan(0.1)
+					end
+				end
+			end
+			expect(tested).toBeGreaterThan(3)
+		end)
+
 		t.it("every lane change keeps both new gaps above the jam distance", function()
 			local graph = RoadGraph.new(FixturePlans.ring())
 			local model = TrafficModel.new(graph, { seed = 15 })
