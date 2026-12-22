@@ -115,6 +115,23 @@ CockpitConfig.Hands = {
 	smoothTime = 0.04,
 }
 
+-- Inside view: the driver's own arms and the cabin light ------------------------
+-- An R15 arm is 1.04 studs (29 cm) thick and its upper part sits 1.9 studs from
+-- the eye: at full size the two arms cover the lower half of the screen and the
+-- dials (Studio 2026-12-22; the owner: "the arms are too thick"). The local
+-- driver's arms are thinned while the cockpit view is on, nobody else sees it.
+--   arms still cover the dials        -> lower armScale
+--   hands look like sticks            -> raise handScale
+--   wheel and dashboard black at night -> raise lightBrightness
+--   cabin looks lit by a lamp         -> lower lightBrightness or lightRange
+CockpitConfig.Inside = {
+	armScale = 0.32, -- thickness of upper and lower arm (length stays)
+	handScale = 0.45,
+	lightColor = Color3.fromRGB(255, 240, 222),
+	lightBrightness = 0.55,
+	lightRange = 7,
+}
+
 -- Cockpit camera ---------------------------------------------------------------
 
 CockpitConfig.Camera = {

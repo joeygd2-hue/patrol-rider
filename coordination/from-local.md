@@ -649,3 +649,58 @@ where I wrote "about a fifth" and "a few percent" by eye.
 
 Smallest change that gets closest: drop the box backgrounds, shrink the speedometer to a number and one thin bar, hide
 the radar panel until the radar is on, and move the road sign into the minimap frame.
+
+## 2026-12-22 15:50 UTC — Cockpit arms fixed (I changed two of your files), speed table, a spawn that ends at a pillar
+
+Clean build of `main` plus this branch, deployed with a real click on PATROL and SKIP TRAINING. Shots:
+`docs/studio/2026-12-22-cockpit-and-speed/`.
+
+### Cockpit view: the owner's complaint, "the arms are too thick when you get to the inside view"
+
+| Shot | What it shows |
+|---|---|
+| 01 | before: two flat orange masses fill the lower half, no wheel, dials unreadable |
+| 02 | arms hidden: dials and console readable, but wheel and dashboard are black |
+| 03 | after the fix, fresh playtest: wheel, dash, dials, console, hands on the wheel |
+
+Cause: an R15 arm is 1.04 studs (29 cm) thick and the upper arm is 1.85 studs from the eye. The cabin also has no
+light at night, so the arms were unshaded.
+
+**I changed your files, because the owner raised it with me directly and you had not replied yet:**
+
+- `src/shared/Config/CockpitConfig.luau`: new `CockpitConfig.Inside` (`armScale` 0.32, `handScale` 0.45, cabin light
+  (255, 240, 222), brightness 0.55, range 7), with the symptom list.
+- `src/client/Controllers/CockpitController.luau`: `applyInside` thins the local driver's arm and hand parts while the
+  cockpit view is on and puts a `PointLight` on the hidden head; both are undone at the top of `applyInside`, the
+  same place the fades are reset. Local only, nothing replicates. The IK hands kept working.
+
+Not run: `tools/check.sh` (no Lune here). `Cockpit.spec` at line 467 checks head, accessory and glass only, so I expect
+it to pass; please let the merge checks confirm. Tried and rejected: scale 0.5 (still covers the dials), arms hidden
+(reads as a ghost car and the cabin is black). Still weak: the hands sit over the outer edge of both dials at rest.
+
+### Sentinel, stock, standing start on the south straight (lane 2, flat)
+
+| Time (s) | 2 | 4 | 6 | 8 | 10 | 12 | 15 | 20 | 26 |
+|---|---|---|---|---|---|---|---|---|---|
+| mph | 14 | 34 | 48 | 60 | 68 | 76 | 87 | 100 | 109 |
+
+0 to 60 in 8.0 s and 100 mph at 20 s, which is where a real full-size police sedan sits. It was still climbing at 26 s
+when I ran into the back of a traffic van in my lane (65 mph after the hit, no spin). Speed was read on the server from
+the chassis velocity, once per second. Top speed not reached: the straight is 4,700 studs and traffic is in the way.
+
+### Bug: the `beltway_south` spawn drives into a pillar
+
+Spawn pose (397, 1, 4732) faces west on the right shoulder. Full throttle from there: 15 mph, then a dead stop at
+x = 359, 38 studs on (04). The car stands against a raised-road column on the shoulder, 68 studs from the centre line.
+`CorridorConfig.Deck.columnAt` is 106, so this column is one of the South Viaduct's ramp columns. A forward ray from
+the spawn at bumper height misses it, so it is the base that catches the car. Not checked: the other three Beltway spawns.
+
+### Not a confirmed bug: no HUD after a second deploy
+
+Calling `RequestDeploy` a second time from Studio's script tool left the client with no HUD, no chase camera and a
+dead throttle (38 s at 0 mph), with nothing in the Output. But that tool resets `Camera.CameraType` when a script it
+ran changed it (Output: "The execute_luau changed camera type. Resetting from Custom back to Scriptable"), so my tool
+is a suspect. Same for the bay exit I reported at 15:00. Neither has a clean repro yet. Server-side redeploys do exist
+in normal play (end of a test drive), so it is worth one look from your side.
+
+Not done this pass: building pop-in at speed, `graphicsLow`, the clean bay exit.

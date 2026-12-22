@@ -196,11 +196,59 @@ local function drawScreens(o: Own, reading: Instruments.Reading, drive: Types.Dr
 end
 
 --------------------------------------------------------------------------
--- Cockpit view dressing: own head away, own windows clear
+-- Cockpit view dressing: own head away, own windows clear, own arms thin,
+-- a faint cabin light (CockpitConfig.Inside)
 --------------------------------------------------------------------------
+
+local ARM_PARTS = { "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm" }
+local HAND_PARTS = { "LeftHand", "RightHand" }
+local thinned: { [BasePart]: Vector3 } = {} -- part -> its real size
+local cabinLight: PointLight? = nil
+
+local function restoreBody()
+	for part, size in thinned do
+		if part.Parent then
+			part.Size = size
+		end
+	end
+	table.clear(thinned)
+	if cabinLight then
+		cabinLight:Destroy()
+		cabinLight = nil
+	end
+end
+
+local function thinBody(character: Model)
+	local inside = CockpitConfig.Inside
+	local function thin(name: string, scale: number)
+		local part = character:FindFirstChild(name)
+		if part and part:IsA("BasePart") and not thinned[part] then
+			thinned[part] = part.Size
+			part.Size = Vector3.new(part.Size.X * scale, part.Size.Y, part.Size.Z * scale)
+		end
+	end
+	for _, name in ARM_PARTS do
+		thin(name, inside.armScale)
+	end
+	for _, name in HAND_PARTS do
+		thin(name, inside.handScale)
+	end
+	local head = character:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		local light = Instance.new("PointLight")
+		light.Name = "CabinLight"
+		light.Color = inside.lightColor
+		light.Brightness = inside.lightBrightness
+		light.Range = inside.lightRange
+		light.Shadows = false
+		light.Parent = head
+		cabinLight = light
+	end
+end
 
 local function applyInside(o: Own)
 	local character = Players.LocalPlayer and Players.LocalPlayer.Character
+	restoreBody()
 	for _, part in o.fades do
 		if part.Parent and string.sub(part.Name, 1, #PartBuilt.PREFIX) ~= PartBuilt.PREFIX then
 			part.LocalTransparencyModifier = 0
@@ -211,6 +259,7 @@ local function applyInside(o: Own)
 		return
 	end
 	if character then
+		thinBody(character)
 		for _, child in character:GetChildren() do
 			local part = if child:IsA("Accessory") then child:FindFirstChildWhichIsA("BasePart") else child
 			if part and part:IsA("BasePart") and (child:IsA("Accessory") or child.Name == "Head") then
