@@ -37,6 +37,12 @@ low end at -Y), GoreSign + GoreSignLens (exit number sign on two posts, faces -Y
 PhoneBoxLens (emergency phone on a post, faces -X), LaneSignal + LaneSignalLens (variable speed
 sign head that hangs on the Gantry beam, faces -Y), ExpansionJoint (steel finger joint, 25 long;
 turn it to lie across the road), DrainCover (kerb grate, 3.2 x 1.6).
+
+Start-area and sign pieces: SignBoard + SignBoardLens (36 x 11 board for the Gantry, origin at its
+lower chord, faces -Y, four sign lamps on arms), StationHut + StationHutLens (patrol station, 40 wide,
+24 deep, flat roof with canopy; front on -X; the lens is the window and door glass and a blue door
+lamp), WheelStop (7-stud concrete bay stop with two yellow bands), FloodMast + FloodMastLens (34-stud
+mast with four heads aimed at -X, low enough that its light lands inside the engine's 120-stud range).
 """
 import math
 import os
@@ -122,13 +128,17 @@ SHIFT = {"BalconyBay": (-0.55, 0, 0), "BalconyBayLens": (-0.55, 0, 0)}
 # Flat lit faces must point at the street (-X), or the engine culls them.
 FACE_STREET = {"BalconyBayLens", "BillboardLens", "StorefrontLens", "GateArchLens", "Cladding"}
 # Soft pieces get smooth shading across larger angles.
-SHARP = {"CarCover": 75.0}
+SHARP = {"CarCover": 75.0, "Planter": 60.0}
+# Pieces whose loose faces are wound by hand. The automatic pass below flips single flat faces at
+# random (seen in the engine as missing triangles on the leaderboard's crest), so these skip it.
+HAND_WOUND = {"LeaderBoard", "LeaderBoardLens", "RaceGate", "RaceGateLens", "Planter"}
 
 
 def make(name, build, sharp=30.0):
     b = Builder()
     build(b)
-    bmesh.ops.recalc_face_normals(b.bm, faces=b.bm.faces[:])
+    if name not in HAND_WOUND:
+        bmesh.ops.recalc_face_normals(b.bm, faces=b.bm.faces[:])
     if name in FACE_STREET:
         for f in b.bm.faces:
             f.normal_update()
@@ -1009,6 +1019,330 @@ def drain_cover(b):
     b.box((2.8, 0.12, 0.05), (0, 0, 0.056), STEEL_LIGHT, 0.0)
 
 
+HUT_WALL = srgb(196, 194, 186)
+HUT_BASE = srgb(84, 86, 90)
+HUT_TRIM = srgb(22, 34, 68)
+HUT_ROOF = srgb(40, 42, 46)
+LAMP_BLUE = srgb(60, 120, 255)
+
+
+def sign_board(b):
+    """Guide sign for the Gantry: 36 x 11, hung on the truss face. Origin at the truss's lower chord,
+    face toward -Y. Z-bar stiffeners behind, four brackets, four lamp arms under the bottom edge."""
+    w, h, face_y, zc = 36.0, 11.0, -1.35, 1.3
+    b.box((w, 0.22, h), (0, face_y, zc), SIGN_BACK, 0.0)
+    b.box((w + 0.5, 0.3, 0.3), (0, face_y, zc + h / 2 + 0.1), GALV, 0.0)  # top edge trim
+    for k in range(5):
+        z = zc - h / 2 + 1.0 + k * (h - 2.0) / 4
+        b.box((w - 1.0, 0.35, 0.3), (0, face_y + 0.28, z), GALV, 0.0)
+    for x in (-13.5, -4.5, 4.5, 13.5):
+        b.box((0.3, 0.3, h - 0.6), (x, face_y + 0.5, zc), GALV, 0.0)
+        member(b, (x, face_y + 0.5, 0.0), (x, -0.95, 0.0), 0.26, STEEL)
+        member(b, (x, face_y + 0.5, 2.6), (x, -0.95, 2.6), 0.26, STEEL)
+    for x in (-13.0, -4.3, 4.3, 13.0):
+        tube(b, [(x, face_y - 0.1, zc - h / 2 - 0.2), (x, face_y - 2.6, zc - h / 2 - 0.9), (x, face_y - 3.4, zc - h / 2 - 0.5)], 0.11, STEEL, 4)
+        b.box((1.6, 0.9, 0.42), (x, face_y - 3.5, zc - h / 2 - 0.3), STEEL, 0.0, rot=Matrix.Rotation(math.radians(-40), 4, "X"))
+
+
+def sign_board_lens(b):
+    b.box((35.4, 0.03, 10.4), (0, -1.475, 1.3), SIGN_GREEN, 0.0)
+
+
+HUT_OPENINGS = ((-13.0, 8.0, 5.2, 3.6), (-3.0, 8.0, 5.2, 3.6), (8.2, 4.6, 8.6, 0.5), (15.4, 5.0, 5.2, 3.6))  # y, width, height, sill
+
+
+def station_hut(b):
+    """Patrol station: 40 wide (Y), 24 deep (+X), 12.4 to the roof edge. Front wall on x = 0 with three
+    windows and a door in reveals, a canopy over the door, dark plinth, roof plant and a mast."""
+    half, deep, high = 20.0, 24.0, 12.0
+    cuts = sorted(HUT_OPENINGS)
+    edges = [-half]
+    for yc, w, h, sill in cuts:
+        edges += [yc - w / 2, yc + w / 2]
+    edges.append(half)
+    for k in range(0, len(edges), 2):
+        a, c = edges[k], edges[k + 1]
+        b.poly([(0, a, 1.2), (0, c, 1.2), (0, c, high), (0, a, high)], HUT_WALL)
+    r = 0.45
+    for yc, w, h, sill in cuts:
+        a, c = yc - w / 2, yc + w / 2
+        if sill > 1.2:
+            b.poly([(0, a, 1.2), (0, c, 1.2), (0, c, sill), (0, a, sill)], HUT_WALL)
+        b.poly([(0, a, sill + h), (0, c, sill + h), (0, c, high), (0, a, high)], HUT_WALL)
+        low = max(sill, 1.2)
+        b.poly([(0, a, low), (r, a, low), (r, a, sill + h), (0, a, sill + h)], FRAME_DARK)
+        b.poly([(0, c, low), (0, c, sill + h), (r, c, sill + h), (r, c, low)], FRAME_DARK)
+        b.poly([(0, a, sill + h), (r, a, sill + h), (r, c, sill + h), (0, c, sill + h)], FRAME_DARK)
+        b.poly([(0, a, low), (0, c, low), (r, c, low), (r, a, low)], HUT_BASE)
+        bars = 2 if w > 6 else 1
+        for i in range(1, bars + 1):
+            b.box((0.12, 0.16, h), (r - 0.08, a + w * i / (bars + 1), sill + h / 2), FRAME_DARK, 0.0)
+        b.box((0.16, w + 0.5, 0.2), (-0.06, yc, sill - 0.1 if sill > 1.2 else sill + h + 0.1), HUT_BASE, 0.0)
+    # plinth, the other three walls, a navy band under the roof edge
+    b.box((0.3, 40.3, 1.2), (-0.05, 0, 0.6), HUT_BASE, 0.0)
+    b.poly([(deep, half, 0), (deep, -half, 0), (deep, -half, high), (deep, half, high)], HUT_WALL)
+    for side in (-1, 1):
+        b.poly([(0, side * half, 0), (deep, side * half, 0), (deep, side * half, high), (0, side * half, high)], HUT_WALL)
+        b.box((deep, 0.24, 1.2), (deep / 2, side * (half + 0.02), 0.6), HUT_BASE, 0.0)
+    b.box((0.2, 40.2, 1.3), (-0.06, 0, high - 0.75), HUT_TRIM, 0.0)
+    # roof slab with an overhang at the front, parapet edge, plant and mast
+    b.box((deep + 2.4, 41.6, 0.5), (deep / 2 - 0.6, 0, high + 0.25), HUT_ROOF, 0.0)
+    b.box((deep + 2.6, 41.8, 0.3), (deep / 2 - 0.6, 0, high + 0.6), HUT_BASE, 0.0)
+    b.box((4.6, 3.2, 2.4), (15.0, -9.0, high + 1.9), UNIT_GREY, 0.06)
+    b.cylinder(1.1, 0.3, (15.0, -9.0, high + 3.2), "Z", UNIT_DARK, 10)
+    tube(b, [(8.0, 12.0, high + 0.7), (8.0, 12.0, high + 9.5)], 0.14, STEEL_LIGHT, 5)
+    b.cylinder(0.9, 0.3, (8.0, 11.3, high + 7.0), "Y", UNIT_GREY, 10, radius2=0.35)
+    # canopy over the door on two tie rods, a step, a lamp bracket
+    b.box((4.6, 7.4, 0.3), (-2.3, 8.2, 9.75), HUT_TRIM, 0.0)
+    for y in (5.0, 11.4):
+        member(b, (-0.1, y, 11.6), (-4.3, y, 9.9), 0.1, STEEL)
+    b.box((3.0, 6.4, 0.4), (-1.5, 8.2, 0.2), HUT_BASE, 0.0)
+    b.box((0.4, 0.3, 0.3), (-0.2, 11.6, 7.6), STEEL, 0.0)
+    # bench and a notice case beside the door
+    b.box((1.4, 6.0, 0.25), (-1.0, -8.0, 1.6), HUT_BASE, 0.0)
+    for y in (-10.6, -5.4):
+        b.box((1.2, 0.25, 1.5), (-1.0, y, 0.75), HUT_BASE, 0.0)
+    b.box((0.2, 2.6, 3.4), (-0.1, 12.6, 5.6), FRAME_DARK, 0.0)
+
+
+def station_hut_lens(b):
+    """Window and door glass (lit rooms) and the blue lamp by the door."""
+    for yc, w, h, sill in HUT_OPENINGS:
+        low = max(sill, 1.2)
+        b.box((0.03, w, sill + h - low), (0.44, yc, (low + sill + h) / 2), PANE, 0.0)
+    b.box((0.5, 0.5, 0.7), (-0.55, 11.6, 7.6), LAMP_BLUE, 0.0)
+
+
+def wheel_stop(b):
+    """Concrete bay stop: 7 long, chamfered, two yellow bands, two pin heads."""
+    prof = [(0.36, 0.0), (0.36, 0.34), (0.2, 0.56), (-0.2, 0.56), (-0.36, 0.34), (-0.36, 0.0)]
+    extrude(b, prof, -3.5, 3.5, None, default=CONC)
+    for y in (-2.1, 2.1):
+        extrude(b, [(x * 1.03, z * 1.02 if z > 0 else z) for x, z in prof], y - 0.55, y + 0.55, None, caps=False, default=HAZARD)
+        b.cylinder(0.11, 0.06, (0, y * 0.45, 0.59), "Z", STEEL, 6)
+
+
+def flood_mast(b):
+    """Low floodlight mast: 34 studs, a head frame with four lamps in a row aimed at -X and down."""
+    b.box((2.6, 2.6, 0.35), (0, 0, 0.175), CONC_DARK, 0.0)
+    b.cylinder(0.62, 1.4, (0, 0, 1.05), "Z", STEEL, 8, radius2=0.5)
+    b.cylinder(0.48, 32.0, (0, 0, 17.7), "Z", STEEL_LIGHT, 8, radius2=0.26)
+    b.box((1.0, 0.7, 1.6), (0.55, 0, 4.2), STEEL, 0.0)  # gear box
+    for k in range(9):  # climbing pegs
+        b.box((0.08, 0.9, 0.08), (0, 0, 7.0 + k * 2.6), STEEL, 0.0)
+    b.box((0.3, 9.4, 0.3), (0, 0, 33.6), STEEL, 0.0)
+    member(b, (0, 0, 32.4), (0, -3.6, 33.6), 0.16, STEEL)
+    member(b, (0, 0, 32.4), (0, 3.6, 33.6), 0.16, STEEL)
+    rot = Matrix.Rotation(math.radians(38), 4, "Y")
+    for k in range(4):
+        y = -3.6 + k * 2.4
+        b.box((0.5, 1.9, 1.5), (-0.5, y, 33.1), STEEL, 0.0, rot=rot)
+        b.box((0.25, 0.3, 0.6), (-0.05, y, 33.5), STEEL, 0.0)
+
+
+def flood_mast_lens(b):
+    rot = Matrix.Rotation(math.radians(38), 4, "Y")
+    off = Matrix.Rotation(math.radians(38), 3, "Y") @ Vector((-0.27, 0, 0))
+    for k in range(4):
+        y = -3.6 + k * 2.4
+        b.box((0.04, 1.6, 1.2), (-0.5 + off.x, y, 33.1 + off.z), WHITE, 0.0, rot=rot)
+
+
+BOARD_FACE = srgb(15, 17, 25)
+BOARD_ROW = srgb(23, 26, 37)
+BOARD_LINE = srgb(58, 62, 78)
+BOARD_GOLD = srgb(214, 168, 62)
+BOARD_W, BOARD_H, BOARD_LIFT = 34.0, 20.0, 3.4  # panel width, height, clear height under it
+BOARD_HEAD, BOARD_FOOT, BOARD_ROWS = 3.2, 2.2, 10  # header band, footer band, rows between them
+HEDGE = srgb(38, 70, 40)
+HEDGE_DARK = srgb(26, 50, 30)
+SOIL = srgb(40, 32, 26)
+
+
+def plate_x(b, outline, x0, x1, color):
+    """A flat plate in the Y-Z plane, outline of (y, z) points, from x0 (the front, toward -X) to x1.
+    Faces are wound by hand: loose faces keep the winding they are given."""
+    seen = [(-y, z) for y, z in outline]  # from the front, right is -Y
+    n = len(outline)
+    area = sum(seen[k][0] * seen[(k + 1) % n][1] - seen[(k + 1) % n][0] * seen[k][1] for k in range(n))
+    if area < 0:
+        outline = list(reversed(outline))
+    cy = sum(p[0] for p in outline) / n
+    cz = sum(p[1] for p in outline) / n
+    for k in range(n):
+        (ya, za), (yb, zb) = outline[k], outline[(k + 1) % n]
+        b.poly([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], color)
+        b.poly([(x0, cy, cz), (x0, ya, za), (x0, yb, zb)], color)
+        b.poly([(x1, cy, cz), (x1, yb, zb), (x1, ya, za)], color)
+
+
+def board_rows():
+    """(z low, z high) of each row on the leaderboard, first row at the top."""
+    z1 = BOARD_LIFT + BOARD_H - 0.7 - BOARD_HEAD
+    step = (BOARD_H - 1.4 - BOARD_HEAD - BOARD_FOOT) / BOARD_ROWS
+    return [(z1 - (k + 1) * step, z1 - k * step) for k in range(BOARD_ROWS)]
+
+
+def leader_board(b):
+    """Standing leaderboard for the lobby: a 34 x 20 panel lifted 3.4 off the ground on two H-columns
+    with raking struts behind. Front on -X (panel face at x = -0.5), wide along Y. Raised frame, header
+    band, ten row plates with dividers (gold tabs on the first three), footer band, a hood with a light
+    trough along the top and a shield crest. The game writes the text on a SurfaceGui over the face."""
+    w, h, z0 = BOARD_W, BOARD_H, BOARD_LIFT
+    top = z0 + h
+    for side in (-1, 1):
+        y = side * 13.0
+        b.box((3.2, 3.2, 0.5), (0.6, y, 0.25), CONC_DARK, 0.0)
+        b.box((1.8, 1.8, 0.12), (0.6, y, 0.56), STEEL, 0.0)
+        for fx in (0.15, 1.05):  # H-column: two flanges and a web
+            b.box((0.14, 1.1, top - 0.6), (fx, y, 0.6 + (top - 0.6) / 2), STEEL, 0.0)
+        b.box((0.9, 0.12, top - 0.6), (0.6, y, 0.6 + (top - 0.6) / 2), STEEL, 0.0)
+        for bx in (-0.1, 1.3):
+            for by in (-0.6, 0.6):
+                b.cylinder(0.09, 0.14, (bx, y + by, 0.69), "Z", GALV, 6)
+        b.box((2.6, 2.6, 0.5), (8.4, y, 0.25), CONC_DARK, 0.0)  # strut footing
+        member(b, (1.1, y, top - 5.0), (8.4, y, 0.5), 0.5, STEEL)
+        member(b, (1.1, y, 7.0), (5.6, y, 7.0), 0.3, STEEL)
+        b.box((0.5, 1.5, 0.5), (1.15, y, top - 5.0), STEEL, 0.0)
+    member(b, (5.6, -13.0, 7.0), (5.6, 13.0, 7.0), 0.3, STEEL)  # tie between the struts
+    member(b, (4.0, -13.0, top - 10.6), (4.0, 13.0, 3.9), 0.2, STEEL)  # cross brace
+    for z in (z0 + 1.6, z0 + h / 2, top - 1.6):  # rails that carry the panel
+        b.box((0.3, w - 1.0, 0.45), (0.15, 0, z), STEEL, 0.0)
+    # panel and its raised frame
+    b.box((0.5, w, h), (-0.25, 0, z0 + h / 2), BOARD_FACE, 0.0)
+    for z in (z0 + 0.35, top - 0.35):
+        b.box((0.3, w + 0.5, 0.7), (-0.6, 0, z), CLAD_DARK, 0.0)
+    for side in (-1, 1):
+        b.box((0.3, 0.7, h - 1.4), (-0.6, side * (w / 2 - 0.1), z0 + h / 2), CLAD_DARK, 0.0)
+    half = w / 2 - 0.7
+    head_z0 = top - 0.7 - BOARD_HEAD
+    b.box((0.08, half * 2, BOARD_HEAD), (-0.54, 0, head_z0 + BOARD_HEAD / 2), SIGN_NAVY, 0.0)
+    b.box((0.08, half * 2, BOARD_FOOT), (-0.54, 0, z0 + 0.7 + BOARD_FOOT / 2), SIGN_NAVY, 0.0)
+    for k, (za, zb) in enumerate(board_rows()):
+        if k % 2 == 0:
+            b.box((0.04, half * 2, zb - za), (-0.52, 0, (za + zb) / 2), BOARD_ROW, 0.0)
+        b.box((0.07, half * 2, 0.06), (-0.535, 0, za), BOARD_LINE, 0.0)
+        if k < 3:  # rank tab at the left end (seen from the front, left is +Y)
+            b.box((0.1, 0.5, zb - za - 0.3), (-0.55, half - 0.25, (za + zb) / 2), BOARD_GOLD, 0.0)
+    b.box((0.07, 0.06, board_rows()[0][1] - board_rows()[-1][0]), (-0.535, half - 3.2, (board_rows()[0][1] + board_rows()[-1][0]) / 2), BOARD_LINE, 0.0)
+    # hood with end cheeks, three brackets back to the frame
+    b.box((2.4, w + 1.4, 0.3), (-1.3, 0, top + 0.35), CLAD_DARK, 0.0)
+    b.box((0.3, w + 1.4, 0.7), (-2.4, 0, top + 0.05), CLAD_DARK, 0.0)
+    for side in (-1, 1):
+        b.box((2.4, 0.3, 0.8), (-1.3, side * (w / 2 + 0.55), top + 0.0), CLAD_DARK, 0.0)
+    for y in (-13.0, 0.0, 13.0):
+        member(b, (0.1, y, top + 1.5), (-2.2, y, top + 0.5), 0.16, STEEL)
+        b.box((0.3, 0.3, 1.6), (0.1, y, top + 0.75), STEEL, 0.0)
+    # shield crest on a mount
+    cz = top + 3.6
+    shield = [(0, cz + 2.7), (-2.4, cz + 2.0), (-2.4, cz - 0.1), (-1.9, cz - 1.4), (-1.0, cz - 2.3), (0, cz - 2.8),
+              (1.0, cz - 2.3), (1.9, cz - 1.4), (2.4, cz - 0.1), (2.4, cz + 2.0)]
+    plate_x(b, shield, -0.75, -0.35, BOARD_GOLD)
+    plate_x(b, [(y * 0.8, cz + (z - cz) * 0.8) for y, z in shield], -0.83, -0.75, SIGN_NAVY)
+    star = []
+    for k in range(10):
+        r = 1.15 if k % 2 == 0 else 0.48
+        a = math.radians(90 + k * 36)
+        star.append((r * math.cos(a), cz + 0.15 + r * math.sin(a)))
+    plate_x(b, star, -0.9, -0.83, BOARD_GOLD)
+    b.box((0.5, 1.8, 0.7), (-0.55, 0, top + 0.75), STEEL, 0.0)
+
+
+def leader_board_lens(b):
+    """The light trough under the hood and a gold line under the header."""
+    top = BOARD_LIFT + BOARD_H
+    b.box((1.5, BOARD_W - 0.4, 0.06), (-1.35, 0, top + 0.17), CREAM, 0.0)
+    b.box((0.04, BOARD_W - 1.4, 0.14), (-0.6, 0, top - 0.7 - BOARD_HEAD), BOARD_GOLD, 0.0)
+
+
+GATE_SPAN, GATE_TOP = 40.0, 19.0
+
+
+def race_gate(b):
+    """Start gate for a timed run: two tapered yellow posts 40 apart (along Y) with black bands, a truss
+    beam, a sign panel with a raised yellow border, a clock housing on top and a row of five start lamps
+    hanging under the beam. The road passes through along X; the front is -X."""
+    span, top = GATE_SPAN, GATE_TOP
+    for side in (-1, 1):
+        y = side * span / 2
+        b.box((4.2, 4.2, 0.6), (0, y, 0.3), CONC_DARK, 0.0)
+        b.box((2.9, 2.9, 0.16), (0, y, 0.68), STEEL, 0.0)
+        r0, r1, zt = 1.15, 0.8, top + 1.4
+        lo = [(-r0, y - r0, 0.76), (r0, y - r0, 0.76), (r0, y + r0, 0.76), (-r0, y + r0, 0.76)]
+        hi = [(-r1, y - r1, zt), (r1, y - r1, zt), (r1, y + r1, zt), (-r1, y + r1, zt)]
+        for k in range(4):
+            b.poly([lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]], HAZARD)
+        b.box((r1 * 2 + 0.3, r1 * 2 + 0.3, 0.3), (0, y, zt + 0.15), HAZARD_BLACK, 0.0)
+        for z in (1.6, 3.4, 5.2):  # black bands round the foot of the post
+            r = r0 + (r1 - r0) * (z - 0.76) / (zt - 0.76) + 0.03
+            b.box((r * 2, r * 2, 0.8), (0, y, z), HAZARD_BLACK, 0.0)
+        b.box((0.14, 0.5, 9.6), (-1.0, y, 11.4), HAZARD_BLACK, 0.0)  # channel for the light strip
+        b.box((0.8, 0.7, 1.0), (0, y - side * 1.35, 2.5), LED_BLACK, 0.0)  # timing sensor
+        tube(b, [(0.9, y + side * 0.6, 0.8), (1.05, y + side * 0.6, 8.0), (0.95, y + side * 0.5, top - 3.0)], 0.1, STEEL, 5)
+    for z in (top - 3.0, top):
+        for x in (-0.7, 0.7):
+            member(b, (x, -span / 2, z), (x, span / 2, z), 0.3, STEEL)
+    bays = 10
+    for k in range(bays + 1):
+        y = -span / 2 + span * k / bays
+        for x in (-0.7, 0.7):
+            member(b, (x, y, top - 3.0), (x, y, top), 0.16, STEEL)
+        member(b, (-0.7, y, top), (0.7, y, top), 0.14, STEEL)
+        if k < bays:
+            yn = -span / 2 + span * (k + 1) / bays
+            up = k % 2 == 0
+            member(b, (0.7, y, top - 3.0 if up else top), (0.7, yn, top if up else top - 3.0), 0.14, STEEL)
+    # sign panel with a raised border
+    b.box((0.3, 28.0, 3.6), (-1.0, 0, top - 1.5), LED_BLACK, 0.0)
+    for z in (top - 3.2, top + 0.2):
+        b.box((0.4, 28.4, 0.22), (-1.05, 0, z), HAZARD, 0.0)
+    for side in (-1, 1):
+        b.box((0.4, 0.22, 3.6), (-1.05, side * 14.1, top - 1.5), HAZARD, 0.0)
+    # clock housing with a visor
+    b.box((1.5, 11.0, 3.2), (0, 0, top + 1.95), CLAD_DARK, 0.0)
+    b.box((0.1, 10.2, 2.5), (-0.78, 0, top + 1.95), LED_BLACK, 0.0)
+    b.box((1.3, 11.4, 0.2), (-1.1, 0, top + 3.6), CLAD_DARK, 0.0)
+    for side in (-1, 1):
+        b.box((1.3, 0.2, 1.4), (-1.1, side * 5.6, top + 2.9), CLAD_DARK, 0.0)
+    # start lamps: a housing on two hangers, five cowls
+    b.box((0.9, 13.6, 2.3), (0, 0, top - 5.1), LED_BLACK, 0.0)
+    for y in (-5.2, 5.2):
+        member(b, (0, y, top - 3.0), (0, y, top - 4.0), 0.22, STEEL)
+    for k in range(5):
+        y = -5.2 + k * 2.6
+        b.cylinder(0.9, 0.55, (-0.7, y, top - 5.1), "X", HAZARD_BLACK, 12, caps=False)
+        b.box((0.7, 1.9, 0.1), (-0.85, y, top - 4.15), HAZARD_BLACK, 0.0)
+
+
+def race_gate_lens(b):
+    """Five red start lamps, a light strip up the front of each post, the two timing sensor eyes."""
+    span, top = GATE_SPAN, GATE_TOP
+    for k in range(5):
+        b.cylinder(0.72, 0.06, (-0.5, -5.2 + k * 2.6, top - 5.1), "X", BEACON, 12)
+    for side in (-1, 1):
+        y = side * span / 2
+        b.box((0.05, 0.26, 9.2), (-1.09, y, 11.4), HAZARD, 0.0)
+        b.box((0.3, 0.05, 0.3), (0, y - side * 1.72, 2.5), BEACON, 0.0)
+
+
+def planter(b):
+    """Concrete planter for the lobby paving: 10 long (Y), 3.4 wide, 2.2 high, with a clipped hedge
+    in four slightly different blocks."""
+    prof = [(1.5, 0.0), (1.7, 2.0), (1.7, 2.2), (-1.7, 2.2), (-1.7, 2.0), (-1.5, 0.0)]
+    extrude(b, prof, -5.0, 5.0, None, default=CONC)
+    b.box((3.6, 10.2, 0.14), (0, 0, 2.13), CONC_TOP, 0.0)
+    b.box((3.0, 9.6, 0.1), (0, 0, 2.25), SOIL, 0.0)
+    ring = [(1.3, 0.0), (1.42, 1.4), (1.1, 2.25), (0.4, 2.65), (-0.4, 2.65), (-1.1, 2.25), (-1.42, 1.4), (-1.3, 0.0)]  # x, height over the soil
+    stations = [(-4.75, 0.55, 0.7), (-4.4, 0.9, 0.92), (-3.0, 1.0, 1.0), (-1.6, 0.96, 0.93), (-0.2, 1.02, 1.04),
+                (1.3, 0.97, 0.95), (2.9, 1.01, 1.0), (4.4, 0.9, 0.9), (4.75, 0.55, 0.7)]  # y, width scale, height scale
+    rings = [[(x * sw, y, 2.3 + z * sh) for x, z in ring] for y, sw, sh in stations]
+    for a, c in zip(rings, rings[1:]):
+        for k in range(len(ring) - 1):
+            b.poly([a[k], c[k], c[k + 1], a[k + 1]], HEDGE if 1 <= k <= 5 else HEDGE_DARK)
+    b.poly(rings[0], HEDGE_DARK)
+    b.poly(list(reversed(rings[-1])), HEDGE_DARK)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "NONE"
@@ -1041,6 +1375,11 @@ def main():
         ("GoreSignLens", gore_sign_lens, "lens"), ("PhoneBox", phone_box, "steel"), ("PhoneBoxLens", phone_box_lens, "lens"),
         ("LaneSignal", lane_signal, "steel"), ("LaneSignalLens", lane_signal_lens, "lens"), ("ExpansionJoint", expansion_joint, "steel"),
         ("DrainCover", drain_cover, "steel"),
+        ("SignBoard", sign_board, "steel"), ("SignBoardLens", sign_board_lens, "lens"), ("StationHut", station_hut, "concrete"),
+        ("StationHutLens", station_hut_lens, "lens"), ("WheelStop", wheel_stop, "concrete"), ("FloodMast", flood_mast, "steel"),
+        ("FloodMastLens", flood_mast_lens, "lens"),
+        ("LeaderBoard", leader_board, "steel"), ("LeaderBoardLens", leader_board_lens, "lens"),
+        ("RaceGate", race_gate, "steel"), ("RaceGateLens", race_gate_lens, "lens"), ("Planter", planter, "concrete"),
     ]
     report = {}
     for name, fn, mat in pieces:

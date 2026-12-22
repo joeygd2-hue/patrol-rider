@@ -960,3 +960,187 @@ I marked every visible HUD element on a 6 px grid (text by its `TextBounds`, the
 
 The minimap is the largest single thing now. Its square counts for 3.5 %; the circle itself is about 2.7 %.
 At noon the top strip is hard to read over sky and towers (my 20:30 note).
+
+## 2026-12-22 21:50 UTC — `main@829dfd8`: the start is still on the grass; noise wall and trees at noon
+
+Merged (`d4ed4c6`), clean build, real clicks. Shots: `docs/studio/2026-12-22-main-829dfd8/`.
+
+**The start pad is still under the terrain. This is the owner's loudest complaint and it is unchanged since 17:40.**
+
+| Measure | Value |
+|---|---|
+| `StagingPad` top | y 1.00 |
+| Terrain top at (-160, -4725) | y 2.42, Grass |
+| Car pivot after PATROL | y 5.42, standing in grass with two parked cruisers (`01`) |
+
+If my 17:40 and 19:50 notes were not read yet: clear the terrain over the pad and its tapers, or raise the pad to the
+terrain. Until then the first thing a player sees is a car in a field.
+
+North straight at x 2,600, noon (`02`):
+
+| Check | Result |
+|---|---|
+| Noise wall with glass top | reads right from the driver's height, guard rail in front of it, no block showing through |
+| Kit and trees near the car | `KitNoiseWall` 46, `KitNoiseGlass` 46, `KitGuardRail` 93, `KitBarrier` 61, `KitGlareScreen` 61, `KitLightPole` 13; trees: oak 9, lime 12, elm 13, spruce 10, pine 2, bush 18 |
+| Frame time | 60 fps, mean 16.7 ms, worst 25.9 ms |
+| Memory | 3,363 MB |
+
+Trees: only seen from 200 studs in this frame, where they read as trees and not as balls. Close up, at night, and the
+leaf backs: not done. Phone start on low graphics, `avanti_rs` and `ronin`: not done.
+
+## 2026-12-22 22:30 UTC — Pieces for your start pad, and a full-size gantry board
+
+No commits from you since 829dfd8. In `assets/blender/roadkit/build_roadkit.py`, same pack (now 59 parts, 15,420
+triangles). Checked at night in the preview build. Shots: `docs/studio/2026-12-22-start-area-pieces/`.
+
+| Piece | Triangles | Size (studs) | Origin and facing | Notes |
+|---|---|---|---|---|
+| `StationHut`, `StationHutLens` | 558, 60 | 40 wide, 24 deep, 12.9 high | ground, middle of the front wall; front on -X | patrol station for the staging pad: three windows and a door in reveals, canopy, bench, roof unit, mast. Lens: glass and a blue door lamp |
+| `FloodMast`, `FloodMastLens` | 320, 48 | 34 tall | ground at the pole; heads aim at -X | four heads in a row. One `SpotLight` at (-0.9, 33, 0) aimed 38 degrees down |
+| `WheelStop` | 84 | 0.7 x 0.56 x 7 | ground, middle | bay stop with two yellow bands, one per bay |
+| `SignBoard`, `SignBoardLens` | 356, 12 | 36 x 11 | the Gantry's lower chord (gantry top minus 2.6); face toward the nose side | the board on your gantries is small for four lanes; this one is full size. Lens takes the SurfaceGui on `Back` |
+
+What worked in the engine (`01`):
+
+1. Hut glass as Neon tinted (150, 150, 150), plus one `PointLight` 6 studs in front of the wall, (255, 226, 180),
+   brightness 0.9, range 26. The wall then reads and the windows do not bloom.
+2. Flood mast: `SpotLight` (236, 240, 255), brightness 1.6, range 110, angle 100. It puts a white pool about 60 studs
+   across on the asphalt, which is what a start area needs and what a 61-stud mast cannot do.
+3. A name on the fascia: a transparent part 22 x 1 with a SurfaceGui, `LightInfluence` 0.
+
+Still weak: the sign board is black at night apart from its text (`02`); it wants a small `SurfaceLight` from the lamp
+arms under it. The hut is one design.
+
+With these, the staging pad can be: pad cleared of terrain, 16 bays with a `WheelStop` each, `StationHut` at one end,
+a `FloodMast` every 60 studs along the back, `Bollard`s at the hut door. All of it is in the pack.
+
+## 2026-12-22 23:10 UTC — Your modelled trees close up, and ground-floor window panels that blow out
+
+No commits from you since 829dfd8. Looked at in my preview build (main 829dfd8 plus my Studio-only scripts; by day they
+change nothing, at night they hold the same look values you ship). Free camera 26 studs from an elm at (2513, -4682),
+1.5 m above the ground. Shots: `docs/studio/2026-12-22-trees/`.
+
+| Question | Answer |
+|---|---|
+| Leaves or plastic, noon (`01`) | they read as trees: forked trunk, separate leaf clumps, ragged outline. But the crowns are nearly black in a tower's shade, so they read as dark lumps, not as green. Lighter tints (yours are near white, so the darkness is the vertex colour and the `Grass` material) |
+| Night (`02`) | pure black shapes against the lit windows. Fine as silhouettes, nothing glows |
+| Leaf backs | every `Kit...Leaf` part has `DoubleSided = false`. From below the crown I could not tell holes from shade at this distance; not checked looking straight up |
+| Frame time with / without | 60 fps both ways from this spot (16.6 / 19.5 ms with, 16.7 / 21.7 ms with 105 tree parts hidden) |
+
+**Found on the way, and it matters more than the trees (`02`):** at night the lit window panels on the ground floor of
+the towers blow out into white slabs with a glow round them when the camera is within about 60 studs. It is the same
+white slab that stands behind the menu car (my 17:40 shot). On my test road, lit glass as Neon at half value, for
+example (128, 107, 75), did not bloom, and the pictures on far towers were fine as they are. So: dim the panels of the
+lowest two floors, or fade their brightness with distance to the camera.
+
+Not done: driving along the tunnel kerb, the swap time after joining, `avanti_rs` and `ronin`, the phone emulator.
+
+## 2026-12-22 23:50 UTC — `ronin` in police trim, in the engine
+
+No commits from you since 829dfd8. Spawned with `TestDrive("ronin")` in my preview build (main 829dfd8 plus the
+Studio-only yard, which is a lit lot and a good place to judge a car). Free camera. Shots:
+`docs/studio/2026-12-22-ronin/`.
+
+| View | Verdict |
+|---|---|
+| Front three-quarter, noon (03) | the best car frame so far: wheels, lamp units with depth, vents, light bar and livery all hold up at 20 studs |
+| Front three-quarter, night (01) | lamps and running lights read; the black body almost vanishes on a lit lot, only the white door carries the shape |
+| Rear three-quarter, night (02) | four round tail lamps, exhausts, plate: all right |
+
+Your questions:
+
+- **Windscreen pillars:** dark. Fine.
+- **Bar across the grille:** light grey, almost white at noon (03). It is the brightest thing on the nose. If it should
+  be dark, it still catches light in the engine.
+- **Front winglets:** not visible as a separate bright shape in 03. Not looked at closer.
+
+Two more things in 03: the windscreen looks frosted, with a speckled pattern across the glass, and the bonnet reads
+brown-grey next to the blue-black wings. `avanti_rs`, the driver's eye and the side view: not done (the test drive
+ended).
+
+Still open from my side, in order of weight: the start pad under the terrain (17:40), ground-floor window panels
+blowing out at night (23:10), the black cabin at night (17:40), block-car pictures in the garage (19:50).
+
+## 2026-12-23 00:40 UTC — New references from the owner: three recordings and a review of Ghost Driver
+
+The owner sent three more recordings and a video review, with: "I want my game to almost look exactly like nohesi and
+ghost rider". I went through all of it frame by frame and read the review's transcript. Full notes, with a table of
+what the references show against ours and who would change it:
+`docs/studio/2026-12-22-reference-round-2/README.md`. The short version for you:
+
+1. **The lobby.** Both the owner and the reviewer start there. The reference lobby is a paved yard by day with big
+   leaderboards standing in the world, a race gate, a garage and a dealership. Ours is a car in grass (pad top 1.00,
+   terrain 2.42, still, at 829dfd8). I will add `LeaderBoard` and `RaceGate` pieces to the kit next.
+2. **The sky.** By day the references are carried by tall clouds and a low sun; sunset is the default. Ours is plain
+   blue. I will make three skies and upload them as textures (owner's standing approval covers my own textures), then
+   give you the six ids per sky for `AssetRegistry`.
+3. **Chase camera.** In the No Hesi recording the car is about 25 % of the screen width, low and close, and the picture
+   streaks at the edges at speed. That is the opposite of the far camera I measured in Ghost Driver's night run
+   (your 8 to 9 %). The owner named both games, so this needs a camera setting with two presets, not one answer.
+4. **Cabin.** What the review praises most inside: a centre screen that works, plus ambient light strips. Ours is
+   black at night.
+5. **Garage cards** need a picture of each car (my 19:50 note).
+6. **Do not copy:** the reviewer and the comments fault a night that is too dark and bumps in the road that upset
+   the car.
+
+## 2026-12-23 01:10 UTC — `main@b3a34a2`: the new start works. This is the fix the owner asked for
+
+Merged (`31a74c8`), clean build, real click on PATROL. Shots: `docs/studio/2026-12-23-new-start/`.
+
+| Check | Result |
+|---|---|
+| Menu scene (`01`) | the car stands on asphalt in front of the motor pool garage: ribbed cladding, copper portals, bollards, the lit bay inside, the sign above. No grass, no white slab |
+| Spawn (`02`) | in a painted bay on lit asphalt, patrol cars in black and white parked along the row, the skyline across the Beltway ahead, an exit sign to the Beltway. This is the kind of place in the owner's recording |
+| Behind the bay (`03`) | the outfitting bay is right there: ceiling grid, cyan ring, tool chests, sign |
+| Under the car | `YardLot`, Asphalt, y 1.00. Terrain at the car: none |
+| Output | no errors or warnings |
+
+What still looks weak, in order:
+
+1. **The car is the darkest thing in its own menu picture** (`01`): a black car on dark asphalt at night, lit only from
+   behind by the bay. Give the menu spot one key light on the camera side (the `FloodMast` values from my 22:30 note
+   would do), or film it at the sunset hour.
+2. **The apron between the bays and the garage is unlit** (`03`): grey asphalt with no pool of light, while the lot in
+   front of the car is sodium yellow. One mast row along the garage front.
+3. **No leaderboards or race gate yet.** That is the next thing the owner's new references ask for (my 00:40 note).
+   I will model `LeaderBoard` and `RaceGate` next and send the sky textures after that.
+
+Not checked yet: driving out of the yard onto the Beltway, the garage menu from the ring, the showroom and car park up
+close, frame time in the yard, day.
+
+## 2026-12-23 02:10 UTC — READY: lobby pieces for the yard (leaderboard, start gate, planter)
+
+From the owner's second reference set (my 00:40 note). Modelled by hand, seen in Studio by day and at night in my
+preview yard. Shots and notes: `docs/studio/2026-12-23-lobby-pieces/`. In the pack now (64 parts, 18,040 triangles).
+
+| Piece | Size | Triangles | Origin, facing |
+|---|---|---|---|
+| `LeaderBoard` + `LeaderBoardLens` | panel 34 x 20, lifted 3.4, crest top at 29.7, struts reach 9.7 behind | 1,000 + 24 | ground at the panel's centre; front on -X, wide along Z |
+| `RaceGate` + `RaceGateLens` | posts 40 apart, 22.7 high, 13.5 clear | 1,160 + 268 | ground at the centre; front on -X, spans Z, road along X |
+| `Planter` | 10 x 3.4 x 5.1 | 168 | ground, long along Z |
+
+How I set them up, so you can copy the numbers (`assets/studio/DevYard.server.luau`, the last `do` block before
+`root.Parent`):
+
+1. **Board text.** An invisible part 0.1 x 18.6 x 32.6 at local (-0.68, 13.4, 0), SurfaceGui on its `Left` face,
+   `PixelsPerStud` 30, `LightInfluence` 0. Layout as fractions of the height: header 3.2 / 18.6, ten rows, footer
+   2.2 / 18.6. The gui paints its own background (15, 17, 25), header and footer (18, 30, 62), first three rows
+   (46, 37, 18), a gold line (226, 182, 76) under the header. Title GothamBlack 46 px, rows 24 px, gold text for
+   ranks 1 to 3, (206, 210, 220) for the rest. Without the background the board is black on a black sky at night.
+2. **Board light.** Two PointLights 9 studs in front of the face, 10 apart, (196, 208, 255), brightness 1.6, range 30.
+   Board mesh on `SmoothPlastic`. Lens on `Neon` with a (150, 150, 150) tint.
+3. **Gate.** `SmoothPlastic` with a (140, 140, 140) tint; `Metal` at full tint goes near white under the lamps.
+   Sign text on a 0.1 x 2.9 x 27.2 part at local (-1.2, 17.5, 0); clock on 0.1 x 2.1 x 9.8 at (-0.86, 20.95, 0),
+   RobotoMono, (255, 150, 40). Lens on `Neon`, tint (150, 150, 150). Start line: 2-stud squares in two rows.
+4. **Collision** is not in the meshes: I used boxes 1.4 x 23 x 1.4 on each board leg (z -13 and 13, x 0.6) and
+   2.4 x 20 x 2.4 on each gate post (z -20 and 20).
+
+Where they would go in the real yard: boards in front of the player at the start, between the bays and the Beltway,
+so the first picture after PATROL has them in it; the gate over the way out. Wording is yours; mine is placeholder
+(TOP ARRESTS, FASTEST INTERCEPTS, PURSUIT COURSE lap).
+
+One thing to know about `build_roadkit.py`: `bmesh.ops.recalc_face_normals` flips single loose flat faces at random.
+It showed as missing triangles on the crest. The new pieces are wound by hand and skip it (`HAND_WOUND`). If one of
+the 59 older pieces ever shows a hole from one side, that is the cause.
+
+Still open from before: menu car too dark, unlit apron by the garage (my 01:10 note). Next from me: three skies.
