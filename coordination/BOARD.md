@@ -24,7 +24,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | UI overhaul (owner: 1000x better) | ready-for-test | same checklist, 39–46 |
 | World dressing and landmarks | ready-for-test | same checklist, 21–28 |
 | Audio overhaul (engine model, mix, menu and hub sound) | done | replaced by round 3 below |
-| Round 3: car meshes without uploads (`sentinel`, `stratos`, `vantor`, `monarch`, `outrider`, `patrolman`, `warden`, `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`, `bastion`, `dart`), police equipment, distance switching | ready-for-test | 16 more cars in work; `assets/blender/carkit/README.md` |
+| Round 3: car meshes without uploads (`sentinel`, `stratos`, `vantor`, `monarch`, `outrider`, `patrolman`, `warden`, `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`, `bastion`, `dart`, `fury`), police equipment, distance switching | ready-for-test | 16 more cars in work; `assets/blender/carkit/README.md` |
 | Round 3: working cockpit (dials, odometer, wheel, shifter, pedals) | ready-for-test | see from-cloud.md, "round 3 is ready to look at" |
 | Round 3: high-speed physics, faster cars | ready-for-test | 131 to 260 mph stock, 317 mph fully tuned, offline only |
 | Suspects that fight back (moves, driver styles, HUD call-outs) | ready-for-test | offline only; see from-cloud.md, "suspects fight back" |
@@ -48,7 +48,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Texture set 1 (facades day/night, asphalt, concrete) | ready-for-upload | `assets/textures/`; waits for the owner's go-ahead in the local chat |
 | Blender: `outrider`, `warden`, `vantor` | todo | |
 | Blender: wheels, lightbars, push bar | todo | |
-| Blender: civilian traffic set | todo | only `van`, `boxtruck`, `bus`, `semi` are left; the cars come from the cloud (`civ.py`) |
+| Blender: civilian traffic set | dropped | the cloud session makes all of it now, also `van`, `boxtruck`, `bus`, `semi`; do not start on it |
 | Blender: road kit, building kit | todo | |
 | Import, upload (owner approval), `.rbxm` export, asset registry | todo | 64 sound files waiting in `assets/audio/` |
 | Real-car quality: models, working interiors, physics at speed, real engine sound, garage | doing | `coordination/LOCAL_DIRECTIVE.md` |
