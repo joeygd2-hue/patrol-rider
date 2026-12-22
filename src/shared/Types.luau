@@ -169,6 +169,7 @@ export type Toast = {
 	body: string?,
 	duration: number?,
 	icon: string?,
+	slot: string?, -- a new toast of the same slot takes the old one's place
 }
 
 --------------------------------------------------------------------------

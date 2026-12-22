@@ -103,9 +103,9 @@ SettingsDefs.DEFS = {
 		kind = "choice",
 		label = "Camera",
 		section = 2,
-		values = { "chase", "hood", "cockpit", "cinematic" },
-		names = { "CHASE", "HOOD", "COCKPIT", "CINEMATIC" },
-		help = "CHASE sits behind the car. HOOD and COCKPIT put you in the driver's seat. CINEMATIC swings wide to show off the car.",
+		values = { "near", "chase", "cockpit", "hood", "bumper", "wheel", "cinematic" },
+		names = { "CHASE", "FAR CHASE", "COCKPIT", "HOOD", "BUMPER", "WHEEL", "CINEMATIC" },
+		help = "CHASE sits low and close behind the car, FAR CHASE shows more of the road. COCKPIT is the driver's seat. BUMPER and WHEEL ride just above the road.",
 	},
 	{
 		key = "cameraShake",

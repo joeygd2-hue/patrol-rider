@@ -39,7 +39,11 @@ end
 SettingsSchema.specs = {
 	transmission = { kind = "enum", default = "auto", values = { "auto", "manual" } },
 	speedUnit = { kind = "enum", default = "mph", values = { "mph", "kph" } },
-	cameraMode = { kind = "enum", default = "chase", values = { "chase", "hood", "cockpit", "cinematic" } },
+	cameraMode = {
+		kind = "enum",
+		default = "near",
+		values = { "near", "chase", "cockpit", "hood", "bumper", "wheel", "cinematic" },
+	},
 	masterVolume = volume(1),
 	engineVolume = volume(0.8),
 	sirenVolume = volume(0.7),

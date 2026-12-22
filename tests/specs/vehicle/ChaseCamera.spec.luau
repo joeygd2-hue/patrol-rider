@@ -84,6 +84,37 @@ return function(t)
 		end
 	end)
 
+	t.it("the near view keeps every car at 20-33 % of a 16:9 picture, low, above the HUD's band", function()
+		local keys = VehicleLooks.Camera.near
+		for _, def in VehicleCatalog.all() do
+			local body = def.body
+			for mph = 0, 280, 20 do
+				local framing = ChaseCamera.frame(body, mph, keys)
+				local share = ChaseCamera.viewShare(body, framing, 16 / 9)
+				local horizon = ChaseCamera.horizon(framing)
+				local bumper = ChaseCamera.screenY(framing, body.length / 2, body.rideHeight)
+				local roof = ChaseCamera.screenY(framing, 0, body.height)
+				if def.id == "sentinel" and mph % 80 == 0 then
+					print(
+						string.format(
+							"[measure] near %3d mph: share %.3f, horizon %.3f, car %.3f to %.3f, fov %.0f",
+							mph,
+							share,
+							horizon,
+							roof,
+							bumper,
+							framing.fov
+						)
+					)
+				end
+				expect(share).toBeBetween(0.2, 0.33)
+				expect(horizon).toBeBetween(0.36, 0.42)
+				expect(bumper).toBeLessOrEqual(0.92) -- 0.89 to 0.94 in the recording
+				expect(roof).toBeGreaterThan(horizon) -- the road ahead shows over the roof
+			end
+		end
+	end)
+
 	t.it("every catalog car gets about the same framing", function()
 		local cam = VehicleLooks.Camera
 		local rows = {}
@@ -110,6 +141,7 @@ return function(t)
 		local centre = Geometry.chassisCentreHeight(s.def.body)
 		local forward = s.env.roblox.Vector3.new(0, 0, -1)
 		s:sit()
+		s.controllers.CameraController.setMode("chase")
 		s.env.advance(1 / 60, 60)
 		local want = Chase.pose(s.root.CFrame.Position, centre, forward, Chase.frame(s.def.body, 0))
 		expect((camera.CFrame.Position - want.Position).Magnitude).toBeLessThan(1e-3)

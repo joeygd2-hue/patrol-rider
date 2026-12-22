@@ -146,6 +146,7 @@ return function(t)
 		local Vehicle = s.controllers.VehicleController
 		local body = s.def.body
 		s:sit()
+		s.controllers.CameraController.setMode("chase")
 		s.env.advance(1 / 60, 30)
 		local function behind()
 			return s.root.CFrame:PointToObjectSpace(camera.CFrame.Position).Z
@@ -166,5 +167,17 @@ return function(t)
 		local steady = ChaseCamera.frame(body, Units.toMph(Vehicle.getState().speed))
 		expect(behind()).toBeNear(steady.distance, 0.1)
 		expect(camera.FieldOfView).toBeNear(steady.fov, 0.1)
+		-- the near view opens the lens but keeps the car where it is
+		s.controllers.CameraController.setMode("near")
+		s.root.AssemblyLinearVelocity = Vector3.zero
+		s.env.advance(1 / 60, 300)
+		local start = behind()
+		local furthest = 0
+		for frame = 1, 120 do
+			s.root.AssemblyLinearVelocity = Vector3.new(0, 0, -34 * frame / 60)
+			s.env.advance(1 / 60)
+			furthest = math.max(furthest, behind() - start)
+		end
+		expect(furthest).toBeBetween(0.4, 2)
 	end)
 end

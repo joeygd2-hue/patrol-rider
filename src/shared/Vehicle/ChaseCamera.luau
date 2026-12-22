@@ -30,9 +30,10 @@ local ChaseCamera = {}
 
 local CAMERA = VehicleLooks.Camera
 
--- The reference key interpolated at `mph` (linear; flat outside the keys). Pure.
-function ChaseCamera.key(mph: number): VehicleLooks.ChaseKey
-	local keys = CAMERA.chase
+-- The reference key interpolated at `mph` (linear; flat outside the keys).
+-- `set`: the keys to read, the far chase view's by default. Pure.
+function ChaseCamera.key(mph: number, set: { VehicleLooks.ChaseKey }?): VehicleLooks.ChaseKey
+	local keys = set or CAMERA.chase
 	local first, last = keys[1], keys[#keys]
 	if mph <= first.mph then
 		return first
@@ -57,9 +58,9 @@ function ChaseCamera.key(mph: number): VehicleLooks.ChaseKey
 end
 
 -- Camera framing for `body` at `mph`. Pure; never yields.
-function ChaseCamera.frame(body: Body, mph: number): Framing
+function ChaseCamera.frame(body: Body, mph: number, set: { VehicleLooks.ChaseKey }?): Framing
 	local ref = CAMERA.reference
-	local key = ChaseCamera.key(math.abs(mph))
+	local key = ChaseCamera.key(math.abs(mph), set)
 	local scale = body.width / ref.width
 	return {
 		distance = body.length / 2 + (key.distance - ref.length / 2) * scale,
