@@ -247,6 +247,7 @@ PursuitConfig.Service = {
 	respondTimeout = 240, -- an accepted call nobody engages lapses after this
 	contactRange = 34, -- a reported contact needs the cars this close
 	speedingMargin = 16, -- studs/s over the lane limit that makes a car a violator (10 mph)
+	evidenceSeconds = 30, -- a radar lock over the margin still justifies the stop this long after
 	toastSeconds = 2.5, -- how long a toast stays in the HUD packets
 }
 

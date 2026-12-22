@@ -244,6 +244,18 @@ return function(t)
 			expect((a.CFrame.Position - b.CFrame.Position).Magnitude).toBeGreaterThan(20)
 		end)
 
+		t.it("puts the officer back on the staging area when they leave the road", function()
+			boot()
+			player:LoadCharacter()
+			deploy()
+			local plan = env.require("ReplicatedStorage/Shared/World/WorldData").get().plan
+			local home = env.require("ReplicatedStorage/Shared/World/Build/Staging").home(plan)
+			player.Character:PivotTo(env.roblox.CFrame.new(3000, 5, 3000))
+			env.fireRemote("RequestDespawn", player)
+			expect(Service.getVehicle(player)).toBeNil()
+			expect((player.Character:GetPivot().Position - home.Position).Magnitude).toBeLessThan(6)
+		end)
+
 		t.it("refuses unknown and unowned vehicles", function()
 			boot()
 			expect(select(2, Service.deploy(player, "nope", nil))).toBe("unknown_vehicle")

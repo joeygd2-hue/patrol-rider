@@ -32,9 +32,9 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Round 3: engines from licensed recordings, change with tuning | ready-for-upload | 132 files, 60 first; `docs/AUDIO_PIPELINE.md` |
 | Map closer to the owner's video: roadside city, raised roads, wider corners | ready-for-test | `docs/reports/world.md` "Roadside city"; offline only |
 | Mesh cars in traffic, as suspects and parked | ready-for-test | twelve body types; see from-cloud.md, "real cars in traffic" |
-| ONE MAP: the Beltway with the look of the hand-laid expressway (lanes, lamps, road colour, road kit pieces) | doing | agreed with the owner 2026-12-22; see from-cloud.md |
-| First minute: loading screen, menu scene, spawn | doing | cloud session only; the loading screen ended when the city's folder existed, not when it was built |
-| UI without the "vibe coded" look | todo | after the first minute |
+| ONE MAP: the Beltway with the look of the hand-laid expressway (lanes, lamps, road colour, road kit pieces) | doing | lanes, lamps and measured night look are in (ready-for-test); road kit pieces next |
+| First minute: loading screen, staging area beside the Beltway, menu scene, spawn | ready-for-test | offline only; see the last entry in from-cloud.md |
+| UI without the "vibe coded" look, smaller HUD, camera at speed | doing | cloud session |
 | Pursuit AI harder and more fun | doing | |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
