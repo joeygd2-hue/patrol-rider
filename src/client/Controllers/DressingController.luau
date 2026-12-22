@@ -36,6 +36,7 @@ local Trove = require(Shared.Core.Trove)
 local WorldData = require(Shared.World.WorldData)
 
 local ParkedMeshes = require(script.Parent.Parent.CarMesh.ParkedMeshes)
+local RoadPieces = require(script.Parent.Parent.CarMesh.RoadPieces)
 local DecorController = require(script.Parent.DecorController)
 local ProfileController = require(script.Parent.ProfileController)
 
@@ -72,6 +73,7 @@ local inst: Instancer.Instancer? = nil
 local units: { [string]: Unit } = {}
 local landmarkUnits: { Unit } = {} -- landmarks and Beltway skyline cells (checked every pass)
 local live: { [string]: Live } = {}
+local modelled: { [string]: true } = {} -- units with road kit pieces (raised roads)
 local queue: { Unit } = {}
 local started = false
 local refreshTimer = math.huge
@@ -129,11 +131,17 @@ end
 local function indexUnits(current: Dressing.DressingSet)
 	table.clear(units)
 	table.clear(landmarkUnits)
+	table.clear(modelled)
+	local kit = RoadPieces.ready()
 	for key, cell in current.cells do
 		for _, class in { "small", "medium", "large", "skyline" } do
-			local items = (cell :: any)[class] :: { Item }
-			if #items > 0 then
+			local all = (cell :: any)[class] :: { Item }
+			local items = if class == "skyline" then Pieces.version(all, kit) else all
+			if #all > 0 then
 				local id = `{key}:{class}`
+				if #items < #all then
+					modelled[id] = true
+				end
 				local unit: Unit = {
 					id = id,
 					items = items,
@@ -339,8 +347,8 @@ local function configureLight(light: Light, def: DressingConfig.LightDef): Light
 	return light
 end
 
--- The attachment `drop` studs under a carrier, in world space: a light there
--- shines up at the carrier's underside.
+-- The attachment `drop` studs under a carrier's underside, in world space: a
+-- light there shines up at it.
 local function hook(carrier: BasePart, drop: number): Attachment
 	local found = carrier:FindFirstChild("LightHook")
 	if found and found:IsA("Attachment") then
@@ -348,7 +356,7 @@ local function hook(carrier: BasePart, drop: number): Attachment
 	end
 	local made = Instance.new("Attachment")
 	made.Name = "LightHook"
-	made.Position = carrier.CFrame:VectorToObjectSpace(Vector3.new(0, -drop, 0))
+	made.Position = carrier.CFrame:VectorToObjectSpace(Vector3.new(0, -drop - carrier.Size.Y / 2, 0))
 	made.Parent = carrier
 	return made
 end
@@ -511,6 +519,21 @@ local function updateNight()
 	end
 end
 
+-- The road kit's meshes are ready: raised roads are built again with them.
+local function useKit()
+	Instancer.roadPieces = RoadPieces
+	local current = set
+	if not current then
+		return
+	end
+	for id in modelled do
+		release(id)
+	end
+	table.clear(queue)
+	indexUnits(current)
+	refreshTimer = math.huge
+end
+
 -- One frame of dressing work; driven by Heartbeat, exposed for tests. Does not yield.
 function DressingController.update(dt: number)
 	if started and not builder and not set then
@@ -647,6 +670,7 @@ function DressingController.Start(_self: any)
 	localFolder.Parent = workspace
 	inst = Instancer.new(localFolder)
 	Instancer.meshCar = ParkedMeshes.template
+	RoadPieces.whenReady(useKit)
 	trove:Add(localFolder)
 	trove:Add(RunService.Heartbeat:Connect(DressingController.update))
 end

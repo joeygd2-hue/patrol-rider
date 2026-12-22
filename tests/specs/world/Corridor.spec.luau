@@ -247,7 +247,13 @@ return function(t)
 
 		t.it("holds the part budget at every Beltway point", function()
 			local g = generated()
-			local function worst(radius)
+			-- each cell lists the raised roads twice: plain, and with the road kit
+			local version = g.shared("World/Dressing/Pieces").version
+			local shown = {}
+			for _, cell in g.set.cells do
+				shown[cell] = { [true] = #version(cell.skyline, true), [false] = #version(cell.skyline, false) }
+			end
+			local function worst(radius, kit)
 				local most, sum, count = 0, 0, 0
 				for _, road in g.plan.roads do
 					if road.class == "Highway" then
@@ -255,7 +261,7 @@ return function(t)
 							local p, parts = flat(road.points[index]), 0
 							for _, cell in g.set.cells do
 								if (cell.centre - p).Magnitude <= radius then
-									parts += #cell.skyline
+									parts += shown[cell][kit]
 								end
 							end
 							most = math.max(most, parts)
@@ -266,11 +272,21 @@ return function(t)
 				end
 				return most, sum / count
 			end
-			local full, mean = worst(g.Dressing.radius.skyline)
-			local low = worst(g.Dressing.lowRadius.skyline)
-			print(string.format("skyline parts in range: worst %d, mean %.0f; graphicsLow worst %d", full, mean, low))
-			expect(full).toBeLessOrEqual(g.Dressing.budget.skylineInstances)
-			expect(low).toBeLessOrEqual(g.Dressing.budget.lowSkylineInstances)
+			for _, kit in { true, false } do
+				local full, mean = worst(g.Dressing.radius.skyline, kit)
+				local low = worst(g.Dressing.lowRadius.skyline, kit)
+				print(
+					string.format(
+						"skyline parts in range (%s): worst %d, mean %.0f; graphicsLow worst %d",
+						if kit then "road kit" else "plain",
+						full,
+						mean,
+						low
+					)
+				)
+				expect(full).toBeLessOrEqual(g.Dressing.budget.skylineInstances)
+				expect(low).toBeLessOrEqual(g.Dressing.budget.lowSkylineInstances)
+			end
 		end)
 
 		t.it("builds window panels FacadeController can read, and clears them on release", function()

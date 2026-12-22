@@ -10,6 +10,8 @@
 	RoadY = road height under it, Arm = offset from the lens to its pole's top.
 	The client (Environment/Lamps) adds the dark housing and the arm, which are
 	never replicated, lights the lens at dusk and enables the nearest lights.
+	The median poles get a modelled pole over them (Build/RoadKit), which
+	reads their places from `medianPoles`.
 ]]
 
 local Kit = require(script.Parent.Parent.Build.Kit)
@@ -28,7 +30,10 @@ local BUILD = WorldConfig.Build
 
 local StreetLights = {}
 
+StreetLights.LENS_DROP = 0.5 -- lens centre below the top of its pole
+
 local CITY_HEIGHT, CITY_REACH = 18, 5
+local CITY_LENS = Vector3.new(1.6, 0.35, 3.2)
 local LANE_CLEAR = 9 -- studs from a pole to the nearest lane centre
 
 local function flatRight(direction: Vector3): Vector3
@@ -37,11 +42,19 @@ local function flatRight(direction: Vector3): Vector3
 end
 
 -- The lens under `top + arm`, where `top` is the pole's top.
-local function lampHead(kit: Kit, top: Vector3, arm: Vector3, kind: string, roadY: number, parent: Instance?)
+local function lampHead(
+	kit: Kit,
+	top: Vector3,
+	arm: Vector3,
+	kind: string,
+	roadY: number,
+	parent: Instance?,
+	lens: Vector3?
+)
 	local look = WorldConfig.Lights.kinds[kind]
-	local at = top + arm - Vector3.new(0, 0.5, 0)
+	local at = top + arm - Vector3.new(0, StreetLights.LENS_DROP, 0)
 	local head = kit:part("StreetLights", {
-		size = Vector3.new(1.6, 0.35, 3.2),
+		size = lens or CITY_LENS,
 		cframe = CFrame.lookAt(at, at + arm),
 		color = C.LampOff,
 		material = Enum.Material.SmoothPlastic,
@@ -168,19 +181,66 @@ local function laneLookup(plan: Plan): (foot: Vector3) -> boolean
 	end
 end
 
-local function medianJob(kit: Kit, road: Road, blocked: (Vector3) -> boolean, claim: (Vector3) -> ())
-	along(road.points, BUILD.streetLightSpacing, 90, function(p: Vector3, direction: Vector3)
-		local right = flatRight(direction)
-		local foot = p - right * (road.width / 2) -- loop centre line
-		if blocked(foot) then
-			return
+export type MedianPole = { road: Road, foot: Vector3, direction: Vector3, right: Vector3 }
+
+-- The double-arm poles on the Beltway median: on the loop centre line at road
+-- height, none under an overpass. Both carriageways walk the median, so gaps
+-- where one changes its lane count are filled by the other; a pole within
+-- half a spacing of another one is left out. Pure.
+function StreetLights.medianPoles(plan: Plan): { MedianPole }
+	local result: { MedianPole } = {}
+	local overpasses = overpassCells(plan)
+	local spacing = BUILD.streetLightSpacing
+	local placed: { [number]: { Vector3 } } = {}
+	local function keyOf(p: Vector3, dx: number, dz: number): number
+		return cellKey(math.floor(p.X / spacing) + dx, math.floor(p.Z / spacing) + dz)
+	end
+	local function blocked(p: Vector3): boolean
+		if anyNear(overpasses, p) then
+			return true
 		end
-		claim(foot)
-		local top, parent = pole(kit, foot, F.medianPoleHeight, 0.9)
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				for _, other in placed[keyOf(p, dx, dz)] or {} do
+					if (other - p).Magnitude < spacing / 2 then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+	for _, road in plan.roads do
+		if road.class ~= "Highway" or road.tunnel then
+			continue
+		end
+		along(road.points, spacing, 90, function(p: Vector3, direction: Vector3)
+			local right = flatRight(direction)
+			local foot = p - right * (road.width / 2)
+			if blocked(foot) then
+				return
+			end
+			local key = keyOf(foot, 0, 0)
+			placed[key] = placed[key] or {}
+			table.insert(placed[key], foot)
+			local flat = Vector3.new(direction.X, 0, direction.Z).Unit
+			table.insert(result, { road = road, foot = foot, direction = flat, right = right })
+		end)
+	end
+	return result
+end
+
+local function medianJob(kit: Kit, road: Road, poles: { MedianPole })
+	for _, item in poles do
+		if item.road ~= road then
+			continue
+		end
+		local top, parent = pole(kit, item.foot, F.medianPoleHeight, F.medianPoleThick)
 		for _, side in { 1, -1 } do
-			lampHead(kit, top, right * (side * F.medianArmReach), "highway", p.Y, parent)
+			local arm = item.right * (side * F.medianArmReach)
+			lampHead(kit, top, arm, "highway", item.foot.Y, parent, F.medianLens)
 		end
-	end)
+	end
 end
 
 local function singleJob(kit: Kit, road: Road, inLane: () -> (Vector3) -> boolean)
@@ -214,33 +274,11 @@ end
 
 -- Adds one job per road to `jobs`.
 function StreetLights.jobs(kit: Kit, plan: Plan, jobs: { Job })
-	local overpasses = overpassCells(plan)
-	-- both carriageways share the median: a pole is placed once (the second
-	-- carriageway finds the first one's pole within half a spacing)
-	local spacing = BUILD.streetLightSpacing
-	local placed: { [number]: { Vector3 } } = {}
-	local function keyOf(p: Vector3, dx: number, dz: number): number
-		return cellKey(math.floor(p.X / spacing) + dx, math.floor(p.Z / spacing) + dz)
-	end
-	local function blocked(p: Vector3): boolean
-		if anyNear(overpasses, p) then
-			return true
-		end
-		for dx = -1, 1 do
-			for dz = -1, 1 do
-				for _, other in placed[keyOf(p, dx, dz)] or {} do
-					if (other - p).Magnitude < spacing / 2 then
-						return true
-					end
-				end
-			end
-		end
-		return false
-	end
-	local function claim(p: Vector3)
-		local key = keyOf(p, 0, 0)
-		placed[key] = placed[key] or {}
-		table.insert(placed[key], p)
+	local median: { MedianPole }? = nil -- found by the first job that needs them
+	local function poles(): { MedianPole }
+		local found = median or StreetLights.medianPoles(plan)
+		median = found
+		return found
 	end
 	local lookup: ((Vector3) -> boolean)? = nil
 	local function inLane(): (Vector3) -> boolean
@@ -254,7 +292,7 @@ function StreetLights.jobs(kit: Kit, plan: Plan, jobs: { Job })
 		end
 		table.insert(jobs, function()
 			if road.class == "Highway" then
-				medianJob(kit, road, blocked, claim)
+				medianJob(kit, road, poles())
 			else
 				singleJob(kit, road, inLane)
 			end

@@ -18,6 +18,7 @@
 local AudioMix = require(script.Parent.Parent.Parent.Config.AudioMix)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
@@ -126,6 +127,25 @@ function Structures.tunnelRun(
 		extend = extend,
 		name = "TunnelInnerWall",
 	})
+	-- cars stop at the kerbs that the client puts in front of both walls
+	-- (RoadKit), not a wheel's width inside them
+	for _, lateral in
+		{
+			half - 0.2 - RoadKitConfig.tunnel.depth + 0.5,
+			-half + HW.medianHalf - T.innerWall + RoadKitConfig.tunnel.depth - 0.5,
+		}
+	do
+		kit:slab("Tunnels", a, b, 1, 21, {
+			color = T.wallColor,
+			material = Enum.Material.Concrete,
+			collide = true,
+			transparency = 1,
+			lateral = lateral,
+			raise = 20,
+			extend = extend,
+			name = "TunnelKerb",
+		})
+	end
 	-- solid roof block over the bore up to the portal headwall's top: its end
 	-- faces hide behind the headwalls and the Terrain earth (TunnelCover)
 	-- covers it, so no slab floats over flat ground

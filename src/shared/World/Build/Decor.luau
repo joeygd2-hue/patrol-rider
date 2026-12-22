@@ -15,9 +15,16 @@
 	shape, a CollectionService tag and an attribute whose value per variant
 	tells the client how to restyle it (EnvironmentController lights tagged
 	cat's eyes at night).
+
+	Two versions of the roadside: plain blocks (`blocks = true` kinds) and the
+	modelled road kit (kinds with a `mesh`, Build/RoadKit). Every item is
+	generated once; `Decor.choose(set, kit)` picks which version the cells
+	list. `build` starts with the blocks.
 ]]
 
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local RoadKit = require(script.Parent.RoadKit)
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local Roads = require(script.Parent.Roads)
 local Vegetation = require(script.Parent.Vegetation)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -33,6 +40,8 @@ export type Kind = {
 	attribute: string?,
 	values: { string }?, -- attribute value by variant
 	near: boolean?, -- near layer: built only within Decor.nearRadius of the camera
+	mesh: string?, -- a clone of this road kit piece; the item's `size` is its scale
+	blocks: boolean?, -- stands in for a kit piece: only without the road kit
 }
 
 export type Item = { kind: string, cframe: CFrame, size: Vector3, variant: number }
@@ -44,6 +53,7 @@ export type Cell = {
 	cx: number,
 	cz: number,
 	centre: Vector3,
+	all: { Item }, -- both versions, in emission order
 	items: { Item },
 	farCount: number,
 	distance: number,
@@ -80,6 +90,7 @@ local KINDS: { [string]: Kind } = {
 		material = Enum.Material.Metal,
 		colors = { F.lipColor },
 		near = true,
+		blocks = true,
 	},
 	TreeTrunk = { material = Enum.Material.Wood, colors = { V.trunk } },
 	Canopy = { material = Enum.Material.LeafyGrass, colors = V.leavesNear, shape = Enum.PartType.Ball, shadow = true },
@@ -112,11 +123,19 @@ local KINDS: { [string]: Kind } = {
 		near = true,
 	},
 	-- anti-glare panels on the median wall (roadside rhythm)
-	GlareScreen = { material = Enum.Material.SmoothPlastic, colors = { SIDE.glareColor }, near = true },
-	TunnelRib = { material = Enum.Material.Metal, colors = { WorldConfig.Tunnel.ribColor }, near = true },
+	GlareScreen = { material = Enum.Material.SmoothPlastic, colors = { SIDE.glareColor }, near = true, blocks = true },
+	TunnelRib = { material = Enum.Material.Metal, colors = { WorldConfig.Tunnel.ribColor }, near = true, blocks = true },
 	-- steel posts on the road face of the noise walls
-	NoiseWallPost = { material = Enum.Material.Metal, colors = { SIDE.noiseWallPostColor }, near = true },
+	NoiseWallPost = { material = Enum.Material.Metal, colors = { SIDE.noiseWallPostColor }, near = true, blocks = true },
 }
+for piece, look in RoadKitConfig.looks do
+	KINDS[RoadKit.kind(piece)] = {
+		material = look.material,
+		colors = { look.color },
+		shadow = look.shadow,
+		mesh = piece,
+	}
+end
 Decor.KINDS = KINDS
 
 -- Cell key for cell coordinates (cx, cz); unique for |c| < 32768.
@@ -130,7 +149,7 @@ function Decor.defineKind(name: string, kind: Kind)
 end
 
 -- Generators run by Decor.build, in order: each calls emit for its items.
-local generators: { (Plan, Emit) -> () } = { Roads.decor, Vegetation.decor }
+local generators: { (Plan, Emit) -> () } = { Roads.decor, Vegetation.decor, RoadKit.decor }
 
 -- Adds a generator (e.g. vegetation) to Decor.build. Call at require time of
 -- the generator's owner, before Decor.build.
@@ -153,6 +172,7 @@ function Decor.build(plan: Plan): DecorSet
 				cx = cx,
 				cz = cz,
 				centre = Vector3.new((cx + 0.5) * cellSize, 0, (cz + 0.5) * cellSize),
+				all = {},
 				items = {},
 				farCount = 0,
 				distance = 0,
@@ -160,19 +180,32 @@ function Decor.build(plan: Plan): DecorSet
 			}
 			set.cells[key] = cell
 		end
-		table.insert(cell.items, { kind = kind, cframe = cframe, size = size, variant = variant })
-		set.total += 1
-		set.counts[kind] = (set.counts[kind] or 0) + 1
+		table.insert(cell.all, { kind = kind, cframe = cframe, size = size, variant = variant })
 	end
 	for _, generator in generators do
 		generator(plan, emit)
 	end
-	-- far-layer items first (stable: emission order kept within each layer)
+	Decor.choose(set, false)
+	return set
+end
+
+-- Lists the items of one version of the roadside in every cell, far-layer
+-- items first (stable: emission order kept within each layer), and counts
+-- them. Does not yield.
+function Decor.choose(set: DecorSet, kit: boolean)
+	set.total = 0
+	table.clear(set.counts)
 	for _, cell in set.cells do
 		local far: { Item } = {}
 		local near: { Item } = {}
-		for _, item in cell.items do
-			table.insert(if KINDS[item.kind].near then near else far, item)
+		for _, item in cell.all do
+			local kind = KINDS[item.kind]
+			if (kind.mesh and not kit) or (kind.blocks and kit) then
+				continue
+			end
+			table.insert(if kind.near then near else far, item)
+			set.total += 1
+			set.counts[item.kind] = (set.counts[item.kind] or 0) + 1
 		end
 		cell.farCount = #far
 		for _, item in near do
@@ -180,7 +213,6 @@ function Decor.build(plan: Plan): DecorSet
 		end
 		cell.items = far
 	end
-	return set
 end
 
 return Decor

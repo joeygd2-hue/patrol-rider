@@ -14,6 +14,11 @@
 	  * parts carry their kind's tag/attribute, so EnvironmentController
 	    restyles them (cat's eyes glow at night) like server-built parts.
 
+	  * once the road kit's meshes are built (pack `kit_road`, CarMesh/
+	    RoadPieces) the cells are laid out again with modelled barriers, rails,
+	    noise walls and lamp poles in place of the plain decoration blocks. The
+	    server's blocks stay inside them as colliders and as the far view.
+
 	Nothing here is replicated or collides; the server never builds decor.
 ]]
 
@@ -26,6 +31,8 @@ local Trove = require(Shared.Core.Trove)
 local WorldConfig = require(Shared.Config.WorldConfig)
 local WorldData = require(Shared.World.WorldData)
 
+local Lamps = require(script.Parent.Environment.Lamps)
+local RoadPieces = require(script.Parent.Parent.CarMesh.RoadPieces)
 local ProfileController = require(script.Parent.ProfileController)
 
 type Cell = Decor.Cell
@@ -62,6 +69,13 @@ end
 
 local function place(item: Decor.Item, parent: Instance): BasePart
 	local kind = Decor.KINDS[item.kind]
+	if kind.mesh then -- a road kit piece; the item's size is a scale
+		local piece = RoadPieces.take(kind.mesh, item.size, item.cframe)
+		piece.Name = item.kind
+		piece.Parent = parent
+		placed += 1
+		return piece
+	end
 	local part = table.remove(pool) or newPart()
 	part.Name = item.kind
 	part.Size = item.size
@@ -83,6 +97,11 @@ local function place(item: Decor.Item, parent: Instance): BasePart
 end
 
 local function recycle(part: BasePart)
+	local kind = Decor.KINDS[part.Name]
+	if kind.mesh then
+		RoadPieces.give(kind.mesh, part)
+		return
+	end
 	for _, tag in part:GetTags() do
 		part:RemoveTag(tag)
 	end
@@ -201,13 +220,32 @@ function DecorController.update(dt: number)
 	buildSome(CONFIG.partsPerFrame)
 end
 
+-- The road kit's meshes are ready: lay every cell out again with them.
+local function useKit()
+	local current = set
+	if not current then
+		return
+	end
+	local keys = {}
+	for key in built do
+		table.insert(keys, key)
+	end
+	for _, key in keys do
+		release(key)
+	end
+	table.clear(queue)
+	Decor.choose(current, true)
+	Lamps.useModelledPoles()
+	timer = math.huge
+end
+
 -- Counts for tests and the debug overlay: parts placed, pooled, cells live, queued.
 function DecorController.getStats(): { placed: number, pooled: number, cells: number, queued: number }
 	local cells = 0
 	for _ in built do
 		cells += 1
 	end
-	return { placed = placed, pooled = #pool, cells = cells, queued = #queue }
+	return { placed = placed, pooled = #pool + RoadPieces.pooled(), cells = cells, queued = #queue }
 end
 
 -- The generated decoration set (nil before Start).
@@ -225,6 +263,7 @@ function DecorController.Start(_self: any)
 	folder = localFolder
 	trove:Add(localFolder)
 	trove:Add(RunService.Heartbeat:Connect(DecorController.update))
+	RoadPieces.whenReady(useKit)
 end
 
 return DecorController
