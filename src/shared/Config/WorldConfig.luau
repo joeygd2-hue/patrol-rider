@@ -359,8 +359,10 @@ WorldConfig.Build = {
 }
 
 WorldConfig.Colors = {
-	Asphalt = Color3.fromRGB(52, 54, 58),
-	Shoulder = Color3.fromRGB(66, 66, 68),
+	-- road albedo under the night wash (NightLook.outdoorAmbient): road still
+	-- dark at night -> raise; road looks concrete-white by day -> lower
+	Asphalt = Color3.fromRGB(84, 84, 88),
+	Shoulder = Color3.fromRGB(96, 96, 98),
 	Marking = Color3.fromRGB(222, 222, 214),
 	Yellow = Color3.fromRGB(226, 180, 40),
 	Concrete = Color3.fromRGB(160, 160, 156),
@@ -462,6 +464,72 @@ WorldConfig.BootBudget = {
 	voxelsPerUnit = 40, -- 300 units per frame = 12,000 voxels (~25 ms if 1.7 s was ~700k voxels of water)
 	terrainJobVoxels = 6000,
 	roadJobLength = 700,
+}
+
+-- Night look (owner recordings 2026-12-21 and 2026-12-22; Ghost Driver recipe
+-- in our own values): a flat warm sodium WASH on everything lit (roads,
+-- barriers, overpass undersides, facades) with no black gaps, a dark navy
+-- sky with faint clouds and stars, and distant things fading into dark navy
+-- haze (tree and skyline silhouettes, no bright horizon band). The wash is
+-- the outdoor/indoor ambient plus a warm grade, so it costs no lights; the
+-- nearest street lamps only add soft pools on top. Read by EnvironmentKeys
+-- (night key) and WorldService (boot lighting).
+-- Targets on screen (capture colours): lit asphalt ~ (80-100, 65-86, 20),
+-- overpass undersides ~ (91, 91, 57), sky ~ (10, 15, 28).
+WorldConfig.NightLook = {
+	-- Lighting.OutdoorAmbient: THE wash on everything open to the sky.
+	-- road / barriers too dark, black between lamps -> raise all three
+	-- channels; wash too green/olive -> lower G; too orange -> raise G and B;
+	-- grass and trees glow yellow -> lower Colors.Grass / Vegetation colours.
+	outdoorAmbient = Color3.fromRGB(165, 140, 80),
+	-- Lighting.Ambient: under roofs (overpass undersides, tunnels, building
+	-- interiors). overpass undersides black -> raise; tunnels too yellow ->
+	-- see tunnelAmbient.
+	indoorAmbient = Color3.fromRGB(120, 104, 64),
+	-- inside a tunnel (camera under a TunnelRoof) Ambient eases to this
+	-- teal-green (the reference tunnel: teal walls, warm ceiling strip).
+	-- tunnel walls too dark -> raise; too green -> lower G.
+	tunnelAmbient = Color3.fromRGB(70, 118, 104),
+	-- Lighting.Brightness (moonlight). hard moon shadows streak the road ->
+	-- lower; buildings flat with no shape -> raise. Rain/overcast scale it 0.6.
+	moonBrightness = 0.7,
+	moonTint = Color3.fromRGB(160, 146, 120), -- ColorShift_Top; moonlit faces too blue -> warmer
+	-- EnvironmentDiffuseScale (light from the sky). the wash turns grey-blue ->
+	-- lower; shaded faces pure black -> raise a little.
+	skyDiffuse = 0.12,
+	-- ExposureCompensation. everything too dark -> raise; sky turns grey or
+	-- the horizon glows -> lower and raise outdoorAmbient instead.
+	exposure = 0.6,
+	shadowSoftness = 0.3,
+	-- Atmosphere. distant city / terrain too visible and flat -> raise
+	-- hazeDensity; the road 200 studs ahead already foggy -> lower it.
+	hazeDensity = 0.4,
+	hazeOffset = 0.02, -- horizon line visible behind far buildings -> lower
+	-- Atmosphere.Color: what far things fade into. a bright band at the
+	-- horizon -> darken; far buildings fade to pure black -> lighten a little.
+	hazeColor = Color3.fromRGB(24, 30, 46),
+	-- Atmosphere.Decay: the night sky itself (target ~ (10, 15, 28) on
+	-- screen). sky too bright / purple -> darken; sky pure black -> lighten.
+	skyDecay = Color3.fromRGB(10, 15, 30),
+	haze = 0.6, -- Atmosphere.Haze; a milky band at the horizon -> lower
+	hazeStart = 60, -- Atmosphere.StartDistance; the car itself looks hazy -> raise
+	-- Clouds: faint, dark. clouds glow white at night -> darken cloudColor.
+	cloudCover = 0.5,
+	cloudDensity = 0.3,
+	cloudColor = Color3.fromRGB(46, 52, 70),
+	stars = 2000, -- Sky.StarCount
+	-- Bloom: lamps and windows bloom, the washed road never does.
+	-- road / barriers glow -> raise bloomThreshold; lamps look dull -> lower it.
+	bloomIntensity = 0.9,
+	bloomSize = 28,
+	bloomThreshold = 0.95,
+	-- ColorCorrection: warm, punchy grade. picture looks grey and flat ->
+	-- raise gradeContrast; sky turns olive -> make gradeTint less yellow
+	-- (raise its B).
+	gradeBrightness = 0,
+	gradeContrast = 0.16,
+	gradeSaturation = 0.1,
+	gradeTint = Color3.fromRGB(255, 238, 205),
 }
 
 return WorldConfig

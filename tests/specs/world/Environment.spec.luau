@@ -97,10 +97,12 @@ return function(t)
 
 		t.it("holds the night look from 20.5 h to 4.5 h (night-first)", function()
 			local night = Environment.lightingFor(0, "clear")
-			expect(night.brightness).toBeNear(1.0, 1e-9)
-			expect(night.bloomThreshold).toBeNear(0.95, 1e-9)
-			expect(math.floor(night.atmoColor.R * 255 + 0.5)).toBe(78)
-			expect(math.floor(night.outdoor.G * 255 + 0.5)).toBe(62)
+			local look = WorldConfig.NightLook
+			expect(night.brightness).toBeNear(look.moonBrightness, 1e-9)
+			expect(night.bloomThreshold).toBeNear(look.bloomThreshold, 1e-9)
+			expect(night.atmoColor.R).toBeNear(look.hazeColor.R, 1e-6)
+			expect(night.outdoor.G).toBeNear(look.outdoorAmbient.G, 1e-6)
+			expect(night.exposure).toBeNear(look.exposure, 1e-9)
 			for _, clock in { 20.5, 21, 22.7, 23.99, 0.5, 2, 3.5, 4.5 } do
 				expect(difference(Environment.lightingFor(clock, "clear"), night)).toBeLessThan(1e-6) -- Color3 is float32
 			end
