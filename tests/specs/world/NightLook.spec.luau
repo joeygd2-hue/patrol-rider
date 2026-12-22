@@ -115,6 +115,7 @@ return function(t)
 
 	t.describe("ground", function()
 		t.it("darkens tagged grass tiles at night and restores them by day", function()
+			env.require("ReplicatedStorage/Shared/Progression/SettingsSchema").specs.sky.default = "live" -- the server's day, not a picked sky
 			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
 			local tile = Instance.new("Part")
 			tile.Name = "Ground"

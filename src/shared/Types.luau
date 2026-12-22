@@ -122,6 +122,7 @@ export type Settings = {
 	reducedFlashing: boolean,
 	cameraShake: boolean,
 	steeringAssist: boolean,
+	sky: "sunset" | "sunny" | "cloudy" | "night" | "live", -- World/SkyChoice
 	graphicsLow: boolean,
 	graphicsChosen: boolean, -- the player set graphicsLow; until then the device decides
 	hudScale: number, -- 0.75..1.25 multiplier on the HUD's automatic scale

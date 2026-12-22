@@ -3,9 +3,9 @@
 	Sky — the lighting look on this client:
 
 	  * every Lighting / Atmosphere / Clouds / Bloom / ColorCorrection / SunRays
-	    value follows Environment.lightingInto(clock, weather), easing into
-	    weather changes over WorldConfig.Time.WeatherBlend seconds (the first
-	    update snaps, no fade from engine defaults);
+	    value follows SkyView (the player's sky, or the live clock and
+	    weather), easing into weather changes over WorldConfig.Time.WeatherBlend
+	    seconds; the first update and a newly picked sky snap;
 	  * eye adaptation in tunnels: while a part named TunnelRoof is overhead,
 	    exposure eases up by Tunnel.exposureBoost and the indoor Ambient eases
 	    to NightLook.tunnelAmbient (teal tunnel walls);
@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Environment = require(Shared.World.Environment)
 local WorldConfig = require(Shared.Config.WorldConfig)
+local SkyView = require(script.Parent.SkyView)
 
 local TUNNEL = WorldConfig.Tunnel
 local WATER = WorldConfig.Water
@@ -29,7 +30,7 @@ local Sky = {}
 -- `target` = preset for the clock and weather now, `current` = what is shown
 local target: Environment.LightingPreset = Environment.newPreset()
 local current: Environment.LightingPreset = Environment.newPreset()
-local primed = false
+local shownChoice: string? = nil -- the pick `current` belongs to
 local targets: Environment.Targets = { lighting = Lighting }
 local skyRef: Sky? = nil
 local shownStars = -1
@@ -60,14 +61,13 @@ end
 -- One lighting update at server time `now`, `dt` seconds after the last.
 -- Returns the preset now shown.
 function Sky.update(now: number, dt: number): Environment.LightingPreset
-	local state = workspace:GetAttribute("Weather")
-	local clock = Environment.clockAt(now)
-	Environment.lightingInto(target, clock, if typeof(state) == "string" then state else "clear")
-	if primed then
+	local choice = SkyView.choice()
+	SkyView.lightingInto(target, now)
+	if choice == shownChoice then
 		Environment.blendInto(current, current, target, math.clamp(dt / WorldConfig.Time.WeatherBlend, 0, 1))
 	else
 		Environment.blendInto(current, target, target, 0)
-		primed = true
+		shownChoice = choice
 	end
 	resolveTargets()
 	Environment.apply(current, targets)

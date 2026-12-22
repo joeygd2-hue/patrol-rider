@@ -11,8 +11,8 @@
 	    fires Ready. The staging area with the SpawnLocation is built first.
 	    Workspace attributes WorldProgress (0..1) and WorldReady tell the
 	    clients' loading screen how far it is.
-	  * Every Heartbeat (throttled to 1 Hz): Lighting.ClockTime and the
-	    Workspace attributes ClockTime, Weather and Wetness.
+	  * Every Heartbeat (throttled to 1 Hz): the Workspace attributes
+	    ClockTime, Weather and Wetness.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -173,10 +173,10 @@ local function configureLighting()
 	terrain.WaterWaveSpeed = water.waveSpeed
 end
 
--- Publishes clock and weather (Lighting + Workspace attributes).
+-- Publishes clock and weather as Workspace attributes. Lighting is each
+-- client's own (they may have picked another sky), so it is not written here.
 local function publish()
 	local clock = WorldService.getClockTime()
-	Lighting.ClockTime = clock
 	workspace:SetAttribute("ClockTime", clock)
 	local state, wetness = WorldService.getWeather()
 	workspace:SetAttribute("Weather", state)

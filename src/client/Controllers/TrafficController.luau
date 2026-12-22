@@ -36,6 +36,7 @@ local Types = require(Shared.Types)
 local WorldData = require(Shared.World.WorldData)
 local TrafficMeshes = require(script.Parent.Parent.CarMesh.TrafficMeshes)
 local ProfileController = require(script.Parent.ProfileController)
+local SkyView = require(script.Parent:WaitForChild("Environment"):WaitForChild("SkyView"))
 local VehicleController = require(script.Parent.VehicleController)
 
 local CLIENT = TrafficConfig.Client
@@ -512,6 +513,8 @@ function TrafficController.update(dt: number)
 	local decay = math.exp(-dt / CLIENT.CorrectionTime)
 	local turn = 1 - math.exp(-CLIENT.TurnSmoothing * dt)
 	local g = getGraph()
+	-- the server's flag is right for the live day; a picked sky decides by itself
+	local chosen: boolean? = if SkyView.choice() == "live" then nil else SkyView.isNight(now)
 	local blinkOn = (os.clock() * CLIENT.IndicatorHz) % 1 < 0.5
 	local count = 0
 	for _, state in states do
@@ -536,7 +539,7 @@ function TrafficController.update(dt: number)
 				end
 				local flags = view.flags
 				setLamp(render, "Brake", flags.braking)
-				setLamp(render, "Head", flags.headlights)
+				setLamp(render, "Head", if chosen == nil then flags.headlights else chosen)
 				setLamp(render, "Left", (flags.indicatorLeft or flags.hazards) and blinkOn)
 				setLamp(render, "Right", (flags.indicatorRight or flags.hazards) and blinkOn)
 				checkContact(state, os.clock())

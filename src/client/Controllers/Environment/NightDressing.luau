@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Environment = require(Shared.World.Environment)
+local SkyView = require(script.Parent.SkyView)
 local WorldConfig = require(Shared.Config.WorldConfig)
 
 local WINDOWS = WorldConfig.Windows
@@ -93,7 +94,7 @@ function NightDressing.watch(watchTag: (string, (Instance) -> (), (Instance) -> 
 	watchTag(WorldConfig.Tags.Window, function(band: Instance)
 		if band:IsA("BasePart") then
 			windows[band] = -1
-			applyWindow(band, lastClock or Environment.clockAt(workspace:GetServerTimeNow()))
+			applyWindow(band, lastClock or SkyView.clock(workspace:GetServerTimeNow()))
 		end
 	end, function(band: Instance)
 		windows[band :: BasePart] = nil
@@ -139,7 +140,7 @@ function NightDressing.setNight(isNight: boolean, low: boolean)
 end
 
 function NightDressing.update(now: number, dt: number)
-	local clock = Environment.clockAt(now)
+	local clock = SkyView.clock(now)
 	lastClock = clock
 	windowTimer += dt
 	if windowTimer >= WINDOWS.refresh then

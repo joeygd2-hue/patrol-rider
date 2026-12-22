@@ -265,7 +265,11 @@ function Environment.lightingInto(out: LightingPreset, clock: number, state: str
 	end
 	local alpha = smooth(math.clamp((c - a.t) / math.max(b.t - a.t, 1e-6), 0, 1))
 	Environment.blendInto(out, a.p, b.p, alpha)
+	return Environment.weatherInto(out, state)
+end
 
+-- Applies weather `state` to a dry preset, in place.
+function Environment.weatherInto(out: LightingPreset, state: string): LightingPreset
 	local mod = WEATHER_MODS[state] or WEATHER_MODS.clear
 	local day = out.daylight
 	if mod.brightnessScale then

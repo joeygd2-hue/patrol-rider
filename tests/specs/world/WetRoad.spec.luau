@@ -128,6 +128,7 @@ return function(t)
 		end)
 
 		t.it("lays reflection streaks under the nearest lit lamps ahead, toward the camera", function()
+			env.require("ReplicatedStorage/Shared/Progression/SettingsSchema").specs.sky.default = "live" -- the server's day, not a picked sky
 			-- 60 lamps along +Z every 12 studs, 24 studs above the road (y = 1)
 			for index = 1, 60 do
 				local head = part("LampHead", CFrame.new(10, 25, -index * 12), WorldConfig.Colors.LampOff)

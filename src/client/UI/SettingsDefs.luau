@@ -117,6 +117,15 @@ SettingsDefs.DEFS = {
 		help = "Speedometer, speed limits and radar readings in miles or kilometres per hour.",
 	},
 	{
+		key = "sky",
+		kind = "choice",
+		label = "Sky",
+		section = 3,
+		values = { "sunset", "sunny", "cloudy", "night", "live" },
+		names = { "SUNSET", "SUNNY", "CLOUDY", "NIGHT", "LIVE DAY" },
+		help = "The sky over your own game; others keep theirs. LIVE DAY moves through day and night. Rain falls for everyone.",
+	},
+	{
 		key = "hudScale",
 		kind = "slider",
 		label = "HUD scale",
