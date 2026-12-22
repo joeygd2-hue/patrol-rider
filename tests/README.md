@@ -78,6 +78,8 @@ any unhandled error in a spawned thread fails the test).
   derive computed properties. Reading `Position`, `Orientation`, `WorldCFrame`, `AssemblyMass`,
   `AbsoluteSize`, `TextBounds`, `ViewportSize`, `IsPlaying` etc. fails unless the test (or game code)
   assigned them first — game code uses `CFrame` / `GetPivot` / `PivotTo`.
+- `CollectionService:AddTag/HasTag/RemoveTag(instance, tag)` fail in the harness (Lune's own `Instance:AddTag`
+  shadows them): game code and tests use `instance:AddTag(tag)` etc. (ARCHITECTURE §2, rule 12b).
 - `WaitForChild` returns immediately (`FindFirstChild`). `Tween:Play()` applies the goal instantly.
 - Lune file IO yields to Lune's scheduler, so never call Lune `fs`/`net`/`process` from inside a test body.
 

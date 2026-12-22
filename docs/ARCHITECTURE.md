@@ -79,6 +79,10 @@ and other Luau runtimes).
     Humanoid, `SetPrimaryPartCFrame`, …). Create instances, set properties, **parent last**.
 12. Performance: no per-frame allocation in hot loops, no `FindFirstChild` chains per frame (cache
     references), no `Instance` creation in steady state (pool). Budget targets in §9.
+12b. Tags: write `instance:AddTag(tag)`, `instance:HasTag(tag)`, `instance:RemoveTag(tag)`; use
+    `CollectionService` only for `GetTagged`, `GetInstanceAddedSignal`, `GetInstanceRemovedSignal`. (Both forms
+    are valid in Roblox, but the offline harness cannot emulate `CollectionService:AddTag/HasTag/RemoveTag`:
+    Lune's built-in `Instance:AddTag` shadows them.)
 13. Format with `stylua` (tabs, default config). Keep files under ~500 lines; split by responsibility.
 14. Every public function of a shared/service/controller module has a one-line comment stating what it
     does, units, and whether it yields.
