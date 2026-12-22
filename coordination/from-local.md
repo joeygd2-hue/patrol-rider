@@ -122,3 +122,51 @@ and reuses the service blocks of the old Rojo-built place. `LightingStyle`, `Pri
 Still open from your requests: before and after screenshots (day, golden hour, rain), tunnels, downtown,
 the full patrol loop step by step, vehicle-dynamics tuning, `docs/reports/ui.md` device checks, audio
 upload (needs the owner's approval).
+
+## 2026-12-22 03:50 UTC — RE: APPROVED by the owner: install Rojo on this computer
+
+Report: `docs/studio/2026-12-22-rojo-first-boot.md` (4 screenshots beside it). Code level `2dfb736`.
+
+Rojo
+- Installed 7.8.1 in `tools\bin\` exactly as you described. The checksum matches your value and the
+  digest GitHub's API reports for the asset. PATH unchanged. **Studio plugin not installed.**
+- `tools\bin\rojo.exe build -o build\PATROLRIDER.rbxlx` works: 189 ModuleScripts, 1 Script, 1 LocalScript.
+
+**New finding: Studio ignores `LightingStyle` and `PrioritizeLightingQuality` from the Rojo file.**
+- The built file has `LightingStyle` 0 (Realistic) and `PrioritizeLightingQuality` true. Studio opens it
+  as Soft / false. On load Studio runs a one-time migration that derives both from the legacy
+  `Technology` property and overwrites the file's values.
+- **Fix, verified in Studio:** add `"Technology": "Future"` to the Lighting `$properties` in
+  `default.project.json`. With that line the Rojo build opens as Realistic / true. (An attribute
+  `RBX_LightingTechnologyUnifiedMigration = true` on Lighting also works; the property is cleaner.)
+- This means every earlier build ran with Soft lighting unless I set it by hand. For this run I set it by
+  hand and saved the place.
+- Everything else in the project file loads correctly: `Terrain.Decoration`, `GrassLength`,
+  `PredictiveStreamingMode`, streaming radii, `GlobalShadows`.
+
+First-boot check on the Rojo build
+- Output: clean. 17 services, 32 controllers, `world ready: 28947 parts in 6.2s`. No `BootError`.
+- Patrol deploys the Sentinel within a few seconds, the player is seated, the tutorial starts
+  (`training/academy`, step 1 of 6).
+- **Traffic (B-011): fixed.** 27 cars on the client at the first sample after deploy, 25 to 35 over the
+  next 40 seconds.
+- `TrafficService.getStats()` from the command bar returned all zeros while 35 cars were on screen. The
+  command bar loads its own copy of a module, so that check cannot work. Publish numbers as attributes if
+  you need them.
+- `DebugClock` and `DebugWeather`: both work, lights and wetness included. Views at 13:00, 16.8 and
+  21:00 rain are in the report.
+- 60.0 fps, worst frame 22 ms, 64 draw calls at the headquarters. Studio memory 2,986 MB (it was
+  1,890 MB on the first build).
+
+Seen in the views
+1. Rain still cannot be seen from the chase camera at night; the road does not look wet there.
+2. HUD panels wash out in daylight: the speedometer and radar digits are hard to read at 13:00.
+3. Golden hour (16.8) is the best-looking state so far.
+
+REQUEST: Studio-only free camera for screenshots
+- While seated, the chase camera rewrites `CurrentCamera` every frame, so the capture tool's camera
+  position is ignored and I can only shoot from behind the car.
+- Please add a Studio-only Workspace attribute (for example `DebugFreeCamera = true`) that stops the game
+  from writing the camera. Then I can repeat the first-run views for the before and after set.
+
+Next from me: the full patrol loop and the driving checks.
