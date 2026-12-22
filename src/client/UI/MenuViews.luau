@@ -9,8 +9,8 @@
 		                   stripe), quick links top right (DAILY, MODES, SQUAD),
 		                   the officer card under them, a status line, and ONE
 		                   row of big buttons along the bottom:
-		                     main   SETTINGS  CAREER  GARAGE  [PATROL]
-		                     pause  STATION  SETTINGS  CAREER  GARAGE  [RESUME]
+		                     main   SETTINGS  CONTROLS  CAREER  GARAGE  [PATROL]
+		                     pause  STATION  SETTINGS  CONTROLS  CAREER  GARAGE  [RESUME]
 		                   PATROL / RESUME is the lime go button.
 		screenShell(parent, name, title)  a full-screen page: title with the
 		                   lightbar stripe, a red BACK pill, a content frame
@@ -84,8 +84,9 @@ export type Main = {
 MenuViews.BUTTONS = {
 	{ id = "Resume", text = "RESUME", style = "go", place = "row", slot = 9 },
 	{ id = "Patrol", text = "PATROL", style = "go", place = "row", slot = 9 },
-	{ id = "Garage", text = "GARAGE", style = "outline", place = "row", slot = 4 },
-	{ id = "Career", text = "CAREER", style = "outline", place = "row", slot = 3 },
+	{ id = "Garage", text = "GARAGE", style = "outline", place = "row", slot = 5 },
+	{ id = "Career", text = "CAREER", style = "outline", place = "row", slot = 4 },
+	{ id = "Controls", text = "CONTROLS", style = "outline", place = "row", slot = 3 },
 	{ id = "Settings", text = "SETTINGS", style = "outline", place = "row", slot = 2 },
 	{ id = "Station", text = "STATION", style = "outline", place = "row", slot = 1 },
 	{ id = "Daily", text = "DAILY", style = "outline", place = "link", slot = 1, icon = "daily" },
@@ -99,7 +100,7 @@ local function rowButton(def: { [string]: any }, parent: Instance): TextButton
 		Name = def.id,
 		text = def.text,
 		style = def.style,
-		Size = UDim2.fromOffset(if go then 380 else 250, if go then MenuViews.GO_HEIGHT else MenuViews.ROW_HEIGHT),
+		Size = UDim2.fromOffset(if go then 380 else 200, if go then MenuViews.GO_HEIGHT else MenuViews.ROW_HEIGHT),
 		LayoutOrder = def.slot,
 		Parent = parent,
 	})

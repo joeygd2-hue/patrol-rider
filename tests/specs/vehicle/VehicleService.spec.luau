@@ -265,6 +265,13 @@ return function(t)
 			expect(Service.getEmergency(player)).toBe(2) -- unknown tone rejected
 			env.fireRemote("SetHorn", player, true)
 			expect(model:GetAttribute(GameConfig.VehicleAttributes.Horn)).toBe(true)
+			expect(model:GetAttribute(GameConfig.VehicleAttributes.TurnSignal)).toBe("off")
+			env.fireRemote("SetTurnSignal", player, "left")
+			expect(model:GetAttribute(GameConfig.VehicleAttributes.TurnSignal)).toBe("left")
+			for _, bad in { "both", 1, true } do
+				env.fireRemote("SetTurnSignal", player, bad)
+				expect(model:GetAttribute(GameConfig.VehicleAttributes.TurnSignal)).toBe("left")
+			end
 		end)
 
 		t.it("recovers onto the nearest lane, upright and at rest", function()

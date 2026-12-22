@@ -35,7 +35,7 @@ local MM = 280 -- millimetres per stud
 -- Design sizes in equipment.py, millimetres
 local BAR_WIDTH = 1240
 local CAR_WIDTH = 1985 -- the saloon the push bars and spoilers were drawn for
-local NOSE_HEIGHT = 860
+local PUSH_TOP = 860
 local TURN = CFrame.Angles(0, math.pi, 0)
 
 local BARS: { [string]: string } = { led = "led", pro = "led", classic = "classic", beacon = "beacon", visor = "visor" }
@@ -158,8 +158,9 @@ function Equipment.plan(
 	local lampY: number?, lampZ: number? = nil, nil
 	local wide = math.clamp(g.W * MM / CAR_WIDTH, 0.9, 1.1)
 	if push and PUSH[look.pushbar] then
-		local tall = math.clamp(g.fenderTop * MM / NOSE_HEIGHT, 0.75, 1.4)
 		local z = push.at.Position.Z + push.size.Z / 2 - 0.1
+		-- as high as the front edge of the bonnet: never in the driver's view
+		local tall = math.clamp(MeshFit.bonnetEdge(g, hits, z) * MM / PUSH_TOP, 0.7, 1.4)
 		if put(look.pushbar, CFrame.new(0, 0, z), Vector3.new(wide, tall, 1)) then
 			covered.PushBar = true
 			lampY, lampZ = 540 / MM * tall, z - 40 / MM

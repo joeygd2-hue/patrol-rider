@@ -10,18 +10,26 @@ BLACK, GLOSS, DARK = (28, 28, 30), (16, 16, 18), (9, 9, 10)
 rgb = lambda c: np.asarray(c, float) / 255
 
 
+def bent(uv, pp, k, back=False):
+    """Lens distortion around the image centre: straight pixels to photo pixels, `back` = the other way. k < 0: barrel shape; k = shift at the edge / half the width."""
+    q = (np.asarray(uv, float) - pp) / pp[0]; x = q
+    if not back: return pp + pp[0] * q * (1 + k * (q ** 2).sum(-1, keepdims=True))
+    for _ in range(12): x = q / (1 + k * (x ** 2).sum(-1, keepdims=True))
+    return pp + pp[0] * x
+
+
 class Photo:
     """A solved reference camera: pixel <-> car millimetres. side = -1 when the photo shows the car's left side."""
 
     def __init__(self, solved, name, side):
-        self.c, self.pp, self.side, self.name = np.asarray(solved['C'][name], float), solved['pp'][name], side, name
+        self.c, self.pp, self.side, self.name = np.asarray(solved['C'][name], float), solved['pp'][name], side, name; self.bend = solved.get('bend', {}).get(name, 0.)
         from scipy.spatial.transform import Rotation
         self.R = Rotation.from_rotvec(self.c[1:4]).as_matrix(); self.f = self.c[0] * 1000; self.t = self.c[4:7] * 1000; self.dy = self.c[7] * 100
 
     def __call__(self, X):
         X = np.atleast_2d(np.asarray(X, float)).copy(); X[:, 0] *= -self.side  # half model x >= 0, photo world is x-flipped
         Y = X @ self.R.T + self.t
-        return np.stack([self.pp[0] + self.f * Y[:, 0] / Y[:, 2], self.pp[1] + self.dy - self.f * Y[:, 1] / Y[:, 2]], 1)
+        uv = np.stack([self.pp[0] + self.f * Y[:, 0] / Y[:, 2], self.pp[1] + self.dy - self.f * Y[:, 1] / Y[:, 2]], 1); return bent(uv, np.array(self.pp), self.bend) if self.bend else uv
 
     def eye(self):
         e = -self.R.T @ self.t; e[0] *= -self.side; return e
@@ -31,6 +39,7 @@ class Photo:
         return self.f / np.linalg.norm(np.asarray(at, float) - self.eye())
 
     def ray(self, u, v):
+        if self.bend: u, v = bent((u, v), np.array(self.pp), self.bend, True)
         d = self.R.T @ np.array([(u - self.pp[0]) / self.f, -(v - self.pp[1] - self.dy) / self.f, 1.]); d[0] *= -self.side; return self.eye(), d
 
     def at(self, u, v, axis, value):
@@ -102,13 +111,14 @@ class Builder:
         else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
         return a, ea
 
-    def recess(self, field, where, depth, size=40, smooth=True, fine=0):
+    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False):
         """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains.
-        fine > 0: triangles inside are split to that size first, for depths with sharp folds."""
+        fine > 0: triangles inside are split to that size first, for depths with sharp folds.
+        raised: the depth is negative, the region comes out and its step faces outwards."""
         a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
         if fine: a = refine(a, lambda m: np.zeros(len(m.V)), fine)
         if w is not None:
-            k = len(w.V) // 2; d = depth(w.V[:k]); w = Mesh(np.concatenate([w.V[:k], w.V[:k] + (w.V[k:] - w.V[:k]) * d[:, None]]), w.F, w.N); w = w.keep(w.area() > .05)
+            k = len(w.V) // 2; d = depth(w.V[:k]); w = Mesh(np.concatenate([w.V[:k], w.V[:k] + (w.V[k:] - w.V[:k]) * d[:, None]]), w.F, -w.N if raised else w.N); w = w.keep(w.area() > .05)
         p = Mesh(a.V - a.N * depth(a.V)[:, None], a.F); fresh = np.unique(ea); ok = depth(a.V) < .5; p.N[ok & np.isin(np.arange(len(a.V)), fresh)] = a.N[ok & np.isin(np.arange(len(a.V)), fresh)]
         self.shell = join(self.shell, p); self.put('Body', w)
 
@@ -133,8 +143,34 @@ class Builder:
             h = y if np.ndim(y) == 0 else y[i]; d = np.hypot(V[:, 1] - h, V[:, 2] - z) + 1e6 * ~ok; j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); x = (V[j, 0] * w).sum() / w.sum(); P.append((x + (out if np.ndim(out) == 0 else out[i]), h, z))
         return np.array(P)
 
+    @staticmethod
+    def rim(patch):
+        """Directed border edges of a patch (for `wall`): the outer border as well as the holes."""
+        at = np.unique(np.round(patch.V, 2), axis=0, return_inverse=True)[1].reshape(-1); E = np.concatenate([patch.F[:, [0, 1]], patch.F[:, [1, 2]], patch.F[:, [2, 0]]]); have = set(map(tuple, at[E].tolist()))
+        return np.array([e for e, (a, b) in zip(E.tolist(), at[E].tolist()) if (b, a) not in have])
+
+    def clean(self, area=400.0, parts=('Body_hood', 'Body_door', 'Body_trunk')):
+        """Drops loose slivers of paint (mm2) that are left where two outlines nearly touch."""
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        def f(m):
+            at = np.unique(np.round(m.V, 1), axis=0, return_inverse=True)[1].reshape(-1); n = at.max() + 1; T = at[m.F]; k = connected_components(coo_matrix((np.ones(2 * len(T)), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (n, n)), False)[1][T[:, 0]]; return m.keep(np.bincount(k, m.area(), k.max() + 1)[k] > area)
+        self.shell = f(self.shell)
+        for p in parts:
+            if p in self.parts: self.parts[p] = [f(join(*self.parts[p]))]
+
     def finish(self):
         self.put('Body', self.shell); return {k: join(*v) for k, v in self.parts.items()}
+
+
+def dish(base, cam, at, r, squash, depth, rings=5, n=28, core=3, lift=3, tone=(206, 210, 216), swing=.5):
+    """Round reflector on the lens around a photo point, deepest in the middle: (bowl with light and dark facets, bright core of `core` rings)."""
+    from photofit import hit
+    a = np.arange(n) * 2 * np.pi / n; q = [at] + [np.add(at, (r * k * np.cos(t), r * k * squash * np.sin(t))) for k in np.arange(1, rings + 1) / rings for t in a]
+    P = np.array(hit(base, cam, q)); k = np.r_[0, np.repeat(np.arange(1, rings + 1) / rings, n)]; F = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    for j in range(rings - 1): F += [t for i in range(n) for t in ((1 + j * n + i, 1 + (j + 1) * n + i, 1 + (j + 1) * n + (i + 1) % n), (1 + j * n + i, 1 + (j + 1) * n + (i + 1) % n, 1 + j * n + (i + 1) % n))]
+    m = Mesh(P, F); d = norm(m.N[-n:].mean(0)); m = m if d @ (cam.eye() - P[0]) > 0 else m.flipped(); d = norm(m.N[-n:].mean(0)); m = Mesh(m.V - d * (lift + depth * (1 - k ** 2))[:, None], m.F); c = n * (2 * core - 1); w = np.r_[0, np.tile(a, rings)]
+    m.C = np.array(rgb(tone))[None] * np.maximum(1 - swing * (.5 - .5 * np.sin(4 * w + 5 * k)) - 1.1 * swing * (1 - k), .06)[:, None]; bowl = Mesh(m.V, m.F[c:], m.N, m.C); return bowl, Mesh(m.V, m.F[:c], m.N)
 
 
 def strip(mesh, project, pts, width, size=40, where=None):
@@ -266,6 +302,25 @@ def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26, hole=(.062, 
     _, disc, _, e = cut(bowl, f, size=fine); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
     for i in range(5 * nuts): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
+
+
+def police_wheel(rim, width, holes=15, hole=18.0, at=.735, dish=40, cap=(196, 198, 203), hub=45, nuts=57.5, plate=26):
+    """Plain steel patrol wheel: flat disc with a ring of small round holes, raised ring, small cap in the middle with the bare nuts around it. Returns (rim, cap)."""
+    R = rim - 12; pr = np.array([(-dish - 26, R), (-dish - 22, R * .95), (-dish - 4, R * .915), (-dish + 1, R * .88), (-dish + 2, R * .64), (-dish + 8, R * .58), (-dish + 20, R * .515), (-dish + 21, R * .485), (-dish + 14, R * .45), (-dish - 6, R * .415), (-dish - 8, R * .1)]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]; s = np.unique(np.r_[np.linspace(0, t[-1], 18), t])
+    face = lathe(np.stack([np.interp(s, t, pr[:, 0]), np.interp(s, t, pr[:, 1])], 1), 60); face = face if face.N[:, 0].mean() > 0 else face.flipped()
+    def f(m): r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * holes / (2 * np.pi); return np.hypot((a - np.round(a)) * 2 * np.pi / holes * r, r - R * at) - hole
+    _, disc, _, e = cut(face, f, size=9); m = join(rim_barrel(rim, width), disc, wall(disc, e, 10)); m.C = None; from surf import facet
+    out = [lathe([(-dish - 6, hub + plate), (-dish - 2, hub + plate - 2), (-dish, hub + 4), (-dish + 22, hub), (-dish + 28, hub * .86), (-dish + 30, hub * .5), (-dish + 30, .5)], 26)]
+    for i in range(5): a = 2 * np.pi * (i + .5) / 5; out.append(lathe([(-dish - 4, 11.5), (-dish + 14, 11), (-dish + 19, 7), (-dish + 20, .5)], 8).moved((0, (nuts + 3) * np.cos(a), (nuts + 3) * np.sin(a))))
+    return m, facet(join(*[q if q.N[:, 0].mean() > 0 else q.flipped() for q in out]), 34).color(rgb(cap))
+
+
+def lattice(patch, cell=(54.0, 36.0), bar=4.6, depth=12.0, axes=(0, 1), color=(40, 41, 44), step=70):
+    """Diamond mesh of crossing bars lying on a surface patch: `cell` = width and height of one diamond."""
+    w, h = cell; u, v = patch.V[:, axes[0]], patch.V[:, axes[1]]; k = h / w; b = bar / 2 * np.hypot(1, k); out = []
+    for s in (-1, 1):
+        q = v - s * k * u; rows = np.arange(np.floor(q.min() / h), np.ceil(q.max() / h) + 1) * h; out.append(bars(patch, axes[1], rows + h * .25, [(-depth, -b), (0, -b * .8), (0, b * .8), (-depth, b)], slope=s * k, along=axes[0], step=step))
+    return join(*[m for m in out if m is not None and len(m.F)]).color(rgb(color))
 
 
 def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28), flat=1.0):

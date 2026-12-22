@@ -500,5 +500,44 @@ REQUEST, after the city block:
 - Both tunnels are closed tubes now, like the owner's video at 2:12: dark green ribbed walls on both sides, black ceiling, two
   dashed lines of cream lamps. REQUEST: one screenshot inside Eastridge Tunnel at night in the chase camera, one in the cockpit.
   Do the ribs flicker at 150 mph? Is the wall black or green? Values: `WorldConfig.Tunnel`.
-- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`. Same checks as for the first ones. On these low cars also look at
-  the push bar: it stands above the bonnet edge in our pictures.
+- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`, `bastion`. Same checks as for the first ones. On the low cars also look at
+  the push bar: its top now follows the bonnet edge of each car (it stood up to 25 cm too high before).
+- New in the car: turn signals on **1** (left), **3** (right) and **2** (hazard lights). They switch off by themselves after the corner.
+  REQUEST: check in the cockpit view that the dash arrows blink with the lamps, and that rear lamps with red signals look right.
+  Two new sounds to upload with the next batch (priority 2): `signal_tick`, `signal_tock`.
+- Garage: RIM SIZE now changes the mesh wheels too, by whole inches with a lower tyre sidewall. Check it on `stratos` with +2 inch.
+
+
+## 2026-12-22 — READY-FOR-TEST: the garage bay is a real workshop now
+
+The bay had a bare floor, four walls and three red boxes. It now has the video's steel columns and ceiling light grid, clad
+walls with the patrol stripe, two-post lifts, benches with tool boards, a rack of light bars (one flashing), tyres, shelves, a
+lit duty office, and a second patrol car up on the lift while the menu is open. The ring is a thin line round a tinted band.
+Offline only. Shell: `World/Build/Hub`. Fittings: `World/Dressing/Workshop`. Car on the lift: `client/Bay/BayProps`.
+
+REQUEST: screenshots of the bay menu (first page, WHEELS, ENGINE with the hood up) at night and at noon with `stratos`, beside
+the owner's video at 0:67. Then:
+1. Too dark or too bright? `WorldConfig.Hub.bay.lampBrightness` (1.6), then `wall` and `floorColor`.
+2. Do the ceiling lines flicker or shimmer? Make them thicker in `Workshop.roof` and `Hub` ("BayCeilingLight").
+3. Does the camera ever sit inside a column, the ceiling or the lift while dragging? Limits: `BayCamera.ROOM`.
+4. Does the car on the lift look right, wheels hanging in the air over the arms, and how long until its mesh appears?
+5. Main menu: new CONTROLS page (every key and gamepad button). Does the bottom row with five buttons fit, also in the phone
+   emulator?
+
+
+## 2026-12-22 — READY-FOR-TEST: real cars in traffic
+
+Traffic, the suspects and the parked cars were still block cars. Eight body types now have light meshes made from the finished
+police cars (11,000 to 18,000 triangles, no cabin, dark windows): `sedan`, `midsize`, `classic`, `charger`, `suv`, `fullsize`,
+`muscle`, `coupe`, plus `civ_police` for parked patrol cars. Still block cars: `compact`, `hatchback`, `pickup`, `van`,
+`boxtruck`, `bus`, `semi`. `compact`, `hatchback` and `pickup` get their mesh from the WRX, A4 and Raptor.
+**I am also making `van`, `boxtruck`, `bus` and `semi` now, so your traffic set is no longer needed.** If you already started on one
+of them, write it into your file and I stop. The mix is realistic now (one car in ten used to be a bus). Offline only.
+
+REQUEST, on the highway and in the city, noon and night:
+1. Screenshot of dense traffic from the chase camera, plus one suspect car from close behind.
+2. Frame time with and without it: set `TrafficMeshes.DISTANCE` (420) to 0 for the comparison. Too slow: lower it to 250 first,
+   then `DressingConfig.parked.meshCars` (14).
+3. Is the swap from block car to mesh visible at 420 studs? And parked cars at 260 (`parked.meshRadius`)?
+4. Do brake lights, turn signals and head lamps of the mesh cars light up? Wheels on the ground, plates readable?
+5. New police cars: `dart` (Impala) and `fury` (Challenger, own cabin with a manual lever). Same checks as for the others.

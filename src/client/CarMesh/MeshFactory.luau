@@ -57,6 +57,7 @@ export type Set = {
 	pivots: { [string]: MeshPack.Empty }, -- moving parts
 	empties: { [string]: Vector3 },
 	hits: MeshFit.Hits,
+	tyres: { [string]: Mesh }, -- kept for other rim sizes (RimSize)
 	triangles: number,
 }
 
@@ -191,6 +192,8 @@ local function buildCar(pack: Pack, draft: Draft)
 			draft.set.pivots[info.name] = pivot
 		elseif info.name == "WheelCaliper" or info.name == "RearCaliper" then
 			addPiece(draft, info.name .. "L", found, MeshPack.mirror(mesh))
+		elseif info.name == "WheelTire" or info.name == "RearTire" then
+			draft.set.tyres[info.name] = mesh
 		end
 		addPiece(draft, info.name, found, mesh, info.flags % 8 >= MeshPack.FLAG_RED)
 	end
@@ -257,7 +260,9 @@ local function buildTraffic(pack: Pack, draft: Draft)
 	for _, info in pack.data.parts do
 		local name = info.name
 		local role = PartRoles.get(name)
-		local group = if role and role.skin == "paint" then "Body" else TRAFFIC_PARTS[name]
+		-- one paint part; a pack that keeps its doors apart has them in another colour (parked patrol cars)
+		local painted = role and role.skin == "paint"
+		local group = if painted then (if name == "Body_door" then name else "Body") else TRAFFIC_PARTS[name]
 		if not group then
 			if name == "PlateRear" or name == "PlateFront" then
 				draft.set.quads[name] = MeshPack.quad(MeshPack.read(pack, name, pace) :: Mesh)
@@ -286,7 +291,7 @@ local function buildTraffic(pack: Pack, draft: Draft)
 		pace()
 		local base = PartRoles.get(group)
 		local role: Role = table.clone(base or PartRoles.get("Trim") :: Role)
-		if group == "Body" or group == "Glass" or Lamps.kindOf(group) then
+		if group == "Body" or group == "Body_door" or group == "Glass" or Lamps.kindOf(group) then
 			-- one colour set by the game: baked colours would multiply it
 			mesh.colors = nil
 		end
@@ -325,6 +330,7 @@ local function buildSet(pack: Pack): (Set?, string?)
 		pivots = {},
 		empties = empties,
 		hits = {},
+		tyres = {},
 		triangles = pack.data.triangles,
 	}
 	local draft: Draft = { set = set, made = {} }
@@ -410,6 +416,23 @@ local function run()
 		table.clear(jobs)
 	end
 	working = false
+end
+
+-- Pieces of one more mesh for a contract part, nil when the engine refuses.
+-- May yield.
+function MeshFactory.pieces(name: string, mesh: Mesh): { Piece }?
+	local role = PartRoles.get(name)
+	if not role or MeshFactory.stopped then
+		return nil
+	end
+	local draft = { set = { pieces = {} }, made = {} }
+	sliceStart = os.clock()
+	local ok, problem = pcall(addPiece, draft :: any, name, role, mesh)
+	if not ok then
+		log.warn("%s in another size could not be built: %s", name, tostring(problem))
+		return nil
+	end
+	return draft.set.pieces :: any
 end
 
 -- True when a pack exists for the id and may still be (or is) built.

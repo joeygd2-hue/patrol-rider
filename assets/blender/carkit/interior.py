@@ -76,6 +76,7 @@ class Cabin:
     back, head = 24.0, 1165                                                # backrest angle, top of the head restraint
     floor, tunnel_w, console_y = 255, 250, 590
     rear_seat, rear_z, shelf = True, 2380, None                            # shelf: rear corner (x, y, z) of the parcel shelf, keep it below the boot lid
+    hood_rise, hood_out, cluster_at = 0., 58., (-50., -12.)               # hood over the dials: extra height, overhang towards the driver; dials from (dash_top, dash_z1)
     screen, cluster = (268, 108), (300, 112)
     cowl = (575, 690)                                                      # z of the windscreen base: centre, corner
     accent, seat_color, seat_mid, trim = (206, 96, 34), (30, 30, 33), (206, 96, 34), CARBON
@@ -85,6 +86,8 @@ class Cabin:
     kit = None                                                             # module with its own dash, console, wheel and lever (exotic.py)
     line_from, line_z, line_to = 960, 560, 1e9                             # the inside of the body is lined above this height, between these z
     partition = 0                                                          # z of the partition behind the front seats, 0 = none
+    dash, bulkhead = None, False                                           # function(cabin) -> parts of this car's own dashboard; wall below the parcel shelf
+    lining_error = 0.0                                                     # mm: coarser inside skin (saves 1,000 triangles at 2.0)
     lever_at = None                                                        # hinge of a console lever, None = beside the armrest
     cargo, load_y = 0, 740                                                 # utilities: z of the inner tailgate (0 = none), height of the loading floor
 
@@ -97,8 +100,8 @@ def dash_classic(c):
     """Wide flat saloon dashboard: soft top, hooded dials, radio and climate stack, plain vents, glovebox."""
     out = []; x = np.array([-1, -.94, -.84, -.74, -.62, -.48, -.34, -.24, -.16, -.06, .08, .24, .42, .62, .82, .94, 1.]) * c.dash_half; hood = np.exp(-((x - c.driver) / 262) ** 6); T, z0, z1 = c.dash_top, c.dash_z0, c.dash_z1
     end = np.abs(x) / c.dash_half; back = 40 * end ** 6; rows = []; mid = np.exp(-(x / 190) ** 8)
-    prof = [(0, 4, 0), (0, 8, 2), (z0 + 170, 6, 14), (z1 - 80, 2, 34), (z1 - 30, -4, 36), (z1 - 14, -16, 27), (z1 - 26, -34, -2), (z1 - 36, -54, 0), (z1 - 26, -92, 0), (z1 - 14, -128, 0), (z1 - 18, -200, 0), (z1 - 46, -262, 0), (z1 - 120, -340, 0)]
-    for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h, (z - back + (hood * 58 if 3 <= i <= 5 else 0) + (mid * 16 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
+    prof = [(0, 4, 0), (0, 8, 2), (z0 + 170, 6, 14), (z1 - 80, 2, 34), (z1 - 30, -4, 36), (z1 - 14, -16, 27), (z1 - 26, -34, -2), (z1 - 36, -54, 0), (z1 - 26, -92, 0), (z1 - 14, -128, 0), (z1 - 18, -200, 0), (z1 - 46, -262, 0), (z1 - 120, -340, 0)]; lift = c.hood_rise * np.array([0, 0, .35, 1, 1, 1, 2, 1, .3, 0, 0, 0, 0])
+    for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * (h + lift[i]), (z - back + (hood * c.hood_out if 3 <= i <= 5 else 0) + (mid * 16 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
     col = np.array([c.upper] * 8 + [c.lower] * 5, float)[:, None].repeat(len(x), 1); out.append(grid(np.array(rows), col, hard=34, toward=(0, 1500, 1500))); f = facing(6); z = z1 + 4
     vent = lambda p, a, w, h: [plate(rrect(w, h, 8, 3), 22, p, a, (26, 26, 28), 3), plate(rrect(w - 14, h - 14, 5, 3), 3, np.add(p, a @ (0, 0, 1.5)), a, (5, 5, 6))] + [box((w - 18, 3, 10), np.add(p, a @ (0, r, 3)), 1, a).color(rgb((40, 40, 43))) for r in np.linspace(-h / 2 + 15, h / 2 - 15, 4)] + [box((3, h - 18, 8), np.add(p, a @ (q, 0, 2)), 1, a).color(rgb((40, 40, 43))) for q in (-w * .22, w * .22)]
     out.append(plate(rrect(318, 262, 14, 3), 26, (0, T - 172, z), f, (30, 31, 34), 4))
@@ -219,7 +222,7 @@ def dashboard(c):
 def screens(c):
     """Bezels (static) and the two screen quads the game draws on."""
     y, z = c.dash_top, c.dash_z1; w, h = c.cluster; W, H = c.screen; out = []
-    a = facing(13); p = np.array([c.driver, y - 50, z - 12.]); b = facing(9, -7); q = np.array([-6., y + 10, z - 4]) if c.style == 'modern' else np.array([0., y - 30, z + 2])
+    a = facing(13); p = np.array([c.driver, y + c.cluster_at[0], z + c.cluster_at[1]]); b = facing(9, -7); q = np.array([-6., y + 10, z - 4]) if c.style == 'modern' else np.array([0., y - 30, z + 2])
     out.append(plate(rrect(w + 44, h + 26, 18, 3), 30, p, a, PIANO, 3)); out.append(plate(rrect(W + 20, H + 18, 9, 3), 16, q, b, PIANO, 2.5)); out.append(box((W * .5, 60, 26), q + (0, -40, -26), 6, b).color(rgb(LOW)))
     if c.style == 'modern':   # one piece of black glass from the cluster to the centre screen
         x0, x1 = p[0] + w / 2 + 6, q[0] - W / 2; out.append(grid([[(x0, p[1] + 60, p[2] - 30), (x1, q[1] + 52, q[2] - 6)], [(x0, p[1] - 58, p[2] + 24), (x1, q[1] - 56, q[2] + 10)]], PIANO, toward=(c.driver, 1100, 1700)))
@@ -289,6 +292,7 @@ def tub(c, z_end=2700):
         out.append(plate(rrect(150, 210, 16, 2), 8, (s * (c.seat_x + 0), f + 6, c.dash_z1 + 130), rot('x', -90), (28, 28, 31), 2))
     e = c.shelf or (X - 120, c.belt + 92, 3420)
     if c.rear_seat and not c.cargo: g = grid([[(-X, c.belt + 40, z_end - 90), (X, c.belt + 40, z_end - 90)], [(-e[0], e[1], e[2]), e]], (22, 22, 24)); out.append(g if g.N[:, 1].mean() > 0 else g.flipped())
+    if c.bulkhead: out.append(grid([[(-X, y, z_end - 90), (X, y, z_end - 90)] for y in (c.belt + 41, f)], (22, 22, 24), toward=(0, 900, 0)))
     return out
 
 
@@ -373,7 +377,7 @@ def pedals():
 
 def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=2700):
     """Returns ({part: full mesh}, {empty: (position, axis)}) in car millimetres."""
-    police = c.layout == 'police'; X = c.kit; s, cl, ds = X.screens(c) if X else screens(c); st = X.dashboard(c) if X else dash_classic(c) if c.style == 'classic' else dash_utility(c) if c.style == 'utility' else dashboard(c)
+    police = c.layout == 'police'; X = c.kit; s, cl, ds = X.screens(c) if X else screens(c); st = X.dashboard(c) if X else c.dash(c) if c.dash else dash_classic(c) if c.style == 'classic' else dash_utility(c) if c.style == 'utility' else dashboard(c)
     if police: more, ds = computer(c); s = s[:1] + more
     st += s + (X.console(c) if X else police_console(c) if police else console(c)) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
     st += cowl(c)
@@ -381,7 +385,10 @@ def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=27
     if c.partition: st += partition(c, c.partition)
     for side in (-1, 1): st += seat(c, side)
     if c.rear_seat: st += rear_bench(c)
-    if base is not None: st += lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z, z1=c.line_to)
+    if base is not None:
+        skin = lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z, z1=c.line_to)
+        if c.lining_error: from slim import slim; skin = [slim(join(*skin), c.lining_error)]
+        st += skin
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
     t, b = pedals(); lev = np.array(c.lever_at or (-28., c.console_y + 12, c.dash_z1 + 215), float) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)

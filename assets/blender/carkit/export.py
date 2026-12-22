@@ -36,6 +36,7 @@ def build(car, error=None):
     E = {k: (np.asarray(p, float), a) for k, (p, a) in B.empties.items()}
     for ax, (x, y, z) in mod.AXLES.items():
         for s, sx in (('L', -1), ('R', 1)): E['Wheel' + ax + s] = (np.array([sx * x, y, z], float), (sx, 0, 0))
+    if 'IndicatorRR' in P and getattr(mod, 'RED_SIGNALS', False): P['IndicatorRR'][0].red = True   # for preview.py
     return mod, P, E
 
 

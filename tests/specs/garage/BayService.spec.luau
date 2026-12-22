@@ -85,9 +85,21 @@ return function(t)
 		expect(Vehicles.getVehicleId(player)).toBe("apex")
 		expect(select(2, Bay.enter(player))).toBe("no_vehicle") -- a borrowed car is not customised
 		expect(select(2, Bay.testDrive(player, "warden"))).toBe("cooldown")
+		-- a borrowed car earns nothing on duty; other rewards still count
+		local Economy = env.require("ServerScriptService/Server/Services/EconomyService")
+		local summary = Economy.grant(player, { credits = 500, xp = 80, reason = "arrest" })
+		expect(summary.totalCredits + summary.totalXp).toBe(0)
+		expect(summary.lines[#summary.lines].label).toBe("Test drive: no pay")
+		Economy.grant(player, { credits = 40, reason = "daily" })
+		credits += 40
+		expect(Data.getProfile(player).credits).toBe(credits)
+		local Dispatch = env.require("ServerScriptService/Server/Services/DispatchService")
+		expect(Dispatch.isAvailable(player)).toBe(false)
 		env.advance(0.5, Bay.TEST_SECONDS * 2 + 4)
 		expect(Vehicles.getVehicleId(player)).toBe("sentinel")
 		expect(Data.getProfile(player).vehicles.apex).toBeNil()
 		expect(Data.getProfile(player).credits).toBe(credits)
+		expect(Economy.grant(player, { credits = 500, reason = "arrest" }).totalCredits).toBeGreaterThan(0)
+		expect(Dispatch.isAvailable(player)).toBe(true)
 	end)
 end

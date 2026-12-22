@@ -324,11 +324,12 @@ end
 -- The drive-in outfitting bay (west block, north end). `at(x, y, z)` is the
 -- block frame; the door faces the avenue (local -Z).
 local function outfittingBay(kit: Kit, at: (number, number, number) -> CFrame, anchor: BasePart)
-	local cx, front, back, width, height = -165, -120, 10, 130, 28
+	local B = H.bay
+	local cx, front, back, width, height = B.x, B.front, B.back, B.width, B.height
 	local depth = back - front
 	local cz = (front + back) / 2
-	local wall = Color3.fromRGB(176, 180, 186)
-	local floorColor = Color3.fromRGB(150, 152, 156)
+	local wall = B.wall
+	local floorColor = B.floorColor
 	put(
 		kit,
 		"BayFloor",
@@ -408,43 +409,71 @@ local function outfittingBay(kit: Kit, at: (number, number, number) -> CFrame, a
 		{ shadow = false }
 	)
 	kit:text(sign, Enum.NormalId.Front, "MOTOR POOL", Color3.new(1, 1, 1))
-	-- ceiling light grid (interior lighting, on day and night)
+	-- ceiling light grid (interior lighting, on day and night); the client's
+	-- Dressing/Workshop hangs trusses, more lines and the fittings around it
 	for index = 0, 4 do
-		put(
+		local lamp = put(
 			kit,
 			"BayCeilingLight",
-			at(cx - 50 + index * 25, height - 1, cz),
-			Vector3.new(0.8, 0.4, depth - 12),
+			at(cx - 50 + index * 25, B.gridHeight, cz),
+			Vector3.new(0.5, 0.3, depth - 12),
 			H.interiorLight,
 			Enum.Material.Neon,
 			{ shadow = false }
 		)
+		if index % 2 == 0 then
+			local light = Instance.new("SurfaceLight")
+			light.Face = Enum.NormalId.Bottom
+			light.Angle = B.lampAngle
+			light.Range = B.lampRange
+			light.Brightness = B.lampBrightness
+			light.Color = H.interiorLight
+			light.Shadows = false
+			light.Enabled = true
+			light.Parent = lamp
+		end
 	end
 	for index = 0, 3 do
 		put(
 			kit,
 			"BayCeilingLight",
-			at(cx, height - 1.2, front + 20 + index * 30),
-			Vector3.new(width - 12, 0.4, 0.8),
+			at(cx, B.gridHeight - 0.2, front + 20 + index * 30),
+			Vector3.new(width - 12, 0.3, 0.5),
 			H.interiorLight,
 			Enum.Material.Neon,
 			{ shadow = false }
 		)
 	end
-	flood(kit, (at(cx, height - 2, cz - 25)).Position, (at(cx, 0, cz - 25)).Position)
-	flood(kit, (at(cx, height - 2, cz + 25)).Position, (at(cx, 0, cz + 25)).Position)
-	-- car spot: cyan neon ring (interior: lit day and night)
-	local spot = at(cx, 0.4, cz - 5)
-	ring(kit, spot, 17, 15, nil, Color3.fromRGB(54, 58, 64))
+	-- car spot: thin cyan lines round a tinted band, floor inside (lit day and night)
+	local spot = at(cx, B.floor, B.ringZ)
+	local tint = B.ringColor
+	for index, disc in
+		{
+			{ radius = 17, color = tint, material = Enum.Material.Neon },
+			{ radius = 16.6, color = floorColor:Lerp(tint, 0.42), material = Enum.Material.SmoothPlastic },
+			{ radius = 13.9, color = tint, material = Enum.Material.Neon },
+			{ radius = 13.7, color = floorColor, material = Enum.Material.SmoothPlastic },
+		}
+	do
+		put(
+			kit,
+			"NeonRing",
+			spot * CFrame.new(0, 0.08 + index * 0.02, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			Vector3.new(0.2, disc.radius * 2, disc.radius * 2),
+			disc.color,
+			disc.material,
+			{ shadow = false, reflectance = if index % 2 == 0 then 0.06 else 0, shape = Enum.PartType.Cylinder }
+		)
+	end
 	slot(anchor, "BayCar", "BayCar", spot * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.pi, 0))
 	-- two-post lifts either side
 	for _, side in { -1, 1 } do
-		local x = cx + side * 44
-		for _, dz in { -11, 11 } do
+		local x = cx + side * B.liftX
+		for _, dz in { -B.liftHalf, B.liftHalf } do
 			put(
 				kit,
 				"LiftPost",
-				at(x, 7.4, cz - 5 + dz),
+				at(x, 7.4, B.ringZ + dz),
 				Vector3.new(1.6, 14, 1.6),
 				Color3.fromRGB(220, 222, 226),
 				Enum.Material.Metal,
@@ -454,17 +483,9 @@ local function outfittingBay(kit: Kit, at: (number, number, number) -> CFrame, a
 		put(
 			kit,
 			"LiftBeam",
-			at(x, 14.6, cz - 5),
-			Vector3.new(1.4, 1, 24),
+			at(x, 14.6, B.ringZ),
+			Vector3.new(1.4, 1, B.liftHalf * 2 + 2),
 			Color3.fromRGB(220, 222, 226),
-			Enum.Material.Metal
-		)
-		put(
-			kit,
-			"LiftArm",
-			at(x - side * 3, 3.2, cz - 5),
-			Vector3.new(6, 0.5, 20),
-			Color3.fromRGB(200, 60, 50),
 			Enum.Material.Metal
 		)
 	end

@@ -53,6 +53,9 @@ return function(t)
 	local env = t.newEnv({ side = "client" })
 	local MeshPack = env.require("ReplicatedStorage/Shared/Vehicle/Mesh/MeshPack")
 	local Catalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
+	local MeshFit = env.require("StarterPlayer/StarterPlayerScripts/Client/CarMesh/MeshFit")
+	local Geometry = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry")
+	local Vector3, CFrame = env.roblox.Vector3, env.roblox.CFrame
 	local folder = env.find("ReplicatedStorage/Shared"):FindFirstChild("CarMeshes")
 
 	local cars = {}
@@ -116,6 +119,21 @@ return function(t)
 			expect(low).toBeGreaterThan(0)
 			local base = MeshPack.empty(pack, "WheelRL").position.Z - MeshPack.empty(pack, "WheelFL").position.Z
 			expect(base).toBeBetween(size.wheelbase - 0.1, size.wheelbase + 0.1)
+			-- a push bar as high as the bonnet edge stays out of the driver's view
+			local layout = Geometry.layout(size)
+			local hits, probes = {}, MeshFit.probes(layout)
+			for _, info in pack.data.parts do
+				if string.sub(info.name, 1, 4) == "Body" or info.name == "Trim" then
+					MeshPack.probe(MeshPack.read(pack, info.name), probes)
+				end
+			end
+			MeshFit.collect(hits, probes)
+			local nose = MeshFit.place("PushBar", nil, CFrame.identity, Vector3.zero, layout, hits, {}).Position.Z
+			local bonnet = MeshFit.bonnetEdge(layout, hits, nose)
+			print(string.format("%s: push bar %.0f mm high", module.Name, bonnet * 280))
+			expect(bonnet).toBeBetween(size.height * 0.45, size.height * 0.62)
+			expect(bonnet).toBeLessThan(MeshPack.empty(pack, "EyeDriver").position.Y - 0.5)
+
 			-- wheels stand on the ground with the radius the physics rolls on
 			-- (a tyre is squashed by the car's weight: the hub sits up to 14 mm low)
 			local hub = (MeshPack.empty(pack, "WheelFL").position.Y + MeshPack.empty(pack, "WheelRL").position.Y) / 2

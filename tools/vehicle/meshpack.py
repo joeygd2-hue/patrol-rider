@@ -342,7 +342,7 @@ def bounds(pack: dict, names=None) -> tuple[np.ndarray, np.ndarray]:
 
 def problems(pack: dict, car_id: str = "") -> list[str]:
     """What the game would miss or misread in a pack (empty when it is complete).
-    Traffic packs (`civ_<bodyId>`) need no interior, cluster or seat."""
+    Traffic packs (`civ_<bodyId>`) need no interior, cluster or seat; their origin is the middle of the body."""
     found = []
     parts, empties = pack["parts"], pack["empties"]
     civilian = car_id.startswith("civ_")
@@ -384,7 +384,7 @@ def problems(pack: dict, car_id: str = "") -> list[str]:
         if lo[1] < -0.2:
             found.append(f"the body goes {-lo[1]:.2f} studs below the ground")
         middle = (empties["WheelFL"][2] + empties["WheelRL"][2]) / 2
-        if abs(middle) > 0.15:
+        if abs(middle) > 0.15 and not civilian:  # traffic turns about the middle of the body
             found.append(f"origin is {middle:.2f} studs off the centre of the wheelbase")
         if abs(lo[0] + hi[0]) > 0.3:
             found.append(f"the body is not centred: x {lo[0]:.2f} .. {hi[0]:.2f}")

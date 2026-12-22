@@ -15,8 +15,9 @@
 	flash on nearby surfaces, only for the nearest vehicles and never with
 	reduced flashing.
 	Head, tail, brake and reverse lamps follow the car's velocity (and the
-	local driver's brake input); hazards and headlamp wig-wag come from the
-	pattern. At night Vehicle/RoadLights adds the white pool ahead and the
+	local driver's brake input); the driver's turn signals follow the
+	`TurnSignal` attribute, other hazards and the headlamp wig-wag come from
+	the pattern. At night Vehicle/RoadLights adds the white pool ahead and the
 	red pool behind: the full set on the player's own car, a cheaper one on
 	the nearest few others. Look values: Config/VehicleLooks. Streaming-safe:
 	models may appear, change (applyLoadout) or vanish at any time;
@@ -36,6 +37,7 @@ local Units = require(Shared.Core.Units)
 local VehicleLooks = require(Shared.Config.VehicleLooks)
 local RoadLights = require(Shared.Vehicle.RoadLights)
 local SpillLights = require(Shared.Vehicle.SpillLights)
+local TurnSignal = require(Shared.Vehicle.TurnSignal)
 local ProfileController = require(script.Parent.ProfileController)
 local VehicleController = require(script.Parent.VehicleController)
 
@@ -74,6 +76,8 @@ type Tracked = {
 	isLocal: boolean,
 	phase: number,
 	lastSpeed: number,
+	signal: string?, -- turn signal shown now, and since when
+	signalAt: number,
 	frame: number,
 	emergency: boolean,
 }
@@ -282,6 +286,17 @@ function EmergencyLightsController.updateVehicle(
 	end
 	local accel = if dt > 0 then (speed - entry.lastSpeed) / dt else 0
 	entry.lastSpeed = speed
+	local signal = entry.model:GetAttribute(Attr.TurnSignal) :: string?
+	if signal == "off" then
+		signal = nil
+	end
+	if signal ~= entry.signal then
+		entry.signal, entry.signalAt = signal, now
+	end
+	local signalL: boolean?, signalR: boolean? = nil, nil
+	if signal then
+		signalL, signalR = TurnSignal.lit(signal, now - entry.signalAt)
+	end
 	local lamps = EmergencyLightsController.lampStates({
 		speed = speed,
 		accel = accel,
@@ -289,6 +304,8 @@ function EmergencyLightsController.updateVehicle(
 		brakeInput = brakeInput,
 		frame = frame,
 		stage = stage,
+		signalL = signalL,
+		signalR = signalR,
 	})
 	for _, lamp in entry.lamps :: { Lamp } do
 		local kind, name = lamp.kind, lamp.name
@@ -340,6 +357,8 @@ local function track(instance: Instance, emergency: boolean)
 		isLocal = false,
 		phase = LightPatterns.phaseFor(key),
 		lastSpeed = 0,
+		signal = nil,
+		signalAt = 0,
 		frame = 0,
 		emergency = emergency,
 	}
