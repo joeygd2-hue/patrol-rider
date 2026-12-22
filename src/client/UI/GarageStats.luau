@@ -25,10 +25,10 @@ local GarageStats = {}
 local FALLBACK_TIERS = { "Cadet", "Patrol", "Highway", "Interceptor", "Elite", "Exotic", "Legend" }
 
 -- Five stats, in reading order. `higher` = a bigger number is better (deltas
--- turn green); weight is better lower.
+-- turn green); weight and the 0-60 time are better lower.
 GarageStats.STATS = {
 	{ key = "power", label = "POWER", higher = true },
-	{ key = "accel", label = "ACCELERATION", higher = true },
+	{ key = "accel", label = "ACCELERATION", higher = false },
 	{ key = "speed", label = "TOP SPEED", higher = true },
 	{ key = "weight", label = "WEIGHT", higher = false },
 	{ key = "handling", label = "HANDLING", higher = true },
@@ -131,7 +131,7 @@ end
 export type StatLine = { fraction: number, text: string, raw: number }
 
 -- One stat of a car: bar fraction (0..1, against the catalog's best), the
--- figure shown, and the raw number deltas compare. Pure.
+-- figure shown, and the same figure as a number, for the delta. Pure.
 function GarageStats.statLine(def: VehicleCatalog.VehicleDef, key: string, unit: Format.SpeedUnit): StatLine
 	local display = def.display
 	if key == "power" then
@@ -144,13 +144,13 @@ function GarageStats.statLine(def: VehicleCatalog.VehicleDef, key: string, unit:
 		return {
 			fraction = display.accel / 10,
 			text = string.format("%.1f S", def.zeroToSixty),
-			raw = display.accel,
+			raw = math.floor(def.zeroToSixty * 10 + 0.5) / 10,
 		}
 	elseif key == "speed" then
 		return {
 			fraction = display.speed / 10,
 			text = Format.speed(def.topSpeed, unit) .. " " .. Format.unitLabel(unit),
-			raw = display.speed,
+			raw = Format.speedValue(def.topSpeed, unit),
 		}
 	elseif key == "weight" then
 		local kg = massOf(def)
@@ -163,14 +163,14 @@ function GarageStats.statLine(def: VehicleCatalog.VehicleDef, key: string, unit:
 	}
 end
 
--- "+3" / "-1" / "" for a delta. Pure.
+-- "+43" / "-3.2" / "" for a delta. Pure.
 function GarageStats.deltaText(delta: number): string
-	if delta > 0 then
-		return "+" .. Format.thousands(delta)
-	elseif delta < 0 then
-		return "-" .. Format.thousands(-delta)
+	local tenths = math.floor(math.abs(delta) * 10 + 0.5)
+	if tenths == 0 then
+		return ""
 	end
-	return ""
+	local size = if tenths % 10 == 0 then Format.thousands(tenths / 10) else string.format("%.1f", tenths / 10)
+	return (if delta > 0 then "+" else "-") .. size
 end
 
 return GarageStats

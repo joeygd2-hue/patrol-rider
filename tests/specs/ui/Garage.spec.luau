@@ -71,6 +71,8 @@ return function(t)
 		expect(bestPower).toBe(1)
 		expect(GarageViews.deltaText(250)).toBe("+250")
 		expect(GarageViews.deltaText(-1500)).toBe("-1,500")
+		expect(GarageViews.deltaText(-3.2)).toBe("-3.2")
+		expect(GarageViews.deltaText(7.4 - 4.2 - 3.2)).toBe("") -- rounding noise
 		expect(GarageViews.deltaText(0)).toBe("")
 	end)
 
@@ -232,6 +234,14 @@ return function(t)
 		-- the white tick marks the active car on every bar
 		expect(ui.find(gui, "Stat_power"):FindFirstChild("Tick").Visible).toBe(true)
 		expect(ui.find(gui, "Compare").Text).toContain("SENTINEL")
+		-- deltas are in the unit of the figure: a quicker 0-60 is a minus, green
+		local quick, slow = Garage.getSelected(), "sentinel"
+		local list = ui.module("Config/VehicleCatalog")
+		local gained = list.get(quick).zeroToSixty - list.get(slow).zeroToSixty
+		expect(gained).toBeLessThan(0)
+		local accel = ui.find(gui, "Stat_accel"):FindFirstChild("Delta")
+		expect(accel.Text).toBe((string.gsub(string.format("-%.1f", -gained), "%.0$", "")))
+		expect(accel.TextColor3).toEqual(Theme.Color.Money)
 		-- weight: lighter is better (green), heavier is worse
 		local Catalog = ui.module("Config/VehicleCatalog")
 		local GarageViews = ui.module("UI/GarageViews")

@@ -314,7 +314,9 @@ return function(t)
 			local gui = ui.gui("Garage")
 			local Catalog = ui.module("Config/VehicleCatalog")
 			local warden, sentinel = Catalog.get("warden"), Catalog.get("sentinel")
-			local delta = warden.display.speed - sentinel.display.speed
+			-- in the unit of the figure next to it
+			local Format = ui.module("UI/Format")
+			local delta = Format.speedValue(warden.topSpeed, "mph") - Format.speedValue(sentinel.topSpeed, "mph")
 			expect(ui.find(gui, "Stat_speed"):FindFirstChild("Delta").Text).toBe(
 				if delta > 0 then "+" .. delta elseif delta < 0 then tostring(delta) else ""
 			)
