@@ -28,6 +28,9 @@ tools/check.sh test world                                    # the world specs
 - **Roadside city** (2026-12-22, `World/Build/Corridor`, `World/Dressing/CorridorKit`): 544 buildings in rows on
   both sides of the Beltway and five raised roads (`CorridorConfig`). Built on each client near the camera, never
   replicated. See "Roadside city" below.
+- **Outfitting bay** (2026-12-22): the server builds the shell (`World/Build/Hub`: floor, walls, roof, lamps with three
+  SurfaceLights that are always on, ring, lift posts), each client the fittings (`World/Dressing/Workshop`: 239 pieces that
+  shape the room, 257 more that graphicsLow leaves out). Both read `WorldConfig.Hub.bay`.
 - **Six diamond interchanges** (Exits 1–6: Meridian Ave north/south, Lakeshore Ave north/south, Central Blvd
   east/west):
   - The cross road passes over the Beltway on a 22-stud **overpass**. Its terminals sit 520 studs inside and

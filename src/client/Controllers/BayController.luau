@@ -170,6 +170,7 @@ local function start(def: VehicleCatalog.VehicleDef, onClose: (() -> ())?, parke
 	local owned = profile.vehicles[def.id]
 	local scene = BayScene.new(def, {
 		plate = if owned then owned.plate else nil,
+		guest = ProfileController.getSetting("graphicsLow") ~= true,
 		onSpot = function(id: string)
 			editor.spot(id)
 		end,

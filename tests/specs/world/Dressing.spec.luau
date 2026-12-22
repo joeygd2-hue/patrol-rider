@@ -285,8 +285,23 @@ return function(t)
 			local clearance = g.set.clearance
 			local hq = clearance.hqRect
 			local inBlock = {}
+			-- the outfitting bay is dressed inside; nothing else at headquarters is
+			local bay = g.env.require("ReplicatedStorage/Shared/World/Dressing/Workshop").frame(g.plan)
+			local B = g.env.require("ReplicatedStorage/Shared/Config/WorldConfig").Hub.bay
+			local inBay = 0
 			for _, item in allItems(g.set) do
 				local p = item.cframe.Position
+				local room = bay:PointToObjectSpace(p)
+				if
+					math.abs(room.X) <= B.width / 2 - 2
+					and room.Y >= 0
+					and room.Y <= B.height
+					and room.Z >= B.front - B.ringZ
+					and room.Z <= B.back - B.ringZ - 2
+				then
+					inBay += 1
+					continue
+				end
 				expect(p.X >= hq.minX and p.X <= hq.maxX and p.Z >= hq.minZ and p.Z <= hq.maxZ).toBe(false)
 				local block = clearance:blockAt(p.X, p.Z, 0)
 				if block then
@@ -296,10 +311,63 @@ return function(t)
 					true
 				)
 			end
+			expect(inBay).toBe(g.set.counts.Workshop)
 			if #inBlock > 0 then
 				print(table.concat(inBlock, "\n", 1, math.min(#inBlock, 20)))
 			end
 			expect(#inBlock).toBe(0)
+		end)
+
+		t.it("dresses the outfitting bay and keeps the ring, the way in and every bay camera free", function()
+			local g = generated()
+			local Workshop = g.env.require("ReplicatedStorage/Shared/World/Dressing/Workshop")
+			local BayCamera = g.env.require("StarterPlayer/StarterPlayerScripts/Client/Bay/BayCamera")
+			local VehicleCatalog = g.env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
+			local Pieces = g.env.require("ReplicatedStorage/Shared/World/Dressing/Pieces")
+			local B = g.env.require("ReplicatedStorage/Shared/Config/WorldConfig").Hub.bay
+			local frame = Workshop.frame(g.plan)
+			local shape, fittings = Workshop.items(frame)
+			local items = table.clone(shape)
+			table.move(fittings, 1, #fittings, #items + 1, items)
+			local columns = 0
+			for _, item in items do
+				local c = frame:PointToObjectSpace(item.cframe.Position)
+				local world = Pieces.halfExtents({ cframe = frame:Inverse() * item.cframe, size = item.size })
+				if item.collide then
+					columns += 1
+				end
+				if c.Y - world.Y > B.gridHeight - 4 or c.Y + world.Y < 0.2 then
+					continue -- under the roof or painted on the floor
+				end
+				-- the ring, and the lane from the door to it
+				local dx = math.max(0, math.abs(c.X) - world.X)
+				local dz = math.max(0, math.abs(c.Z) - world.Z)
+				expect(dx * dx + dz * dz >= 17 * 17).toBe(true)
+				expect(dx >= 28 or c.Z - world.Z > 0).toBe(true)
+			end
+			expect(columns).toBe(6)
+			-- car space (nose -Z) stands turned round on the ring (nose +Z)
+			local spot = frame * CFrame.Angles(0, math.pi, 0)
+			local poses = 0
+			for _, def in VehicleCatalog.all() do
+				for _, shot in BayCamera.SHOTS do
+					local target = BayCamera.target(def, shot)
+					local distance = if shot.near then shot.distance else shot.distance * def.body.length
+					local pose =
+						BayCamera.pose(target, shot.yaw, shot.pitch, distance, shot.fov, 16 / 9, BayCamera.SHIFT)
+					local eye = (spot * pose).Position
+					poses += 1
+					for _, item in items do
+						local inside = item.cframe:PointToObjectSpace(eye)
+						expect(
+							math.abs(inside.X) > item.size.X / 2 + 0.3
+								or math.abs(inside.Y) > item.size.Y / 2 + 0.3
+								or math.abs(inside.Z) > item.size.Z / 2 + 0.3
+						).toBe(true)
+					end
+				end
+			end
+			print(string.format("workshop: %d + %d pieces, %d camera poses clear", #shape, #fittings, poses))
 		end)
 
 		t.it("never lets a decor tree trunk grow through a dressing piece", function()

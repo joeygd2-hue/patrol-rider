@@ -57,7 +57,9 @@ local kitAsked = false
 
 local function priorityOf(model: Model): number
 	local order = CarMeshController.PRIORITY
-	if model:GetAttribute("Display") == true then
+	if model:GetAttribute("Backdrop") == true then
+		return order.thumbnail
+	elseif model:GetAttribute("Display") == true then
 		local viewport = model:FindFirstAncestorWhichIsA("ViewportFrame")
 		if viewport and viewport.AbsoluteSize.Y < CarMeshController.THUMBNAIL_HEIGHT then
 			return order.thumbnail

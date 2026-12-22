@@ -952,6 +952,28 @@ WorldConfig.Hub = {
 	floodRange = 70,
 	floodAngle = 80,
 	slotTag = "HubPropSlot",
+	-- The outfitting bay: door at local `front`, ring at `ringZ` (block frame).
+	--   "bay too dark by day or night" -> raise lampBrightness, then wall / floorColor
+	--   "ceiling out of the picture"   -> lower gridHeight (the bay camera stays under it)
+	bay = {
+		x = -165,
+		front = -120,
+		back = 10,
+		ringZ = -60,
+		width = 130,
+		height = 28,
+		floor = 0.4,
+		gridHeight = 18.5,
+		lampBrightness = 1.6,
+		lampRange = 44,
+		lampAngle = 150,
+		liftX = 44, -- lifts beside the ring, their posts `liftHalf` either side of the car
+		liftHalf = 7,
+		liftRaise = 4.6, -- wheels of the car on the lift over the floor
+		ringColor = Color3.fromRGB(60, 220, 255),
+		wall = Color3.fromRGB(96, 104, 118),
+		floorColor = Color3.fromRGB(140, 143, 152),
+	},
 }
 
 -- Tunnel earth cover and portals (first-run problem 6). Each tunnel run gets

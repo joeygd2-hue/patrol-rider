@@ -506,3 +506,18 @@ REQUEST, after the city block:
   REQUEST: check in the cockpit view that the dash arrows blink with the lamps, and that rear lamps with red signals look right.
   Two new sounds to upload with the next batch (priority 2): `signal_tick`, `signal_tock`.
 - Garage: RIM SIZE now changes the mesh wheels too, by whole inches with a lower tyre sidewall. Check it on `stratos` with +2 inch.
+
+
+## 2026-12-22 — READY-FOR-TEST: the garage bay is a real workshop now
+
+The bay had a bare floor, four walls and three red boxes. It now has the video's steel columns and ceiling light grid, clad
+walls with the patrol stripe, two-post lifts, benches with tool boards, a rack of light bars (one flashing), tyres, shelves, a
+lit duty office, and a second patrol car up on the lift while the menu is open. The ring is a thin line round a tinted band.
+Offline only. Shell: `World/Build/Hub`. Fittings: `World/Dressing/Workshop`. Car on the lift: `client/Bay/BayProps`.
+
+REQUEST: screenshots of the bay menu (first page, WHEELS, ENGINE with the hood up) at night and at noon with `stratos`, beside
+the owner's video at 0:67. Then:
+1. Too dark or too bright? `WorldConfig.Hub.bay.lampBrightness` (1.6), then `wall` and `floorColor`.
+2. Do the ceiling lines flicker or shimmer? Make them thicker in `Workshop.roof` and `Hub` ("BayCeilingLight").
+3. Does the camera ever sit inside a column, the ceiling or the lift while dragging? Limits: `BayCamera.ROOM`.
+4. Does the car on the lift look right, wheels hanging in the air over the arms, and how long until its mesh appears?

@@ -5,17 +5,18 @@ density and colour balance offline: Roblox's own renderer (materials, bloom, haz
 import argparse, math
 import numpy as np
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 p = argparse.ArgumentParser(); p.add_argument('csv'); p.add_argument('out'); p.add_argument('--eye', required=True); p.add_argument('--at', required=True); p.add_argument('--fov', type=float, default=70)
 p.add_argument('--day', action='store_true'); p.add_argument('--samples', type=int, default=16); p.add_argument('--size', default='960,600'); p.add_argument('--threads', type=int, default=2)
-p.add_argument('--far', type=float, default=5000); p.add_argument('--car', action='store_true', help='head and tail lamp light of a car 26 studs ahead of the camera'); p.add_argument('--mesh', help='carkit part cache (pickle) to stand there'); p.add_argument('--gap', type=float, default=26)
+p.add_argument('--far', type=float, default=5000); p.add_argument('--car', action='store_true', help='head and tail lamp light of a car 26 studs ahead of the camera'); p.add_argument('--mesh', action='append', default=[], help='carkit part cache (pickle) to stand there; repeat with --stand for more cars'); p.add_argument('--gap', type=float, default=26)
+p.add_argument('--stand', action='append', default=[], help='x,y,z,fx,fz: ground point and heading of the --mesh car, instead of --gap studs ahead'); p.add_argument('--lights', help='lamps written by scene.luau (<csv>.lights)'); p.add_argument('--texts', action='append', default=[], help='words on signs written by scene.luau (<csv>.texts)'); p.add_argument('--font', help='font file for them'); p.add_argument('--power', type=float, default=5, help='strength of those lamps')
 a = p.parse_args(); eye, at = (np.array(list(map(float, v.split(',')))) for v in (a.eye, a.at)); fwd = at - eye; fwd /= np.linalg.norm(fwd)
 
 # --- geometry: unit shapes placed by each row's matrix, merged by look
 box_v = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)]); box_f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 wed_v = np.array([[-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]]); wed_f = [(0, 1, 2, 3), (2, 4, 5, 3), (0, 5, 4, 1), (0, 3, 5), (1, 4, 2)]
-n = 14; t = np.arange(n) * 2 * math.pi / n; ring = np.stack([np.cos(t) / 2, np.sin(t) / 2], 1)
+n = 32; t = np.arange(n) * 2 * math.pi / n; ring = np.stack([np.cos(t) / 2, np.sin(t) / 2], 1)
 cyl_v = np.concatenate([np.c_[np.full(n, -.5), ring], np.c_[np.full(n, .5), ring]]); cyl_f = [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
 m = 7; ball_v = np.array([[math.sin(math.pi * i / m) * math.cos(u) / 2, math.cos(math.pi * i / m) / 2, math.sin(math.pi * i / m) * math.sin(u) / 2] for i in range(m + 1) for u in t])
 ball_f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m) for j in range(n)]
@@ -74,10 +75,27 @@ else:
         flat = np.array([fwd[0], 0, fwd[2]]); flat /= np.linalg.norm(flat); g = eye + flat * a.gap; side = np.array([-flat[2], 0, flat[0]])
         for k in (-2.6, 2.6): light('SPOT', g + side * k + flat * 8 - [0, 7, 0], g + side * k * 2 + flat * 90 - [0, 10, 0], 60000, (1, .97, .9), spot_size=math.radians(70), spot_blend=.8, shadow_soft_size=.3)
         light('AREA', g - flat * 9 - [0, 6, 0], g - flat * 22 - [0, 11, 0], 5000, (1, .02, .01), size=5)
+for r in [q.rstrip('\n').split(',') for q in open(a.lights)] if a.lights else []:
+    v = list(map(float, r[1:15])); pos, to = np.array(v[6:9]), np.array(v[6:9]) + v[9:12]; tint = tuple(np.array(v[3:6]) ** 2.2); e = v[0] * v[1] ** 2 * a.power
+    if np.linalg.norm(pos - eye) > 260: continue
+    if r[0] == 'SurfaceLight': light('AREA', pos, to, e, tint, shape='RECTANGLE', size=max(v[12], .2), size_y=max(v[13], .2))
+    elif r[0] == 'SpotLight': light('SPOT', pos, to, e, tint, spot_size=math.radians(min(v[2], 175)), spot_blend=.6, shadow_soft_size=.4)
+    else: light('POINT', pos, to, e, tint, shadow_soft_size=.6)
 if a.mesh:
     import os, pickle, sys
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/blender/carkit')); import render
-    flat = np.array([fwd[0], 0, fwd[2]]); flat /= np.linalg.norm(flat); side = np.array([-flat[2], 0, flat[0]]); spot = eye + flat * a.gap; spot[1] = 1.02; parts, empties, *_ = pickle.load(open(a.mesh, 'rb'))
+for r in [q.rstrip('\n').split(',') for path in a.texts for q in open(path)]:
+    v = np.array(list(map(float, r[:17]))); pos, R, (w, h), col = v[:3], v[3:12].reshape(3, 3), v[12:14], v[14:17]
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = r[17]; cu.align_x = cu.align_y = 'CENTER'; cu.extrude = .02
+    if a.font: cu.font = bpy.data.fonts.load(a.font)
+    o = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); k = min(w / max(o.dimensions.x, .01), h * .8 / max(o.dimensions.y, .01))
+    # letters read from the front: their x runs against the part's, their z out of the face (-z)
+    M = np.stack([-R[:, 0], R[:, 1], -R[:, 2]], 1); B3 = np.stack([M[0], -M[2], M[1]]); o.matrix_world = Matrix([[*(B3[i] * k), c] for i, c in enumerate((pos[0], -pos[2], pos[1]))] + [[0, 0, 0, 1]])
+    m = bpy.data.materials.new('t'); m.use_nodes = True; e = m.node_tree.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*(col ** 2.2), 1); m.node_tree.links.new(e.outputs[0], m.node_tree.nodes['Material Output'].inputs['Surface']); cu.materials.append(m)
+for order, cache in enumerate(a.mesh):
+    flat = np.array([fwd[0], 0, fwd[2]]); flat /= np.linalg.norm(flat); side = np.array([-flat[2], 0, flat[0]]); spot = eye + flat * a.gap; spot[1] = 1.02
+    if order < len(a.stand): q = list(map(float, a.stand[order].split(','))); flat = np.array([q[3], 0, q[4]]); flat /= np.linalg.norm(flat); side = np.array([-flat[2], 0, flat[0]]); spot = np.array(q[:3])
+    parts, empties, *_ = pickle.load(open(cache, 'rb'))
     placed = []
     for name, (mesh, kind) in parts.items():
         both = (mesh, mesh.mirrored()) if kind in ('half', 'lamp') else (mesh,); zero = np.zeros(3)
