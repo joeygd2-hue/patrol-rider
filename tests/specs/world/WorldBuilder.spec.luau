@@ -85,8 +85,8 @@ return function(t)
 		t.it("groups geometry into chunk models per category", function()
 			local w = built()
 			for _, category in w.folder:GetChildren() do
-				if category.Name == "Skyline" then
-					continue -- the persistent skyline model (own test)
+				if category.Name == "Skyline" or category.Name == "Horizon" then
+					continue -- the persistent skyline and map-edge models (own tests)
 				end
 				expect(category.ClassName).toBe("Folder")
 				for _, chunk in category:GetChildren() do
@@ -483,6 +483,17 @@ return function(t)
 			expect(names.TunnelRoof).toBeGreaterThan(10)
 			expect(names.TunnelChamfer).toBe(names.TunnelRoof)
 			expect(names.TunnelTiles).toBe(names.TunnelRoof)
+			-- teal walls, a warm ceiling strip the TunnelRoof raycast passes through
+			expect(names.TunnelCeilingStrip).toBe(names.TunnelRoof)
+			for _, part in partsIn(w.folder.Tunnels) do
+				if part.Name == "TunnelCeilingStrip" then
+					expect(part.Material).toBe(w.env.roblox.Enum.Material.Neon)
+					expect(part.CanQuery).toBe(false)
+					expect(part.CanCollide).toBe(false)
+				elseif part.Name == "TunnelTiles" then
+					expect(part.Color.G > part.Color.R and part.Color.B > part.Color.R).toBe(true) -- teal
+				end
+			end
 			local lamps, lit = 0, 0
 			for _, part in partsIn(w.folder.TunnelLights) do
 				lamps += 1
@@ -733,93 +744,212 @@ return function(t)
 			expect(housings).toBe(kinds.sodium + kinds.led)
 		end)
 
-		t.it("gives towers floor rhythm, fins, crowns, window cells and beacons; shops neon tubes", function()
-			local w = built()
-			local B = w.WorldConfig.Buildings
-			local towers, tall, shops = 0, 0, 0
-			for _, block in w.plan.blocks do
-				if block.kind == "Tower" then
-					towers += 1
-					if math.max(block.size.Y, 60) > B.beaconHeight then
-						tall += 1
+		t.it(
+			"gives towers facade window grids, belts, fins, varied crowns and beacons; shops night-only neon",
+			function()
+				local w = built()
+				local B = w.WorldConfig.Buildings
+				local F = w.WorldConfig.Facades
+				local Towers = w.env.require("ReplicatedStorage/Shared/World/Build/Towers")
+				local towers, beacons, shops, houses = 0, 0, 0, 0
+				local crowns = { flat = 0, slant = 0, stepped = 0 }
+				local heights = {}
+				local shaftArea = 0
+				for _, block in w.plan.blocks do
+					if block.kind == "Tower" then
+						towers += 1
+						local shape = Towers.shape(block, w.plan.seed)
+						crowns[shape.crown] += 1
+						heights[shape.height] = true
+						if shape.beacon then
+							beacons += 1
+						end
+						-- side area above the podium that the window grid should cover
+						shaftArea += 2 * (shape.x + shape.z) * (shape.lower - shape.podium)
+						shaftArea += 2 * (shape.ux + shape.uz) * (shape.height - shape.lower)
+					elseif block.kind == "Commercial" then
+						shops += 1
+					elseif block.kind == "House" then
+						houses += 1
 					end
-				elseif block.kind == "Commercial" then
-					shops += 1
 				end
-			end
-			local names = {}
-			for _, part in partsIn(w.folder.Buildings) do
-				names[part.Name] = (names[part.Name] or 0) + 1
-			end
-			print(
-				string.format(
-					"buildings: %d towers (%d tall), %d shops; spandrels %d, fins %d, window cells %d, beacons %d, sign tubes %d",
-					towers,
-					tall,
-					shops,
-					names.Spandrel or 0,
-					names.Fin or 0,
-					names.WindowCell or 0,
-					names.Beacon or 0,
-					names.SignTube or 0
+				local names = {}
+				local facadeArea = 0
+				local roofWedges = 0
+				for _, part in partsIn(w.folder.Buildings) do
+					names[part.Name] = (names[part.Name] or 0) + 1
+					if part.Name == "Facade" then
+						facadeArea += part.Size.X * part.Size.Y
+					elseif part.Name == "Roof" and part:IsA("WedgePart") then
+						roofWedges += 1
+					end
+				end
+				local distinct = 0
+				for _ in heights do
+					distinct += 1
+				end
+				print(
+					string.format(
+						"buildings: %d towers (%d with beacons), %d shops, %d houses; facade panels %d covering %.0f %% of the shafts, belts %d, fins %d, crowns flat/slant/stepped %d/%d/%d, %d distinct heights, sign tubes %d, house roof wedges %d",
+						towers,
+						beacons,
+						shops,
+						houses,
+						names.Facade or 0,
+						facadeArea / shaftArea * 100,
+						names.Belt or 0,
+						names.Fin or 0,
+						crowns.flat,
+						crowns.slant,
+						crowns.stepped,
+						distinct,
+						names.SignTube or 0,
+						roofWedges
+					)
 				)
-			)
-			expect(names.Fin).toBe(towers * 4)
-			expect(names.Podium).toBe(towers)
-			expect(names.Parapet).toBe(towers)
-			expect(names.Beacon).toBe(tall)
-			expect(names.Mast).toBe(tall)
-			expect(names.Spandrel).toBeGreaterThan(towers * 3)
-			expect(names.WindowCell).toBeBetween(towers * B.cells[1] * 0.9, towers * B.cells[2])
-			expect(names.SignBand).toBeNil() -- no full neon boxes any more
-			expect(names.SignBoard).toBe(shops)
-			expect(names.SignTube).toBeBetween(shops * B.signTubes[1], shops * B.signTubes[2])
-			local CollectionService = w.env.game:GetService("CollectionService")
-			local tagged = 0
-			for _, part in partsIn(w.folder.Buildings) do
-				if part:HasTag(w.WorldConfig.Tags.Beacon) then
-					tagged += 1
+				expect(names.Fin).toBe(towers * 4)
+				expect(names.Podium).toBe(towers)
+				expect(names.Beacon).toBe(beacons)
+				expect(names.Mast).toBe(beacons)
+				-- most of every tower face is window grid (target 4)
+				expect(names.Facade).toBeGreaterOrEqual(towers * 4)
+				expect(facadeArea / shaftArea).toBeGreaterThan(0.8)
+				expect(names.Belt).toBeGreaterThan(towers)
+				-- the old per-cell window parts are gone (the grid is drawn by the client)
+				expect(names.WindowCell).toBeNil()
+				expect(names.Spandrel).toBeNil()
+				-- varied silhouettes: every kind of crown, and many heights
+				expect(crowns.slant).toBeGreaterThan(towers * 0.2)
+				expect(crowns.stepped).toBeGreaterThan(towers * 0.1)
+				expect(names.CrownSlant).toBe(crowns.slant)
+				expect(names.CrownTier).toBe(crowns.stepped * 2)
+				expect(names.Parapet).toBe(crowns.flat + crowns.stepped)
+				expect(distinct).toBeGreaterOrEqual(20) -- floor counts (12-stud floors)
+				-- pitched house roofs: two wedges per house
+				expect(roofWedges).toBe(houses * 2)
+				expect(names.SignBand).toBeNil() -- no full neon boxes any more
+				expect(names.SignBoard).toBe(shops)
+				expect(names.SignTube).toBeBetween(shops * B.signTubes[1], shops * B.signTubes[2])
+				local CollectionService = w.env.game:GetService("CollectionService")
+				local tagged = 0
+				for _, part in partsIn(w.folder.Buildings) do
+					if part:HasTag(w.WorldConfig.Tags.Beacon) then
+						tagged += 1
+					end
 				end
+				expect(tagged).toBe(beacons) -- (the skyline adds its own, tested separately)
+				expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBeGreaterOrEqual(beacons)
+				local Enum = w.env.roblox.Enum
+				for _, part in partsIn(w.folder.Buildings) do
+					if
+						part.Name == "Facade"
+						or part.Name == "Fin"
+						or part.Name == "SignTube"
+						or part.Name == "Belt"
+					then
+						expect(part.CanCollide).toBe(false)
+						expect(part.CastShadow).toBe(false)
+					end
+					if part.Name == "Facade" then
+						-- a lit grid at night through the existing CatsEye hook, a grid overlay near the camera
+						expect(part:HasTag(F.tag)).toBe(true)
+						expect(part:HasTag(w.WorldConfig.Tags.CatsEye)).toBe(true)
+						expect(w.WorldConfig.CatsEyes[part:GetAttribute("CatsEye")]).toBeTruthy()
+						expect(F.styles[part:GetAttribute("Style")]).toBeTruthy()
+						expect(part:GetAttribute("Cols") >= 1 and part:GetAttribute("Rows") >= 1).toBe(true)
+						expect(part.Size.Z).toBeNear(F.thickness, 1e-3)
+						expect(part.Material).toBe(Enum.Material.SmoothPlastic)
+					end
+					if part.Name == "SignTube" then
+						-- painted by day; EnvironmentController makes it Neon at night only
+						expect(part.Material).toBe(Enum.Material.SmoothPlastic)
+						expect(part:HasTag(w.WorldConfig.Tags.CatsEye)).toBe(true)
+						expect(w.WorldConfig.CatsEyes[part:GetAttribute("CatsEye")]).toBeTruthy()
+					end
+					-- nothing on a building is Neon by day
+					expect(part.Material == Enum.Material.Neon).toBe(false)
+				end
+				expect(B.floor).toBe(12)
 			end
-			expect(tagged).toBe(tall) -- (the skyline adds its own, tested separately)
-			expect(#CollectionService:GetTagged(w.WorldConfig.Tags.Beacon)).toBeGreaterOrEqual(tall)
-			for _, part in partsIn(w.folder.Buildings) do
-				if
-					part.Name == "WindowCell"
-					or part.Name == "Spandrel"
-					or part.Name == "Fin"
-					or part.Name == "SignTube"
-				then
-					expect(part.CanCollide).toBe(false)
-					expect(part.CastShadow).toBe(false)
-				end
-				if part.Name == "WindowCell" then
-					expect(part:HasTag(w.WorldConfig.Tags.Window)).toBe(true)
-					expect(math.min(part.Size.X, part.Size.Z)).toBeNear(0.3, 1e-3)
-				end
-			end
-		end)
+		)
 
-		t.it("builds the headquarters with garage terminals and a character spawn", function()
-			local w = built()
-			local CollectionService = w.env.game:GetService("CollectionService")
-			local terminals = CollectionService:GetTagged(w.GameConfig.Tags.GarageTerminal)
-			expect(#terminals).toBe(2)
-			for _, terminal in terminals do
-				local prompt = terminal:FindFirstChildOfClass("ProximityPrompt")
-				expect(prompt).toBeTruthy()
-				expect(prompt.RequiresLineOfSight).toBe(false)
-				expect(prompt.ActionText ~= "").toBe(true)
-			end
-			local spawns = 0
-			for _, descendant in w.folder:GetDescendants() do
-				if descendant:IsA("SpawnLocation") then
-					spawns += 1
-					expect(descendant.Neutral).toBe(true)
+		t.it(
+			"builds the headquarters hub: terminals, a character spawn, dressing slots, nothing outdoors lit by day",
+			function()
+				local w = built()
+				local CollectionService = w.env.game:GetService("CollectionService")
+				local Enum = w.env.roblox.Enum
+				local terminals = CollectionService:GetTagged(w.GameConfig.Tags.GarageTerminal)
+				expect(#terminals).toBe(2)
+				for _, terminal in terminals do
+					local prompt = terminal:FindFirstChildOfClass("ProximityPrompt")
+					expect(prompt).toBeTruthy()
+					expect(prompt.RequiresLineOfSight).toBe(false)
+					expect(prompt.ActionText ~= "").toBe(true)
 				end
+				local spawns = 0
+				for _, descendant in w.folder:GetDescendants() do
+					if descendant:IsA("SpawnLocation") then
+						spawns += 1
+						expect(descendant.Neutral).toBe(true)
+					end
+				end
+				expect(spawns).toBe(1)
+				-- client dressing slots (parked cars, turntable car, bay car, boards)
+				local H = w.WorldConfig.Hub
+				local slots = {}
+				for _, attachment in CollectionService:GetTagged(H.slotTag) do
+					expect(attachment:IsA("Attachment")).toBe(true)
+					local kind = attachment:GetAttribute("Slot")
+					slots[kind] = (slots[kind] or 0) + 1
+				end
+				expect(slots.ParkedCar).toBeGreaterThan(40)
+				expect(slots.Turntable).toBe(1)
+				expect(slots.BayCar).toBe(1)
+				expect(slots.Leaderboard).toBe(1)
+				local names = {}
+				for _, part in partsIn(w.folder.Sites) do
+					names[part.Name] = (names[part.Name] or 0) + 1
+					-- only the bay interior, the kiosk screens and the bay ring glow by day
+					if part.Material == Enum.Material.Neon then
+						local interior = part.Name == "BayCeilingLight"
+							or part.Name == "Screen"
+							or part.Name == "NeonRing"
+						expect(interior).toBe(true)
+					end
+					if part:HasTag(w.WorldConfig.Tags.CatsEye) then
+						expect(w.WorldConfig.CatsEyes[part:GetAttribute("CatsEye")]).toBeTruthy()
+					end
+				end
+				for _, name in
+					{
+						"Headquarters",
+						"LobbyGlass",
+						"Canopy",
+						"HeadquartersSign",
+						"Helipad",
+						"BayWall",
+						"LiftPost",
+						"Turntable",
+						"LeaderboardScreen",
+						"GatewayBeam",
+						"Driveway",
+						"Flagpole",
+						"Facade",
+					}
+				do
+					expect(names[name] ~= nil).toBe(true)
+				end
+				print(
+					string.format(
+						"headquarters hub: %d Sites parts, %d dressing slots (%d parked cars)",
+						#partsIn(w.folder.Sites),
+						#CollectionService:GetTagged(H.slotTag),
+						slots.ParkedCar
+					)
+				)
 			end
-			expect(spawns).toBe(1)
-		end)
+		)
 
 		t.it("configures every sign SurfaceGui explicitly", function()
 			local w = built()

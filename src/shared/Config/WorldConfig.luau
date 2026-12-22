@@ -167,20 +167,28 @@ WorldConfig.Rain = {
 }
 
 -- Buildings (graphics notes 08, 13, 25). Towers: podium + shaft with a
--- spandrel band every `bandFloors` floors (`tallBandFloors` above
--- `tallFloors`), four corner fins, optional setback, crown, mast + beacon
--- above `beaconHeight`, `cells` inset window cells. Neighbours alternate dark
--- glass and light concrete. Palettes are desaturated by `desaturate`.
+-- facade panel per face (window grid, see `Facades`), a belt band every
+-- `beltFloors` floors, four corner fins, optional setback, a crown from
+-- `crowns` (flat parapet + plant box, slanted wedge, stepped tiers), mast +
+-- beacon above `beaconHeight`. Neighbours alternate dark glass and light
+-- concrete. Palettes are desaturated by `desaturate`. Tuning by eye:
+--   * skyline too uniform in height        -> widen `heightScale`
+--   * too few slanted tops                 -> raise `crowns.slant`
+--   * slanted tops look like ramps         -> lower `slantRise`
+--   * floor rhythm too busy at distance    -> raise `beltFloors`
 WorldConfig.Buildings = {
 	floor = 12,
 	podiumFloors = 2,
-	bandFloors = 2,
-	tallBandFloors = 3,
-	tallFloors = 20,
+	beltFloors = 5, -- a proud band every N floors (reads at distance where the grid does not)
+	beltHeight = 1.6,
 	setbackChance = 0.45,
+	heightScale = { 0.78, 1.0 }, -- tower height = plan height x random in this range (min 60)
+	crowns = { flat = 0.35, slant = 0.4, stepped = 0.25 }, -- weights
+	slantRise = 0.32, -- wedge crown rise as a share of the shorter top side
+	stepFloors = 2, -- height of each stepped-crown tier, floors
+	crownStripChance = 0.5, -- slanted crowns with a lit ridge strip at night
 	beaconHeight = 120,
 	mastHeight = 30,
-	cells = { 8, 16 }, -- lit window cells per tower (min, max)
 	signTubes = { 2, 4 }, -- neon tubes per commercial sign
 	desaturate = 0.2,
 	darkGlass = Color3.fromRGB(60, 78, 96),
@@ -272,10 +280,18 @@ WorldConfig.Tunnel = {
 	lightColor = Color3.fromRGB(255, 170, 90),
 	lightRange = 34,
 	lightBrightness = 1.8,
-	tileColor = Color3.fromRGB(210, 206, 196),
-	tileHeight = 6,
-	wallColor = Color3.fromRGB(110, 110, 108),
-	ceilingColor = Color3.fromRGB(50, 50, 52),
+	-- Teal walls and a warm ceiling strip (owner reference; L's night
+	-- NightLook.tunnelAmbient is the matching teal wash):
+	--   walls read grey, not teal    -> more G/B in tileColor / wallColor
+	--   tunnel too green under lamps -> lower G in tileColor
+	--   tile band too low            -> raise tileHeight (wall is 22 tall)
+	--   ceiling strip blooms / blown -> darken stripColor; too thin -> stripWidth
+	tileColor = Color3.fromRGB(78, 150, 138),
+	tileHeight = 14,
+	wallColor = Color3.fromRGB(58, 104, 100),
+	ceilingColor = Color3.fromRGB(36, 40, 44),
+	stripColor = Color3.fromRGB(240, 156, 82),
+	stripWidth = 2.4,
 	maxLights = 16,
 	lowMaxLights = 4,
 	lightDistance = 260,
@@ -716,6 +732,332 @@ WorldConfig.RoadMaterial = {
 	wet = "PatrolAsphaltWet",
 	wetFrom = 0.35,
 	dryBelow = 0.25,
+}
+
+--------------------------------------------------------------------------
+-- World structures, round 2 (owner: world structures). New sections only.
+--------------------------------------------------------------------------
+
+-- Night-Neon looks switched by EnvironmentController's existing CatsEye hook:
+-- a part tagged `Tags.CatsEye` whose attribute `CatsEye` names a look here is
+-- Neon in `night` at night and SmoothPlastic in `day` by day. Used for tower
+-- facade glass, shop sign tubes, the gas-station canopy band and hub floor
+-- lines, so nothing of ours glows by day (first-run problem 4). Tuning:
+--   * facades bloom into white blobs at night  -> lower the facade* `night`
+--   * towers read grey, not lit, at night      -> raise the facade* `night`
+--   * daytime glass too light / too blue       -> change the facade* `day`
+--   * shop signs too faint at night            -> raise the sign* `night`
+local nightLooks: { [string]: MarkerLook } = {
+	facadeWarm = { night = Color3.fromRGB(196, 168, 118), day = Color3.fromRGB(64, 78, 92) },
+	facadeCool = { night = Color3.fromRGB(158, 176, 198), day = Color3.fromRGB(56, 70, 86) },
+	facadeWhite = { night = Color3.fromRGB(184, 184, 176), day = Color3.fromRGB(72, 82, 92) },
+	crown = { night = Color3.fromRGB(200, 214, 235), day = Color3.fromRGB(120, 126, 134) },
+	signRed = { night = Color3.fromRGB(255, 60, 90), day = Color3.fromRGB(150, 70, 80) },
+	signCyan = { night = Color3.fromRGB(60, 200, 255), day = Color3.fromRGB(80, 130, 150) },
+	signAmber = { night = Color3.fromRGB(255, 200, 60), day = Color3.fromRGB(160, 136, 74) },
+	signGreen = { night = Color3.fromRGB(120, 255, 140), day = Color3.fromRGB(90, 140, 98) },
+	canopyRed = { night = Color3.fromRGB(230, 60, 50), day = Color3.fromRGB(176, 66, 58) },
+	hubBlue = { night = Color3.fromRGB(70, 150, 255), day = Color3.fromRGB(40, 70, 130) },
+	hubWhite = { night = Color3.fromRGB(230, 236, 245), day = Color3.fromRGB(170, 174, 180) },
+}
+for name, look in nightLooks do
+	WorldConfig.CatsEyes[name] = look
+end
+WorldConfig.NightLooks = nightLooks
+
+-- Facade window grids (target 4; graphics notes 08, 13). Every tower face
+-- carries one thin glass panel (server part, tags `Tags.CatsEye` + `tag`,
+-- attributes Cols, Rows, Seed, Style, Frame). Far away the panel is a lit
+-- (night) or dark-glass (day) face split by the belt bands; within
+-- `overlayRadius` of the camera FacadeController lays a SurfaceGui grid over
+-- it: mullions, floor spandrels and a few dark "unlit office" blocks, so most
+-- of each face reads as a regular grid of lit cells. Per style: `bay` and
+-- floor height in studs, `mullion` / `spandrel` as shares of a cell,
+-- `dark` = share of cells unlit at night, `looks` = night looks to pick from.
+-- Tuning by eye:
+--   * grid too fine / shimmering at distance -> raise `bay` or lower `overlayRadius`
+--   * windows look like slits                -> lower `spandrel`
+--   * facades too uniformly lit              -> raise `dark`
+--   * grid pops in late when driving         -> raise `overlayRadius` (costs GUI objects)
+--   * far towers read as solid glowing slabs -> raise `farRadius` / `maxFar`
+--   * phones slow downtown                   -> lower `maxOverlays`, `maxFar`, `lowScale`
+--   * hitch while overlays build             -> lower `framesPerStep`
+export type FacadeStyle = {
+	bay: number,
+	mullion: number,
+	spandrel: number,
+	dark: number,
+	darkBlocks: number, -- max dark rectangles per face
+	looks: { string },
+	darkColor: Color3,
+}
+local facadeStyles: { [string]: FacadeStyle } = {
+	-- punched office windows in a concrete frame
+	office = {
+		bay = 8,
+		mullion = 0.22,
+		spandrel = 0.36,
+		dark = 0.28,
+		darkBlocks = 10,
+		looks = { "facadeWarm", "facadeWhite" },
+		darkColor = Color3.fromRGB(26, 30, 36),
+	},
+	-- horizontal ribbon glazing: thin mullions, deep spandrels
+	ribbon = {
+		bay = 10,
+		mullion = 0.08,
+		spandrel = 0.42,
+		dark = 0.22,
+		darkBlocks = 8,
+		looks = { "facadeWhite", "facadeCool" },
+		darkColor = Color3.fromRGB(22, 26, 32),
+	},
+	-- glass curtain wall: fine grid, more unlit floors
+	curtain = {
+		bay = 6,
+		mullion = 0.12,
+		spandrel = 0.14,
+		dark = 0.34,
+		darkBlocks = 12,
+		looks = { "facadeCool", "facadeWhite" },
+		darkColor = Color3.fromRGB(20, 24, 30),
+	},
+	-- house front windows (lit by the BuildingWindow subset, not CatsEye)
+	house = {
+		bay = 7,
+		mullion = 0.3,
+		spandrel = 0.45,
+		dark = 0,
+		darkBlocks = 0,
+		looks = {},
+		darkColor = Color3.fromRGB(26, 30, 36),
+	},
+}
+WorldConfig.Facades = {
+	tag = "BuildingFacade",
+	styles = facadeStyles,
+	towerStyles = { office = 0.4, ribbon = 0.3, curtain = 0.3 }, -- weights for towers
+	thickness = 0.3, -- panel depth; its outer face stands 0.25 proud of the wall
+	finMargin = 1.6, -- panel edge to the face corner (clear of the corner fins)
+	topMargin = 2, -- panel top below the section top (parapet)
+	overlayRadius = 1000, -- full grids (mullions, floors, dark offices) within this many studs
+	maxOverlays = 120, -- full grids at once, nearest first
+	farRadius = 2600, -- floor lines only (cheap) out to this distance
+	maxFar = 240, -- floor-line overlays at once
+	farLines = 14, -- most floor lines per far overlay
+	hysteresis = 150,
+	lowScale = 0.5, -- graphicsLow: radii and counts x this
+	framesPerStep = 240, -- GUI frames created per Heartbeat at most
+	interval = 0.5, -- seconds between overlay selection passes
+	pixelsPerStud = 4,
+	maxFrames = 60, -- per panel (spec-checked)
+	-- Image route (assets/textures/NOTES.md): once AssetRegistry.Images has an
+	-- id for a style's atlas, FacadeController draws one tiled ImageLabel in
+	-- place of the grid: the day atlas (lit by the scene) by day, the
+	-- `_night_cool` (cool looks) or `_night` atlas (unlit, `nightBrightness`)
+	-- at night. No id = the drawn grid. `studs` = StudsPerTile (U x V).
+	--   * night windows too dim / too blown out -> `nightBrightness`
+	--   * texture grid too coarse               -> lower a style's `studs`
+	-- `cells` = the atlas grid per tile; on a panel with Cols / Rows the tile
+	-- is fitted to the panel's own bay and floor (office: exactly 64 x 144) so
+	-- the image cells line up with fins and belts.
+	textures = {
+		office = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
+		ribbon = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
+		curtain = { atlas = "facade_a", studs = Vector2.new(32, 72), cells = Vector2.new(8, 12) },
+		house = { atlas = "facade_b", studs = Vector2.new(48, 96), cells = Vector2.new(6, 8) },
+	} :: { [string]: { atlas: string, studs: Vector2, cells: Vector2 } },
+	coolLooks = { facadeCool = true, facadeWhite = true } :: { [string]: boolean },
+	nightBrightness = 1.6,
+}
+
+-- Houses (first-run problem 3): plaster body, a gable roof of two wedges
+-- pitched `roofPitch` along the longer side with `overhang`, an optional
+-- front window panel (BuildingWindow subset at night, grid overlay near).
+--   * roofs too tall / steep -> lower `roofPitch`;  too flat -> raise it
+WorldConfig.Houses = {
+	roofPitch = math.rad(30),
+	overhang = 2,
+	windowChance = 0.6,
+	windowHeight = 5,
+}
+
+-- Meridian Highway Patrol headquarters hub (target 9; owner-recording notes
+-- "structure worth matching" 4). The hub straddles Meridian Avenue just south
+-- of Exit 1: the main building (west block) and the Fleet Bay (east block)
+-- face the avenue; the car deploys in the northbound lane between them,
+-- facing the gateway and the Exit 1 on-ramp (`maxRampDistance` studs of
+-- road at most, spec-checked). Props (parked cruisers, boards, turntable car)
+-- are left to client dressing through Attachments tagged `slotTag` (see
+-- Hub.slots). Tuning by eye:
+--   * apron too dark at night         -> raise `floodBrightness` / `floodRange`
+--   * glass fronts look opaque        -> raise `glassTransparency`
+--   * interiors too bright by day     -> lower the `interiorLight` value
+WorldConfig.Hub = {
+	avenueX = -600, -- Meridian Avenue centre line
+	north = -4170, -- hub extent along the avenue (z)
+	south = -3690,
+	westDepth = 340, -- main block depth west of the sidewalk
+	eastDepth = 250, -- Fleet Bay block depth east of the sidewalk
+	curb = 44, -- avenue centre line to the block edges (road 30 + sidewalk 10 + 4)
+	spawnZ = { -3820, -3870, -3920 }, -- deploy rows, nearest the exit first
+	maxRampDistance = 700, -- route from the HQ spawn to the first on-ramp lane
+	gatewayZ = -4150,
+	gatewayClearance = 20,
+	glassTransparency = 0.35,
+	glassColor = Color3.fromRGB(120, 150, 170),
+	interiorLight = Color3.fromRGB(255, 244, 222),
+	wall = Color3.fromRGB(206, 208, 210),
+	trim = Color3.fromRGB(46, 50, 58),
+	blue = Color3.fromRGB(28, 52, 104),
+	floodBrightness = 2.2,
+	floodRange = 70,
+	floodAngle = 80,
+	slotTag = "HubPropSlot",
+}
+
+-- Tunnel earth cover and portals (first-run problem 6). Each tunnel run gets
+-- a Terrain mound: a cap `capHeight` above the road over the whole bore plus
+-- `sideWidth` beyond the outer wall, falling to the ground over `slopeRun`;
+-- at each portal the side mass steps down along the road over `portalRun`
+-- behind wing walls. Portals: a concrete headwall over the bore with a name
+-- plate, wing walls flaring out at `wingAngle`. Terrain stays `clearance`
+-- studs away from every lane corridor that is not inside the tunnel.
+-- Terrain is the costly part of the server boot (~2.4 us a voxel, B-013):
+-- these sizes give ~560k voxels (was ~1.05M with 56 / 60 / 170).
+--   * hill looks like a lump      -> raise `slopeRun` (gentler; more voxels)
+--   * hill too low over the bore  -> raise `capHeight`
+--   * portals look thin           -> raise `headwallHeight` / `headwallDepth`
+--   * world ready too late        -> lower `sideWidth` / `slopeRun` / `capHeight`
+WorldConfig.TunnelCover = {
+	capHeight = 50,
+	sideWidth = 36,
+	slopeRun = 100,
+	portalRun = 120,
+	clearance = 10,
+	material = Enum.Material.Grass,
+	rockMaterial = Enum.Material.Rock,
+	headwallHeight = 34, -- road to headwall top
+	headwallDepth = 4,
+	wingLength = 60,
+	wingAngle = math.rad(30),
+	color = Color3.fromRGB(150, 148, 142),
+	plateColor = Color3.fromRGB(28, 34, 40),
+}
+
+-- Map edge (first-run problem 1): a flat ground skirt `skirt` studs beyond
+-- the plan bounds on every side (river channel kept open), a ring of
+-- `hills` broad hills centred `hillDistance` beyond the bounds and a second
+-- lower ring further out, all in the persistent Horizon model.
+--   * edge still visible from the Beltway -> raise `skirt`
+--   * horizon flat                        -> raise `hillRise` / `hills`
+--   * hills look like balls               -> lower `hillRise`
+WorldConfig.Horizon = {
+	-- Terrain water over the river bed beyond the bounds (studs; one voxel
+	-- layer). Bed showing through -> raise (more boot voxels).
+	waterDepth = 4,
+	skirt = 4000,
+	tile = 2000,
+	hills = 44,
+	hillDistance = { 900, 2600 },
+	hillRadius = { 600, 1000 },
+	hillRise = 0.22,
+	farHills = 28,
+	farDistance = 3600,
+	farRadius = 1000,
+	farRise = 0.3,
+	color = Color3.fromRGB(70, 96, 56),
+	farColor = Color3.fromRGB(58, 74, 62),
+	maxParts = 220,
+}
+
+-- Street fronts the player sees first (owner, studio view 2026-12-22: "long
+-- blank stucco walls with one blue stripe on both sides of Patrol Drive").
+-- Commercial and civic blocks within `radius` of the headquarters deploy
+-- spawn, or within `reach` (beyond half the block) of a street in `streets`,
+-- get storefront rows / civic complexes (World/Build/Frontage); the others
+-- keep the cheaper look (shopfront + window grid on the street face).
+--   too few detailed blocks around the hub -> raise radius / reach
+--   world over the part budget              -> lower radius, or drop a street
+--   storefronts too wide / too narrow       -> storefrontWidth (2-4 per row)
+--   skyline of the row too even             -> widen upperFloors
+--   rows too flat along the pavement        -> raise setback
+--   shop windows too bright at night        -> NightLooks.facadeWarm night
+WorldConfig.Frontage = {
+	radius = 1300,
+	streets = { "Patrol Drive", "Meridian Avenue" },
+	reach = 150,
+	storefrontWidth = 40,
+	groundFloor = 14, -- shop storey height
+	parapet = 2, -- above the top floor (Facades.topMargin)
+	upperFloors = { 0, 2 }, -- extra 12-stud floors per storefront
+	setback = 8, -- most a storefront steps back from the building line
+	setbackChance = 0.35,
+	shopfrontHeight = 9,
+	doorWidth = 5,
+	signHeight = 2.8,
+	cornice = 1.2,
+	shopLook = "facadeWarm", -- lit shop windows at night (CatsEye night look)
+	upperStyle = "house", -- flats over the shops (Facades style)
+	civicPodium = 16,
+	civicInset = 8, -- main mass set back from the podium front and sides
+	civicCanopy = 6, -- entrance canopy depth (reaches the block edge)
+	civicPenthouseFrom = 44, -- blocks at least this tall get a set-back top storey
+	civicLook = "facadeWhite",
+	civicStyles = { "ribbon", "office" },
+	signInk = {
+		Color3.fromRGB(250, 236, 200),
+		Color3.fromRGB(255, 196, 90),
+		Color3.fromRGB(120, 220, 255),
+		Color3.fromRGB(255, 120, 110),
+		Color3.fromRGB(150, 240, 150),
+	},
+	shopColors = {
+		{ color = Color3.fromRGB(150, 82, 64), material = Enum.Material.Brick },
+		{ color = Color3.fromRGB(120, 70, 58), material = Enum.Material.Brick },
+		{ color = Color3.fromRGB(196, 184, 160), material = Enum.Material.Plaster },
+		{ color = Color3.fromRGB(170, 176, 180), material = Enum.Material.Concrete },
+		{ color = Color3.fromRGB(206, 178, 140), material = Enum.Material.Sandstone },
+		{ color = Color3.fromRGB(96, 110, 120), material = Enum.Material.Concrete },
+	} :: { { color: Color3, material: Enum.Material } },
+	shopNames = {
+		"DONUTS",
+		"AUTO PARTS",
+		"LAUNDROMAT",
+		"PHARMACY",
+		"HARDWARE",
+		"DINER",
+		"PIZZA",
+		"BARBER",
+		"TACOS",
+		"COFFEE",
+		"BAIL BONDS",
+		"PAWN SHOP",
+		"INSURANCE",
+		"TIRES",
+		"BOOKS",
+		"FLOWERS",
+		"GYM",
+		"BAKERY",
+		"DRY CLEANING",
+		"ELECTRONICS",
+		"SUBS",
+		"VIDEO GAMES",
+	},
+	civicNames = {
+		"COUNTY COURTHOUSE",
+		"PUBLIC LIBRARY",
+		"CITY CLERK",
+		"MOTOR VEHICLES",
+		"WATER & POWER",
+		"PUBLIC WORKS",
+		"RECORDS OFFICE",
+		"TRANSIT AUTHORITY",
+		"POST OFFICE",
+		"COMMUNITY CENTER",
+		"TAX OFFICE",
+		"HALL OF JUSTICE",
+	},
 }
 
 return WorldConfig

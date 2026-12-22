@@ -1,8 +1,8 @@
 --!strict
 --[[
-	HubYard — the lot across Patrol Drive from the headquarters hub, dressed
-	so the hub reads as a place (owner recording 2: "a car transporter,
-	shipping containers, kiosks and boards"):
+	HubYard — the lot beside the MHP fleet lot, east of the headquarters hub
+	on Meridian Ave, dressed so the hub reads as a place (owner recording 2:
+	"a car transporter, shipping containers, kiosks and boards"):
 
 	  * a car transporter: navy tractor and a two-deck trailer carrying four
 	    cars (non-colliding: the trailer itself is decoration);

@@ -32,10 +32,28 @@ local ROAD_Y = WorldConfig.RoadY
 
 local CityPlan = {}
 
+-- Headquarters hub (WorldConfig.Hub): two blocks facing each other across
+-- Meridian Avenue just south of Exit 1, fronts on the avenue sidewalks; the
+-- HQ spawns are in the northbound lanes between them, facing the gateway
+-- and the Exit 1 on-ramp (right turn at the end of the avenue).
+local HUB = WorldConfig.Hub
+local hubLength = HUB.south - HUB.north
+local hubZ = (HUB.north + HUB.south) / 2
 CityPlan.Hq = {
-	spawnX = { -1650, -1750, -1850, -1950, -2050, -2150 },
-	laneZ = -2800 + WorldConfig.LaneWidth / 2, -- eastbound lane of Patrol Drive
-	block = { center = Vector3.new(-1650, 0, -2560), size = Vector3.new(800, 40, 360) },
+	main = {
+		center = Vector3.new(HUB.avenueX - HUB.curb - HUB.westDepth / 2, 0, hubZ),
+		size = Vector3.new(hubLength, 54, HUB.westDepth), -- local X along the avenue
+		rotation = -math.pi / 2, -- local -Z (front) faces east, onto the avenue
+	},
+	fleet = {
+		center = Vector3.new(HUB.avenueX + HUB.curb + HUB.eastDepth / 2, 0, hubZ),
+		size = Vector3.new(hubLength, 20, HUB.eastDepth),
+		rotation = math.pi / 2, -- front faces west, onto the avenue
+	},
+	-- northbound lanes (east of the centre line): outer lane first
+	laneX = { HUB.avenueX + WorldConfig.LaneWidth * 1.5, HUB.avenueX + WorldConfig.LaneWidth * 0.5 },
+	spawnZ = HUB.spawnZ,
+	heading = Vector3.new(0, 0, -1),
 }
 
 type DistrictDef = { id: string, name: string, kind: string, box: { number } }
@@ -101,8 +119,12 @@ function CityPlan.generate(seed: number): Plan
 			rotation = rotation or 0,
 		}
 		table.insert(plan.blocks, entry)
-		if (rotation or 0) == 0 then
-			table.insert(reserved, Parcels.rectOf(center, size))
+		local turns = (rotation or 0) / (math.pi / 2)
+		if math.abs(turns - math.floor(turns + 0.5)) < 1e-6 then
+			-- axis-aligned (any multiple of 90 degrees): the exact footprint
+			local swap = math.floor(turns + 0.5) % 2 == 1
+			local extent = if swap then Vector3.new(size.Z, size.Y, size.X) else size
+			table.insert(reserved, Parcels.rectOf(center, extent))
 		else
 			local radius = math.max(size.X, size.Z) / 2
 			table.insert(reserved, {
@@ -130,22 +152,31 @@ function CityPlan.generate(seed: number): Plan
 
 	-- Headquarters, civic landmarks --------------------------------------
 	local hq = CityPlan.Hq
-	block("HQ", "Civic Center", hq.block.center, hq.block.size)
-	poi(
-		"mhp_hq",
-		"PoliceStation",
-		"Meridian Highway Patrol Headquarters",
-		facing(flat(-1650, -2720), Vector3.new(0, 0, -1))
-	)
-	poi("mhp_apron", "Parking", "MHP Vehicle Apron", facing(flat(-1650, -2650), Vector3.new(1, 0, 0)))
-	for index, x in hq.spawnX do
-		spawn(
-			if index == 1 then "hq" else `hq_{index}`,
-			if index == 1 then "MHP Headquarters" else `MHP Headquarters {index}`,
-			"HQ",
-			facing(flat(x, hq.laneZ), Vector3.new(1, 0, 0))
-		)
+	block("HQ", "Civic Center", hq.main.center, hq.main.size, hq.main.rotation)
+	block("HQFleet", "Northgate", hq.fleet.center, hq.fleet.size, hq.fleet.rotation)
+	-- the entrance canopy (Hub: local (75, -77) in the HQ block frame)
+	local entrance = flat(hq.main.center.X + 77, hubZ + 75)
+	poi("mhp_hq", "PoliceStation", "Meridian Highway Patrol Headquarters", facing(entrance, Vector3.new(1, 0, 0)))
+	poi("mhp_apron", "Parking", "MHP Fleet Lot", facing(flat(hq.fleet.center.X, hubZ), Vector3.new(-1, 0, 0)))
+	local hqIndex = 0
+	for _, z in hq.spawnZ do
+		for _, x in hq.laneX do
+			hqIndex += 1
+			spawn(
+				if hqIndex == 1 then "hq" else `hq_{hqIndex}`,
+				if hqIndex == 1 then "MHP Headquarters" else `MHP Headquarters {hqIndex}`,
+				"HQ",
+				facing(flat(x, z), hq.heading)
+			)
+		end
 	end
+	-- southbound at the hub's south end, toward Downtown (time attack circuit)
+	spawn(
+		"hq_downtown",
+		"MHP Headquarters (Downtown)",
+		"HQ",
+		facing(flat(HUB.avenueX - WorldConfig.LaneWidth * 1.5, HUB.south - 20), -hq.heading)
+	)
 	block("CityHall", "Civic Center", Vector3.new(-1650, 0, -1600), Vector3.new(300, 60, 200))
 	poi("city_hall", "Landmark", "Meridian City Hall", facing(flat(-1650, -1520), Vector3.new(0, 0, 1)))
 	block("Tower", "Downtown", Vector3.new(1050, 0, -350), Vector3.new(220, 520, 220))

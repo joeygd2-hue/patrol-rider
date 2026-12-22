@@ -16,6 +16,11 @@ return function(t)
 				state.voxels += size.X * size.Y * size.Z / 64
 				state.fills += 1
 			end,
+			-- tunnel earth slopes (TunnelCover): half their box
+			FillWedge = function(_, _cframe, size, _material)
+				state.voxels += size.X * size.Y * size.Z / 128
+				state.fills += 1
+			end,
 			SetMaterialColor = function()
 				state.colors += 1
 			end,

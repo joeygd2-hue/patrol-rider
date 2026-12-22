@@ -643,10 +643,13 @@ DressingConfig.roadside = {
 }
 
 -- Hub surroundings (outside S's headquarters footprint): a car transporter,
--- container stack, kiosk and boards across Patrol Drive (owner recording 2:
--- "a car transporter, containers, kiosks and boards make the hub a place").
+-- container stack, kiosk and boards beside the MHP fleet lot, east of the
+-- headquarters hub on Meridian Ave (owner recording 2: "a car transporter,
+-- containers, kiosks and boards make the hub a place"). The yard faces the
+-- hub; seen across the fleet lot from the deploy spawn (~350 studs).
+--   yard hidden behind the carport / too far from the spawn -> move `search`
 DressingConfig.hubYard = {
-	search = Vector2.new(-1650, -2990), -- wanted centre (north side of Patrol Drive)
+	search = Vector2.new(-240, -3880), -- wanted centre (east of the fleet lot, mid-hub)
 	nudge = 420,
 	size = Vector2.new(150, 70),
 }

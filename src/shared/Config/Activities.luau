@@ -205,7 +205,7 @@ local modes: { ModeDef } = {
 				id = "downtown_circuit",
 				title = "Downtown Circuit",
 				description = "Signals, corners and the Downtown grid.",
-				spawn = "hq",
+				spawn = "hq_downtown", -- southbound at headquarters, toward Downtown
 				reward = { credits = 300, xp = 65 },
 				-- Meridian Ave -> North St -> Grand Ave -> Union St -> Federal Ave
 				route = {

@@ -4,8 +4,10 @@
 	never empties when distant districts stream out:
 
 	  * the `towers` tallest towers as their massing (shaft + setback) 0.3
-	    studs inside the real tower, plus a red aviation beacon (tagged, so it
-	    blinks with the others) inside the real one;
+	    studs inside the real tower, their crowns (slanted wedge or stepped
+	    tiers, from Towers.crownPieces, sunk 0.4 inside the real ones) and a
+	    red aviation beacon (tagged, so it blinks with the others) inside the
+	    real one;
 	  * the port cranes' beam and boom;
 	  * a ring of low hills beyond the Beltway and the interchange terminals.
 
@@ -13,9 +15,9 @@
 	Nothing here collides or is queryable. ≤ WorldConfig.Skyline.maxParts parts.
 ]]
 
-local Buildings = require(script.Parent.Buildings)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local Towers = require(script.Parent.Towers)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
@@ -37,7 +39,8 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 		color: Color3,
 		material: Enum.Material,
 		name: string,
-		shape: Enum.PartType?
+		shape: Enum.PartType?,
+		className: string?
 	): BasePart
 		return kit:part("Skyline", {
 			size = size,
@@ -46,6 +49,7 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 			material = material,
 			name = name,
 			shape = shape,
+			className = className,
 			parent = model,
 		})
 	end
@@ -65,7 +69,7 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 	end)
 	for index = 1, math.min(S.towers, #towers) do
 		local block = towers[index]
-		local shape = Buildings.towerShape(block, plan.seed)
+		local shape = Towers.shape(block, plan.seed)
 		local base = CFrame.new(block.center.X, 0, block.center.Z)
 		local inset = 0.6
 		piece(
@@ -85,10 +89,24 @@ function Skyline.build(kit: Kit, plan: Plan): Model
 				"SkylineTower"
 			)
 		end
-		if shape.height > B.beaconHeight then
+		for _, crown in Towers.crownPieces(shape) do
+			-- same slope, 0.3 smaller on every side and sunk 0.4: inside the real crown
+			local size = crown.size
+			local shrink = if crown.wedge then (size.Z - 0.6) / size.Z else 1
+			piece(
+				Vector3.new(size.X - 0.6, size.Y * shrink, size.Z - 0.6),
+				base * CFrame.new(0, -0.4, 0) * crown.cframe,
+				S.towerColor,
+				Enum.Material.Concrete,
+				"SkylineCrown",
+				nil,
+				if crown.wedge then "WedgePart" else nil
+			)
+		end
+		if shape.beacon then
 			local beacon = piece(
 				Vector3.new(0.9, 0.9, 0.9),
-				base * CFrame.new(0, shape.height + 9 + B.mastHeight + 0.5, 0),
+				base * CFrame.new(0, shape.mastBase + B.mastHeight + 0.5, 0),
 				WorldConfig.Windows.beaconOff,
 				Enum.Material.SmoothPlastic,
 				"SkylineBeacon",

@@ -270,7 +270,10 @@ return function(t)
 			bootWorld()
 			for index = 1, 3 do
 				local player = officer("Cadet" .. index, 800 + index, 2)
-				local carId = TrafficService.spawnSuspect({ near = Vector3.new(index * 900, 0, 0), minDistance = 200 })
+				-- on the northern Beltway (no signals or queues to hold the speeder back;
+				-- downtown spawns depended on the traffic RNG, which moves with the HQ spawn)
+				local carId =
+					TrafficService.spawnSuspect({ near = Vector3.new(index * 900, 0, -4800), minDistance = 200 })
 				local car = TrafficService.getCar(carId)
 				car.override = { speedFactor = 1.6 }
 				env.advance(0.1, 20) -- up to speed: a real speeder
