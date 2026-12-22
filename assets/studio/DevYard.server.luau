@@ -489,6 +489,53 @@ do
 	run(LOT_X / 2 - 1.5, -198, -LOT_X / 2 + 1.5, -198)
 end
 
+-- start-area pieces for the real staging pad: a patrol station, wheel stops, two low flood masts
+do
+	local hut = at(-262, 0.3, 172) * FACE_EAST
+	mesh(root, "StationHut", hut, nil, Enum.Material.Concrete)
+	local glass = mesh(root, "StationHutLens", hut, nil, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
+	if glass then
+		glass.CastShadow = false
+		local spill = Instance.new("Attachment")
+		spill.CFrame = CFrame.new(-6, 0, 0)
+		spill.Parent = glass
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 226, 180)
+		l.Brightness = 0.9
+		l.Range = 26
+		l.Shadows = false
+		l.Parent = spill
+	end
+	part(root, "HutBox", Vector3.new(24, 12, 40), hut * CFrame.new(12, 6, 0), Color3.new(), Enum.Material.Concrete).Transparency = 1
+	text(root, Vector3.new(0.2, 1.0, 22), hut * CFrame.new(-0.2, 11.25, 0), "MHP   BELTWAY STATION", Color3.fromRGB(236, 238, 240), Enum.NormalId.Left)
+	for _, z in { 140, 204 } do
+		local mast = at(-240, 0.3, z) * FACE_EAST
+		mesh(root, "FloodMast", mast, nil, Enum.Material.Metal)
+		local lens = mesh(root, "FloodMastLens", mast, nil, Enum.Material.Neon, Color3.fromRGB(236, 240, 255))
+		if lens then
+			lens.CastShadow = false
+		end
+		-- one spotlight where the heads are, aimed the way they point: out and 38 degrees down
+		local origin = mast * CFrame.new(-0.9, 33, 0)
+		local aim = ghost(part(root, "FloodAim", Vector3.new(0.4, 0.4, 0.4), CFrame.lookAt(origin.Position, (origin * CFrame.new(-10, -7.8, 0)).Position), Color3.new()))
+		aim.Transparency = 1
+		local l = Instance.new("SpotLight")
+		l.Face = Enum.NormalId.Front
+		l.Color = Color3.fromRGB(236, 240, 255)
+		l.Brightness = 1.6
+		l.Range = 110
+		l.Angle = 100
+		l.Shadows = false
+		l.Parent = aim
+	end
+	for k = -22, 21 do
+		local x = k * 11 + 5.5
+		if math.abs(x) > 52 then
+			mesh(root, "WheelStop", at(x, 0.3, 110 + 4.4) * CFrame.Angles(0, math.pi / 2, 0), nil, Enum.Material.Concrete)
+		end
+	end
+end
+
 -- kit display: an exit gore set out in the south-east corner, to judge the pieces at car height
 do
 	local line = at(210, 0.3, 190) * CFrame.Angles(0, math.pi / 2, 0) -- the row runs west to east

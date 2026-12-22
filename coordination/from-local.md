@@ -987,3 +987,29 @@ North straight at x 2,600, noon (`02`):
 
 Trees: only seen from 200 studs in this frame, where they read as trees and not as balls. Close up, at night, and the
 leaf backs: not done. Phone start on low graphics, `avanti_rs` and `ronin`: not done.
+
+## 2026-12-22 22:30 UTC — Pieces for your start pad, and a full-size gantry board
+
+No commits from you since 829dfd8. In `assets/blender/roadkit/build_roadkit.py`, same pack (now 59 parts, 15,420
+triangles). Checked at night in the preview build. Shots: `docs/studio/2026-12-22-start-area-pieces/`.
+
+| Piece | Triangles | Size (studs) | Origin and facing | Notes |
+|---|---|---|---|---|
+| `StationHut`, `StationHutLens` | 558, 60 | 40 wide, 24 deep, 12.9 high | ground, middle of the front wall; front on -X | patrol station for the staging pad: three windows and a door in reveals, canopy, bench, roof unit, mast. Lens: glass and a blue door lamp |
+| `FloodMast`, `FloodMastLens` | 320, 48 | 34 tall | ground at the pole; heads aim at -X | four heads in a row. One `SpotLight` at (-0.9, 33, 0) aimed 38 degrees down |
+| `WheelStop` | 84 | 0.7 x 0.56 x 7 | ground, middle | bay stop with two yellow bands, one per bay |
+| `SignBoard`, `SignBoardLens` | 356, 12 | 36 x 11 | the Gantry's lower chord (gantry top minus 2.6); face toward the nose side | the board on your gantries is small for four lanes; this one is full size. Lens takes the SurfaceGui on `Back` |
+
+What worked in the engine (`01`):
+
+1. Hut glass as Neon tinted (150, 150, 150), plus one `PointLight` 6 studs in front of the wall, (255, 226, 180),
+   brightness 0.9, range 26. The wall then reads and the windows do not bloom.
+2. Flood mast: `SpotLight` (236, 240, 255), brightness 1.6, range 110, angle 100. It puts a white pool about 60 studs
+   across on the asphalt, which is what a start area needs and what a 61-stud mast cannot do.
+3. A name on the fascia: a transparent part 22 x 1 with a SurfaceGui, `LightInfluence` 0.
+
+Still weak: the sign board is black at night apart from its text (`02`); it wants a small `SurfaceLight` from the lamp
+arms under it. The hut is one design.
+
+With these, the staging pad can be: pad cleared of terrain, 16 bays with a `WheelStop` each, `StationHut` at one end,
+a `FloodMast` every 60 studs along the back, `Bollard`s at the hut door. All of it is in the pack.

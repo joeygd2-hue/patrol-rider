@@ -37,6 +37,12 @@ low end at -Y), GoreSign + GoreSignLens (exit number sign on two posts, faces -Y
 PhoneBoxLens (emergency phone on a post, faces -X), LaneSignal + LaneSignalLens (variable speed
 sign head that hangs on the Gantry beam, faces -Y), ExpansionJoint (steel finger joint, 25 long;
 turn it to lie across the road), DrainCover (kerb grate, 3.2 x 1.6).
+
+Start-area and sign pieces: SignBoard + SignBoardLens (36 x 11 board for the Gantry, origin at its
+lower chord, faces -Y, four sign lamps on arms), StationHut + StationHutLens (patrol station, 40 wide,
+24 deep, flat roof with canopy; front on -X; the lens is the window and door glass and a blue door
+lamp), WheelStop (7-stud concrete bay stop with two yellow bands), FloodMast + FloodMastLens (34-stud
+mast with four heads aimed at -X, low enough that its light lands inside the engine's 120-stud range).
 """
 import math
 import os
@@ -1009,6 +1015,135 @@ def drain_cover(b):
     b.box((2.8, 0.12, 0.05), (0, 0, 0.056), STEEL_LIGHT, 0.0)
 
 
+HUT_WALL = srgb(196, 194, 186)
+HUT_BASE = srgb(84, 86, 90)
+HUT_TRIM = srgb(22, 34, 68)
+HUT_ROOF = srgb(40, 42, 46)
+LAMP_BLUE = srgb(60, 120, 255)
+
+
+def sign_board(b):
+    """Guide sign for the Gantry: 36 x 11, hung on the truss face. Origin at the truss's lower chord,
+    face toward -Y. Z-bar stiffeners behind, four brackets, four lamp arms under the bottom edge."""
+    w, h, face_y, zc = 36.0, 11.0, -1.35, 1.3
+    b.box((w, 0.22, h), (0, face_y, zc), SIGN_BACK, 0.0)
+    b.box((w + 0.5, 0.3, 0.3), (0, face_y, zc + h / 2 + 0.1), GALV, 0.0)  # top edge trim
+    for k in range(5):
+        z = zc - h / 2 + 1.0 + k * (h - 2.0) / 4
+        b.box((w - 1.0, 0.35, 0.3), (0, face_y + 0.28, z), GALV, 0.0)
+    for x in (-13.5, -4.5, 4.5, 13.5):
+        b.box((0.3, 0.3, h - 0.6), (x, face_y + 0.5, zc), GALV, 0.0)
+        member(b, (x, face_y + 0.5, 0.0), (x, -0.95, 0.0), 0.26, STEEL)
+        member(b, (x, face_y + 0.5, 2.6), (x, -0.95, 2.6), 0.26, STEEL)
+    for x in (-13.0, -4.3, 4.3, 13.0):
+        tube(b, [(x, face_y - 0.1, zc - h / 2 - 0.2), (x, face_y - 2.6, zc - h / 2 - 0.9), (x, face_y - 3.4, zc - h / 2 - 0.5)], 0.11, STEEL, 4)
+        b.box((1.6, 0.9, 0.42), (x, face_y - 3.5, zc - h / 2 - 0.3), STEEL, 0.0, rot=Matrix.Rotation(math.radians(-40), 4, "X"))
+
+
+def sign_board_lens(b):
+    b.box((35.4, 0.03, 10.4), (0, -1.475, 1.3), SIGN_GREEN, 0.0)
+
+
+HUT_OPENINGS = ((-13.0, 8.0, 5.2, 3.6), (-3.0, 8.0, 5.2, 3.6), (8.2, 4.6, 8.6, 0.5), (15.4, 5.0, 5.2, 3.6))  # y, width, height, sill
+
+
+def station_hut(b):
+    """Patrol station: 40 wide (Y), 24 deep (+X), 12.4 to the roof edge. Front wall on x = 0 with three
+    windows and a door in reveals, a canopy over the door, dark plinth, roof plant and a mast."""
+    half, deep, high = 20.0, 24.0, 12.0
+    cuts = sorted(HUT_OPENINGS)
+    edges = [-half]
+    for yc, w, h, sill in cuts:
+        edges += [yc - w / 2, yc + w / 2]
+    edges.append(half)
+    for k in range(0, len(edges), 2):
+        a, c = edges[k], edges[k + 1]
+        b.poly([(0, a, 1.2), (0, c, 1.2), (0, c, high), (0, a, high)], HUT_WALL)
+    r = 0.45
+    for yc, w, h, sill in cuts:
+        a, c = yc - w / 2, yc + w / 2
+        if sill > 1.2:
+            b.poly([(0, a, 1.2), (0, c, 1.2), (0, c, sill), (0, a, sill)], HUT_WALL)
+        b.poly([(0, a, sill + h), (0, c, sill + h), (0, c, high), (0, a, high)], HUT_WALL)
+        low = max(sill, 1.2)
+        b.poly([(0, a, low), (r, a, low), (r, a, sill + h), (0, a, sill + h)], FRAME_DARK)
+        b.poly([(0, c, low), (0, c, sill + h), (r, c, sill + h), (r, c, low)], FRAME_DARK)
+        b.poly([(0, a, sill + h), (r, a, sill + h), (r, c, sill + h), (0, c, sill + h)], FRAME_DARK)
+        b.poly([(0, a, low), (0, c, low), (r, c, low), (r, a, low)], HUT_BASE)
+        bars = 2 if w > 6 else 1
+        for i in range(1, bars + 1):
+            b.box((0.12, 0.16, h), (r - 0.08, a + w * i / (bars + 1), sill + h / 2), FRAME_DARK, 0.0)
+        b.box((0.16, w + 0.5, 0.2), (-0.06, yc, sill - 0.1 if sill > 1.2 else sill + h + 0.1), HUT_BASE, 0.0)
+    # plinth, the other three walls, a navy band under the roof edge
+    b.box((0.3, 40.3, 1.2), (-0.05, 0, 0.6), HUT_BASE, 0.0)
+    b.poly([(deep, half, 0), (deep, -half, 0), (deep, -half, high), (deep, half, high)], HUT_WALL)
+    for side in (-1, 1):
+        b.poly([(0, side * half, 0), (deep, side * half, 0), (deep, side * half, high), (0, side * half, high)], HUT_WALL)
+        b.box((deep, 0.24, 1.2), (deep / 2, side * (half + 0.02), 0.6), HUT_BASE, 0.0)
+    b.box((0.2, 40.2, 1.3), (-0.06, 0, high - 0.75), HUT_TRIM, 0.0)
+    # roof slab with an overhang at the front, parapet edge, plant and mast
+    b.box((deep + 2.4, 41.6, 0.5), (deep / 2 - 0.6, 0, high + 0.25), HUT_ROOF, 0.0)
+    b.box((deep + 2.6, 41.8, 0.3), (deep / 2 - 0.6, 0, high + 0.6), HUT_BASE, 0.0)
+    b.box((4.6, 3.2, 2.4), (15.0, -9.0, high + 1.9), UNIT_GREY, 0.06)
+    b.cylinder(1.1, 0.3, (15.0, -9.0, high + 3.2), "Z", UNIT_DARK, 10)
+    tube(b, [(8.0, 12.0, high + 0.7), (8.0, 12.0, high + 9.5)], 0.14, STEEL_LIGHT, 5)
+    b.cylinder(0.9, 0.3, (8.0, 11.3, high + 7.0), "Y", UNIT_GREY, 10, radius2=0.35)
+    # canopy over the door on two tie rods, a step, a lamp bracket
+    b.box((4.6, 7.4, 0.3), (-2.3, 8.2, 9.75), HUT_TRIM, 0.0)
+    for y in (5.0, 11.4):
+        member(b, (-0.1, y, 11.6), (-4.3, y, 9.9), 0.1, STEEL)
+    b.box((3.0, 6.4, 0.4), (-1.5, 8.2, 0.2), HUT_BASE, 0.0)
+    b.box((0.4, 0.3, 0.3), (-0.2, 11.6, 7.6), STEEL, 0.0)
+    # bench and a notice case beside the door
+    b.box((1.4, 6.0, 0.25), (-1.0, -8.0, 1.6), HUT_BASE, 0.0)
+    for y in (-10.6, -5.4):
+        b.box((1.2, 0.25, 1.5), (-1.0, y, 0.75), HUT_BASE, 0.0)
+    b.box((0.2, 2.6, 3.4), (-0.1, 12.6, 5.6), FRAME_DARK, 0.0)
+
+
+def station_hut_lens(b):
+    """Window and door glass (lit rooms) and the blue lamp by the door."""
+    for yc, w, h, sill in HUT_OPENINGS:
+        low = max(sill, 1.2)
+        b.box((0.03, w, sill + h - low), (0.44, yc, (low + sill + h) / 2), PANE, 0.0)
+    b.box((0.5, 0.5, 0.7), (-0.55, 11.6, 7.6), LAMP_BLUE, 0.0)
+
+
+def wheel_stop(b):
+    """Concrete bay stop: 7 long, chamfered, two yellow bands, two pin heads."""
+    prof = [(0.36, 0.0), (0.36, 0.34), (0.2, 0.56), (-0.2, 0.56), (-0.36, 0.34), (-0.36, 0.0)]
+    extrude(b, prof, -3.5, 3.5, None, default=CONC)
+    for y in (-2.1, 2.1):
+        extrude(b, [(x * 1.03, z * 1.02 if z > 0 else z) for x, z in prof], y - 0.55, y + 0.55, None, caps=False, default=HAZARD)
+        b.cylinder(0.11, 0.06, (0, y * 0.45, 0.59), "Z", STEEL, 6)
+
+
+def flood_mast(b):
+    """Low floodlight mast: 34 studs, a head frame with four lamps in a row aimed at -X and down."""
+    b.box((2.6, 2.6, 0.35), (0, 0, 0.175), CONC_DARK, 0.0)
+    b.cylinder(0.62, 1.4, (0, 0, 1.05), "Z", STEEL, 8, radius2=0.5)
+    b.cylinder(0.48, 32.0, (0, 0, 17.7), "Z", STEEL_LIGHT, 8, radius2=0.26)
+    b.box((1.0, 0.7, 1.6), (0.55, 0, 4.2), STEEL, 0.0)  # gear box
+    for k in range(9):  # climbing pegs
+        b.box((0.08, 0.9, 0.08), (0, 0, 7.0 + k * 2.6), STEEL, 0.0)
+    b.box((0.3, 9.4, 0.3), (0, 0, 33.6), STEEL, 0.0)
+    member(b, (0, 0, 32.4), (0, -3.6, 33.6), 0.16, STEEL)
+    member(b, (0, 0, 32.4), (0, 3.6, 33.6), 0.16, STEEL)
+    rot = Matrix.Rotation(math.radians(38), 4, "Y")
+    for k in range(4):
+        y = -3.6 + k * 2.4
+        b.box((0.5, 1.9, 1.5), (-0.5, y, 33.1), STEEL, 0.0, rot=rot)
+        b.box((0.25, 0.3, 0.6), (-0.05, y, 33.5), STEEL, 0.0)
+
+
+def flood_mast_lens(b):
+    rot = Matrix.Rotation(math.radians(38), 4, "Y")
+    off = Matrix.Rotation(math.radians(38), 3, "Y") @ Vector((-0.27, 0, 0))
+    for k in range(4):
+        y = -3.6 + k * 2.4
+        b.box((0.04, 1.6, 1.2), (-0.5 + off.x, y, 33.1 + off.z), WHITE, 0.0, rot=rot)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "NONE"
@@ -1041,6 +1176,9 @@ def main():
         ("GoreSignLens", gore_sign_lens, "lens"), ("PhoneBox", phone_box, "steel"), ("PhoneBoxLens", phone_box_lens, "lens"),
         ("LaneSignal", lane_signal, "steel"), ("LaneSignalLens", lane_signal_lens, "lens"), ("ExpansionJoint", expansion_joint, "steel"),
         ("DrainCover", drain_cover, "steel"),
+        ("SignBoard", sign_board, "steel"), ("SignBoardLens", sign_board_lens, "lens"), ("StationHut", station_hut, "concrete"),
+        ("StationHutLens", station_hut_lens, "lens"), ("WheelStop", wheel_stop, "concrete"), ("FloodMast", flood_mast, "steel"),
+        ("FloodMastLens", flood_mast_lens, "lens"),
     ]
     report = {}
     for name, fn, mat in pieces:

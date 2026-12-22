@@ -400,8 +400,18 @@ local function gantry(i, f)
 	local text = SIGNS[(i // 20) % #SIGNS + 1]
 	for _, side in { -1, 1 } do
 		-- each carriageway reads its own board, facing oncoming drivers on that side
-		local board = part(folder, "Board", Vector3.new(34, 11, 0.6), cf * CFrame.new(side * (MEDIAN / 2 + SHOULDER_IN + LANE * LANES / 2), 26.1, side * -1.5) * CFrame.Angles(0, if side == 1 then 0 else math.pi, 0), Color3.fromRGB(8, 92, 58), Enum.Material.SmoothPlastic)
+		local boardX = side * (MEDIAN / 2 + SHOULDER_IN + LANE * LANES / 2)
+		local turn = CFrame.Angles(0, if side == 1 then 0 else math.pi, 0)
+		local board = nil
+		local hung = cf * CFrame.new(boardX, 24.8, 0) * turn -- the kit board hangs from the truss's lower chord
+		if mesh(folder, "SignBoard", hung, nil, Enum.Material.Metal) then
+			board = mesh(folder, "SignBoardLens", hung, nil, Enum.Material.SmoothPlastic, Color3.fromRGB(8, 92, 58))
+		end
+		if not board then
+			board = part(folder, "Board", Vector3.new(34, 11, 0.6), cf * CFrame.new(boardX, 26.1, side * -1.5) * turn, Color3.fromRGB(8, 92, 58), Enum.Material.SmoothPlastic)
+		end
 		board.CanCollide = false
+		board.CastShadow = false
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Back
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
