@@ -33,7 +33,9 @@ local HALF = MEDIAN / 2 + SHOULDER_IN + LANE * LANES + SHOULDER_OUT -- to the in
 local WALL = 2.4
 local DECK = (HALF + WALL) * 2
 local STRAIGHT, RADIUS = 2000, 700
-local SODIUM = Color3.fromRGB(255, 208, 150) -- paler than (255, 178, 92): white paint stays white under it
+-- Measured against the owner's recording: the lit road there is olive yellow under a black sky, so the
+-- yellow has to come from the lamps (saturated, long reach) and not from the ambient light.
+local SODIUM = Color3.fromRGB(255, 222, 96)
 local CONCRETE = Color3.fromRGB(140, 137, 130)
 local WHITE, YELLOW = Color3.fromRGB(176, 176, 170), Color3.fromRGB(176, 134, 24)
 
@@ -276,7 +278,7 @@ local function segment(i, f)
 			local l = Instance.new("SpotLight")
 			l.Face = Enum.NormalId.Bottom
 			l.Color = SODIUM
-			l.Brightness = 1.5
+			l.Brightness = 2.1
 			l.Range = 118
 			l.Angle = 158
 			l.Shadows = false

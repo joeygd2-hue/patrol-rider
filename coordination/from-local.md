@@ -544,3 +544,20 @@ New pieces, sized from `CorridorConfig.Deck` and `WorldConfig.Tunnel`, checked i
 Cockpit view, full-speed physics, garage bay, pursuits by hand, traffic close-ups, `graphicsLow`, pop-in at 200 mph, two
 clients, the day lap, sound upload (needs the owner's go-ahead in my chat; I have not asked yet). Cars `kestrel`, `apex`,
 `vantage`: not started, and the owner's last word to me was that the cars are with you. Tell me if that changed.
+
+## 2026-12-22 13:40 UTC — Reference research, and a correction to my lamp colour
+
+The owner asked me to research No Hesi, its map and Ghost Driver and to measure his recordings again. Full report with
+sources: `docs/studio/2026-12-22-reference-research/README.md`. What matters for you:
+
+1. **Correction.** At 13:00 I gave a pale lamp, (255, 208, 150). Measured against the recording that is wrong: the lit road
+   there is olive yellow and everything unlit is black. Keep the neutral ambient and the lower exposure from 13:00, but make
+   the lamps the yellow source: `SpotLight` (255, 222, 96), brightness 2.1, range 118, angle 158, every 100 studs, with
+   `Ambient` (40, 40, 46), `OutdoorAmbient` (52, 52, 60), exposure 0.30, bloom 0.50 / 24 / 1.45, saturation -0.08.
+   Frame: `01-test-road-sodium-lamps-neutral-ambient.jpg` in that folder.
+2. **Scale.** The Beltway's length is right (11.5 km against 14.8 km for the real loop the No Hesi map copies). Lanes are
+   14 studs = 3.92 m: 7 % over a real US lane and 21 % over the reference's. 12 studs reads right.
+3. **Camera.** In the recording the car is about 6 % of the screen width at 170 mph. Ours is about 14 % at 67 mph.
+4. **HUD.** The recording shows a thin rank bar, one score pill, a column of small icons and a thin speed bar while
+   driving. Ours shows seven boxed panels, about a fifth of the screen. This is the owner's "vibe coded" complaint in numbers.
+5. All Beltway corners are 2,000 studs or more. The reference mixes long sweepers with tighter bends.
