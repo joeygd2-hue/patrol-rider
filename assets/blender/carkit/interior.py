@@ -75,7 +75,7 @@ class Cabin:
     seat_y, seat_z, seat_w, seat_x = 470, 1530, 520, 370                   # cushion height at the hip, hip z
     back, head = 24.0, 1165                                                # backrest angle, top of the head restraint
     floor, tunnel_w, console_y = 255, 250, 590
-    rear_seat, rear_z = True, 2380
+    rear_seat, rear_z, shelf = True, 2380, None                            # shelf: rear corner (x, y, z) of the parcel shelf, keep it below the boot lid
     screen, cluster = (268, 108), (300, 112)
     cowl = (575, 690)                                                      # z of the windscreen base: centre, corner
     accent, seat_color, seat_mid, trim = (206, 96, 34), (30, 30, 33), (206, 96, 34), CARBON
@@ -83,7 +83,7 @@ class Cabin:
     bright, bolster, wheel_style = SILVER, 1.0, 'sport'                    # colour of the thin trim lines; seat shape; steering wheel
     layout, upper, lower = 'sport', TOP, LOW                               # 'police': equipment console, computer mount, partition
     kit = None                                                             # module with its own dash, console, wheel and lever (exotic.py)
-    line_from, line_z = 960, 560                                           # the inside of the body is lined above this height, behind this z
+    line_from, line_z, line_to = 960, 560, 1e9                             # the inside of the body is lined above this height, between these z
     partition = 0                                                          # z of the partition behind the front seats, 0 = none
 
     def __init__(self, **k):
@@ -252,13 +252,14 @@ def tub(c, z_end=2700):
         g = grid([[(s * X, y, c.dash_z0 + 20), (s * X, y, z_end)] for y in (c.belt + 10, f - 10)], LOW); out.append(g if g.N[:, 0].mean() * s < 0 else g.flipped())
         q = grid([[(s * (X - 6), c.belt + 40, 2000), (s * (X - 60), c.belt + 60, z_end)], [(s * (X - 40), c.belt - 30, 2000), (s * (X - 110), c.belt - 10, z_end)], [(s * (X - 40), f + 100, 2000), (s * (X - 110), f + 100, z_end)]], SOFT); out.append(q if q.N[:, 0].mean() * s < 0 else q.flipped())
         out.append(plate(rrect(150, 210, 16, 2), 8, (s * (c.seat_x + 0), f + 6, c.dash_z1 + 130), rot('x', -90), (28, 28, 31), 2))
-    if c.rear_seat: g = grid([[(-X, c.belt + 40, z_end - 90), (X, c.belt + 40, z_end - 90)], [(-X + 120, c.belt + 92, 3420), (X - 120, c.belt + 92, 3420)]], (22, 22, 24)); out.append(g if g.N[:, 1].mean() > 0 else g.flipped())
+    e = c.shelf or (X - 120, c.belt + 92, 3420)
+    if c.rear_seat: g = grid([[(-X, c.belt + 40, z_end - 90), (X, c.belt + 40, z_end - 90)], [(-e[0], e[1], e[2]), e]], (22, 22, 24)); out.append(g if g.N[:, 1].mean() > 0 else g.flipped())
     return out
 
 
-def lining(base, holes, inset=30, color=(40, 40, 43), y0=960, z0=560):
+def lining(base, holes, inset=30, color=(40, 40, 43), y0=960, z0=560, z1=1e9):
     """Headliner and pillar trims: the body above the belt, moved inwards, without the window openings."""
-    m = base.keep((base.centers()[:, 1] > y0) & (base.centers()[:, 2] > z0))
+    m = base.keep((base.centers()[:, 1] > y0) & (base.centers()[:, 2] > z0) & (base.centers()[:, 2] < z1))
     for f, where in holes:
         if len(m.F): m = cut(m, f, size=90, where=where)[1]
     r = m.inset(inset).flipped().color(rgb(color)); return [r, r.mirrored()]
@@ -331,7 +332,7 @@ def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=27
     if c.partition: st += partition(c, c.partition)
     for side in (-1, 1): st += seat(c, side)
     if c.rear_seat: st += rear_bench(c)
-    if base is not None: st += lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z)
+    if base is not None: st += lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z, z1=c.line_to)
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
     t, b = pedals(); lev = np.array([-28., c.console_y + 12, c.dash_z1 + 215]) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)

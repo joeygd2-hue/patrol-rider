@@ -68,6 +68,14 @@ class Builder:
             return ok
         return f
 
+    # ---- shape
+    def arch_lip(self, poly, width, turn, crest=3.0, box=None, size=24):
+        """Ridge at `width` mm around a wheel arch (z, y outline); from there the body turns in by `turn` mm down to the opening."""
+        f = self.region('side', poly); m = refine(self.shell, lambda m: f(m) - width, size, reach=width * .9, where=self.zone((1, 0, 0), .2, box)); m = m.copy(); d = f(m); on = (m.N[:, 0] > .2) & (d < width * 2.2)
+        if box is not None:
+            for a in range(3): on &= (m.V[:, a] > box[2 * a]) & (m.V[:, a] < box[2 * a + 1])
+        m.V[:, 0] += on * np.where(d < width, crest - (turn + crest) * (1 - np.maximum(d, 0) / width), crest * np.clip(1 - (d - width) / (width * 1.2), 0, 1) ** 2); g = Mesh(m.V, m.F); m.N[on] = g.N[on]; self.shell = m; self.base = m.copy()
+
     # ---- parts
     def put(self, name, *meshes, color=None):
         for m in meshes:
@@ -236,14 +244,34 @@ def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
 
 
-def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28)):
-    """Honeycomb grille cut into a surface patch: bars with walls going in."""
+def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28), flat=1.0):
+    """Honeycomb grille cut into a surface patch: bars with walls going in. flat > 1: cells wider than high."""
     h = cell * np.sqrt(3) / 2; n = np.array([(1, 0), (.5, np.sqrt(3) / 2), (.5, -np.sqrt(3) / 2)])
     def f(m):
-        p = m.V[:, list(axes)]; best = np.full(len(p), 1e9)
+        p = m.V[:, list(axes)] * (1, flat); best = np.full(len(p), 1e9)
         for off in (np.zeros(2), np.array([cell / 2, h])): q = p - off; q = q - np.stack([np.round(q[:, 0] / cell) * cell, np.round(q[:, 1] / (2 * h)) * 2 * h], 1); best = np.minimum(best, np.abs(q @ n.T).max(1))
         return cell / 2 - bar / 2 - best
     fine = refine(patch, lambda m: np.zeros(len(m.V)), bar * 2); b, _, e, _ = cut(fine, f, size=size); return join(b, wall(b, e, depth)).color(rgb(color))
+
+
+def hexes(patch, cell=50.0, bar=5.0, depth=12.0, flat=1.0, axes=(0, 1), color=(26, 26, 28), margin=.55, walls=True):
+    """Honeycomb built cell by cell behind an opening: 16 triangles a cell (8 without walls), a tenth of what `honeycomb` needs. Cells share
+    their front bars; the walls that face down are left out, nobody looks at a grille from below. Cells at the rim run on
+    behind the body, so the opening's wall must reach deeper than the patch. flat > 1: cells wider than high."""
+    from scipy.spatial import cKDTree
+    i, j = axes; k = 3 - i - j; Q = refine(patch, lambda m: np.zeros(len(m.V)), cell * .5, reach=1e9).V; o = Q[:, [i, j]].mean(0); t = lambda p: np.stack([(p[:, 0] - o[0]) ** a * (p[:, 1] - o[1]) ** b / 300. ** (a + b) for a in range(4) for b in range(4 - a)], 1)
+    q = np.linalg.lstsq(t(Q[:, [i, j]]), Q[:, k], rcond=None)[0]; way = -np.sign(patch.N[:, k].mean()); h = cell * np.sqrt(3) / 2 / flat; lo, hi = Q[:, [i, j]].min(0) - cell, Q[:, [i, j]].max(0) + cell
+    C = np.array([(c * cell + (r % 2) * cell / 2, r * h) for r in range(int(lo[1] // h), int(hi[1] // h) + 2) for c in range(int(lo[0] // cell), int(hi[0] // cell) + 2)]); C = C[cKDTree(Q[:, [i, j]] * (1, flat)).query(C * (1, flat))[0] < cell * margin]
+    a = np.pi / 6 + np.arange(6) * np.pi / 3; H = np.stack([np.cos(a), np.sin(a) / flat], 1) * cell / np.sqrt(3); s = 1 - bar / cell; at = {tuple(np.round(c, 1)): n for n, c in enumerate(C)}; near = lambda c, e: at.get(tuple(np.round(c + H[e % 6] + H[(e + 1) % 6], 1)))
+    P = np.concatenate([(C[:, None] + H * r).reshape(-1, 2) for r in (s, s, 1)]); X = np.zeros((len(P), 3)); X[:, i], X[:, j] = P.T; X[:, k] = t(P) @ q + way * np.repeat([0, depth, 0], 6 * len(C)); V, F, w = X, [], 6 * len(C)
+    for n, c in enumerate(C):
+        for e in range(6):
+            f = (e + 1) % 6; p, r, b, d = 6 * n + e, 6 * n + f, near(c, e), near(c, e - 1)
+            if b is None: F += [(2 * w + p, 2 * w + r, r), (2 * w + p, r, p)]
+            elif b > n: F += [(6 * b + (e + 4) % 6, 6 * b + (e + 3) % 6, r), (6 * b + (e + 4) % 6, r, p)]
+            if b is not None and d is not None and n < min(b, d): F.append((p, 6 * d + (e + 2) % 6, 6 * b + (e + 4) % 6))
+            if walls and (H[e] + H[f])[1] < 1e-6: F += [(p, r, w + r), (p, w + r, w + p)]
+    F = np.array(F); used, F = np.unique(F, return_inverse=True); V, F = V[used], F.reshape(-1, 3); g = np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]])[k]; m = Mesh(V, F if g * way < 0 else F[:, ::-1]); from surf import facet; return facet(m, 30).color(rgb(color))
 
 
 def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):

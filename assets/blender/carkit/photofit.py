@@ -4,6 +4,7 @@ A `cars/<id>_fit.json` holds, in pixels of the reference photos (the photos them
   dims    {"wb": .., "track_f": .., "track_r": .., "tyre_f": radius, "tyre_r": .., "width": .., "height": .., "length": .., "front": overhang}
   photos  {"S": {"file": "side.jpg", "size": [w, h], "side": -1, "focal": px or null, "eye": [x, y, z], "at": [x, y, z], "pp": [u, v] optional}, ...}
           side: -1 when the photo shows the car's left side, +1 for the right side. eye / at: rough guess in mm, x > 0 = car right.
+          centre: how firmly the optical centre is held at half height (default 2.5); use about 1 for photos cropped to a wide strip.
           drop: mm by which this car sits lower than standard (tyres fill the arches); wheel points are not moved by it.
           focal: from the EXIF data = f_mm / sensor_width_mm * full_width_px * (photo width / original width); null when unknown.
   points  {"name": {"guess": [x, y, z], "fix": [x|null, y|null, z|null] optional, "S": [u, v], "F": [u, v], "F2": [u, v]}}
@@ -59,7 +60,7 @@ def solve(path):
     def priors(x):
         r = []; K = x[:8 * nc].reshape(nc, 8); P = x[8 * nc:].reshape(-1, 3) * 1000
         for k, p in enumerate(phs):
-            r.append(K[k, 7] * 2.5); r.append((K[k, 0] * 1000 / PH[p]['focal'] - 1) * 140 if PH[p].get('focal') else 0.); eye = -Ro.from_rotvec(K[k, 1:4]).as_matrix().T @ K[k, 4:7] * 1000; r.append((eye[1] - PH[p]['eye'][1]) / 500)
+            r.append(K[k, 7] * PH[p].get('centre', 2.5)); r.append((K[k, 0] * 1000 / PH[p]['focal'] - 1) * 140 if PH[p].get('focal') else 0.); eye = -Ro.from_rotvec(K[k, 1:4]).as_matrix().T @ K[k, 4:7] * 1000; r.append((eye[1] - PH[p]['eye'][1]) / 500)
         for i, n in enumerate(names):
             for q, v in enumerate(PT[n].get('fix') or ()):
                 if v is not None: r.append((P[i, q] - v) / tol(n, q))
