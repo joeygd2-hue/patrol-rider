@@ -33,7 +33,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | World in-engine checklist | doing | on-foot items done; driving items blocked until there is a car; rain fails visually |
 | Visual baseline and top-ten problems | verified | report section 6; repeat the same views after track A |
 | Lighting / atmosphere / post-processing tuning by eye | todo | after track A1 lands |
-| Build current `main` locally | blocked | Rojo not installed; waiting for the owner to approve the install |
+| Build current `main` locally | verified | Rojo 7.8.1 in `tools\bin\`; first boot on a Rojo build clean at `2dfb736`. `docs/studio/2026-12-22-rojo-first-boot.md` |
 | Blender: `sentinel` | todo | mesh contract v1 |
 | Blender: `outrider`, `warden`, `vantor` | todo | |
 | Blender: wheels, lightbars, push bar | todo | |
