@@ -28,6 +28,12 @@ local num = Check.numberRange
 -- A vehicle loadout: slot id -> option id (see Config/Customization).
 local loadout = Check.map(Check.id(32), Check.id(48), 40)
 
+-- Tuning stages (category id -> 0..4) and style values (option id -> value).
+local stages = Check.map(Check.id(24), int(0, 4), 12)
+local style = Check.map(Check.id(24), Check.id(16), 24)
+local buildIndex = int(1, 12)
+local buildName = Check.string(20)
+
 -- Partial settings update; values are validated per key by SettingsService.
 local settingsPatch = Check.map(Check.id(32), function(value: any): boolean
 	local kind = type(value)
@@ -71,6 +77,47 @@ local defs: { [string]: RemoteDef } = {
 	ApplyLoadout = { kind = "Function", from = "Client", args = { id, loadout }, rate = 2, burst = 4 },
 	-- (vehicleId, text) -> ok, filteredText?   (text is filtered server-side)
 	SetPlateText = { kind = "Function", from = "Client", args = { id, Check.string(8) }, rate = 0.5, burst = 2 },
+
+	-- (vehicleId, categoryId, stage) -> ok, errorCode?   buys and fits a part
+	PurchaseTuning = {
+		kind = "Function",
+		from = "Client",
+		args = { id, Check.id(24), int(1, 4) },
+		rate = 2,
+		burst = 4,
+	},
+	-- (vehicleId, stages) -> ok, errorCode?   fits owned stages (0 = stock)
+	SetTuning = { kind = "Function", from = "Client", args = { id, stages }, rate = 2, burst = 6 },
+	-- (vehicleId, style) -> ok, errorCode?   Config/VehicleStyle values
+	SetStyle = { kind = "Function", from = "Client", args = { id, style }, rate = 2, burst = 6 },
+
+	-- Saved builds. (vehicleId, index 1..n; n + 1 adds one, name) -> ok, errorCode | name
+	SaveBuild = { kind = "Function", from = "Client", args = { id, buildIndex, buildName }, rate = 1, burst = 3 },
+	RenameBuild = { kind = "Function", from = "Client", args = { id, buildIndex, buildName }, rate = 1, burst = 3 },
+	-- (vehicleId, index) -> ok, errorCode?
+	LoadBuild = { kind = "Function", from = "Client", args = { id, buildIndex }, rate = 1, burst = 3 },
+	DeleteBuild = { kind = "Function", from = "Client", args = { id, buildIndex }, rate = 1, burst = 3 },
+	-- (vehicleId, index) -> ok, code | errorCode
+	ShareBuild = { kind = "Function", from = "Client", args = { id, buildIndex }, rate = 0.3, burst = 2 },
+	-- (code as typed) -> ok, Types.PublicBuild | errorCode
+	FindBuild = { kind = "Function", from = "Client", args = { Check.string(16) }, rate = 0.5, burst = 3 },
+	-- () -> ok, { Types.PublicBuild }   cars out on this server
+	ListBuilds = { kind = "Function", from = "Client", args = {}, rate = 0.5, burst = 2 },
+	-- (vehicleId, PublicBuild.source, buyMissing) -> ok, errorCode?
+	ApplyBuild = {
+		kind = "Function",
+		from = "Client",
+		args = { id, Check.string(32), Check.boolean() },
+		rate = 0.5,
+		burst = 2,
+	},
+
+	-- () -> ok, errorCode?   parks the player's car for the customisation bay
+	EnterBay = { kind = "Function", from = "Client", args = {}, rate = 0.5, burst = 2 },
+	-- Puts it back outside the bay door with the player at the wheel.
+	LeaveBay = { kind = "Event", from = "Client", args = {}, rate = 0.5, burst = 2 },
+	-- (vehicleId) -> ok, errorCode | seconds   a timed drive in any car
+	TestDrive = { kind = "Function", from = "Client", args = { id }, rate = 0.2, burst = 1 },
 
 	-- (stage 0..3, tone id) emergency lighting stage + siren tone of own vehicle
 	SetEmergency = { kind = "Event", from = "Client", args = { int(0, 3), id }, rate = 6, burst = 12 },

@@ -132,6 +132,16 @@ local function barSpecs(kind: string, width: number): { ModuleSpec }
 	return specs
 end
 
+-- Width of the full-size roof bars on a car, studs. Pure.
+function Lightbar.width(g: Layout): number
+	return math.min(g.gw * 0.8, 5.2)
+end
+
+-- Where a part-built car carries its roof bar (build space). Pure.
+function Lightbar.mount(g: Layout): CFrame
+	return CFrame.new(0, g.H, g.wsTop + (g.rgTop - g.wsTop) * 0.35)
+end
+
 -- Builds a roof bar (or visor) into `parent`. `mount` is the roof-top centre
 -- in build space (LookVector forward); `g` places the interior visor.
 -- Returns the number of parts made. Never yields.
@@ -152,7 +162,7 @@ function Lightbar.build(kit: Kit, parent: Instance, kind: string, mount: CFrame,
 		end
 		return count
 	end
-	local width = math.min(g.gw * 0.8, 5.2)
+	local width = Lightbar.width(g)
 	if kind == "classic" then
 		Kit.part(
 			kit,

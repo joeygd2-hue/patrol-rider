@@ -211,9 +211,9 @@ return function(t)
 			start()
 			local def = Catalog.get("sentinel")
 			local loadout = Customization.defaultLoadout(def)
-			for id, item in Customization.items or {} do
-				if item.slot == "pushbar" and item.visual and item.visual.pushbar == "bar" then
-					loadout.pushbar = id
+			for _, item in Customization.itemsForSlot("pushbar", def) do
+				if item.visual and item.visual.pushbar == "bar" then
+					loadout.pushbar = item.id
 				end
 			end
 			local model = spawnCar(nil, loadout)
@@ -226,6 +226,11 @@ return function(t)
 			local chassisY = def.body.rideHeight + (def.body.height - def.body.rideHeight) / 2
 			expect(at.Y + chassisY - module.Size.Y / 2).toBeNear(5.2, 0.02) -- LightbarMount height
 			expect(at.Z).toBeNear(0.2, 0.02)
+			local push = model.MeshCar:FindFirstChild("PushBar")
+			expect(push).never.toBeNil()
+			local nose = Controller.get(model).set.hits.noseMid.Z
+			local z = chassis.CFrame:PointToObjectSpace(push.CFrame.Position).Z
+			expect(z + push.Size.Z / 2).toBeLessThan(nose)
 		end)
 
 		t.it("wheels follow the hubs; left ones face out; calipers do not spin", function()
@@ -349,6 +354,31 @@ return function(t)
 			expect(#visibleBuilt(model, Controller.get(model))).toBe(0)
 			expect(model.MeshCar.Body_roof.Color).toEqual(Color3.fromRGB(200, 180, 140))
 		end)
+	end)
+
+	t.it("a garage style colours the mesh and brings its bolt-ons", function()
+		start()
+		local StyleApply = env.require("ReplicatedStorage/Shared/Vehicle/StyleApply")
+		for _, display in { true, false } do
+			local model, def = spawnCar({ display = display })
+			track(model)
+			settle()
+			local loadout = Customization.defaultLoadout(def)
+			local style = { paint = "12AB34", rimColor = "AA2211", spotlight = "both" }
+			StyleApply.dress(model, def, loadout, style, {})
+			model:GetAttributeChangedSignal("Dressed"):Fire()
+			settle(0.1)
+			local painted, rims = 0, 0
+			for _, part in model.MeshCar:GetDescendants() do
+				if part:IsA("BasePart") and part.Color == Color3.fromHex("#12ab34") then
+					painted += 1
+				elseif part:IsA("BasePart") and part.Color == Color3.fromHex("#aa2211") then
+					rims += 1
+				end
+			end
+			expect(painted).toBeGreaterThan(0)
+			expect(#visibleBuilt(model, Controller.get(model))).toBe(0)
+		end
 	end)
 
 	t.describe("distance levels", function()
@@ -506,6 +536,133 @@ return function(t)
 		-- the beam starts between the mesh headlamps
 		local g = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry").layout(Catalog.get("sentinel").body)
 		expect(entry.road.headOrigins[1].Y + g.chassisY).toBeNear(2.6, 0.01)
+	end)
+
+	t.describe("police equipment", function()
+		-- a loadout with the wanted parts, whatever the shop calls them
+		local function loadoutWith(wanted)
+			local loadout = Customization.defaultLoadout(Catalog.get("sentinel"))
+			for slot, kind in wanted do
+				for _, item in Customization.itemsForSlot(slot, Catalog.get("sentinel")) do
+					if item.visual and item.visual[slot] == kind then
+						loadout[slot] = item.id
+					end
+				end
+			end
+			return loadout
+		end
+
+		local function named(model, name)
+			local out = {}
+			for _, part in meshParts(model) do
+				if part.Name == name then
+					table.insert(out, part)
+				end
+			end
+			return out
+		end
+
+		t.it("replaces the simple bar, push bar, lamps and spoiler and keeps the lights working", function()
+			Packs.install(env, "equipment", "kit_equipment")
+			start()
+			local wanted = { lightbar = "led", pushbar = "guard", spoiler = "wing", aux = "push" }
+			local model = spawnCar(nil, loadoutWith(wanted))
+			track(model)
+			settle(1)
+			expect(#env.warnings()).toBe(0)
+			local chassis = model.PrimaryPart
+			local lights, sides = 0, {}
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("Group") then
+					lights += 1
+					sides[d.Name] = d:GetAttribute("Side")
+					expect(d:IsA("MeshPart")).toBe(true)
+					expect(typeof(d:GetAttribute("OnColor"))).toBe("Color3")
+					expect(typeof(d:GetAttribute("OffColor"))).toBe("Color3")
+				end
+			end
+			expect(lights).toBe(6)
+			expect(sides).toEqual({ L1 = "L", L2 = "L", R1 = "R", R2 = "R", PushL = "L", PushR = "R" })
+			expect(model.Lightbar.L1.Parent).toBe(model.Lightbar)
+			-- the bar is as wide as the simple one and stands on the roof mount
+			local g = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry")
+				.layout(Catalog.get("sentinel").body)
+			local width = env.require("ReplicatedStorage/Shared/Vehicle/Lightbar").width(g)
+			local base = named(model, "led.Base")[1]
+			expect(base.Size.X).toBeNear(4.4 * width * 280 / 1240, 0.01)
+			local at = chassis.CFrame:PointToObjectSpace(base.CFrame.Position)
+			expect(at.Y + g.chassisY).toBeNear(5.2 + 0.2, 0.02)
+			expect(at.Z).toBeNear(0.2, 0.02)
+			expect(named(model, "led.Lens")[1].Transparency).toBeGreaterThan(0.5)
+			expect(#named(model, "led.W1")).toBe(1) -- clear optics, not driven
+			expect(named(model, "led.W1")[1]:GetAttribute("Group")).toBeNil()
+			-- push bar in front of the nose, lights on its cross plate
+			local push = named(model, "guard.Base")[1]
+			local nose = Controller.get(model).set.hits.noseMid.Z
+			local front = chassis.CFrame:PointToObjectSpace(push.CFrame.Position).Z + push.Size.Z / 2
+			expect(front).toBeLessThan(nose)
+			expect(front).toBeGreaterThan(nose - 0.6)
+			local lamp = chassis.CFrame:PointToObjectSpace(model.Lightbar.PushL.CFrame.Position)
+			expect(lamp.X).toBeNear(-95 / 280, 0.02)
+			-- the spoiler is painted, its feet are not
+			local look = Looks.resolve(loadoutWith(wanted))
+			expect(named(model, "wing.Paint")[1].Color).toEqual(look.paint)
+			expect(named(model, "wing.Base")[1]:GetAttribute("Skin")).toBe("vertex")
+			-- no simple part is left next to them
+			for _, d in model.MeshCar:GetDescendants() do
+				expect(d.Name == "PushBar" or d.Name == "Spoiler" or d.Name == "Housing").toBe(false)
+			end
+		end)
+
+		t.it("follows a loadout change and leaves with the mesh car", function()
+			Packs.install(env, "equipment", "kit_equipment")
+			start()
+			local model = spawnCar(nil, loadoutWith({ lightbar = "led" }))
+			track(model)
+			settle(1)
+			expect(#named(model, "led.Base")).toBe(1)
+			VehicleBuilder.applyLoadout(model, Catalog.get("sentinel"), loadoutWith({ lightbar = "classic" }))
+			model:GetAttributeChangedSignal("Loadout"):Fire()
+			settle()
+			expect(#named(model, "led.Base")).toBe(0)
+			-- the stand-in pack has no classic bar: the simple parts stay
+			expect(model.Lightbar:FindFirstChild("L1"):IsA("MeshPart")).toBe(false)
+			Controller.get(model):setLevel("off")
+			expect(#meshParts(model)).toBe(0)
+		end)
+
+		t.it("without the equipment pack the simple parts are used", function()
+			start()
+			local model = spawnCar(nil, loadoutWith({ lightbar = "led" }))
+			track(model)
+			settle(1)
+			expect(model.Lightbar.L1:IsA("MeshPart")).toBe(false)
+			expect(#env.warnings()).toBe(0)
+		end)
+	end)
+
+	t.it("the shipped equipment pack has every item the options offer", function()
+		local shipped = t.newEnv({ side = "client" })
+		local Library = shipped.require("ReplicatedStorage/Shared/Vehicle/Mesh/PackLibrary")
+		local pack = Library.get("kit_equipment")
+		expect(pack).never.toBeNil()
+		local wantedParts =
+			{ "led.Base", "led.Lens", "led.W1", "classic.Base", "beacon.Base", "beacon.B1", "visor.Base" }
+		for _, bar in { "led", "classic" } do
+			for _, module in { "L1", "L2", "R1", "R2" } do
+				table.insert(wantedParts, bar .. "." .. module)
+			end
+		end
+		for _, name in { "bar.Base", "guard.Base", "ram.Base", "lamp.Base", "lamp.Lamp", "visor.L1", "visor.R1" } do
+			table.insert(wantedParts, name)
+		end
+		for _, kind in { "lip", "ducktail", "wing", "roof" } do
+			table.insert(wantedParts, kind .. ".Paint")
+		end
+		for _, name in wantedParts do
+			expect(pack.byName[name] and name).toBe(name)
+		end
+		expect(pack.data.triangles).toBeLessThan(45000)
 	end)
 
 	t.it("accessories move onto the mesh's surfaces", function()

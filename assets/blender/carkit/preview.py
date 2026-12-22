@@ -6,7 +6,7 @@ import bpy, render  # noqa: E402
 from surf import join  # noqa: E402
 
 VIEWS = {'front': ((3700, 1250, -5200), (0, 560, 700), 60), 'rear': ((-4200, 1500, 8200), (0, 600, 2300), 60), 'side': ((-9500, 1000, 1450), (0, 650, 1450), 62), 'nose': ((1750, 850, -2700), (520, 480, -560), 50), 'tail': ((-2300, 1150, 5700), (-450, 640, 3500), 50), 'high': ((3400, 3100, -3300), (0, 500, 1300), 48)}
-p = argparse.ArgumentParser(); p.add_argument('cache'); p.add_argument('out'); p.add_argument('view'); p.add_argument('--paint', default='.55,.56,.58'); p.add_argument('--samples', type=int, default=16); p.add_argument('--size', default='1100,620'); p.add_argument('--threads', type=int, default=2); p.add_argument('--night', action='store_true'); p.add_argument('--red-signals', action='store_true'); p.add_argument('--doors', help='colour of the doors, for two-colour police paint'); a = p.parse_args()
+p = argparse.ArgumentParser(); p.add_argument('cache'); p.add_argument('out'); p.add_argument('view'); p.add_argument('--paint', default='.55,.56,.58'); p.add_argument('--samples', type=int, default=16); p.add_argument('--size', default='1100,620'); p.add_argument('--threads', type=int, default=2); p.add_argument('--night', action='store_true'); p.add_argument('--equip', help='police equipment to show, e.g. led,guard: a cache of equipment.py, a colon, item names'); p.add_argument('--red-signals', action='store_true'); p.add_argument('--doors', help='colour of the doors, for two-colour police paint'); a = p.parse_args()
 P, E, AX = pickle.load(open(a.cache, 'rb')); s = render.reset(); s.render.threads_mode = 'FIXED'; s.render.threads = a.threads; L = render.LOOK; s.cycles.max_bounces = 7; s.cycles.transparent_max_bounces = 10
 M = {k: render.material(k, L[k]) for k in ('glass', 'amber', 'tyre', 'rim')}; M['paint'] = render.material('paint', (tuple(map(float, a.paint.split(','))), .25, .1, 1, 0)); M['doors'] = render.material('doors', (tuple(map(float, (a.doors or a.paint).split(','))), .25, .1, 1, 0)); M['lamp'] = render.material('lamp', ((.9, .92, .95), .2, 0, 0, 3.0 if a.night else 1.5)); M['red'] = render.material('red', ((.8, .01, .01), .2, 0, 1, 3.0 if a.night else .5))
 M['trim'] = render.material('trim', ((0, 0, 0), .3, 0, .6, 0), True); M['cabin'] = render.material('cabin', ((0, 0, 0), .55, 0, .1, 0), True); M['metal'] = render.material('metal', ((0, 0, 0), .22, 1, 0, 0), True); M['screen'] = render.material('screen', ((.03, .10, .22), .2, 0, 0, 1.2)); M['plate'] = render.material('plate', ((.75, .76, .78), .4, 0, 0, 0))
@@ -23,6 +23,13 @@ def look(n):
     return 'cabin'
 
 
+if a.equip:   # as src/client/CarMesh/Equipment.luau places it
+    path, names = a.equip.split(':'); I = pickle.load(open(path, 'rb')); M['blue'] = render.material('blue', ((.02, .06, .95), .2, 0, 1, 2.5)); M['flash'] = render.material('flash', ((.9, .01, .01), .2, 0, 1, 2.5))
+    V = np.concatenate([m.V for n, (m, sp) in P.items() if n.startswith('Body') and sp != 'local']); nose = V[(V[:, 0] < 500) & (V[:, 1] > 330), 2].min(); tall = float(np.clip(V[V[:, 2] < nose + 420, 1].max() / 860, .75, 1.4))
+    for n in names.split(','):
+        at = np.asarray(E['LightbarMount'][0]) if n in ('led', 'classic', 'beacon') else np.asarray(E['SpoilerMount'][0]) if n in ('lip', 'ducktail', 'wing') else np.array([0, 0, nose - 28]); k = (1.12, 1, 1) if n in ('led', 'classic') else (1, tall, 1) if n in ('bar', 'guard', 'ram') else (1, 1, 1)
+        for q, m in I[n].items():
+            if q != 'Lens': render.add(n + q, m.transform(np.diag(k)).moved(at), M['paint' if q == 'Paint' else 'trim' if q == 'Base' else 'lamp' if q == 'W1' else 'flash' if q[0] in 'LB' else 'blue'])
 for n, (m, sp) in P.items():
     if n.startswith(('Wheel', 'Rear')) or sp == 'local' and n not in E:
         ax = 'F' if n.startswith('Wheel') else 'R'; q = m.moved(AX[ax]); render.add(n, join(q, q.mirrored()), M[look(n)])
@@ -31,6 +38,6 @@ for n, (m, sp) in P.items():
     else: render.add(n, join(m, m.mirrored()) if sp in ('half', 'lamp') else m, M[look(n)])
 render.studio(night=a.night)
 if a.view in ('eye', 'cabin'):
-    e = np.asarray(E['EyeDriver'][0]); c = render.camera(e, e + (30, -150, -760), 20) if a.view == 'eye' else render.camera((0, 1180, 1960), (-10, 830, 900), 20); c.data.clip_start = .02; l = bpy.data.lights.new('i', 'POINT'); l.energy = 9; l.shadow_soft_size = .3; o = bpy.data.objects.new('i', l); o.location = (0, -1.5, 1.2); bpy.context.collection.objects.link(o); s.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    e = np.asarray(E['EyeDriver'][0]); c = render.camera(e, e + (30, -150, -760), 20) if a.view == 'eye' else render.camera((0, e[1] + 55, e[2] + 190), (-10, e[1] - 290, e[2] - 860), 20); c.data.clip_start = .02; l = bpy.data.lights.new('i', 'POINT'); l.energy = 9; l.shadow_soft_size = .3; o = bpy.data.objects.new('i', l); o.location = (0, -1.5, 1.2); bpy.context.collection.objects.link(o); s.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
 else: render.camera(*VIEWS[a.view])
 render.shoot(os.path.abspath(a.out), tuple(map(int, a.size.split(','))), a.samples)

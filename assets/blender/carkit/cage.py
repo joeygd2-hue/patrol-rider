@@ -3,8 +3,9 @@
 A car gives: `sta` (z of the side stations), `rows` (bottom to belt: x, y and optional dz along z), `front` and `rear`
 (per row: x, y, z of four columns from the centre outwards) and `top` (per station: rail, two inner points, centre).
 """
+import hashlib, json, os
 import numpy as np
-from surf import Mesh, catmull_clark, fit_cage, pchip
+from surf import catmull_clark, fit_cage, Mesh, pchip, split_normals
 
 
 class Cage:
@@ -45,6 +46,18 @@ class Cage:
             for r in range(a, b): cr[(vid(r, q), vid(r + 1, q))] = s
         self.P, self.Q, self.crease = P, Q, cr
 
+    # ---- result of cagefit.py: fitted points for exactly these tables
+    def _file(self, car): return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cars', car + '_cage.json')
+
+    def _key(self): return hashlib.md5(np.round(self.P, 3).tobytes()).hexdigest()[:12]
+
+    def save(self, car, P): json.dump({'tables': self._key(), 'P': np.round(P, 1).tolist()}, open(self._file(car), 'w')); print('wrote', car + '_cage.json')
+
+    def load(self, car):
+        d = json.load(open(self._file(car)))
+        if d['tables'] != self._key(): raise SystemExit(f'the tables of {car} changed: run python cagefit.py {car}')
+        self.P = np.array(d['P'], float); self.P[np.abs(self.P[:, 0]) < 1, 0] = 0; n = self.band.shape[0] * self.band.shape[1]; self.band, self.top = self.P[:n].reshape(self.band.shape), self.P[n:].reshape(self.top.shape); return self
+
     def full(self):
         """Mirrored cage; the centre points (x = 0) are shared."""
         P, Q, cr = self.P, self.Q, self.crease; n = len(P); mid = np.abs(P[:, 0]) < 1e-6; m = np.where(mid, np.arange(n), 0); k = n
@@ -54,13 +67,14 @@ class Cage:
         return np.concatenate([P, P2]), np.concatenate([Q, m[Q][:, ::-1]]), {**cr, **{(m[a], m[b]): s for (a, b), s in cr.items()}}
 
     def surface(self, levels=2, fit=True, shape=None):
-        """Smooth half body (x >= 0) as a Mesh with clean normals. `shape` may move the points of the full surface."""
+        """Smooth half body (x >= 0) as a Mesh with clean normals. `shape` may move the points of the full surface.
+        A crease of 3 or more is also a hard line in the shading."""
         P, Q, cr = self.full(); C = fit_cage(P, Q, cr, levels, rounds=14, relax=.8) if fit else P
-        S, q = catmull_clark(C, Q, cr, levels); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); m = Mesh(S, T)
+        S, q, hard = catmull_clark(C, Q, cr, levels, left=True); T = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); m = Mesh(S, T)
         side = np.abs(m.V[:, 0]) > np.abs(m.V[:, 0]).max() * .9
         if (m.N[side, 0] * m.V[side, 0]).sum() < 0: q = q[:, ::-1]
         a, b, c, d = (S[q[:, i]] for i in range(4)); short = np.linalg.norm(a - c, axis=1) <= np.linalg.norm(b - d, axis=1)
         T = np.concatenate([q[short][:, [0, 1, 2]], q[short][:, [0, 2, 3]], q[~short][:, [0, 1, 3]], q[~short][:, [1, 2, 3]]])
         if shape is not None: S = shape(S, Mesh(S, T).N)
-        m = Mesh(S, T); h = m.keep(m.centers()[:, 0] > 0); h.V[np.abs(h.V[:, 0]) < 1e-3, 0] = 0; h.N[h.V[:, 0] == 0, 0] = 0
+        m = Mesh(S, T); m = split_normals(m, hard) if hard else m; h = m.keep(m.centers()[:, 0] > 0); h.V[np.abs(h.V[:, 0]) < 1e-3, 0] = 0; h.N[h.V[:, 0] == 0, 0] = 0
         h.N /= np.linalg.norm(h.N, axis=1, keepdims=True); self.fitted = C; return h

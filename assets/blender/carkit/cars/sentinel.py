@@ -140,7 +140,7 @@ def build(levels=2):
     B.seam('side', [(1300, 1420), (1365, 1437), (1508, 1459), (1670, 1467), (1874, 1469), (2112, 1465), (2446, 1444), (2560, 1420), (2700, 1392)], 4, B.zone((1, 1, 0), .2, (450, 700, 1370, 1475, 1250, 2760)), 6, 60) if False else None
 
     # grille: raised surround, honeycomb
-    fz = B.zone((0, 0, -1), .1, (-1, 1000, 280, 900, -1100, -480)); gr = ref(GRILLE, 5); a, _ = B.opening(B.region('F', gr), fz, 60, size=30, wall_color=GLOSS); ring, mid, er, _ = cut(a, lambda m, f=B.region('F', gr, -5.5): -f(m), size=30); q = ring.inset(-7); B.put('Trim', q, wall(q, er, 40), color=(30, 30, 32)); B.put('Trim', honeycomb(mid.inset(12), 46, 9, 24, 18)); B.put('Trim', mid.inset(52), color=(6, 6, 7))
+    fz = B.zone((0, 0, -1), .1, (-1, 1000, 280, 900, -1100, -480)); gr = ref(GRILLE, 5); a, _ = B.opening(B.region('F', gr), fz, 60, size=30, wall_color=GLOSS); ring, mid, er, _ = cut(a, lambda m, f=B.region('F', gr, -5.5): -f(m), size=30); q = ring.inset(-7); B.put('Trim', q, wall(q, er, 40), color=(30, 30, 32)); B.put('Trim', honeycomb(mid.inset(12), 46, 9, 24, 12)); B.put('Trim', mid.inset(56), color=(6, 6, 7))
 
     # headlamp and marker lamp under one opening
     lamp = ref(LAMP, 4); lz = B.zone((.5, .2, -.8), -.1, (330, 1000, 590, 830, -980, -430)); a, _ = B.opening(B.region('F', lamp), lz, 34, size=30, wall_color=GLOSS); core, rim, _, _ = cut(a.inset(4), B.region('F', lamp, -2.2), size=30); B.put('Trim', rim, color=GLOSS)

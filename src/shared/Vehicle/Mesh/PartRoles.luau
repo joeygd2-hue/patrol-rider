@@ -111,6 +111,20 @@ function PartRoles.get(name: string): Role?
 	return roles[name]
 end
 
+-- Roles for the police equipment pack (parts called "<item>.<piece>"): `Paint`
+-- takes the body colour, `Lens` is clear, `Base` keeps its baked colours, every
+-- other piece is a light (its look comes from the part it stands for).
+function PartRoles.equipment(piece: string): Role
+	if piece == "Paint" then
+		return role("body", "paint", { panel = "spoiler", shadow = true })
+	elseif piece == "Lens" then
+		return role("body", "vertex", { material = Enum.Material.Glass, reflectance = 0.1 })
+	elseif piece == "Base" then
+		return role("body", "vertex", { reflectance = 0.08, shadow = true })
+	end
+	return role("light", "light", { material = Enum.Material.Glass })
+end
+
 -- Colour skin for a mesh with or without baked vertex colours: a coloured
 -- steering wheel keeps its colours, a plain one takes the loadout's.
 function PartRoles.skinFor(found: Role, hasColors: boolean): string
