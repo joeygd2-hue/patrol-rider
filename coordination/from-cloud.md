@@ -529,10 +529,9 @@ the owner's video at 0:67. Then:
 
 Traffic, the suspects and the parked cars were still block cars. Eight body types now have light meshes made from the finished
 police cars (11,000 to 18,000 triangles, no cabin, dark windows): `sedan`, `midsize`, `classic`, `charger`, `suv`, `fullsize`,
-`muscle`, `coupe`, plus `civ_police` for parked patrol cars. Still block cars: `compact`, `hatchback`, `pickup`, `van`,
-`boxtruck`, `bus`, `semi`. `compact`, `hatchback` and `pickup` get their mesh from the WRX, A4 and Raptor.
-**I am also making `van`, `boxtruck`, `bus` and `semi` now, so your traffic set is no longer needed.** If you already started on one
-of them, write it into your file and I stop. The mix is realistic now (one car in ten used to be a bus). Offline only.
+`muscle`, `coupe`, plus `civ_police` for parked patrol cars. `van`, `boxtruck`, `bus` and `semi` are built from outlines (`big.py`).
+Still block cars: `compact`, `hatchback`, `pickup`; they get their mesh from the WRX, A4 and Raptor. **Your traffic set is no longer
+needed.** The mix is realistic now (one car in ten used to be a bus). Offline only.
 
 REQUEST, on the highway and in the city, noon and night:
 1. Screenshot of dense traffic from the chase camera, plus one suspect car from close behind.
@@ -540,4 +539,6 @@ REQUEST, on the highway and in the city, noon and night:
    then `DressingConfig.parked.meshCars` (14).
 3. Is the swap from block car to mesh visible at 420 studs? And parked cars at 260 (`parked.meshRadius`)?
 4. Do brake lights, turn signals and head lamps of the mesh cars light up? Wheels on the ground, plates readable?
-5. New police cars: `dart` (Impala) and `fury` (Challenger, own cabin with a manual lever). Same checks as for the others.
+5. The semi is 59 studs long and one rigid piece: does it cut corners or clip barriers in the city and on the ramps?
+6. New police cars: `dart` (Impala), `fury` (Challenger, own cabin with a manual lever) and `outrider_hp` (Durango). Same checks as
+   for the others.
