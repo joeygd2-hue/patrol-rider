@@ -107,6 +107,8 @@ susp_thump_1,vehicle/susp_thump_1.ogg,effects,False,0.43,5719,2,upload,618d6777c
 susp_thump_2,vehicle/susp_thump_2.ogg,effects,False,0.43,5751,2,upload,9544b9471d6eb2c2c1bb85ed3d931a6d202fd5ee59621a1a6d696d56ed9ada58,synthetic
 impact_light,vehicle/impact_light.ogg,effects,False,0.745,9603,2,upload,85f68c540b8e711a53bc0a4753194b67a12e46d374185802ed641d005d4b8c13,synthetic
 impact_heavy,vehicle/impact_heavy.ogg,effects,False,1.68,18064,2,upload,65b7a460e117d916388a20a06ddc40738a61c5c17a732a9edf90d4f312f86a69,synthetic
+signal_tick,vehicle/signal_tick.ogg,effects,False,0.1,4348,2,upload,f60b9abfaa9d44f39432578bb6794a3f48093b84c8de953343a105d65ba440e5,synthetic
+signal_tock,vehicle/signal_tock.ogg,effects,False,0.1,4320,2,upload,208f027d3b3ce301a0f8c4bde3da51f823988f9d4c279358fe95a27430d5b398,synthetic
 radio_static,radio/radio_static.ogg,radio,True,4.0,38908,2,upload,ebebd8b4868b75d579c6f3f07da186855a51f3060b11f31f6fb1b749fd972d1e,synthetic
 radio_click,radio/radio_click.ogg,radio,False,0.052,4020,2,upload,4645feab07377b91aae2477e930eaaac46e65f39f018ae70d18a4cff2671011c,synthetic
 radio_ack,radio/radio_ack.ogg,radio,False,0.25,4361,2,upload,4ac62d1193c997e1529d0e161ec0837ee978f7254f51eeb46ce2d10bc72785a3,synthetic

@@ -129,6 +129,8 @@ local AudioManifest: { [string]: Entry } = {
 	["impact_light"] = { asset = 0, bus = "effects", loop = false, baseVolume = 0.7, file = "vehicle/impact_light.ogg" },
 	["impact_medium"] = { asset = 0, bus = "effects", loop = false, baseVolume = 0.8, file = "vehicle/impact_medium.ogg" },
 	["impact_heavy"] = { asset = 0, bus = "effects", loop = false, baseVolume = 0.9, file = "vehicle/impact_heavy.ogg" },
+	["signal_tick"] = { asset = 0, bus = "effects", loop = false, baseVolume = 0.5, file = "vehicle/signal_tick.ogg" },
+	["signal_tock"] = { asset = 0, bus = "effects", loop = false, baseVolume = 0.42, file = "vehicle/signal_tock.ogg" },
 	["radio_static"] = { asset = 0, bus = "radio", loop = true, baseVolume = 0.35, file = "radio/radio_static.ogg" },
 	["radio_squelch"] = { asset = 0, bus = "radio", loop = false, baseVolume = 0.6, file = "radio/radio_squelch.ogg" },
 	["radio_click"] = { asset = 0, bus = "radio", loop = false, baseVolume = 0.6, file = "radio/radio_click.ogg" },

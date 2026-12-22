@@ -217,6 +217,46 @@ return function(t)
 				stage = 1,
 			})
 			expect(s.indicatorL and s.indicatorR).toBe(true)
+			-- the driver's signal wins over the hazards of a light pattern
+			s = Controller.lampStates({
+				speed = 0,
+				accel = 0,
+				night = false,
+				frame = { IL = true, IR = true },
+				stage = 1,
+				signalL = true,
+				signalR = false,
+			})
+			expect(s.indicatorL).toBe(true)
+			expect(s.indicatorR).toBe(false)
+		end)
+
+		t.it("turn signals flash one side, hazard lights both, starting at once", function()
+			local model = car(1008, "standard", 0)
+			Controller.Start(Controller)
+			local lamps = model.Lamps
+			local function lit()
+				local out = {}
+				for _, name in { "IndicatorFL", "IndicatorFR", "IndicatorRL", "IndicatorRR" } do
+					table.insert(out, if isOn(lamps[name]) then "x" else ".")
+				end
+				return table.concat(out)
+			end
+			Controller.update(10, 0.1)
+			expect(lit()).toBe("....")
+			model:SetAttribute("TurnSignal", "right")
+			Controller.update(10.2, 0.1)
+			expect(lit()).toBe(".x.x")
+			Controller.update(10.6, 0.1) -- 0.4 s later: dark half
+			expect(lit()).toBe("....")
+			Controller.update(11.0, 0.1)
+			expect(lit()).toBe(".x.x")
+			model:SetAttribute("TurnSignal", "hazard")
+			Controller.update(11.1, 0.1)
+			expect(lit()).toBe("xxxx")
+			model:SetAttribute("TurnSignal", "off")
+			Controller.update(11.2, 0.1)
+			expect(lit()).toBe("....")
 		end)
 
 		t.it("brake and reverse lamps follow the car's velocity", function()

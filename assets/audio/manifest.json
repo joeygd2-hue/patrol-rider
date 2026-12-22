@@ -1547,6 +1547,34 @@
    "sha256": "65b7a460e117d916388a20a06ddc40738a61c5c17a732a9edf90d4f312f86a69"
   },
   {
+   "id": "signal_tick",
+   "bus": "effects",
+   "loop": false,
+   "volume": 0.5,
+   "ref_rpm": null,
+   "file": "vehicle/signal_tick.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 4410,
+   "sha256": "f60b9abfaa9d44f39432578bb6794a3f48093b84c8de953343a105d65ba440e5"
+  },
+  {
+   "id": "signal_tock",
+   "bus": "effects",
+   "loop": false,
+   "volume": 0.42,
+   "ref_rpm": null,
+   "file": "vehicle/signal_tock.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "origin": "synthetic",
+   "sources": [],
+   "samples": 4410,
+   "sha256": "208f027d3b3ce301a0f8c4bde3da51f823988f9d4c279358fe95a27430d5b398"
+  },
+  {
    "id": "radio_static",
    "bus": "radio",
    "loop": true,

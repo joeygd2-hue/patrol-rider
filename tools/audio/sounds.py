@@ -246,6 +246,19 @@ def click(name: str, f: float = 2200, ms: float = 25) -> np.ndarray:
     return dsp.fade(x, 0, 5)
 
 
+def relay(name: str, pitch: float = 1.0) -> np.ndarray:
+    """Small relay behind the dash: a dry contact click, then the plastic housing ringing for a moment."""
+    r = dsp.rng(name)
+    n = int(SR * 0.07)
+    t = np.arange(n) / SR
+    x = 0.55 * r.standard_normal(n) * dsp.env_exp(n, 0.0009, 0.0001)
+    for f, gain, decay in ((3150, 0.8, 0.0035), (1870, 0.7, 0.006), (940, 0.55, 0.010), (430, 0.35, 0.014)):
+        x += gain * np.sin(2 * np.pi * f * pitch * t + r.uniform(0, 6.28)) * dsp.env_exp(n, decay, 0.0003)
+    k = int(SR * 0.0065)   # the contact bounces once
+    x[k:] += 0.3 * x[:-k]
+    return dsp.fade(x, 0, 8)
+
+
 def beeps(name: str, notes, gap: float = 0.03, harmonics=((1, 1.0), (3, 0.08)), filt=None) -> np.ndarray:
     """Sequence of (freq, seconds) beeps with soft edges; freq 0 = rest."""
     parts = []

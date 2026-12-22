@@ -46,6 +46,9 @@ InputController.BINDINGS = {
 	LightsDown = { K.Z, K.DPadDown },
 	SirenCycle = { K.R, K.DPadRight },
 	Horn = { K.H, K.ButtonL3 },
+	SignalLeft = { K.One, nil },
+	Hazard = { K.Two, nil },
+	SignalRight = { K.Three, nil },
 	RadarLock = { K.T, K.DPadLeft },
 	RadarAntenna = { K.J, nil },
 	Respond = { K.E, K.ButtonX },
@@ -95,6 +98,9 @@ local KEY_TEXT: { [string]: string } = {
 	Comma = ",",
 	Space = "Space",
 	Tab = "Tab",
+	One = "1",
+	Two = "2",
+	Three = "3",
 }
 
 local drive: DriveInput = { throttle = 0, brake = 0, steer = 0, handbrake = false }

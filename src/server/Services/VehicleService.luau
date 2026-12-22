@@ -8,7 +8,8 @@
 	    network ownership explicitly (never trust seat-based ownership).
 	  * DriveSeat occupancy: the owner may drive (ownership to them); anyone
 	    else is unseated. A vacant car is server-owned (un-stealable).
-	  * Emergency state (SetEmergency, SetHorn) as model attributes; siren
+	  * Emergency state (SetEmergency, SetHorn) and turn signals
+	    (SetTurnSignal) as model attributes; siren
 	    tones validated against GameConfig.SirenTones.
 	  * RequestRecover: back onto the nearest lane, facing its direction.
 	  * Motion validation at 10 Hz (Vehicle/MotionValidator, leaky bucket):
@@ -361,6 +362,7 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 	model:SetAttribute(Attr.LightStage, 0)
 	model:SetAttribute(Attr.SirenTone, "off")
 	model:SetAttribute(Attr.Horn, false)
+	model:SetAttribute(Attr.TurnSignal, "off")
 	model:SetAttribute(Attr.Plate, plate)
 	GarageService.dress(player, vehicleId, model)
 	model:AddTag(GameConfig.Tags.PlayerVehicle)
@@ -552,6 +554,12 @@ function VehicleService.Init(_self: any)
 		local entry = entries[player]
 		if entry then
 			entry.model:SetAttribute(Attr.Horn, on)
+		end
+	end)
+	Net.on("SetTurnSignal", function(player: Player, mode: string)
+		local entry = entries[player]
+		if entry then
+			entry.model:SetAttribute(Attr.TurnSignal, mode)
 		end
 	end)
 	DataService.ProfileReleasing:Connect(function(player: Player)
