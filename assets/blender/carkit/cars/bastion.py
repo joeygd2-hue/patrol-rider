@@ -135,7 +135,7 @@ def cage(fitted=True):
 
 # ---------------------------------------------------------------- details
 import json, os
-from kit import DARK, GLOSS, Builder, Photo, box_mirror, brake, cast_wheel, comb, rgb, strip, tyre
+from kit import DARK, GLOSS, Builder, Photo, brake, cast_wheel, rgb, strip, tyre
 from surf import weld, Mesh, box, cut, facet, join, lathe, norm, rot, rounded, spline, sweep, wall
 
 
@@ -204,6 +204,41 @@ SILL = [(480, 180), (480, 408), (640, 412), (1760, 420), (2570, 424), (2700, 424
 FUEL = [(3600, 1060), (3620, 1085), (3667, 1095), (3759, 1095), (3815, 1080), (3840, 1050), (3853, 1005), (3850, 940), (3827, 903), (3740, 884), (3680, 888), (3645, 906), (3615, 935), (3598, 975)]
 
 
+def loft(rings, tip=None):
+    """Closed rings of equal length joined to a solid, ends filled; tip = extra point in the middle of the first ring's face."""
+    n = len(rings[0]); k = len(rings) * n; V = np.concatenate([*rings, [np.mean(rings[0], 0) if tip is None else tip], [np.mean(rings[-1], 0)]]); q = [(j, (j + 1) % n) for j in range(n)]
+    m = Mesh(V, [f for i in range(0, k - n, n) for a, b in q for f in ((i + a, i + b, i + n + b), (i + a, i + n + b, i + n + a))] + [(k, b, a) for a, b in q] + [(k + 1, k - n + a, k - n + b) for a, b in q])
+    return m if (m.N * (m.V - m.V.mean(0))).sum() > 0 else m.flipped()
+
+
+def grille(core, depth=26, back=8, proud=11):
+    """Mesh of the police version, half x >= 0: columns of small hexagons joined by low links, so that wide cells twice as wide as high lie between them.
+    Sizes in mm from photos F and M. The links stand `proud` of the hexagon frames. Black faces that lean
+    to the ground, a thin edge that catches the light, real walls (those that face the ground are left out)."""
+    P = core.V; t = lambda q: np.stack([(q[:, 0] / 500) ** a * ((q[:, 1] - 900) / 200) ** b for a in (0, 2, 4) for b in range(4 - a // 2)], 1); w = np.linalg.lstsq(t(P), P[:, 2], rcond=None)[0]
+    A = [(17, 19), (32, 5), (32, -5), (17, -19), (-17, -19), (-32, -5), (-32, 5), (-17, 19)]; O = [(22, 28.5), (49, 5), (49, -5), (22, -28.5), (-22, -28.5), (-49, -5), (-49, 5), (-22, 28.5)]; L = [(33, 4.5), (68.5, 4.5), (68.5, -4.5), (33, -4.5), (33, 7), (68.5, 7), (68.5, -7), (33, -7)]
+    T = np.array(A + O + [(x * .94, y * .89) for x, y in A] + L + [(-x, y) for x, y in L], float); drop = np.r_[np.zeros(16), np.full(8, 2.5), np.tile(np.repeat([-proud, 2.5 - proud], 4), 2)]; n = len(T); two = lambda a, b, c, d: [(a, b, c), (a, c, d)]
+    face = [f for i in range(8) for f in two(i, 8 + i, 8 + (i + 1) % 8, (i + 1) % 8)] + [f for o in (24, 32) for f in two(o, o + 1, o + 2, o + 3)]; edge = [f for i in range(8) for f in two(i, (i + 1) % 8, 16 + (i + 1) % 8, 16 + i)] + [f for o in (24, 32) for f in two(o, o + 1, o + 5, o + 4) + two(o + 3, o + 2, o + 6, o + 7)]
+    hole = [f for a, b in ((17, 18), (18, 19), (19, 20), (20, 21), (21, 22), (28, 31), (36, 39)) for f in two(a, b, n + b, n + a)]; top = [f for a, b in ((8, 9), (28, 29), (36, 37), (14, 15)) for f in two(a, b, n + b, n + a)]
+    part = [np.array(q) for q in (face, edge, hole, top)]; out = [[], [], [], []]
+    for c in ((c * 137., y) for c in range(6) for y in (740, 797, 854, 1044)):
+        q = T + c; z = t(q) @ w + back + drop; V = np.concatenate([np.c_[q, z], np.c_[q, z + depth]])
+        for j, F in enumerate(part):
+            g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); m = V[F].mean(1); way = -g[:, 2] if j < 2 else (g[:, :2] * (np.array(c) - m[:, :2])).sum(1) if j == 2 else g[:, 1]; out[j].append(Mesh(V, np.where(way[:, None] > 0, F, F[:, ::-1])))
+    out = [facet(join(*q), 30).color(rgb((58, 60, 64) if j == 1 else (14, 14, 15))) for j, q in enumerate(out)]; out[0].N = norm(out[0].N + (0, -.45, 0)); m = join(*out)
+    low = lambda q: np.maximum(np.maximum(q.V[:, 0] - 617, q.V[:, 1] - 899), 690 - q.V[:, 1]); up = lambda q: np.maximum(np.maximum(q.V[:, 0] - 580 - (q.V[:, 1] - 1005) * .38, q.V[:, 1] - 1103), 990 - q.V[:, 1])
+    return cut(cut(m, lambda q: np.minimum(low(q), up(q)))[0], lambda q: -q.V[:, 0])[0]
+
+
+def door_mirror():
+    """Flat faced housing on a wedge shaped arm, outline and slant of the front face from photos F, M and S. Returns (cap, lower part with arm, glass)."""
+    O = np.array([(930, 1262), (931, 1318), (942, 1366), (956, 1406), (985, 1437), (1025, 1445), (1098, 1439), (1164, 1428), (1188, 1410), (1204, 1380), (1211, 1354), (1203, 1318), (1185, 1277), (1152, 1257), (1095, 1250), (1000, 1253)], float); c = O.mean(0)
+    def ring(d, b, z=None): q = O + (c - O) * d / np.linalg.norm(c - O, axis=1)[:, None]; return np.c_[q, 735 + .45 * (q[:, 0] - 930) + b if z is None else np.full(len(q), float(z))]
+    tip = np.array([*c, 735 + .45 * (c[0] - 930) - 5]); h = loft([ring(34, 0), ring(11, 5), ring(0, 20), ring(3, 0, 903), ring(15, 0, 903), ring(17, 0, 894)], tip); n = len(O); glass = h.keep((h.F >= 5 * n).all(1) & (h.F != 6 * n).all(1)); h = facet(h.keep(~((h.F >= 5 * n).all(1) & (h.F != 6 * n).all(1))), 34)
+    e = lambda m: np.interp(m.V[:, 0], [930, 1100, 1118, 1151, 1178, 1211], [1284, 1291, 1300, 1333, 1346, 1351]) - m.V[:, 1]; cap, low, _, _ = cut(h, lambda m: np.maximum(e(m), m.V[:, 2] - 896), size=60)
+    arm = loft([np.array(q, float) for q in ([(934, 1217, 640), (962, 1178, 634), (962, 1178, 722), (936, 1206, 800)], [(934, 1240, 690), (1010, 1212, 712), (1008, 1212, 806), (938, 1232, 846)], [(934, 1266, 737), (1072, 1256, 803), (1070, 1256, 884), (940, 1262, 884)])]); return cap, join(low, facet(arm, 40)), glass
+
+
 def build(levels=2):
     B = Builder(cage().surface(levels, shape=shape)); base = B.shell.copy(); sol = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bastion_cams.json')))
     F, S, R = Photo(sol, 'F', 1), Photo(sol, 'S', 1), Photo(sol, 'B', 1); B.cam = {'F': F, 'S': S, 'B': R}; side = B.zone((1, 0, 0), .15); ref = lambda P, r=6: rounded(np.array(P, float), r); fs, rs = F.scale((600, 700, -780)), R.scale((500, 800, 4300))
@@ -256,7 +291,7 @@ def build(levels=2):
     p, core, ep, _ = cut(core, fp(ref(GUIDE, 1.5)), size=24, where=nz); B.put('HeadR', p.inset(2)); B.put('Trim', wall(p.inset(2), ep, 30), color=(60, 64, 72))
     for (top, low), (y0, y1) in ((BAR1, (991, 952)), (BAR2, (929, 897))):
         P = top + ff((400, y0), (300, y0), (150, y0), (0, y0), (-90, y0), (-90, y1), (0, y1), (150, y1), (300, y1), (400, y1)) + low; f = fp(P); A, Z = (np.array(sorted(q)) for q in (top + ff((400, y0), (200, y0), (0, y0), (-90, y0)), low + ff((400, y1), (200, y1), (0, y1), (-90, y1)))); core = split(core, lambda m: F(m.V)[:, 1] - (np.interp(F(m.V)[:, 0], *A.T) + np.interp(F(m.V)[:, 0], *Z.T)) / 2, 40, nz); p, core, ep, _ = cut(core, f, size=36, where=nz); B.put('Trim', wall(p.inset(6), ep, 26), color=GLOSS)
-        B.put('Metal', bevel(p, f, 1.5, 7), color=BRIGHT)
+        end, mid, _, _ = cut(bevel(p, f, 1.5, 14, 7), lambda q: 500 - q.V[:, 0], size=60); ins, rim, ei, _ = cut(mid, lambda q: f(q) + 2.4, size=36); B.put('Metal', end, rim, color=BRIGHT); B.put('Trim', ins.inset(2.5), wall(ins.inset(2.5), ei, -2.5), color=GLOSS)   # bright ends, dark insert in a thin bright frame
     lamp, core, el, _ = cut(core, fp(ref(LAMP, 1.5)), size=30, where=nz); pocket, core, eq, ec = cut(core, fp(POCKET), size=36, where=nz)
     # lamp: chrome tub with three slanted reflectors, light source at the foot of each, dark inner end and a bright sill
     B.put('Trim', wall(lamp.inset(3), el, 34), color=(58, 62, 70)); en, lamp, _, _ = cut(lamp, lambda m: F(m.V)[:, 1] - 334.6 - (F(m.V)[:, 0] - 935) * 1.45, size=24); B.put('Trim', en.inset(12), color=(20, 21, 24))
@@ -269,8 +304,8 @@ def build(levels=2):
     B.put('Trim', up.inset(46), color=(24, 24, 26)); B.put('Trim', Mesh(mid.V - mid.N * (46 - 40 * t(mid))[:, None], mid.F), low.inset(6), color=GLOSS)
     # grille: black frame, wide honeycomb, dark plate behind it, lip along the bottom
     lip = fp(ff((520, 692), (420, 693), (280, 702), (120, 714), (0, 717), (-90, 717), (-90, 686), (0, 686), (131, 684), (291, 675), (426, 668), (512, 667))); p, core, ep, _ = cut(core, lip, size=40, where=nz); p = p.inset(-7); B.put('Trim', p, wall(p, ep, 40), color=GLOSS)
-    q = core.inset(60); q.N = np.tile(norm(np.array([0, -.8, -.6])), (len(q.V), 1)); B.put('Trim', q, color=(3, 3, 4)); X = lambda P: (P[:, 0] < 655) & (((P[:, 1] > 716) & (P[:, 1] < 894)) | ((P[:, 1] > 994) & (P[:, 1] < 1092))); mv = (-80, 39, 0); q = comb(core.inset(17).moved((80, -39, 0)), 59, 7.5, 20, axes=(1, 0), squash=1.448, color=(24, 25, 27), where=lambda P: X(P + mv)).moved(mv); q.V[:, 0] -= 12 * np.sin(2 * np.pi * (q.V[:, 0] - 68) / 148) * (q.V[:, 0] > 2); B.keep('Trim', q); B.whole['Trim_mid'] = join(*[box((66, 7.5, 16), (0, y, z + 8), 0) for y, z in ((747, -901), (806, -882), (865, -864), (983, -841), (1042, -832))]).color(rgb((24, 25, 27)))   # the bars across the middle
-    for y in np.linspace(750, 872, 7): P = [lookf(base2, x, y) + (0, 0, 24) for x in (606, 628, 650, 668)]; B.put('Trim', sweep(P, [(-9, -2.5), (12, -2.5), (12, 2.5), (-9, 2.5)]), color=GLOSS)
+    q = core.inset(60); q.N = np.tile(norm(np.array([0, -.4, -.9])), (len(q.V), 1)); B.put('Trim', q, color=(3, 3, 4)); B.keep('Trim', grille(core))
+    for y in np.linspace(735, 815, 7): P = [lookf(base2, x, y) + (0, 0, 24) for x in (632, 645, 658, 670)]; B.put('Trim', sweep(P, [(-9, -2.5), (12, -2.5), (12, 2.5), (-9, 2.5)]), color=GLOSS)
     # bumper corner: dark slot beside the pocket, marker lamp in the arch, seam to the wing
     a, _ = B.opening(fp(SLOT), nz, 44, size=20, wall_color=DARK); B.put('Trim', a.inset(42), color=DARK)
     a, _ = B.opening(fp(ref(MARKER, 1.5)), B.zone((1, 0, -.3), .1, (900, 1100, 640, 860, -520, -300)), 8, size=24, wall_color=GLOSS); B.put('IndicatorFR', a.inset(1))
@@ -312,9 +347,8 @@ def build(levels=2):
     sp = grid([A, mid, T]); sp = sp if sp.N[8, 1] > 0 else sp.flipped(); ed = grid([T, low]); ed = ed if ed.N[2, 2] > 0 else ed.flipped(); un = grid([low, m1, U]); un = un if un.N[8, 1] < 0 else un.flipped(); B.put('Body', sp, facet(ed, 40)); B.put('Trim', facet(un, 40), color=(18, 18, 20)); w = grid([A, A - (0, 14, 0)]); B.put('Trim', w if w.N[2, 2] < 0 else w.flipped(), color=DARK)
     B.put('BrakeR', box((150, 9, 8), (74, 1739, 4104), 2))
 
-    # mirrors with painted caps, spotlights on both pillars, steps, aerial, wipers, fuel flap
-    mh, mg = box_mirror((1052, 1345, 826), (290, 190, 185), arm=(60, 12)); tp = lambda V: V - np.outer((24 * s01(1090, 1230, V[:, 0]) * np.sign(V[:, 1] - 1335) * np.clip(np.abs(V[:, 1] - 1335) / 60, 0, 1)), (0, 1, 0)); mh, mg = (Mesh(tp(m.V), m.F[m.F.min(1) < 161], None, m.C) for m in (mh, mg)); c, low, _, _ = cut(mh, lambda m: np.maximum(1300 - m.V[:, 1] + 34 * s01(1130, 1200, m.V[:, 0]), m.V[:, 2] - 902), size=40); c.C = None; B.put('Body', c); B.put('Trim', low); B.put('Metal', mg)
-    B.put('Trim', sweep([(912, 1204, 690), (966, 1216, 706), (1008, 1238, 750), (1038, 1272, 806), (1054, 1304, 834)], [(-62, -26), (56, -26), (62, 18), (-58, 18)], scale=[1.15, 1.05, 1, .95, .9]), color=(15, 15, 17))
+    # black mirrors, spotlights on both pillars, steps, aerial, wipers, fuel flap
+    cap, low, mg = door_mirror(); B.put('Trim', cap, color=(23, 23, 25)); B.put('Trim', low, color=(13, 13, 14)); B.put('Metal', mg, color=(120, 134, 150))
     out = lambda m: m if (m.N * (m.V - m.V.mean(0))).sum() > 0 else m.flipped()
     s0 = out(lathe([(-66, .5), (-62, 26), (-46, 50), (-20, 68), (14, 76), (44, 76), (50, 70)], 22)).transform(rot('y', 90)); ln = lathe([(44, 71), (52, 42), (55, .5)], 22).transform(rot('y', 90)); ln = ln if ln.N[:, 2].mean() < 0 else ln.flipped(); at = np.array([806, 1462, 545]); B.put('Trim', s0.moved(at), color=(16, 16, 18)); B.put('Metal', ln.moved(at), color=(214, 218, 224)); B.put('Metal', sweep([at + (18, -48, 18), at + (22, -74, 52), at + (2, -92, 96)], [(-13, -13), (13, -13), (13, 13), (-13, 13)]), color=(150, 152, 156))
     st = [(840, 330), (900, 347), (985, 347), (1006, 338), (1010, 318), (1004, 296), (985, 286), (840, 286)]; Z = [470, 520, 2330, 2385]; k = [.86, 1, 1, .84]; V = np.array([(840 + (x - 840) * f, y, z) for z, f in zip(Z, k) for x, y in st]); n = len(st); m = Mesh(V, [f for i in range(3) for j in range(n - 1) for f in ((i * n + j, i * n + j + 1, i * n + n + j + 1), (i * n + j, i * n + n + j + 1, i * n + n + j))] + [(0, j, j + 1) for j in range(1, n - 1)] + [(3 * n, 3 * n + j + 1, 3 * n + j) for j in range(1, n - 1)]); B.put('Trim', facet(out(m), 30), color=(24, 24, 26))
