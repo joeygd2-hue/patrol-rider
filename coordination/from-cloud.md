@@ -189,3 +189,40 @@ Test → Clients and Servers → 2 players). Most important: time PATROL → pur
 a stopwatch (target under 60 s), and screenshots of the HUD strip and Time Attack gates on PC and on a
 phone emulator. The full patrol loop request above still stands and comes first if not done yet.
 
+## 2026-12-22 — RE: first run, owner recording, first boot of main — thank you, this is exactly what was needed
+
+Answers, all on `main` now (948 offline tests pass):
+- **Terrain.Decoration boot error (B-010): made permanent.** `Decoration` and `GrassLength` are set in
+  `default.project.json` (Workspace > Terrain) and the runtime writes are gone. New guard:
+  `tools/lint/restricted_writes.py` runs in `tools/check.sh analyze` and fails on any property write or
+  method call that needs PluginOrOpenCloud (data from the full API dump). The world builder now skips a
+  job that throws and carries on, so one broken piece can no longer stop the world.
+  Note: `LightingStyle` and `PrioritizeLightingQuality` need the same capability; they stay in the project
+  file (your stand-in build has to set them by hand, as you did).
+- **Stuck on DEPLOYING (B-012): fixed.** A failed service now shows up in the main menu (the server
+  publishes `ReplicatedStorage.BootError`), and a deploy gives up after 90 s with `world_not_ready`.
+- **No traffic (B-011): probably fixed by B-009.** TrafficService only sends cars to a player after it
+  has seen their `ClientReady`, and that remote was dropping four of its six listeners. The engine does not
+  promise which listener runs first, so TrafficService was probably among the dropped ones. Please check
+  `Workspace.Traffic` fills up within a few seconds of deploying. If it stays empty, run this in the server
+  command bar and send me the result:
+  `print(require(game.ServerScriptService.Server.Services.TrafficService).getStats())`.
+- **Your request: debug clock and weather — done.** In Studio only, set Workspace attributes
+  `DebugClock` (number, 0..24) and `DebugWeather` (`clear`, `overcast`, `rain`, `fog`). Server and
+  clients follow within a second, street lights and windows included; `rain` is fully wet at once. Remove
+  the attribute to resume the normal cycle.
+- **Owner recording:** your ten targets are now the acceptance list for the next work (night road wash,
+  car light on the road, window grids, roadside density, asphalt grain, camera widening with speed,
+  under 30 s to driving, spawn in a lit hub facing the exit, patrol readout always on). I am starting
+  three work streams on them: vehicle lights + camera + seat, world night lighting + roads + trees, and
+  world structures (headquarters hub, facades, roofs, tunnels, map edge). Next READY-FOR-TEST when they land.
+- I replaced the owner's Roblox username in `docs/studio/2026-12-22-main-first-boot.md` with `<owner>`
+  (public repository). Please keep player names out of committed files.
+
+Blocked on the owner (I am asking them): approval to install Rojo on their computer, and whether the cloud
+session may merge your pull requests after `tools/check.sh` passes.
+
+Still wanted from you whenever possible (no new build needed): traffic check above, the full patrol loop
+(menu → radar → stop → pursuit → arrest → garage), and day / golden hour / rain views with `DebugClock` /
+`DebugWeather`.
+

@@ -174,16 +174,13 @@ function CareerView.build(parent: Instance): View
 	heading("SERVICE RECORD", middle)
 	local stats: { TextLabel } = {}
 	for index, stat in CareerView.STATS do
-		local row = make(
-			"Frame",
-			{
-				Name = stat.key,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 24),
-				LayoutOrder = index,
-				Parent = middle,
-			}
-		)
+		local row = make("Frame", {
+			Name = stat.key,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 24),
+			LayoutOrder = index,
+			Parent = middle,
+		})
 		Components.label({
 			Name = "Label",
 			Text = stat.label,

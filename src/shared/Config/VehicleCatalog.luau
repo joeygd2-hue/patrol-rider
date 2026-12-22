@@ -350,18 +350,15 @@ local ENTRIES: { Entry } = {
 		description = "Mid-size all-wheel-drive sedan. Balanced and predictable at any pace.",
 		topMph = 158,
 		zeroToSixty = 5.2,
-		body = body(
-			"sedan",
-			{
-				length = 17.8,
-				width = 6.7,
-				height = 5.0,
-				wheelbase = 10.3,
-				trackFront = 5.65,
-				trackRear = 5.65,
-				wheelRadius = 1.18,
-			}
-		),
+		body = body("sedan", {
+			length = 17.8,
+			width = 6.7,
+			height = 5.0,
+			wheelbase = 10.3,
+			trackFront = 5.65,
+			trackRear = 5.65,
+			wheelRadius = 1.18,
+		}),
 		audio = "v6_turbo",
 		slots = slotsWithout({}),
 		tune = {
@@ -394,18 +391,15 @@ local ENTRIES: { Entry } = {
 		description = "Rear-drive V8 highway sedan. Big torque and a tail that wants to play.",
 		topMph = 180,
 		zeroToSixty = 3.8,
-		body = body(
-			"sedan",
-			{
-				length = 18.4,
-				height = 5.0,
-				wheelbase = 10.5,
-				trackFront = 5.8,
-				trackRear = 5.85,
-				wheelRadius = 1.25,
-				rideHeight = 0.66,
-			}
-		),
+		body = body("sedan", {
+			length = 18.4,
+			height = 5.0,
+			wheelbase = 10.5,
+			trackFront = 5.8,
+			trackRear = 5.85,
+			wheelRadius = 1.25,
+			rideHeight = 0.66,
+		}),
 		audio = "v8_sedan",
 		slots = slotsWithout({}),
 		tune = {
@@ -604,19 +598,16 @@ local ENTRIES: { Entry } = {
 		description = "Supercharged Warden. Brutal in a straight line, demanding everywhere else.",
 		topMph = 197,
 		zeroToSixty = 2.9,
-		body = body(
-			"sedan",
-			{
-				length = 18.4,
-				height = 4.95,
-				wheelbase = 10.5,
-				trackFront = 5.9,
-				trackRear = 6.0,
-				wheelRadius = 1.28,
-				wheelWidth = 1.05,
-				rideHeight = 0.6,
-			}
-		),
+		body = body("sedan", {
+			length = 18.4,
+			height = 4.95,
+			wheelbase = 10.5,
+			trackFront = 5.9,
+			trackRear = 6.0,
+			wheelRadius = 1.28,
+			wheelWidth = 1.05,
+			rideHeight = 0.6,
+		}),
 		audio = "v8_muscle",
 		slots = slotsWithout({}),
 		tune = {
@@ -767,18 +758,15 @@ local ENTRIES: { Entry } = {
 		description = "The Fury taken to the limit: widebody, huge power, a hand on the scruff.",
 		topMph = 210,
 		zeroToSixty = 2.6,
-		body = body(
-			"muscle",
-			{
-				width = 7.1,
-				trackFront = 6.05,
-				trackRear = 6.15,
-				wheelRadius = 1.3,
-				wheelWidth = 1.15,
-				rideHeight = 0.55,
-				height = 4.65,
-			}
-		),
+		body = body("muscle", {
+			width = 7.1,
+			trackFront = 6.05,
+			trackRear = 6.15,
+			wheelRadius = 1.3,
+			wheelWidth = 1.15,
+			rideHeight = 0.55,
+			height = 4.65,
+		}),
 		audio = "v8_muscle",
 		slots = slotsWithout({}),
 		tune = {

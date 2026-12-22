@@ -342,63 +342,30 @@ add(
 	"rare",
 	{ livery = { roof = "black", mirror = "black", spoiler = "black" }, markings = "" }
 )
-add(
-	"livery",
-	"livery_interceptor",
-	"Interceptor",
-	6000,
-	7,
-	"rare",
-	{
-		livery = { door = "secondary" },
-		secondary = rgb(24, 38, 78),
-		markings = "INTERCEPTOR",
-		markingColor = rgb(236, 238, 242),
-	}
-)
-add(
-	"livery",
-	"livery_heritage",
-	"Heritage",
-	7000,
-	8,
-	"epic",
-	{
-		livery = { door = "secondary", roof = "secondary" },
-		secondary = rgb(200, 180, 140),
-		markings = "MERIDIAN",
-		markingColor = rgb(80, 52, 30),
-	}
-)
-add(
-	"livery",
-	"livery_traffic",
-	"Traffic Unit",
-	4000,
-	5,
-	"uncommon",
-	{
-		livery = { door = "secondary" },
-		secondary = rgb(232, 190, 30),
-		markings = "TRAFFIC",
-		markingColor = rgb(18, 18, 20),
-	}
-)
-add(
-	"livery",
-	"livery_supervisor",
-	"Supervisor",
-	0,
-	1,
-	"legendary",
-	{
-		livery = { roof = "secondary" },
-		secondary = rgb(196, 160, 72),
-		markings = "SUPERVISOR",
-		markingColor = rgb(18, 18, 20),
-	},
-	"vip"
-)
+add("livery", "livery_interceptor", "Interceptor", 6000, 7, "rare", {
+	livery = { door = "secondary" },
+	secondary = rgb(24, 38, 78),
+	markings = "INTERCEPTOR",
+	markingColor = rgb(236, 238, 242),
+})
+add("livery", "livery_heritage", "Heritage", 7000, 8, "epic", {
+	livery = { door = "secondary", roof = "secondary" },
+	secondary = rgb(200, 180, 140),
+	markings = "MERIDIAN",
+	markingColor = rgb(80, 52, 30),
+})
+add("livery", "livery_traffic", "Traffic Unit", 4000, 5, "uncommon", {
+	livery = { door = "secondary" },
+	secondary = rgb(232, 190, 30),
+	markings = "TRAFFIC",
+	markingColor = rgb(18, 18, 20),
+})
+add("livery", "livery_supervisor", "Supervisor", 0, 1, "legendary", {
+	livery = { roof = "secondary" },
+	secondary = rgb(196, 160, 72),
+	markings = "SUPERVISOR",
+	markingColor = rgb(18, 18, 20),
+}, "vip")
 
 -- Bolt-ons -----------------------------------------------------------------
 add("spoiler", "spoiler_none", "None", 0, 1, "common", { spoiler = "none" })

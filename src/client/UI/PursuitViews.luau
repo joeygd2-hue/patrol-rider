@@ -130,10 +130,12 @@ function PursuitViews.panel(parent: Instance): Panel
 	units.frame.Name = "Units"
 
 	-- resolve
-	small(
-		"SUSPECT RESOLVE",
-		{ Name = "ResolveCaption", Position = UDim2.fromOffset(0, 30), Size = UDim2.fromOffset(200, 16), Parent = frame }
-	)
+	small("SUSPECT RESOLVE", {
+		Name = "ResolveCaption",
+		Position = UDim2.fromOffset(0, 30),
+		Size = UDim2.fromOffset(200, 16),
+		Parent = frame,
+	})
 	local resolveValue = Components.label({
 		Name = "ResolveValue",
 		Text = "100%",

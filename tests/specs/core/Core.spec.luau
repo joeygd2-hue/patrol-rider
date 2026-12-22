@@ -435,10 +435,14 @@ return function(t)
 				return M
 			]]
 			)
-			local loaded = Loader.loadFolder(folder)
+			local failures = {}
+			local loaded = Loader.loadFolder(folder, function(name, phase)
+				table.insert(failures, name .. "." .. phase)
+			end)
 			expect(loaded.A).toBeTruthy()
 			expect(loaded.Broken).toBeNil()
 			expect(order).toEqual({ "B.Init", "A.Init", "B.Start", "C.Start" })
+			expect(failures).toEqual({ "Broken.require", "C.Init" })
 			env.advance(1.1)
 			expect(order[#order]).toBe("A.Start")
 		end)

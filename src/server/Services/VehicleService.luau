@@ -40,6 +40,9 @@ local log = Log.scope("Vehicles")
 
 local Attr = GameConfig.VehicleAttributes
 
+-- Seconds a deploy request waits for the world build before it gives up.
+local DEPLOY_WORLD_TIMEOUT = 90
+
 local VehicleService = {
 	Priority = 30,
 	Deployed = Signal.new() :: Signal.Signal<Player, Model, string>,
@@ -196,10 +199,15 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 		return false, "busy"
 	end
 	deploying[player] = true
-	if not WorldService.isReady() then
-		WorldService.Ready:Wait()
+	-- wait for the world, but not forever: a failed build must not hang the menu
+	local waited = 0
+	while not WorldService.isReady() and waited < DEPLOY_WORLD_TIMEOUT and player.Parent ~= nil do
+		waited += task.wait(0.25)
 	end
 	deploying[player] = nil
+	if not WorldService.isReady() then
+		return false, "world_not_ready"
+	end
 	if player.Parent == nil then
 		return false, "left"
 	end

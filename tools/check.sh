@@ -2,10 +2,11 @@
 # One command to verify the project offline:
 #   1. build the place with Rojo           (structure / syntax)
 #   2. type-check every script (luau-lsp)  (API names, types)
+#      + engine-capability lint            (members game scripts may not use)
 #   3. run the Lune test suite             (behaviour)
 #
 #   tools/check.sh            everything
-#   tools/check.sh analyze    type check only
+#   tools/check.sh analyze    type check + capability lint only
 #   tools/check.sh test [filter]
 #   tools/check.sh build
 set -uo pipefail
@@ -39,6 +40,12 @@ analyze() {
 		return 1
 	fi
 	echo "analyze: ok"
+	# The harness cannot see engine capabilities (Terrain.Decoration stopped the world build in Studio).
+	local lint
+	if ! lint=$(python3 tools/lint/restricted_writes.py src); then
+		echo "$lint"
+		return 1
+	fi
 }
 
 test_suite() {

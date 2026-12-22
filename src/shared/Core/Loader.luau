@@ -8,7 +8,10 @@
 		Start(self)  spawned after every Init finished; free to use others.
 
 	A module that errors is reported and skipped so one broken system cannot
-	take the whole game down.
+	take the whole game down. `onFailure(name, phase, message)` (optional) is
+	called for every failure (phase "require", "Init" or "Start") so the caller
+	can surface it (the server publishes it to clients as the BootError
+	attribute on ReplicatedStorage).
 
 	Module shape:
 		local MyService = { Priority = 50 }
@@ -31,7 +34,19 @@ export type Lifecycle = {
 	Start: ((self: any) -> ())?,
 }
 
-function Loader.loadFolder(folder: Instance): { [string]: any }
+export type FailureHandler = (name: string, phase: string, message: string) -> ()
+
+function Loader.loadFolder(folder: Instance, onFailure: FailureHandler?): { [string]: any }
+	local function fail(name: string, phase: string, message: string)
+		log.error("%s.%s failed: %s", name, phase, message)
+		if onFailure then
+			local ok, err = pcall(onFailure, name, phase, message)
+			if not ok then
+				log.warn("failure handler errored: %s", tostring(err))
+			end
+		end
+	end
+
 	local modules: { ModuleScript } = {}
 	for _, child in folder:GetChildren() do
 		if child:IsA("ModuleScript") then
@@ -56,7 +71,7 @@ function Loader.loadFolder(folder: Instance): { [string]: any }
 			})
 			byName[moduleScript.Name] = result
 		else
-			log.error("failed to load %s: %s", moduleScript.Name, tostring(result))
+			fail(moduleScript.Name, "require", tostring(result))
 		end
 	end
 
@@ -73,7 +88,7 @@ function Loader.loadFolder(folder: Instance): { [string]: any }
 			local started = os.clock()
 			local ok, err = pcall(init, entry.module)
 			if not ok then
-				log.error("%s.Init failed: %s", entry.name, tostring(err))
+				fail(entry.name, "Init", tostring(err))
 			else
 				local elapsed = os.clock() - started
 				if elapsed > 0.25 then
@@ -89,7 +104,7 @@ function Loader.loadFolder(folder: Instance): { [string]: any }
 			task.spawn(function()
 				local ok, err = pcall(start, entry.module)
 				if not ok then
-					log.error("%s.Start failed: %s", entry.name, tostring(err))
+					fail(entry.name, "Start", tostring(err))
 				end
 			end)
 		end

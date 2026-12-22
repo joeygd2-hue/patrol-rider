@@ -66,17 +66,14 @@ function SquadViews.page(parent: Instance): Page
 		column(shell.content, "Members", 0, 0.5, "YOUR SQUAD  ·  UP TO 4 OFFICERS, +5% PER SQUADMATE ON THE SAME CALL")
 	local members: { MemberRow } = {}
 	for index = 1, SquadViews.MEMBER_ROWS do
-		local frame = make(
-			"Frame",
-			{
-				Name = "Member" .. index,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 52),
-				LayoutOrder = index,
-				Visible = false,
-				Parent = left,
-			}
-		)
+		local frame = make("Frame", {
+			Name = "Member" .. index,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 52),
+			LayoutOrder = index,
+			Visible = false,
+			Parent = left,
+		})
 		local name = Components.label({
 			Name = "MemberName",
 			FontFace = Theme.Font.BodyHeavy,
@@ -129,17 +126,14 @@ function SquadViews.page(parent: Instance): Page
 	local right = column(shell.content, "Officers", 0.5, 0.5, "OFFICERS IN THIS SERVER")
 	local candidates: { CandidateRow } = {}
 	for index = 1, SquadViews.CANDIDATE_ROWS do
-		local frame = make(
-			"Frame",
-			{
-				Name = "Officer" .. index,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 40),
-				LayoutOrder = index,
-				Visible = false,
-				Parent = right,
-			}
-		)
+		local frame = make("Frame", {
+			Name = "Officer" .. index,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 40),
+			LayoutOrder = index,
+			Visible = false,
+			Parent = right,
+		})
 		local name = Components.label({
 			Name = "OfficerName",
 			FontFace = Theme.Font.BodyBold,
@@ -201,16 +195,13 @@ function SquadViews.inviteCard(parent: Instance): InviteCard
 	stroke.Transparency = 0.4
 	Components.padding(frame, Theme.Space.l, Theme.Space.m)
 	Components.list(frame, { Padding = UDim.new(0, 6) })
-	small(
-		"SQUAD INVITE",
-		{
-			Name = "Caption",
-			FontFace = Theme.Font.BodyHeavy,
-			TextColor3 = Color.Success,
-			LayoutOrder = 1,
-			Parent = frame,
-		}
-	)
+	small("SQUAD INVITE", {
+		Name = "Caption",
+		FontFace = Theme.Font.BodyHeavy,
+		TextColor3 = Color.Success,
+		LayoutOrder = 1,
+		Parent = frame,
+	})
 	local name = Components.label({
 		Name = "From",
 		FontFace = Theme.Font.DisplayHeavy,

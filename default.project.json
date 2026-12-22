@@ -37,6 +37,13 @@
         "PhysicsSteppingMethod": "Fixed",
         "SignalBehavior": "Deferred",
         "PredictiveStreamingMode": "Enabled"
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true,
+          "GrassLength": 0.7
+        }
       }
     },
     "Lighting": {

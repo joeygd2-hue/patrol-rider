@@ -105,15 +105,12 @@ function CityPlan.generate(seed: number): Plan
 			table.insert(reserved, Parcels.rectOf(center, size))
 		else
 			local radius = math.max(size.X, size.Z) / 2
-			table.insert(
-				reserved,
-				{
-					minX = center.X - radius,
-					maxX = center.X + radius,
-					minZ = center.Z - radius,
-					maxZ = center.Z + radius,
-				}
-			)
+			table.insert(reserved, {
+				minX = center.X - radius,
+				maxX = center.X + radius,
+				minZ = center.Z - radius,
+				maxZ = center.Z + radius,
+			})
 		end
 	end
 	local function poi(id: string, kind: string, name: string, cframe: CFrame)

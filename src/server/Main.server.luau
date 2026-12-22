@@ -18,7 +18,12 @@ local log = Log.scope("Server")
 local started = os.clock()
 Net.setup()
 
-local services = Loader.loadFolder(script.Parent:WaitForChild("Services"))
+local services = Loader.loadFolder(script.Parent:WaitForChild("Services"), function(name, phase, message)
+	-- the first failure is shown to players by the main menu (it cannot deploy)
+	if ReplicatedStorage:GetAttribute(GameConfig.BootErrorAttribute) == nil then
+		ReplicatedStorage:SetAttribute(GameConfig.BootErrorAttribute, `{name}.{phase}: {string.sub(message, 1, 160)}`)
+	end
+end)
 
 local count = 0
 for _ in services do

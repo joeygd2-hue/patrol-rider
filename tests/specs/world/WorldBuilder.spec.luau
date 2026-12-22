@@ -133,6 +133,30 @@ return function(t)
 			expect(builder:progress()).toBe(1)
 			expect(builder.kit.total).toBe(w.builder.kit.total)
 			expect(steps).toBeGreaterThan(10)
+			expect(#builder.failures).toBe(0)
+		end)
+
+		t.it("skips a job that throws and still finishes (engine refused a Terrain write, 2026-12-22)", function()
+			local env = t.newEnv({ side = "server" })
+			local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+			local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
+			local folder = env.roblox.Instance.new("Folder")
+			folder.Parent = env.workspace
+			local builder = WorldBuilder.new(WorldData.get().plan, folder, nil)
+			-- the second job throws the way the engine did
+			table.insert(builder._jobs, 2, function()
+				error("The current thread cannot write 'Decoration' (lacking capability PluginOrOpenCloud)")
+			end)
+			local steps = 0
+			while not builder:step(400) do
+				steps += 1
+				expect(steps).toBeLessThan(500)
+			end
+			expect(builder:progress()).toBe(1)
+			expect(#builder.failures).toBe(1)
+			expect(builder.failures[1].index).toBe(2)
+			expect(builder.failures[1].message).toContain("Decoration")
+			expect(builder.kit.total).toBeGreaterThan(20000)
 		end)
 	end)
 

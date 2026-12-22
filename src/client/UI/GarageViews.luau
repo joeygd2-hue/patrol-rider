@@ -176,16 +176,13 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }): View
 	end
 
 	-- centre: preview
-	local centre = make(
-		"Frame",
-		{
-			Name = "Centre",
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(360, 0),
-			Size = UDim2.new(1, -780, 1, 0),
-			Parent = parent,
-		}
-	)
+	local centre = make("Frame", {
+		Name = "Centre",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(360, 0),
+		Size = UDim2.new(1, -780, 1, 0),
+		Parent = parent,
+	})
 	local viewport = make("ViewportFrame", {
 		Name = "Preview",
 		BackgroundColor3 = Color3.fromRGB(18, 22, 30),
@@ -234,32 +231,26 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }): View
 	})
 
 	-- right: details
-	local right = make(
-		"Frame",
-		{
-			Name = "Right",
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(1, 0),
-			Size = UDim2.new(0, 400, 1, 0),
-			Parent = parent,
-		}
-	)
+	local right = make("Frame", {
+		Name = "Right",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 400, 1, 0),
+		Parent = parent,
+	})
 	local detailPanel =
 		make("Frame", { Name = "Details", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = right })
 	Components.list(detailPanel, { Padding = UDim.new(0, 10) })
 	local stats: { [string]: StatRow } = {}
 	for index, stat in GarageViews.STATS do
-		local row = make(
-			"Frame",
-			{
-				Name = "Stat_" .. stat.key,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 36),
-				LayoutOrder = index,
-				Parent = detailPanel,
-			}
-		)
+		local row = make("Frame", {
+			Name = "Stat_" .. stat.key,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 36),
+			LayoutOrder = index,
+			Parent = detailPanel,
+		})
 		small({ Name = "Label", Text = stat.label, Size = UDim2.new(1, -120, 0, 16), Parent = row })
 		local value = Components.label({
 			Name = "Value",
@@ -432,17 +423,14 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }): View
 		})
 		items[index] = { button = button, name = itemName, price = price, state = state }
 	end
-	local cartFrame = make(
-		"Frame",
-		{
-			Name = "Cart",
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.new(1, 0, 0.5, -10),
-			Parent = customPanel,
-		}
-	)
+	local cartFrame = make("Frame", {
+		Name = "Cart",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0.5, -10),
+		Parent = customPanel,
+	})
 	Components.list(cartFrame, { Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Bottom })
 	small({
 		Name = "CartCaption",
@@ -454,17 +442,14 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }): View
 	})
 	local cart: { CartRow } = {}
 	for index = 1, GarageViews.CART_ROWS do
-		local row = make(
-			"Frame",
-			{
-				Name = "CartLine" .. index,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 20),
-				LayoutOrder = 1 + index,
-				Visible = false,
-				Parent = cartFrame,
-			}
-		)
+		local row = make("Frame", {
+			Name = "CartLine" .. index,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 20),
+			LayoutOrder = 1 + index,
+			Visible = false,
+			Parent = cartFrame,
+		})
 		local cartName = Components.label({
 			Name = "Name",
 			Text = "",
@@ -496,16 +481,13 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }): View
 		LayoutOrder = 20,
 		Parent = cartFrame,
 	})
-	local plateRow = make(
-		"Frame",
-		{
-			Name = "PlateRow",
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 40),
-			LayoutOrder = 21,
-			Parent = cartFrame,
-		}
-	)
+	local plateRow = make("Frame", {
+		Name = "PlateRow",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 21,
+		Parent = cartFrame,
+	})
 	local plateBox = make("TextBox", {
 		Name = "Plate",
 		Text = "",
@@ -531,24 +513,18 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }): View
 		Size = UDim2.new(0, 140, 1, 0),
 		Parent = plateRow,
 	})
-	local buttons = make(
-		"Frame",
-		{
-			Name = "CartButtons",
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 48),
-			LayoutOrder = 22,
-			Parent = cartFrame,
-		}
-	)
-	Components.list(
-		buttons,
-		{
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalFlex = Enum.UIFlexAlignment.Fill,
-			Padding = UDim.new(0, 6),
-		}
-	)
+	local buttons = make("Frame", {
+		Name = "CartButtons",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 48),
+		LayoutOrder = 22,
+		Parent = cartFrame,
+	})
+	Components.list(buttons, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalFlex = Enum.UIFlexAlignment.Fill,
+		Padding = UDim.new(0, 6),
+	})
 	local revert =
 		Components.button({ Name = "Revert", text = "REVERT ALL", style = "ghost", LayoutOrder = 1, Parent = buttons })
 	local checkout = Components.button({

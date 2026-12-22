@@ -280,13 +280,10 @@ return function(t)
 				expect(ui.shown(cardFrame)).toBe(false)
 				-- squad state with the other officer in a pursuit: JOIN appears; a dot on the minimap
 				local me = ui.env.game:GetService("Players").LocalPlayer.UserId
-				ui.env.receive(
-					"SquadState",
-					{
-						leader = 4242,
-						members = { { userId = 4242, name = "Other", incidentId = 77 }, { userId = me, name = "Me" } },
-					}
-				)
+				ui.env.receive("SquadState", {
+					leader = 4242,
+					members = { { userId = 4242, name = "Other", incidentId = 77 }, { userId = me, name = "Me" } },
+				})
 				local overlay = ui.controller("MinimapController").getOverlay()
 				expect(overlay:FindFirstChild("Squadmate1")).toBeTruthy()
 				ui.press("Menu")

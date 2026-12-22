@@ -316,7 +316,10 @@ function MenuController.deploy()
 	layoutButtons()
 	local view = main
 	if view then
-		view.status.Text = "Heading out of Meridian HQ..."
+		local bootError = ReplicatedStorage:GetAttribute(GameConfig.BootErrorAttribute)
+		view.status.Text = if type(bootError) == "string"
+			then "Server error (" .. bootError .. "): the deploy may not finish."
+			else "Heading out of Meridian HQ..."
 	end
 	AudioController.playUi("confirm")
 	task.spawn(function()
@@ -335,7 +338,10 @@ function MenuController.deploy()
 		else
 			AudioController.playUi("error")
 			if statusView then
-				statusView.status.Text = "Could not deploy (" .. tostring(errorCode or "no response") .. "). Try again."
+				local bootError = ReplicatedStorage:GetAttribute(GameConfig.BootErrorAttribute)
+				statusView.status.Text = if type(bootError) == "string"
+					then "Server failed to start (" .. bootError .. "). Please report this."
+					else "Could not deploy (" .. tostring(errorCode or "no response") .. "). Try again."
 				statusView.status.TextColor3 = Color.Warning
 			end
 			layoutButtons()

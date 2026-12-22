@@ -181,10 +181,29 @@ local function publish()
 end
 
 -- Advances weather and publishing; driven by Heartbeat, exposed for tests.
+local function pinnedWeather(): string?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local value = workspace:GetAttribute(GameConfig.DebugAttributes.Weather)
+	if type(value) == "string" and table.find(WorldConfig.Weather.states, value) then
+		return value
+	end
+	return nil
+end
+
 function WorldService.update(dt: number)
 	local current = weather
 	if current then
-		if current:step(dt) then
+		local pinned = pinnedWeather()
+		if pinned then
+			if current.state ~= pinned then
+				log.info("weather pinned by %s: %s", GameConfig.DebugAttributes.Weather, pinned)
+			end
+			current.state = pinned :: any
+			current.remaining = math.max(current.remaining, 60)
+			current.wetness = if pinned == "rain" then 1 else 0
+		elseif current:step(dt) then
 			log.info("weather: %s", current.state)
 		end
 	end
@@ -233,9 +252,15 @@ function WorldService.Start(_self: any)
 	log.info("building Meridian City: %d lanes, %d blocks, %d build jobs", #plan.lanes, #plan.blocks, current.jobCount)
 
 	local nextReport = 0.2
+	local reportedFailures = 0
 	local connection: RBXScriptConnection? = nil
 	local function step()
 		local finished = current:step(WorldConfig.Build.partsPerStep)
+		while reportedFailures < #current.failures do
+			reportedFailures += 1
+			local failure = current.failures[reportedFailures]
+			log.error("world build job %d failed (skipped): %s", failure.index, failure.message)
+		end
 		if current:progress() >= nextReport and not finished then
 			log.info("world build %d%% (%d parts)", math.floor(current:progress() * 100), current.kit.total)
 			nextReport += 0.2
@@ -246,6 +271,9 @@ function WorldService.Start(_self: any)
 				connection = nil
 			end
 			ready = true
+			if #current.failures > 0 then
+				log.warn("world ready with %d failed build job(s); see the errors above", #current.failures)
+			end
 			log.info("world ready: %d parts in %.1fs", current.kit.total, os.clock() - started)
 			WorldService.Ready:Fire()
 		end

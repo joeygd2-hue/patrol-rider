@@ -57,7 +57,14 @@ return function(t)
 			expect(ws:CollisionGroupsAreCollidable(groups.Vehicle, groups.Traffic)).toBe(true)
 			expect(ws:CollisionGroupsAreCollidable(groups.Vehicle, groups.Vehicle)).toBe(true)
 			for _, other in
-				{ groups.Default, groups.Vehicle, groups.VehicleDetail, groups.Traffic, groups.Character, groups.Sensor }
+				{
+					groups.Default,
+					groups.Vehicle,
+					groups.VehicleDetail,
+					groups.Traffic,
+					groups.Character,
+					groups.Sensor,
+				}
 			do
 				expect(ws:CollisionGroupsAreCollidable(groups.VehicleDetail, other)).toBe(false)
 				expect(ws:CollisionGroupsAreCollidable(groups.Sensor, other)).toBe(false)
@@ -160,6 +167,31 @@ return function(t)
 			expect(Environment.isNight(23)).toBe(true)
 			expect(Environment.isNight(3)).toBe(true)
 			expect(Environment.isNight(12)).toBe(false)
+		end)
+
+		t.it("honours the Studio DebugClock and DebugWeather attributes", function()
+			local env = t.newEnv({ side = "server" })
+			env.boot()
+			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
+			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+			local GameConfig = env.require("ReplicatedStorage/Shared/Config/GameConfig")
+			local names = GameConfig.DebugAttributes
+			env.workspace:SetAttribute(names.Clock, 19.25)
+			expect(Environment.clockAt(0)).toBe(19.25)
+			expect(Environment.clockAt(12345)).toBe(19.25)
+			env.workspace:SetAttribute(names.Weather, "rain")
+			env.advance(1.1, 2)
+			expect(env.workspace:GetAttribute("ClockTime")).toBeNear(19.25, 1e-6)
+			expect(env.workspace:GetAttribute("Weather")).toBe("rain")
+			expect(env.workspace:GetAttribute("Wetness")).toBe(1)
+			env.workspace:SetAttribute(names.Weather, "not-a-state") -- ignored: normal cycle resumes
+			env.workspace:SetAttribute(names.Clock, nil)
+			env.advance(1.1, 2)
+			expect(Environment.clockAt(0)).toBeNear(
+				env.require("ReplicatedStorage/Shared/Config/WorldConfig").Time.StartClock,
+				1e-9
+			)
+			expect(WorldService.getWeather()).toBe("rain") -- holds until its own timer runs out
 		end)
 
 		t.it("cycles through weather states deterministically and tracks wetness", function()

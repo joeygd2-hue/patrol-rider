@@ -18,8 +18,13 @@
 	can tune numbers by eye without touching structure.
 ]]
 
+local RunService = game:GetService("RunService")
+
+local GameConfig = require(script.Parent.Parent.Config.GameConfig)
 local Rng = require(script.Parent.Parent.Core.Rng)
 local WorldConfig = require(script.Parent.Parent.Config.WorldConfig)
+
+local IS_STUDIO = RunService:IsStudio()
 
 export type WeatherState = "clear" | "overcast" | "rain" | "fog"
 
@@ -130,6 +135,12 @@ local START_PROGRESS = Environment.progressFor(TIME.StartClock)
 -- Clock time (hours, 0..24) at a server time; pure, identical on every peer.
 -- The day is warped: night and golden hour last longer than noon.
 function Environment.clockAt(serverTime: number): number
+	if IS_STUDIO then
+		local pinned = workspace:GetAttribute(GameConfig.DebugAttributes.Clock)
+		if type(pinned) == "number" then
+			return pinned % 24
+		end
+	end
 	local u = (START_PROGRESS + serverTime / TIME.DayLength) % 1
 	return warpClock(u) % 24
 end

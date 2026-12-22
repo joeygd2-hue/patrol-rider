@@ -17,6 +17,10 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Vehicle builder (part-built fallback + loader for `.rbxm` mesh vehicles), lights, customization, audio synthesis | ready-for-test | follows the mesh contract in `docs/LOCAL_SESSION.md` |
 | UI, HUD, menus, runtime audio | ready-for-test | merged; full loop test requested |
 | Game modes, squads, tutorial | ready-for-test | merged; 946 offline tests; checklist in `docs/reports/modes.md` |
+| In-engine feedback round 1: boot fixes (B-010, B-012), debug clock/weather, capability lint | done | on main |
+| Round 2 (owner-recording targets): vehicle lights, camera, seat | doing | |
+| Round 2: world night lighting, roads, trees, boot hitch | doing | |
+| Round 2: world structures (HQ hub, facades, roofs, tunnels, map edge) | doing | |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
 ## Local session (Studio, Blender, assets)

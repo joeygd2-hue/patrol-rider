@@ -50,14 +50,11 @@ function Backend.start(t: any, options: any): any
 	local loaded = {}
 	for _, name in names do
 		local module = env.require(SERVICES .. name)
-		table.insert(
-			loaded,
-			{
-				name = name,
-				module = module,
-				priority = if type(module.Priority) == "number" then module.Priority else 100,
-			}
-		)
+		table.insert(loaded, {
+			name = name,
+			module = module,
+			priority = if type(module.Priority) == "number" then module.Priority else 100,
+		})
 		world[(string.gsub(name, "Service$", ""))] = module
 	end
 	table.sort(loaded, function(a: any, b: any): boolean

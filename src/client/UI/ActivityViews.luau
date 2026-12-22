@@ -114,10 +114,13 @@ function ActivityViews.strip(parent: Instance): Strip
 		LayoutOrder = 2,
 		Parent = frame,
 	})
-	local barRow = make(
-		"Frame",
-		{ Name = "Progress", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, Parent = frame }
-	)
+	local barRow = make("Frame", {
+		Name = "Progress",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 18),
+		LayoutOrder = 3,
+		Parent = frame,
+	})
 	local bar = Components.bar({
 		Name = "Bar",
 		color = Color.Accent,
@@ -137,16 +140,13 @@ function ActivityViews.strip(parent: Instance): Strip
 		Size = UDim2.new(0, 104, 1, 0),
 		Parent = barRow,
 	})
-	local checkpoint = make(
-		"Frame",
-		{
-			Name = "Checkpoint",
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 30),
-			LayoutOrder = 4,
-			Parent = frame,
-		}
-	)
+	local checkpoint = make("Frame", {
+		Name = "Checkpoint",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 30),
+		LayoutOrder = 4,
+		Parent = frame,
+	})
 	local dial = make("Frame", {
 		Name = "Dial",
 		BackgroundColor3 = Color.PanelSunken,
@@ -242,17 +242,14 @@ export type Results = {
 }
 
 local function row(parent: Instance, name: string, order: number, strong: boolean?): Row
-	local frame = make(
-		"Frame",
-		{
-			Name = name,
-			BackgroundTransparency = 1,
-			Size = UDim2.new(1, 0, 0, 24),
-			LayoutOrder = order,
-			Visible = false,
-			Parent = parent,
-		}
-	)
+	local frame = make("Frame", {
+		Name = name,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 24),
+		LayoutOrder = order,
+		Visible = false,
+		Parent = parent,
+	})
 	local face = if strong then Theme.Font.BodyHeavy else Theme.Font.Body
 	local label = Components.label({
 		Name = "Label",
@@ -339,44 +336,38 @@ function ActivityViews.results(parent: Instance): Results
 	end
 	local total = row(frame, "Total", 40, true)
 	total.label.Text = "TOTAL"
-	local best = small(
-		"",
-		{
-			Name = "Best",
-			TextColor3 = Color.Gold,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.new(1, 0, 0, 18),
-			LayoutOrder = 50,
-			Parent = frame,
-		}
-	)
-	local board = small(
-		"",
-		{
-			Name = "Board",
-			TextColor3 = Color.Text,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.new(1, 0, 0, 18),
-			LayoutOrder = 51,
-			Parent = frame,
-		}
-	)
-	local practice = small(
-		"",
-		{
-			Name = "Practice",
-			TextColor3 = Color.Warning,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.new(1, 0, 0, 18),
-			LayoutOrder = 52,
-			Visible = false,
-			Parent = frame,
-		}
-	)
-	local buttons = make(
-		"Frame",
-		{ Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 60, Parent = frame }
-	)
+	local best = small("", {
+		Name = "Best",
+		TextColor3 = Color.Gold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 18),
+		LayoutOrder = 50,
+		Parent = frame,
+	})
+	local board = small("", {
+		Name = "Board",
+		TextColor3 = Color.Text,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 18),
+		LayoutOrder = 51,
+		Parent = frame,
+	})
+	local practice = small("", {
+		Name = "Practice",
+		TextColor3 = Color.Warning,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 18),
+		LayoutOrder = 52,
+		Visible = false,
+		Parent = frame,
+	})
+	local buttons = make("Frame", {
+		Name = "Buttons",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 60,
+		Parent = frame,
+	})
 	Components.list(buttons, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, Theme.Space.s) })
 	local retry = Components.button({
 		Name = "Retry",

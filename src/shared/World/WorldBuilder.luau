@@ -36,6 +36,8 @@ export type Builder = {
 	progress: (self: Builder) -> number,
 	step: (self: Builder, partBudget: number) -> boolean,
 	buildAll: (self: Builder) -> (),
+	-- jobs that threw, in order: the build skips them and carries on
+	failures: { { index: number, message: string } },
 }
 
 local WorldBuilder = {}
@@ -70,7 +72,8 @@ function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builde
 	append(Sites.jobs(kit, otherSites))
 	append(StreetFurniture.jobs(kit, plan))
 	append(Buildings.jobs(kit, plan.blocks, plan.seed, plan))
-	local self = setmetatable({ plan = plan, kit = kit, jobCount = #jobs, _jobs = jobs, _next = 1 }, WorldBuilder)
+	local self =
+		setmetatable({ plan = plan, kit = kit, jobCount = #jobs, failures = {}, _jobs = jobs, _next = 1 }, WorldBuilder)
 	return (self :: any) :: Builder
 end
 
@@ -84,14 +87,20 @@ function WorldBuilder.progress(self: any): number
 end
 
 -- Runs jobs until about `partBudget` parts were created; true when finished.
--- Does not yield (the caller yields between steps).
+-- Does not yield (the caller yields between steps). A job that throws is
+-- recorded in `failures` and skipped, so one broken piece of decoration cannot
+-- stop the world from becoming ready (the engine refused a Terrain write on
+-- 2026-12-22 and the whole build stopped).
 function WorldBuilder.step(self: any, partBudget: number): boolean
 	local jobs: { Job } = self._jobs
 	local startTotal = self.kit.total
 	while self._next <= #jobs and self.kit.total - startTotal < partBudget do
-		local job = jobs[self._next]
+		local index = self._next
 		self._next += 1
-		job()
+		local ok, err = pcall(jobs[index])
+		if not ok then
+			table.insert(self.failures, { index = index, message = tostring(err) })
+		end
 	end
 	return self._next > #jobs
 end

@@ -68,16 +68,13 @@ function TutorialViews.card(parent: Instance, steps: number): Card
 		"Frame",
 		{ Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, Parent = frame }
 	)
-	local counter = small(
-		"",
-		{
-			Name = "Counter",
-			FontFace = Theme.Font.BodyHeavy,
-			TextColor3 = Color.Accent,
-			Size = UDim2.new(0.5, 0, 1, 0),
-			Parent = head,
-		}
-	)
+	local counter = small("", {
+		Name = "Counter",
+		FontFace = Theme.Font.BodyHeavy,
+		TextColor3 = Color.Accent,
+		Size = UDim2.new(0.5, 0, 1, 0),
+		Parent = head,
+	})
 	local pips = Glyphs.pips({
 		Name = "Steps",
 		count = steps,
@@ -113,16 +110,13 @@ function TutorialViews.card(parent: Instance, steps: number): Card
 		keyRow,
 		{ FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center }
 	)
-	local keyCaption = small(
-		"PRESS",
-		{
-			Name = "Caption",
-			AutomaticSize = Enum.AutomaticSize.X,
-			Size = UDim2.fromScale(0, 1),
-			LayoutOrder = 1,
-			Parent = keyRow,
-		}
-	)
+	local keyCaption = small("PRESS", {
+		Name = "Caption",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		LayoutOrder = 1,
+		Parent = keyRow,
+	})
 	local glyph, key = Components.keyGlyph({ text = "", LayoutOrder = 2, Parent = keyRow })
 	glyph.Visible = true
 	local hint = small("", {
@@ -212,17 +206,14 @@ function TutorialViews.graduation(parent: Instance): Graduation
 	Components.divider({ LayoutOrder = 4, Parent = frame })
 	local stats: { StatRow } = {}
 	for index = 1, TutorialViews.STAT_ROWS do
-		local row = make(
-			"Frame",
-			{
-				Name = "Stat" .. index,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 0, 22),
-				LayoutOrder = 4 + index,
-				Visible = false,
-				Parent = frame,
-			}
-		)
+		local row = make("Frame", {
+			Name = "Stat" .. index,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 22),
+			LayoutOrder = 4 + index,
+			Visible = false,
+			Parent = frame,
+		})
 		local label = Components.label({
 			Name = "Label",
 			TextSize = Theme.TextSize.Label,
@@ -251,10 +242,13 @@ function TutorialViews.graduation(parent: Instance): Graduation
 		LayoutOrder = 21,
 		Parent = frame,
 	})
-	local buttons = make(
-		"Frame",
-		{ Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 30, Parent = frame }
-	)
+	local buttons = make("Frame", {
+		Name = "Buttons",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 44),
+		LayoutOrder = 30,
+		Parent = frame,
+	})
 	Components.list(buttons, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, Theme.Space.s) })
 	local garage = Components.button({
 		Name = "Garage",

@@ -304,7 +304,7 @@ WorldConfig.Vegetation = {
 	kmEvery = 3600,
 	vergeWidth = 60, -- Terrain grass band beside the Beltway (animated grass)
 	grassColor = Color3.fromRGB(70, 96, 56),
-	grassLength = 0.7,
+	grassLength = 0.7, -- set in default.project.json (Terrain.GrassLength); scripts cannot write it
 	noiseWallHeight = 14,
 	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
 }

@@ -105,16 +105,13 @@ function ModesViews.page(parent: Instance): Modes
 			Size = UDim2.new(1, -120, 0, 30),
 			Parent = button,
 		})
-		local short = small(
-			"",
-			{
-				Name = "Short",
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				Position = UDim2.fromOffset(0, 32),
-				Size = UDim2.new(1, -120, 0, 18),
-				Parent = button,
-			}
-		)
+		local short = small("", {
+			Name = "Short",
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Position = UDim2.fromOffset(0, 32),
+			Size = UDim2.new(1, -120, 0, 18),
+			Parent = button,
+		})
 		local gate = Components.chip({
 			Name = "Gate",
 			text = "",
@@ -123,18 +120,15 @@ function ModesViews.page(parent: Instance): Modes
 			Position = UDim2.fromScale(1, 0),
 			Parent = button,
 		})
-		local best = small(
-			"",
-			{
-				Name = "Best",
-				TextColor3 = Color.Gold,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, 0, 0, 32),
-				Size = UDim2.fromOffset(120, 18),
-				Parent = button,
-			}
-		)
+		local best = small("", {
+			Name = "Best",
+			TextColor3 = Color.Gold,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 32),
+			Size = UDim2.fromOffset(120, 18),
+			Parent = button,
+		})
 		rows[index] = { button = button, title = title, short = short, gate = gate, best = best }
 	end
 	local detail = Components.panel({
@@ -199,16 +193,13 @@ function ModesViews.page(parent: Instance): Modes
 		})
 		variants[index] = { button = button, title = title, best = best }
 	end
-	local variantText = small(
-		"",
-		{
-			Name = "VariantText",
-			TextWrapped = true,
-			AutomaticSize = Enum.AutomaticSize.Y,
-			LayoutOrder = 20,
-			Parent = detail,
-		}
-	)
+	local variantText = small("", {
+		Name = "VariantText",
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 20,
+		Parent = detail,
+	})
 	local boardTitle = small(
 		"WEEKLY BOARD",
 		{ Name = "BoardTitle", FontFace = Theme.Font.BodyHeavy, LayoutOrder = 30, Parent = detail }

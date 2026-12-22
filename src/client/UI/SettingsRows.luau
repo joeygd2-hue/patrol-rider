@@ -84,16 +84,13 @@ function SettingsRows.slider(parent: Instance, name: string, label: string, orde
 		Parent = frame,
 	})
 	Components.corner(track, 4)
-	local fill = make(
-		"Frame",
-		{
-			Name = "Fill",
-			BackgroundColor3 = Color.Accent,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(0, 1),
-			Parent = track,
-		}
-	)
+	local fill = make("Frame", {
+		Name = "Fill",
+		BackgroundColor3 = Color.Accent,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+		Parent = track,
+	})
 	Components.corner(fill, 4)
 	local plus = smallButton(frame, "Plus", "+", UDim.new(1, -48 - 70))
 	local value = Components.label({

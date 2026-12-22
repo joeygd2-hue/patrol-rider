@@ -146,15 +146,12 @@ return function(t)
 			local gui = ui.gui("Activity")
 			ui.env.receive(
 				"ActivityState",
-				state(
-					ui,
-					{
-						phase = "countdown",
-						startedAt = ui.env.serverTime() + 2.5,
-						checkpoints = { Vector3.new(0, 0, -600), Vector3.new(0, 0, -1200) },
-						nextCheckpoint = 1,
-					}
-				),
+				state(ui, {
+					phase = "countdown",
+					startedAt = ui.env.serverTime() + 2.5,
+					checkpoints = { Vector3.new(0, 0, -600), Vector3.new(0, 0, -1200) },
+					nextCheckpoint = 1,
+				}),
 				{}
 			)
 			ui.env.advance(1 / 60, 10)
@@ -246,18 +243,15 @@ return function(t)
 		expect(starts).toBe(1)
 		ui.env.receive(
 			"ActivityState",
-			state(
-				ui,
-				{
-					modeId = "training",
-					variantId = "academy",
-					title = "Training",
-					endsAt = nil,
-					step = "lights",
-					progress = 1,
-					scoreKind = "none",
-				}
-			),
+			state(ui, {
+				modeId = "training",
+				variantId = "academy",
+				title = "Training",
+				endsAt = nil,
+				step = "lights",
+				progress = 1,
+				scoreKind = "none",
+			}),
 			{}
 		)
 		ui.env.advance(1 / 60, 10)
@@ -284,17 +278,14 @@ return function(t)
 		-- graduation
 		ui.env.receive(
 			"ActivityState",
-			state(
-				ui,
-				{
-					modeId = "training",
-					variantId = "academy",
-					title = "Training",
-					phase = "finished",
-					result = "completed",
-					stats = { { label = "Shift time", value = "0:54" } },
-				}
-			),
+			state(ui, {
+				modeId = "training",
+				variantId = "academy",
+				title = "Training",
+				phase = "finished",
+				result = "completed",
+				stats = { { label = "Shift time", value = "0:54" } },
+			}),
 			{}
 		)
 		ui.env.advance(1 / 60, 5)

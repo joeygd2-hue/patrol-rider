@@ -1,0 +1,3170 @@
+{
+ "_meta": {
+  "note": "Members a game Script/LocalScript cannot write (properties) or call (functions) because they need one of the capabilities above. allowedOn lists classes where a member of the same name is fine for game scripts.",
+  "restrictedCapabilities": [
+   "Assistant",
+   "CapabilityControl",
+   "InternalTest",
+   "PluginOrOpenCloud",
+   "RemoteCommand"
+  ],
+  "retrieved": "2026-12-22",
+  "source": "MaximumADHD/Roblox-Client-Tracker Full-API-Dump.json"
+ },
+ "functions": {
+  "AddNavigationMeshConfiguration": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AllowAllTraversalTypes": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ArchiveBranchAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "Assert": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCase": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AssertLegacy": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCase": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AwaitAllAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCoordinatorService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AwaitAnyAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCoordinatorService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AwaitSignalAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCoordinatorService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "BarrierAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCoordinatorService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Call": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AppHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CancelMerge": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "CaptureScreenshotAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ClearMockInput": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VideoCaptureService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ClearMockSelfieInput": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AvatarCreationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Click": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Close": {
+   "allowedOn": [
+    "WebSocketClient",
+    "WebStreamClient"
+   ],
+   "blockedOn": {
+    "AppHandle": [
+     "InternalTest"
+    ],
+    "CustomLog": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CompleteMerge": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "ConnectAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ],
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CreateBasicMeshPart": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GeometryService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CreateBranchAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "CreatePathFollower": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CreatePluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "CreateSearchParams": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "DebugPluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginDebugService": [
+     "Assistant"
+    ]
+   }
+  },
+  "DeclareTest": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestDiscovery": [
+     "InternalTest"
+    ]
+   }
+  },
+  "DeleteLocalPluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "DeserializeInstancesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "SerializationService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "DiscardPluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginDebugService": [
+     "Assistant"
+    ]
+   }
+  },
+  "Disconnect": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "DisconnectAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "EnableCoverage": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ScriptContext": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "EndTest": {
+   "allowedOn": [
+    "StudioTestService"
+   ],
+   "blockedOn": {
+    "TestCase": [
+     "InternalTest"
+    ]
+   }
+  },
+  "EnterLink": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ExecuteLuau": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AppHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ExitLink": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ExportContentToBufferAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "SerializationService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "FetchTestControlsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "FindInstanceByIdentity": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "FindPathAsync": {
+   "allowedOn": [
+    "PathfindingService"
+   ],
+   "blockedOn": {
+    "NavigationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetActiveRollouts": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetAttributeNames": {
+   "allowedOn": [],
+   "blockedOn": {
+    "DataModelDiff": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetBranchesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetChangeType": {
+   "allowedOn": [],
+   "blockedOn": {
+    "DataModelDiff": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetChannelWeights": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetChannels": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetComposedDecalLayers": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AssetService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetConnectedWires": {
+   "allowedOn": [
+    "AudioAnalyzer",
+    "AudioChannelMixer",
+    "AudioChannelSplitter",
+    "AudioChorus",
+    "AudioCompressor",
+    "AudioDeviceInput",
+    "AudioDeviceOutput",
+    "AudioDistortion",
+    "AudioEcho",
+    "AudioEmitter",
+    "AudioEqualizer",
+    "AudioFader",
+    "AudioFilter",
+    "AudioFlanger",
+    "AudioGate",
+    "AudioLimiter",
+    "AudioListener",
+    "AudioPitchShifter",
+    "AudioPlayer",
+    "AudioRecorder",
+    "AudioReverb",
+    "AudioSpeechToText",
+    "AudioStreamReader",
+    "AudioStreamWriter",
+    "AudioTextToSpeech",
+    "AudioTremolo",
+    "AudioWindSynthesizer",
+    "VideoDisplay",
+    "VideoPlayer"
+   ],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetCostBiases": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetCoverageStats": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ScriptContext": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetCustomBodyTypeScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetCustomHeadScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetCustomHeight": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetCustomHeightScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetCustomProportionsScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetCustomWidthScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetDeviceInfo": {
+   "allowedOn": [],
+   "blockedOn": {
+    "CaptureService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetDimensionCount": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetDurationLoggerTimestamp": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AnalyticsService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetEnableClimbing": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableCrouching": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableFallingDown": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableGettingUp": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableJumping": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableRunning": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableSitting": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableSprinting": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableSwimming": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetEnableTurning": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetExecutingPlayer": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RemoteCommandService": [
+     "RemoteCommand"
+    ]
+   }
+  },
+  "GetFeatureRow": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetFeatureRows": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetFilters": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetGenerationBalanceAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetGenerationDetailsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetGenerationModelSchemaAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetHarmonyQualityLevel": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetHitAndTouchDetectionMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetIdentities": {
+   "allowedOn": [],
+   "blockedOn": {
+    "DataModelDiff": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetIdentity": {
+   "allowedOn": [],
+   "blockedOn": {
+    "InstanceRegistryService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetInputDevice": {
+   "allowedOn": [],
+   "blockedOn": {
+    "SoundService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetInputPins": {
+   "allowedOn": [
+    "AudioAnalyzer",
+    "AudioChannelMixer",
+    "AudioChannelSplitter",
+    "AudioChorus",
+    "AudioCompressor",
+    "AudioDeviceInput",
+    "AudioDeviceOutput",
+    "AudioDistortion",
+    "AudioEcho",
+    "AudioEmitter",
+    "AudioEqualizer",
+    "AudioFader",
+    "AudioFilter",
+    "AudioFlanger",
+    "AudioGate",
+    "AudioLimiter",
+    "AudioListener",
+    "AudioPitchShifter",
+    "AudioPlayer",
+    "AudioRecorder",
+    "AudioReverb",
+    "AudioSpeechToText",
+    "AudioStreamReader",
+    "AudioStreamWriter",
+    "AudioTextToSpeech",
+    "AudioTremolo",
+    "AudioWindSynthesizer",
+    "VideoDisplay",
+    "VideoPlayer"
+   ],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetInstanceConflicts": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetInternalDebugData": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AnimationTrack": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetJoint": {
+   "allowedOn": [],
+   "blockedOn": {
+    "HumanoidRigDescription": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetLinkedInstances": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetLoadCharacterLayeredClothing": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StarterPlayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetLocalPluginRevisionAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetLogPath": {
+   "allowedOn": [],
+   "blockedOn": {
+    "CustomLog": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetMemoryCategoryNames": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetMemoryUsageMbAllCategories": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetMemoryUsageMbAllCategoriesFiltered": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetMemoryUsageMbFiltered": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetMergeChanges": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetMergeDetailsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetMergeResolution": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetMergeSideCopyAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetMergeStatus": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetMetadataRow": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetModelGenerationStatus": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetNextPosition": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetNextWaypoint": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetOrCreateUniqueIdRemoteCommand": {
+   "allowedOn": [],
+   "blockedOn": {
+    "UniqueIdLookupService": [
+     "RemoteCommand"
+    ]
+   }
+  },
+  "GetOutputPins": {
+   "allowedOn": [
+    "AudioAnalyzer",
+    "AudioChannelMixer",
+    "AudioChannelSplitter",
+    "AudioChorus",
+    "AudioCompressor",
+    "AudioDeviceInput",
+    "AudioDeviceOutput",
+    "AudioDistortion",
+    "AudioEcho",
+    "AudioEmitter",
+    "AudioEqualizer",
+    "AudioFader",
+    "AudioFilter",
+    "AudioFlanger",
+    "AudioGate",
+    "AudioLimiter",
+    "AudioListener",
+    "AudioPitchShifter",
+    "AudioPlayer",
+    "AudioRecorder",
+    "AudioReverb",
+    "AudioSpeechToText",
+    "AudioStreamReader",
+    "AudioStreamWriter",
+    "AudioTextToSpeech",
+    "AudioTremolo",
+    "AudioWindSynthesizer",
+    "VideoDisplay",
+    "VideoPlayer"
+   ],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetOverrides": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetPreviousWaypoint": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetPropertyNames": {
+   "allowedOn": [],
+   "blockedOn": {
+    "DataModelDiff": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetR15JointLabels": {
+   "allowedOn": [],
+   "blockedOn": {
+    "HumanoidRigDescription": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetReceivedUpdateSignal": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RemoteCommandService": [
+     "RemoteCommand"
+    ]
+   }
+  },
+  "GetReturnedFields": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetRolloutState": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetRowCount": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetSchemaName": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetSimulatorStateAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StudioDeviceSimulatorService": [
+     "Assistant"
+    ]
+   }
+  },
+  "GetStaticFacialPose": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FaceControls": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "GetStoppingSignal": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RemoteCommandService": [
+     "RemoteCommand"
+    ]
+   }
+  },
+  "GetTagColumns": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetTestControlSchema": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetTestControls": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetTests": {
+   "allowedOn": [
+    "TestRunResult"
+   ],
+   "blockedOn": {
+    "TestRunRequest": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetVideoGenSessionAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GetVideoGenTriggersAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "InputText": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Inspect": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AnimationRigData": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "InstallCloudPluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "InternalCheckPlayabilityAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "CaptureService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "InternalGetStartPlaceIdAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "CaptureService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "InternalRequestReviewableContentReviewAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ModerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "InvokePluginCommand": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "IsEdit": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RunService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "IsLinked": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "IsOpen": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestDiscovery": [
+     "InternalTest"
+    ]
+   }
+  },
+  "IsPostProcessReady": {
+   "allowedOn": [],
+   "blockedOn": {
+    "MLService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Launch": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ListBuiltInPluginsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "ListCloudPluginsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "ListGenerationModelsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "ListLocalPluginsAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "Load": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "LoadAsync": {
+   "allowedOn": [
+    "AudioTextToSpeech",
+    "VideoPlayer"
+   ],
+   "blockedOn": {
+    "FeatureMatchingService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "LoadFromModel": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AnimationRigData": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "LoadModelGenerationResultAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "LoadPostProcessModelAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "MLService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Message": {
+   "allowedOn": [
+    "TestService"
+   ],
+   "blockedOn": {
+    "TestCase": [
+     "InternalTest"
+    ]
+   }
+  },
+  "NegateAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GeometryService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Open": {
+   "allowedOn": [],
+   "blockedOn": {
+    "CustomLog": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Participant": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCoordinatorService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ProjectToNavMesh": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "PublishToAssetAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "PublishToExperience": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ReadAsync": {
+   "allowedOn": [
+    "MemoryStoreQueue"
+   ],
+   "blockedOn": {
+    "TextDocument": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RegisterRunner": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "RegisterTestLegacy": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ReloadPluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginDebugService": [
+     "Assistant"
+    ]
+   }
+  },
+  "RemoveNavigationMeshConfiguration": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ReportError": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestDiscovery": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ReportResult": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestRunRequest": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ReportStarted": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestRunRequest": [
+     "InternalTest"
+    ]
+   }
+  },
+  "RequestAccessTokenScopesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "HttpService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RequestValidationAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "RequireLegacy": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCase": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Reset": {
+   "allowedOn": [
+    "UserSettings"
+   ],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ResetHarmonyMemoryTarget": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ResetTestControl": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "RestoreBranchAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "ResumeSyncAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "InstanceFileSyncService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RevertAttributeOverridesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RevertInstanceOverridesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RevertPackageOverridesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RevertPropertyOverridesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RunTest": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AppHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SavePluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginDebugService": [
+     "Assistant"
+    ]
+   }
+  },
+  "Screenshot": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Scroll": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Search": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SearchBatch": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SendMessage": {
+   "allowedOn": [
+    "Actor",
+    "AuroraScriptService"
+   ],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SendUpdate": {
+   "allowedOn": [
+    "ExecutedRemoteCommand"
+   ],
+   "blockedOn": {
+    "RemoteCommandService": [
+     "RemoteCommand"
+    ]
+   }
+  },
+  "SeparateAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GeometryService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SerializeInstancesAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "SerializationService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetAllowedTraversalTypes": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetChannelWeights": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetCostBiases": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetCosts": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetCustomBodyTypeScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetCustomHeadScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetCustomHeight": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetCustomHeightScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetCustomProportionsScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetCustomWidthScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetDestination": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetEnableClimbing": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableCrouching": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableFallingDown": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableGettingUp": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableJumping": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableRunning": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableSitting": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableSprinting": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableSwimming": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetEnableTurning": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetFilters": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetHarmonyMemoryTarget": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Stats": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetHitAndTouchDetectionMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetInputDevice": {
+   "allowedOn": [],
+   "blockedOn": {
+    "SoundService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetJoint": {
+   "allowedOn": [],
+   "blockedOn": {
+    "DigitsRigDescription": [
+     "PluginOrOpenCloud"
+    ],
+    "HumanoidRigDescription": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetLoadCharacterLayeredClothing": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StarterPlayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetMergeResolution": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "SetMockInputAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VideoCaptureService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetMockSelfieInput": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AvatarCreationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetPostProcessEnabled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "MLService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetReturnedFields": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetRolloutState": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PlaceSettings": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetSimulatorControlAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StudioDeviceSimulatorService": [
+     "Assistant"
+    ]
+   }
+  },
+  "SetStaticFacialPose": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FaceControls": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetTestControl": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SetTposeAdjustment": {
+   "allowedOn": [],
+   "blockedOn": {
+    "HumanoidRigDescription": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SetUse2022Materials": {
+   "allowedOn": [],
+   "blockedOn": {
+    "MaterialService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Shutdown": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ParticipantHandle": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Signal": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestCoordinatorService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SignalProfilingCapture": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SignalProfilingStart": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SignalProfilingStop": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SnapToNavMesh": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StandardizeQuery": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureMatchingSession": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StartAudioCaptureAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StartMergeAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "StartModelGenerationAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "Assistant"
+    ]
+   }
+  },
+  "StartSyncAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "InstanceFileSyncService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StartTestSession": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StartVideoCaptureAsync": {
+   "allowedOn": [
+    "CaptureService"
+   ],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StartVideoGenSessionAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StepAnimations": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Animator": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StopAudioCaptureAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StopSyncAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "InstanceFileSyncService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StopTestSession": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StopVideoCaptureAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "TakeSnapshot": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "UninstallCloudPluginAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PluginService": [
+     "Assistant"
+    ]
+   }
+  },
+  "Unlink": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LinkedInstanceService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Update": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "UpdateBranchAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BranchService": [
+     "Assistant"
+    ]
+   }
+  },
+  "UpdateVideoGenSessionPromptAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "UpdateVideoGenSessionTriggersAsync": {
+   "allowedOn": [],
+   "blockedOn": {
+    "GenerationService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "WriteAppend": {
+   "allowedOn": [],
+   "blockedOn": {
+    "CustomLog": [
+     "InternalTest"
+    ]
+   }
+  },
+  "getTestSessionProviderStats": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestService": [
+     "InternalTest"
+    ]
+   }
+  }
+ },
+ "properties": {
+  "AgentHeight": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationMeshConfiguration": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AgentMaxSlopeAngle": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationMeshConfiguration": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AgentMaxStepHeight": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationMeshConfiguration": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AgentRadius": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationMeshConfiguration": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AnchorCostScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AnchorIgnoresTagFilters": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AnchorRow": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AudioInputActive": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AuthorityMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "AutoGenerateNavigation": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Axis": {
+   "allowedOn": [
+    "Attachment",
+    "DragDetector"
+   ],
+   "blockedOn": {
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "AxisMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "BanningEnabled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Players": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Bidirectional": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationLink": [
+     "InternalTest"
+    ]
+   }
+  },
+  "BindOffset": {
+   "allowedOn": [],
+   "blockedOn": {
+    "WrapLayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "CFrame": {
+   "allowedOn": [
+    "AlignOrientation",
+    "Attachment",
+    "BasePart",
+    "BodyGyro",
+    "Camera",
+    "Collaborator",
+    "HandleAdornment",
+    "Pose",
+    "RenderingTest"
+   ],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CageMeshContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BaseWrap": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "CageMeshId": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BaseWrap": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "CageOrigin": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BaseWrap": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Cancelled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestRunResult": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Capabilities": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Instance": [
+     "CapabilityControl"
+    ]
+   }
+  },
+  "ChatTranslationEnabled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TextChatService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ClearanceScale": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationModifier": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CollisionFidelity": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TriangleMeshPart": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "CounterRotate": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FollowRotationBoneBehavior": [
+     "InternalTest"
+    ],
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "CreateDefaultCommands": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TextChatService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "CreateDefaultPlayerModule": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StarterPlayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "CreateDefaultTextChannels": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TextChatService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Decoration": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Terrain": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "DefaultDistanceAttenuation": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VoiceChatService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "DefaultListenerLocation": {
+   "allowedOn": [],
+   "blockedOn": {
+    "SoundService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Driver": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FollowRotationBoneBehavior": [
+     "InternalTest"
+    ],
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "EmissiveMaskContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "EnableCulling": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AuroraScript": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "EnableDefaultVoice": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VoiceChatService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "EnableLOD": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AuroraScript": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Enabled": {
+   "allowedOn": [
+    "AnimationPlayer",
+    "AudioSpeechToText",
+    "AudioWindSynthesizer",
+    "BaseCoreGuiConfiguration",
+    "BaseScript",
+    "Beam",
+    "BubbleChatConfiguration",
+    "ChannelTabsConfiguration",
+    "ChatInputBarConfiguration",
+    "ChatWindowConfiguration",
+    "Clouds",
+    "Constraint",
+    "DragDetector",
+    "Fire",
+    "Highlight",
+    "IKControl",
+    "InputAction",
+    "InputContext",
+    "JointInstance",
+    "LayerCollector",
+    "Light",
+    "NoCollisionConstraint",
+    "ParticleEmitter",
+    "ParticleEmitter2D",
+    "PluginToolbarButton",
+    "PostEffect",
+    "ProximityPrompt",
+    "ProximityPromptService",
+    "Smoke",
+    "SoundEffect",
+    "Sparkles",
+    "SpawnLocation",
+    "TextChatCommand",
+    "Tool",
+    "Trail",
+    "UIBlur",
+    "UIDragDetector",
+    "UIGradient",
+    "UIShadow",
+    "UIStroke",
+    "WeldConstraint",
+    "WrapLayer"
+   ],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "EndAttachment": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationLink": [
+     "InternalTest"
+    ]
+   }
+  },
+  "EndBone": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "FallHeightEnabled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "FallenPartsDestroyHeight": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "FluidFidelity": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TriangleMeshPart": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "FrameNumber": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RunService": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GenerationScope": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "GrassLength": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Terrain": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ImportOrigin": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BaseWrap": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "InputSinkEnabled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "LayerCollector": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "InteractionMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StarterGui": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "InternalVideoUsage": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VideoFrame": [
+     "InternalTest"
+    ],
+    "VideoPlayer": [
+     "InternalTest"
+    ]
+   }
+  },
+  "InternalVideoUsageLabel": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VideoFrame": [
+     "InternalTest"
+    ],
+    "VideoPlayer": [
+     "InternalTest"
+    ]
+   }
+  },
+  "IsConnected": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "IsConnectionWeak": {
+   "allowedOn": [],
+   "blockedOn": {
+    "RealtimeMedia": [
+     "InternalTest"
+    ]
+   }
+  },
+  "LODCriticality": {
+   "allowedOn": [],
+   "blockedOn": {
+    "AuroraScript": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Label": {
+   "allowedOn": [
+    "PathfindingLink",
+    "PathfindingModifier"
+   ],
+   "blockedOn": {
+    "NavigationLink": [
+     "InternalTest"
+    ],
+    "NavigationModifier": [
+     "InternalTest"
+    ]
+   }
+  },
+  "LevelOfDetail": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Model": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "LightAttenuationMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Lighting": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "LightingStyle": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Lighting": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "LoadDefaultChat": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Chat": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "LuauTypeCheckMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "MaxDistance": {
+   "allowedOn": [
+    "BillboardGui",
+    "BubbleChatConfiguration",
+    "Sound",
+    "SurfaceGui"
+   ],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "MaxResults": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "MaximumResolution": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VideoFrame": [
+     "InternalTest"
+    ],
+    "VideoPlayer": [
+     "InternalTest"
+    ]
+   }
+  },
+  "MetalnessMap": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "MetalnessMapContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Mode": {
+   "allowedOn": [
+    "AlignOrientation",
+    "AlignPosition",
+    "UIShadow"
+   ],
+   "blockedOn": {
+    "NavigationModifier": [
+     "InternalTest"
+    ]
+   }
+  },
+  "NextGenerationPhysicsSolver": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "NormalMap": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "NormalMapContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "NormalizationKey": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "OriginOffset": {
+   "allowedOn": [],
+   "blockedOn": {
+    "HumanoidRigDescription": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Position": {
+   "allowedOn": [
+    "AccessoryDescription",
+    "AlignPosition",
+    "Attachment",
+    "BasePart",
+    "BodyPosition",
+    "Explosion",
+    "GuiObject",
+    "HapticEffect",
+    "InputObject",
+    "PhysicsActivitySensor",
+    "RenderingTest"
+   ],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "PredictiveStreamingMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "PrioritizeLightingQuality": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Lighting": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Priority": {
+   "allowedOn": [
+    "AnimationClip",
+    "AnimationStreamTrack",
+    "AnimationTrack",
+    "IKControl",
+    "InputContext",
+    "PlayerRole",
+    "SoundEffect",
+    "StateMachineTransitionDefinition",
+    "StyleDerive",
+    "StyleRule"
+   ],
+   "blockedOn": {
+    "AuroraScript": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Radius": {
+   "allowedOn": [
+    "BallSocketConstraint",
+    "ConeHandleAdornment",
+    "CylinderHandleAdornment",
+    "HapticEffect",
+    "HingeConstraint",
+    "SphereHandleAdornment",
+    "SpringConstraint",
+    "TorsionSpringConstraint",
+    "UniversalConstraint"
+   ],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "ReferenceMeshContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "WrapLayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ReferenceMeshId": {
+   "allowedOn": [],
+   "blockedOn": {
+    "WrapLayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ReferenceOrigin": {
+   "allowedOn": [],
+   "blockedOn": {
+    "WrapLayer": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RenderFidelity": {
+   "allowedOn": [],
+   "blockedOn": {
+    "MeshPart": [
+     "PluginOrOpenCloud"
+    ],
+    "PartOperation": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ReplicationFrequency": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ReplicationThroughput": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "ReturnChannelCosts": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "RoughnessMap": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RoughnessMapContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Decal": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "RunContext": {
+   "allowedOn": [],
+   "blockedOn": {
+    "BaseScript": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Sandboxed": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Instance": [
+     "CapabilityControl"
+    ]
+   }
+  },
+  "SelectionMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SelectionSeed": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SelectionTemperature": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FeatureSearchParams": [
+     "InternalTest"
+    ]
+   }
+  },
+  "SmoothingAngle": {
+   "allowedOn": [],
+   "blockedOn": {
+    "PartOperation": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Source": {
+   "allowedOn": [
+    "CustomEventReceiver"
+   ],
+   "blockedOn": {
+    "AuroraScript": [
+     "PluginOrOpenCloud"
+    ],
+    "ModuleScript": [
+     "PluginOrOpenCloud"
+    ],
+    "Script": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StartAttachment": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationLink": [
+     "InternalTest"
+    ]
+   }
+  },
+  "StartBone": {
+   "allowedOn": [],
+   "blockedOn": {
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Status": {
+   "allowedOn": [
+    "Collaborator",
+    "TextChatMessage"
+   ],
+   "blockedOn": {
+    "NavigationPathFollower": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Stiffness": {
+   "allowedOn": [
+    "SpringConstraint",
+    "TorsionSpringConstraint"
+   ],
+   "blockedOn": {
+    "WrapTarget": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StreamOutBehavior": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StreamingAdaptiveRadius": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StreamingEnabled": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StreamingIntegrityMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StreamingMinRadius": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "StreamingTargetRadius": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Workspace": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "SupportedMaterials": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationMeshConfiguration": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Text": {
+   "allowedOn": [
+    "AudioSpeechToText",
+    "AudioTextToSpeech",
+    "GetTextBoundsParams",
+    "Message",
+    "TextBox",
+    "TextButton",
+    "TextChatMessage",
+    "TextChatMessageProperties",
+    "TextLabel"
+   ],
+   "blockedOn": {
+    "PlayerRole": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "TextChannelDisplayMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "ChatWindowConfiguration": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "TextContent": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TextDocument": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "TimedOut": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestRunResult": [
+     "InternalTest"
+    ]
+   }
+  },
+  "TraversalType": {
+   "allowedOn": [],
+   "blockedOn": {
+    "NavigationLink": [
+     "InternalTest"
+    ]
+   }
+  },
+  "Unsupported": {
+   "allowedOn": [],
+   "blockedOn": {
+    "TestRunResult": [
+     "InternalTest"
+    ]
+   }
+  },
+  "UseAudioApi": {
+   "allowedOn": [],
+   "blockedOn": {
+    "VoiceChatService": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "UseStrafingAnimations": {
+   "allowedOn": [],
+   "blockedOn": {
+    "Players": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "VirtualCursorMode": {
+   "allowedOn": [],
+   "blockedOn": {
+    "StarterGui": [
+     "PluginOrOpenCloud"
+    ]
+   }
+  },
+  "Weight": {
+   "allowedOn": [
+    "IKControl",
+    "PoseBase"
+   ],
+   "blockedOn": {
+    "FollowRotationBoneBehavior": [
+     "InternalTest"
+    ],
+    "FollowTwistBoneBehavior": [
+     "InternalTest"
+    ]
+   }
+  },
+  "WorldCFrame": {
+   "allowedOn": [
+    "Attachment"
+   ],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  },
+  "WorldPosition": {
+   "allowedOn": [
+    "Attachment"
+   ],
+   "blockedOn": {
+    "NavigationGenerator": [
+     "InternalTest"
+    ]
+   }
+  }
+ }
+}

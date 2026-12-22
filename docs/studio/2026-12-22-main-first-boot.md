@@ -62,7 +62,7 @@ Output, complete, after 7 minutes of play:
 [World] world build 67% (17122 parts)
 [World] world build 81% (19350 parts)
 [World] world ready: 28947 parts in 5.4s
-[Vehicles] taxirobloxpoopyman deployed sentinel
+[Vehicles] <owner> deployed sentinel
 ```
 
 No errors, no warnings from our code.

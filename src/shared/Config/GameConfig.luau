@@ -100,4 +100,18 @@ GameConfig.Debug = {
 }
 GameConfig.Debug.AutoDeploy = GameConfig.Debug.SkipMenu
 
+-- Studio-only overrides, read from Workspace attributes (ignored in live
+-- servers): DebugClock (number, 0..24) pins the time of day on server and
+-- clients, street lights and windows included; DebugWeather (string, one of
+-- WorldConfig.Weather.states) pins the weather, "rain" fully wet at once.
+-- Remove the attribute to hand control back to the normal cycle.
+GameConfig.DebugAttributes = {
+	Clock = "DebugClock",
+	Weather = "DebugWeather",
+}
+
+-- Set by the server on ReplicatedStorage (string) when a service failed to
+-- load, Init or Start; the main menu shows it instead of waiting forever.
+GameConfig.BootErrorAttribute = "BootError"
+
 return GameConfig
