@@ -5,7 +5,8 @@
 
 		panel(parent)        header (mode, level pips, timer, air/units chips),
 		                     Resolve bar, gap / visual meter with distance and
-		                     suspect speed, LOSING SUSPECT / SEARCHING warning
+		                     suspect speed, LOSING SUSPECT / SEARCHING warning,
+	                     and the call-out of the suspect's next move
 		arrest(parent)       Arrest Progress ring, right of the panel
 		secure(parent)       standstill confirm prompt / stop conclusion buttons
 		gadgets(parent)      two gadget slots with cooldown rings (tappable)
@@ -58,6 +59,9 @@ export type Panel = {
 	gapLabel: TextLabel,
 	gapValue: TextLabel,
 	warning: TextLabel,
+	resolveLabel: TextLabel,
+	move: Frame, -- coloured strip along the foot of the panel
+	moveLabel: TextLabel,
 }
 
 function PursuitViews.panel(parent: Instance): Panel
@@ -132,10 +136,10 @@ function PursuitViews.panel(parent: Instance): Panel
 	units.frame.Name = "Units"
 
 	-- resolve
-	small("SUSPECT RESOLVE", {
+	local resolveLabel = small("SUSPECT RESOLVE", {
 		Name = "ResolveCaption",
 		Position = UDim2.fromOffset(0, 30),
-		Size = UDim2.fromOffset(200, 16),
+		Size = UDim2.fromOffset(300, 16),
 		Parent = frame,
 	})
 	local resolveValue = Components.label({
@@ -194,9 +198,32 @@ function PursuitViews.panel(parent: Instance): Panel
 		Visible = false,
 		Parent = frame,
 	})
+	local move = make("Frame", {
+		Name = "Move",
+		BackgroundColor3 = Color.Warning,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 80),
+		Size = UDim2.new(1, 0, 0, 28),
+		Visible = false,
+		Parent = frame,
+	})
+	Components.corner(move, Theme.Radius.s)
+	local moveLabel = Components.label({
+		Name = "Text",
+		Text = "",
+		FontFace = Theme.Font.DisplayHeavy,
+		TextSize = 24,
+		TextColor3 = Color.TextOnLight,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.fromScale(1, 1),
+		Parent = move,
+	})
 	frame.Parent = parent
 	return {
 		frame = frame,
+		resolveLabel = resolveLabel,
+		move = move,
+		moveLabel = moveLabel,
 		mode = mode,
 		level = level,
 		levelLabel = levelLabel,

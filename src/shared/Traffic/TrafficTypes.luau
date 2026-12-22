@@ -30,6 +30,29 @@ export type DrivingOverride = {
 	runSignals: boolean?, -- ignores red lights and stop control
 	aggression: number?, -- 0..1: short gaps, frequent lane changes
 	routeBias: ("highway" | "streets" | "any")?,
+	accel: number?, -- fleeing only: how hard it accelerates, studs/s²
+	changeTime: number?, -- fleeing only: seconds per lane change
+}
+
+-- One evasive move of a fleeing car (Traffic/TrafficManeuver).
+export type Maneuver = {
+	kind: "run" | "brake" | "cut" | "juke" | "swipe" | "exit" | "slip",
+	seconds: number, -- it ends after this long at the latest
+	side: number?, -- -1 left, 1 right (cut, juke, swipe)
+	power: number?, -- run: acceleration; brake, slip: deceleration (studs/s²)
+	floor: number?, -- brake, slip: share of the entry speed it slows to
+	changeTime: number?, -- cut, juke, exit: seconds per lane change
+}
+
+-- What a fleeing driver sees of the road around it.
+export type Road = {
+	highway: boolean,
+	left: boolean, -- it could change to the lane on that side now
+	right: boolean,
+	leftClear: boolean, -- nobody but police beside it on that side
+	rightClear: boolean,
+	exitIn: number?, -- studs to the last place where it can still dive into the next exit
+	exitCuts: number, -- lane changes that takes (1 or 2)
 }
 
 export type SuspectParams = {

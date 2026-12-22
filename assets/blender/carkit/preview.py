@@ -25,7 +25,7 @@ def look(n):
 
 if a.equip:   # as src/client/CarMesh/Equipment.luau places it
     path, names = a.equip.split(':'); I = pickle.load(open(path, 'rb')); M['blue'] = render.material('blue', ((.02, .06, .95), .2, 0, 1, 2.5)); M['flash'] = render.material('flash', ((.9, .01, .01), .2, 0, 1, 2.5))
-    V = np.concatenate([m.V for n, (m, sp) in P.items() if n.startswith('Body') and sp != 'local']); nose = V[(V[:, 0] < 500) & (V[:, 1] > 330), 2].min(); tall = float(np.clip(V[V[:, 2] < nose + 420, 1].max() / 860, .75, 1.4))
+    V = np.concatenate([m.V for n, (m, sp) in P.items() if n.startswith('Body') and sp != 'local']); nose = V[(V[:, 0] < 500) & (V[:, 1] > 330), 2].min(); tall = float(np.clip(V[(np.abs(V[:, 0]) < 300) & (V[:, 2] > nose + 70) & (V[:, 2] < nose + 240), 1].max(initial=602) / 860, .7, 1.4))
     for n in names.split(','):
         at = np.asarray(E['LightbarMount'][0]) if n in ('led', 'classic', 'beacon') else np.asarray(E['SpoilerMount'][0]) if n in ('lip', 'ducktail', 'wing') else np.array([0, 0, nose - 28]); k = (1.12, 1, 1) if n in ('led', 'classic') else (1, tall, 1) if n in ('bar', 'guard', 'ram') else (1, 1, 1)
         for q, m in I[n].items():

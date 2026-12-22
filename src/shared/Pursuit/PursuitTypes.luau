@@ -10,8 +10,11 @@
 
 local PursuitConfig = require(script.Parent.Parent.Config.PursuitConfig)
 local Rng = require(script.Parent.Parent.Core.Rng)
+local TrafficTypes = require(script.Parent.Parent.Traffic.TrafficTypes)
 local Types = require(script.Parent.Parent.Types)
 
+export type Road = TrafficTypes.Road
+export type Command = TrafficTypes.Maneuver
 export type Config = typeof(PursuitConfig)
 
 -- What the server saw of one officer relative to the suspect this step.
@@ -29,6 +32,7 @@ export type Suspect = {
 	position: Vector3,
 	speed: number, -- studs/s
 	covered: boolean?, -- under cover (tunnel): the air unit cannot see it
+	road: Road?, -- what its driver sees around it (nil: open road, no other lanes)
 }
 
 -- One thing that happened during a step. `kind` values are listed in the
@@ -123,6 +127,26 @@ export type Stop = {
 	fleeAt: number?, -- heldTime at which the driver changes their mind
 }
 
+-- The suspect's driver (SuspectDriver).
+export type Driver = {
+	style: string, -- SuspectConfig.Styles
+	move: string?, -- the evasive move under way
+	stage: "idle" | "tell" | "act" | "judge",
+	side: number, -- of the move: -1 left, 1 right, 0 none
+	left: number, -- seconds left of this stage
+	pause: number, -- seconds until the next move
+	exitPause: number, -- until it considers another exit
+	breakPause: number, -- until it tries to break away again
+	opening: number, -- seconds of an opening after a mistake
+	nerve: number, -- moves the officers beat in a row
+	moves: number,
+	beaten: number,
+	-- officers in contact when the move began: time seen / held, contacts then
+	watched: { [number]: { held: number, seen: number, contacts: number } },
+	command: Command?, -- what the car has been told to do...
+	commandSeq: number, -- ...counted, so that each is carried out once
+}
+
 export type Mode = "call" | "stop" | "pursuit"
 export type VisualState = "solid" | "grace" | "search"
 export type Outcome = "arrested" | "escaped" | "warning" | "citation" | "abandoned" | "cancelled"
@@ -141,8 +165,11 @@ export type State = {
 	suspectSpeed: number,
 	-- bars
 	resolve: number, -- 0..Resolve.max
+	lowest: number, -- least Resolve so far
+	worn: number, -- Resolve taken by gadgets and dispatch assets: gone for good
+	apart: number, -- seconds without an officer in the pressure zone
 	stepIndex: number, -- resolve speed step currently applied (0 = none)
-	speedFactor: number, -- output: multiplier for TrafficService.setSpeedFactor
+	speedFactor: number, -- output: times its top speed (TrafficService.setTopSpeed)
 	arrestOpen: boolean,
 	arrestProgress: number, -- 0..1
 	confirm: number, -- standstill confirm seconds
@@ -157,6 +184,7 @@ export type State = {
 	escalate: boolean, -- a level-up was requested (honours minGap)
 	assets: Assets,
 	effects: Effects,
+	driver: Driver,
 	-- visual
 	visual: VisualState,
 	graceLeft: number,

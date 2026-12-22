@@ -8,6 +8,7 @@ The car file gives `TRACE`, a list of (photo, line, pixels[, weight]). A 2 after
   ('limb',)          outline of the body against the background
 A known place needs no photo: ('at', (row, p), (x, y, z)), None = free. For the published length: nose and tail on the centre line.
   ('pts',)           instead of pixels: points (x, y, z) in mm the surface passes through, e.g. a trim line triangulated from two photos
+  ('near',)          no photo (None): points [x, y, z] in mm the surface has to pass, e.g. edges seen in two photos (`photofit.match`)
 Only the distance across a line counts, a point may slide along it. Everything the photos do not show keeps the shape of the tables:
 the correction is kept smooth, so the tables only have to be roughly right (within 60 mm). With `FAIR = 4` (mm) in the car file the
 surface itself is kept free of dents as well: curvature may change only slowly along a panel, up to the next crease. Prints the remaining error per line.
@@ -27,7 +28,7 @@ def polyline(px, step=9.0):
 class Fit:
     def __init__(self, cage, cam, trace, fair=0):
         self.fair = fair; self.c, self.cam, self.trace = cage, cam, trace; P, Q, cr = cage.full(); n = len(cage.P); self.n = n; mid = np.abs(cage.P[:, 0]) < 1e-6; self.mid = mid
-        A, _ = catmull_clark(np.eye(len(P)), Q, cr, 2); L = A @ np.linalg.inv(A[:len(P)])   # surface points as a linear function of the cage points the surface passes through
+        A, self.quads = catmull_clark(np.eye(len(P)), Q, cr, 2); L = A @ np.linalg.inv(A[:len(P)])   # surface points as a linear function of the cage points the surface passes through
         E = np.sort(np.stack([Q, np.roll(Q, -1, 1)], 2).reshape(-1, 2), 1); U = np.unique(E, axis=0); self.edge = {tuple(e): len(P) + len(Q) + i for i, e in enumerate(U)}
         far = L[:, n:]; self.Lx, self.Ly = L[:, :n].copy(), L[:, :n].copy(); self.Lx[:, ~mid] -= far; self.Ly[:, ~mid] += far; self.half = np.arange(len(L))[(self.Lx @ cage.P[:, 0]) > -1e-6]; self.P0 = cage.P.copy(); self.grids()
 
@@ -86,6 +87,10 @@ class Fit:
             if what[0] == 'pts':
                 B = X[self.half]
                 for p in np.asarray(px, float): j = np.linalg.norm(B - p, axis=1).argsort()[:9]; n = np.linalg.svd(B[j] - B[j].mean(0))[2][2]; out.append((self.half[j[0]], n, (B[j].mean(0) - p) @ n, w[0] if w else 1.0, t))
+            if what[0] == 'near':
+                if t == [q[1][0] for q in self.trace].index('near'):
+                    q = self.quads; e = np.cross(X[q[:, 2]] - X[q[:, 0]], X[q[:, 3]] - X[q[:, 1]]); N = np.zeros_like(X); [np.add.at(N, q[:, k], e) for k in range(4)]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+                for p in np.asarray(px, float): j = self.half[np.linalg.norm(X[self.half] - p, axis=1).argmin()]; out.append((j, N[j], (X[j] - p) @ N[j], w[0] if w else 1.0, t))
                 continue
             cam = self.cam[view[0]]; m = np.array([-1., 1, 1]) if view.endswith('2') else np.ones(3); w = w[0] if w else 1.0; L = polyline(px)
             if what[0] == 'limb':
@@ -117,5 +122,5 @@ class Fit:
 
 if __name__ == '__main__':
     car = sys.argv[1]; sys.path[:0] = [HERE, os.path.join(HERE, 'cars')]; mod = importlib.import_module(car); c = mod.cage(fitted=False); f = Fit(c, cameras(f'{HERE}/cars/{car}_cams.json'), mod.TRACE, getattr(mod, 'FAIR', 0)); before = f.rows(c.P); P, after = f.solve(int(sys.argv[2]) if len(sys.argv) > 2 else 14)
-    for t, (v, what, *_) in enumerate(mod.TRACE): a, b = [np.abs([q[2] for q in m if q[4] == t]) for m in (before, after)]; print(f'{v:3s}{str(what):24s} {len(b):3d} points  mean {a.mean() if len(a) else np.nan:5.0f} -> {b.mean() if len(b) else np.nan:4.1f} mm   worst {b.max() if len(b) else np.nan:4.0f}')
+    for t, (v, what, *_) in enumerate(mod.TRACE): a, b = [np.abs([q[2] for q in m if q[4] == t]) for m in (before, after)]; print(f'{v or "":3s}{str(what):24s} {len(b):3d} points  mean {a.mean() if len(a) else np.nan:5.0f} -> {b.mean() if len(b) else np.nan:4.1f} mm   worst {b.max() if len(b) else np.nan:4.0f}')
     d = np.linalg.norm(P - c.P, axis=1); print('moved: median', d.mean().round(1), 'most', np.sort(d)[-4:].round(), ' all lines: median error', np.median(np.abs([q[2] for q in after])).round(1), 'mm'); c.save(car, P)

@@ -49,6 +49,7 @@ local PursuitObserver = require(Shared.Pursuit.PursuitObserver)
 local PursuitPasses = require(Shared.Pursuit.PursuitPasses)
 local PursuitRewards = require(Shared.Pursuit.PursuitRewards)
 local PursuitTypes = require(Shared.Pursuit.PursuitTypes)
+local SuspectDriver = require(Shared.Pursuit.SuspectDriver)
 local Types = require(Shared.Types)
 local CivilianBuilder = require(Shared.Vehicle.CivilianBuilder)
 local WorldData = require(Shared.World.WorldData)
@@ -289,19 +290,27 @@ local function applyTraffic(incident: Incident)
 	local state = incident.state
 	if state.mode == "pursuit" and PursuitLogic.isActive(state) and state.phase ~= "Stopping" then
 		local factor = state.speedFactor
-		if
-			incident.pulled
-			or state.level ~= incident.appliedLevel
-			or math.abs(factor - incident.appliedFactor) > 1e-3
-		then
+		if incident.pulled or state.level ~= incident.appliedLevel then
+			local profile =
+				Incidents.fleeProfile(incident.def, state.level, incident.topSpeed * factor, incident.difficulty)
+			if incident.pulled or incident.appliedLevel == 0 then
+				TrafficService.setFleeing(carId, true, profile)
+			else
+				TrafficService.setDriving(carId, profile) -- keeps a manoeuvre going
+			end
 			incident.pulled = false
 			incident.appliedLevel = state.level
 			incident.appliedFactor = factor
-			TrafficService.setFleeing(
-				carId,
-				true,
-				Incidents.fleeProfile(incident.def, state.level, incident.topSpeed * factor)
-			)
+		elseif math.abs(factor - incident.appliedFactor) > 1e-3 then
+			incident.appliedFactor = factor
+			TrafficService.setTopSpeed(carId, incident.topSpeed * factor)
+		end
+		local driver = state.driver
+		if driver.commandSeq ~= incident.appliedCommand then
+			incident.appliedCommand = driver.commandSeq
+			if driver.command then
+				TrafficService.maneuver(carId, driver.command)
+			end
 		end
 	elseif state.mode ~= "call" and not incident.pulled then
 		incident.pulled = true
@@ -337,6 +346,7 @@ local function newIncident(
 			topSpeed = topSpeed,
 			rng = rng:Fork("incident" .. id),
 			stopFleeChance = def.stopFleeChance,
+			style = SuspectDriver.pickStyle(rng:Fork("driver" .. id), difficulty, def.id),
 		}),
 		origin = origin,
 		carId = carId,
@@ -359,6 +369,7 @@ local function newIncident(
 		positionAt = time,
 		appliedLevel = 0,
 		appliedFactor = -1,
+		appliedCommand = 0,
 		pulled = false,
 		emptyFor = 0,
 		acceptedAt = nil,
@@ -747,6 +758,7 @@ local function tickIncident(incident: Incident, dt: number)
 		position = suspectPosition,
 		speed = suspectVelocity.Magnitude,
 		covered = false,
+		road = if fleeing and carId then TrafficService.getRoad(carId) else nil,
 	}, observations)
 	for _, pass in incident.passes:settle(time) do
 		for _, event in PursuitLogic.pass(state, pass.officer, pass.kind) do
@@ -860,7 +872,9 @@ local function tryCall(player: Player): boolean
 	local top, tier = pursuerTop(player)
 	local difficulty = Incidents.pickDifficulty(chosen, rankBandOf(player), tier, rng:NextNumber())
 	local topSpeed = Incidents.fleeTopSpeed(difficulty, top)
-	local override = if chosen.startsFleeing then Incidents.fleeProfile(chosen, 1, topSpeed) else chosen.behaviour
+	local override = if chosen.startsFleeing
+		then Incidents.fleeProfile(chosen, 1, topSpeed, difficulty)
+		else chosen.behaviour
 	local carId = TrafficService.spawnSuspect({
 		near = cframe.Position,
 		minDistance = Schedule.spawnDistance[1],

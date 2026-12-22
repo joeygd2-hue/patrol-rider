@@ -478,3 +478,27 @@ REQUEST, after the round 3 blocks above:
    window pictures are in range there. This is the number I am least sure of.
 3. Do buildings pop in at 200 mph? Do far windows flicker?
 4. What to change for which symptom: the table in `docs/reports/world.md`, "Roadside city".
+
+
+## 2026-12-22 — READY-FOR-TEST: suspects fight back
+
+Fleeing suspects now brake-check, cut across, fake, ram, floor it and dive for exits. Each move is announced on the pursuit
+panel first (amber), then shown while it happens (red); green means the suspect made a mistake. Tested offline only, with a
+simulated officer. Nobody has driven against it yet.
+
+REQUEST, after the city block:
+1. Three pursuits by hand, difficulty 1, 3 and 5. For each: caught or lost, how long, and which move decided it.
+2. Is there time to react between amber and the move? Can the strip be read at 150 mph?
+3. Do lane changes look like steering? The fastest take 0.65 s. Watch for sliding sideways and for snapping.
+4. Tyre smoke and squeal: at the rear wheels, only during moves, gone after the pursuit.
+5. Two clients: do both see the same move at about the same time?
+6. Symptoms and the values to change: table in `docs/reports/pursuit.md`, "What to change for which symptom".
+
+
+## 2026-12-22 — READY-FOR-TEST: closed tunnels, more cars
+
+- Both tunnels are closed tubes now, like the owner's video at 2:12: dark green ribbed walls on both sides, black ceiling, two
+  dashed lines of cream lamps. REQUEST: one screenshot inside Eastridge Tunnel at night in the chase camera, one in the cockpit.
+  Do the ribs flicker at 150 mph? Is the wall black or green? Values: `WorldConfig.Tunnel`.
+- New mesh cars: `mustero`, `fury_interceptor`, `warden_srx`, `sentinel_pi`. Same checks as for the first ones. On the low cars also look at
+  the push bar: its top now follows the bonnet edge of each car (it stood up to 25 cm too high before).

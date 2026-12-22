@@ -8,6 +8,7 @@
 
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local RoadMath = require(script.Parent.RoadMath)
+local Structures = require(script.Parent.Structures)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Plan = PlanTypes.Plan
@@ -81,7 +82,9 @@ function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> 
 				)
 			end
 			markers(a, b, travelled, HW.medianHalf - 0.6 - half, MARK.catsEyeMedianEvery, period / 2, 2)
-			if not road.tunnel and road.lanesPerDirection == HW.lanes then
+			if road.tunnel then
+				Structures.tunnelRibs(a, b, half, 0.4, emit)
+			elseif road.lanesPerDirection == HW.lanes then
 				local length = (b - a).Magnitude
 				local direction = (b - a) / math.max(length, 1e-6)
 				local shift = RoadMath.rightOf(a, b) * (half + 0.1)

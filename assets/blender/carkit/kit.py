@@ -77,6 +77,14 @@ class Builder:
             return ok
         return f
 
+    # ---- shape
+    def arch_lip(self, poly, width, turn, crest=3.0, box=None, size=24):
+        """Ridge at `width` mm around a wheel arch (z, y outline); from there the body turns in by `turn` mm down to the opening."""
+        f = self.region('side', poly); m = refine(self.shell, lambda m: f(m) - width, size, reach=width * .9, where=self.zone((1, 0, 0), .2, box)); m = m.copy(); d = f(m); on = (m.N[:, 0] > .2) & (d < width * 2.2)
+        if box is not None:
+            for a in range(3): on &= (m.V[:, a] > box[2 * a]) & (m.V[:, a] < box[2 * a + 1])
+        m.V[:, 0] += on * np.where(d < width, crest - (turn + crest) * (1 - np.maximum(d, 0) / width), crest * np.clip(1 - (d - width) / (width * 1.2), 0, 1) ** 2); g = Mesh(m.V, m.F); m.N[on] = g.N[on]; self.shell = m; self.base = m.copy()
+
     # ---- parts
     def put(self, name, *meshes, color=None):
         for m in meshes:
@@ -287,11 +295,11 @@ def lattice(patch, cell=(54.0, 36.0), bar=4.6, depth=12.0, axes=(0, 1), color=(4
     return join(*[m for m in out if m is not None and len(m.F)]).color(rgb(color))
 
 
-def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28)):
-    """Honeycomb grille cut into a surface patch: bars with walls going in."""
+def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28), flat=1.0):
+    """Honeycomb grille cut into a surface patch: bars with walls going in. flat > 1: cells wider than high."""
     h = cell * np.sqrt(3) / 2; n = np.array([(1, 0), (.5, np.sqrt(3) / 2), (.5, -np.sqrt(3) / 2)])
     def f(m):
-        p = m.V[:, list(axes)]; best = np.full(len(p), 1e9)
+        p = m.V[:, list(axes)] * (1, flat); best = np.full(len(p), 1e9)
         for off in (np.zeros(2), np.array([cell / 2, h])): q = p - off; q = q - np.stack([np.round(q[:, 0] / cell) * cell, np.round(q[:, 1] / (2 * h)) * 2 * h], 1); best = np.minimum(best, np.abs(q @ n.T).max(1))
         return cell / 2 - bar / 2 - best
     fine = refine(patch, lambda m: np.zeros(len(m.V)), bar * 2); b, _, e, _ = cut(fine, f, size=size); return (join(b, wall(b, e, depth)) if depth else b).color(rgb(color))
@@ -318,22 +326,43 @@ def comb(patch, cell=60.0, bar=6.0, depth=18.0, axes=(0, 1), squash=.31, color=(
         lo_d, lo_e = d - nd * depth, e - ne * depth; s = np.sign(np.cross(lo_e - e, d - e)[0] @ w); Vs += [e, d, lo_d, lo_e]; Ns += [np.tile(w, (m, 1))] * 4; f = np.concatenate([np.stack([g, g + 3 * m, g + m], 1), np.stack([g + m, g + 3 * m, g + 2 * m], 1)]); Fs.append((f if s > 0 else f[:, ::-1]) + c); c += 4 * m
     return Mesh(np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Ns)).color(rgb(color))
 
+
+def hexes(patch, cell=50.0, bar=5.0, depth=12.0, flat=1.0, axes=(0, 1), color=(26, 26, 28), margin=.55, walls=True):
+    """Honeycomb built cell by cell behind an opening: 16 triangles a cell (8 without walls), a tenth of what `honeycomb` needs. Cells share
+    their front bars; the walls that face down are left out, nobody looks at a grille from below. Cells at the rim run on
+    behind the body, so the opening's wall must reach deeper than the patch. flat > 1: cells wider than high."""
+    from scipy.spatial import cKDTree
+    i, j = axes; k = 3 - i - j; Q = refine(patch, lambda m: np.zeros(len(m.V)), cell * .5, reach=1e9).V; o = Q[:, [i, j]].mean(0); t = lambda p: np.stack([(p[:, 0] - o[0]) ** a * (p[:, 1] - o[1]) ** b / 300. ** (a + b) for a in range(4) for b in range(4 - a)], 1)
+    q = np.linalg.lstsq(t(Q[:, [i, j]]), Q[:, k], rcond=None)[0]; way = -np.sign(patch.N[:, k].mean()); h = cell * np.sqrt(3) / 2 / flat; lo, hi = Q[:, [i, j]].min(0) - cell, Q[:, [i, j]].max(0) + cell
+    C = np.array([(c * cell + (r % 2) * cell / 2, r * h) for r in range(int(lo[1] // h), int(hi[1] // h) + 2) for c in range(int(lo[0] // cell), int(hi[0] // cell) + 2)]); C = C[cKDTree(Q[:, [i, j]] * (1, flat)).query(C * (1, flat))[0] < cell * margin]
+    a = np.pi / 6 + np.arange(6) * np.pi / 3; H = np.stack([np.cos(a), np.sin(a) / flat], 1) * cell / np.sqrt(3); s = 1 - bar / cell; at = {tuple(np.round(c, 1)): n for n, c in enumerate(C)}; near = lambda c, e: at.get(tuple(np.round(c + H[e % 6] + H[(e + 1) % 6], 1)))
+    P = np.concatenate([(C[:, None] + H * r).reshape(-1, 2) for r in (s, s, 1)]); X = np.zeros((len(P), 3)); X[:, i], X[:, j] = P.T; X[:, k] = t(P) @ q + way * np.repeat([0, depth, 0], 6 * len(C)); V, F, w = X, [], 6 * len(C)
+    for n, c in enumerate(C):
+        for e in range(6):
+            f = (e + 1) % 6; p, r, b, d = 6 * n + e, 6 * n + f, near(c, e), near(c, e - 1)
+            if b is None: F += [(2 * w + p, 2 * w + r, r), (2 * w + p, r, p)]
+            elif b > n: F += [(6 * b + (e + 4) % 6, 6 * b + (e + 3) % 6, r), (6 * b + (e + 4) % 6, r, p)]
+            if b is not None and d is not None and n < min(b, d): F.append((p, 6 * d + (e + 2) % 6, 6 * b + (e + 4) % 6))
+            if walls and (H[e] + H[f])[1] < 1e-6: F += [(p, r, w + r), (p, w + r, w + p)]
+    F = np.array(F); used, F = np.unique(F, return_inverse=True); V, F = V[used], F.reshape(-1, 3); g = np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]])[k]; m = Mesh(V, F if g * way < 0 else F[:, ::-1]); from surf import facet; return facet(m, 30).color(rgb(color))
+
+
 def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
     """Drilled-look disc and a caliper behind it (angle in degrees, 0 = rear of the wheel)."""
     r = rim * disc; d = lathe([(-inset - 30, r), (-inset, r), (-inset, r * .56), (-inset + 16, r * .52), (-inset + 18, 1)], 36); from surf import facet; d = facet(d, 40).color(rgb((150, 151, 155)))
     q = np.radians(np.linspace(-34, 34, 7)); P = [(-inset - 14, r * .86 * np.sin(t), r * .86 * np.cos(t)) for t in q]; c = sweep(P, [(-r * .20, -34), (r * .17, -34), (r * .17, 30), (r * .10, 40), (-r * .16, 40), (-r * .20, 30)], up=(1, 0, 0)).transform(rot('x', angle)).color(rgb(color)); return d, c
 
 
-def cast_wheel(rim, width, windows, n=5, profile=None, thick=34, bevel=(.022, 7), size=11, turn=0.0, lug=0.0, cap=.17, lip=9):
+def cast_wheel(rim, width, windows, n=5, profile=None, thick=34, bevel=(.022, 7), size=11, turn=0.0, lug=0.0, cap=.17, lip=9, bright=None):
     """Cast wheel: a dished disc with window outlines cut through it, every window repeated n times and edged with a bevel.
     windows: polygons of (r / R, angle in degrees, 0 = top); profile: (r / R, depth behind the rim face in mm) from the rim to the hub;
-    bevel: (width / R, depth in mm). Returns (rim, centre cap with lug nuts): the cap goes into a part with vertex colours."""
+    bevel: (width / R, depth in mm); bright: colour of machined bevels, they then go with the cap. Returns (rim, centre cap with lug nuts): the cap goes into a part with vertex colours."""
     R = rim - 12; pr = np.array(profile or [(1, 6), (.9, 8), (.6, 20), (.35, 34), (.2, 38), (.01, 38)], float); r = np.linspace(pr[0, 0], pr[-1, 0], 22); d = np.interp(-r, -pr[:, 0], pr[:, 1])
     disc = lathe(np.stack([-d, r * R], 1), 60); disc = disc if disc.N[:, 0].mean() > 0 else disc.flipped(); polys = []
     for k in range(n):
         for w in windows: a = np.radians(np.array([q[1] for q in w]) + turn + 360 / n * k); s = np.array([q[0] for q in w]) * R; polys.append(np.stack([s * np.cos(a), s * np.sin(a)], 1))
     f = lambda m: np.min([sd_poly(m.V[:, 1:], p) for p in polys], 0); b = bevel[0] * R; _, face, _, _ = cut(disc, lambda m: f(m) - b, size=size); ring, _, _, _ = cut(disc, lambda m: f(m) - b, size=size); _, ring, _, e = cut(ring, f, size=size)
-    V = ring.V.copy(); V[:, 0] -= np.clip(1 - f(ring) / b, 0, 1) * bevel[1]; edge = Mesh(V, ring.F); m = join(rim_barrel(rim, width, lip=lip), face, edge, wall(edge, e, thick, direction=(-1, 0, 0))); m.C = None; x = -np.interp(-cap, -pr[:, 0], pr[:, 1]); out = []
+    V = ring.V.copy(); V[:, 0] -= np.clip(1 - f(ring) / b, 0, 1) * bevel[1]; edge = Mesh(V, ring.F); m = join(rim_barrel(rim, width, lip=lip), face, *([] if bright else [edge]), wall(edge, e, thick, direction=(-1, 0, 0))); m.C = None; x = -np.interp(-cap, -pr[:, 0], pr[:, 1]); out = [edge.color(rgb(bright))] if bright else []
     out.append(lathe([(x - 4, cap * R), (x + 9, cap * R), (x + 13, cap * R * .88), (x + 13, .5)], 24).color(rgb((34, 35, 38))))
     if lug:
         for k in range(n): a = np.radians(turn + 360 / n * k); x1 = -np.interp(-lug, -pr[:, 0], pr[:, 1]); out.append(lathe([(x1 - 6, 13), (x1 + 13, 11), (x1 + 17, 7), (x1 + 17, .5)], 8).moved((0, R * lug * np.cos(a), R * lug * np.sin(a))).color(rgb((172, 174, 180))))

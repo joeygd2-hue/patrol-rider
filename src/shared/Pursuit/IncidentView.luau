@@ -52,6 +52,7 @@ export type Incident = {
 	positionAt: number, -- last position refresh
 	appliedLevel: number, -- flee profile sent to TrafficService
 	appliedFactor: number,
+	appliedCommand: number, -- SuspectDriver command handed to TrafficService
 	pulled: boolean, -- pullOver sent
 	emptyFor: number, -- seconds with nobody attached
 	acceptedAt: number?,

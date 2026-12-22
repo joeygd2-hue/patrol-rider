@@ -20,7 +20,9 @@ tools/check.sh test world                                    # the world specs
     tunnels.
   - **Bridges**: Meridian River Bridge (north) and Harbor Bridge (south). Each rises 24 studs over 700-stud
     ramps (3.4 %) and is elevated across the river.
-  - **Tunnels**: Eastridge (NE sweeper) and Hollow Hill (SE sweeper). Each is 1,000 studs long, with warm
+  - **Tunnels**: Eastridge (NE sweeper) and Hollow Hill (SE sweeper). Each is 1,000 studs long, with one closed
+    tube per carriageway since 2026-12-22: dark green ribbed walls on both sides, a nearly black ceiling, a dashed line of cream
+    lamps along each wall (owner's video at 2:12; `WorldConfig.Tunnel`). Before: with warm
     lamps every 60 studs and a rock mass on top.
   - **Crests**: two gentle crests of 7.5 and 9 studs on the east side.
 - **Roadside city** (2026-12-22, `World/Build/Corridor`, `World/Dressing/CorridorKit`): 544 buildings in rows on
@@ -78,9 +80,9 @@ Replicated parts by category, **before → after** track A (`tools/world/report.
 | Barriers | 485 | 970 | F-shape approximation: grime base + stem, 2.9 tall |
 | Guardrails | 388 | 781 | W-beam rail + lower lip (posts are client decor), 5 noise walls |
 | Bridges | 484 | 653 | fascia, hammerhead caps, two landmark arches with hangers and up-lights |
-| TunnelLights | 66 | 728 | two sodium lines every 12 studs (6 in the entrance zones) |
+| TunnelLights | 66 | 728 | two dashed lines of cream lamps, every 12 studs (6 in the entrance zones) |
 | Signs | 304 | 513 | gantry border plates, exit tabs, floods; 155 chevrons |
-| Tunnels | 144 | 240 | tile band, chamfer, dark `TunnelRoof` |
+| Tunnels | 144 | 318 | walls on both sides, chamfer, dark `TunnelRoof`; the ribs are client decor |
 | Skyline | — | 187 | persistent: 60 tallest towers' massing + beacons, cranes, 16 hills |
 | TrafficLights / Sidewalks / Sites / Ground | 276 / 220 / 97 / 70 | same | — |
 | **Total** | **16,117** | **28,947** | SurfaceGuis (not parts): 146 → 313 |
@@ -222,7 +224,7 @@ Bridge from the west bank; (6) HQ apron at blue hour.
 | (1) Trees/verge (A7) | dark clumps framing the road, bluer far away, animated grass near | too sparse → `Vegetation.clumpSpacing`/`denseChance`; too green → `leavesNear`/`grassColor` |
 | (1) Rain + wet (A5) | streaks lit by lamps, darker road, orange streaks under lamps pointing at the camera | streaks too faint → `Wet.streakStrength`; road too dark → `Wet.roadFactor`; rain stars/blobs → `Rain.texture` fallback `rbxasset://textures/particles/SquareParticle.png` |
 | (2) Under overpass | darker (Ambient), no lamp pole through the deck | pole inside deck → report (overpass exclusion radius in `StreetFurniture.overpassCells`) |
-| (3) Tunnel (A8) | strong orange cast, near-continuous lamp streaks, tiles reflect, +0.3 exposure fades in/out | stays blue → night `ambient` lower; too dim → `Tunnel.lightBrightness` / `maxLights`; adaptation too slow → `exposureBlend` |
+| (3) Tunnel (A8) | dark green ribbed walls, black ceiling, two dashed cream lamp lines, +0.3 exposure fades in/out | walls black → `Tunnel.tileColor` / `ribColor` up; too dim → `Tunnel.lightBrightness` / `maxLights`; ribs flicker → `ribEvery` up |
 | (4) Downtown (A4) | towers with floor rhythm, lit window grids 25–55 % at 21 h, red beacons blinking 1 Hz, shop neon tubes on dark boards | too few lit → `Windows.lit`; bands too busy → `Buildings.bandFloors` |
 | (5) Bridge (A8) | fascia line, hammerhead piers, blue/orange arch lit from below at night, dark water | water too bright → `Water.night`; arch too heavy → `Bridge.archHeight` |
 | (6) Blue hour (A1) | violet sky, warm windows, lenses already lit | lamps late → `Time.DuskClock` |

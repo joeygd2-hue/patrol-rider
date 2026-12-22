@@ -101,6 +101,17 @@ return function(t)
 			expect(Service.getVehicle(player):GetAttribute("OdometerMiles")).toBeNear(2100 / (1609.344 / 0.28), 0.02)
 		end)
 
+		t.it("records the top speed held for a second, not a spike or a false reading", function()
+			boot()
+			drive(6, 150)
+			drive(0.3, 200) -- a moment downhill
+			drive(3, 120)
+			drive(3, 180, 90) -- claims 180, covers 90
+			Service.despawn(player)
+			local best = Data.getProfile(player).stats.top_speed
+			expect(best).toBeBetween(140, 151)
+		end)
+
 		t.it("saves the last metres when the player leaves", function()
 			boot()
 			drive(2, 100)
