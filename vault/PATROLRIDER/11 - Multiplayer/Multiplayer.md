@@ -13,7 +13,7 @@ Server-authoritative incidents and traffic; client-owned vehicles with server mo
 All services.
 
 ## Implementation status
-in progress — dispatch & pursuit engineer (wave 1) (shared incidents) / wave 2 (squads)
+merged on main, offline-tested (dispatch, incidents, pursuit, rewards); awaiting in-engine test (shared incidents) / wave 2 (squads)
 
 ## Testing criteria
 Multi-unit pursuit tests with fake players; remote spam and malformed input dropped.

@@ -22,6 +22,26 @@ return {
 				end
 				return found
 			end
+			-- Properties newer than Lune's reflection database (verified in
+			-- tools/types/globalTypes.d.luau); stored per instance, type-checked.
+			local extraProperties = {
+				{ className = "Atmosphere", name = "StartDistance", kind = "number", default = 0 },
+			}
+			for _, spec in extraProperties do
+				local store = setmetatable({}, { __mode = "k" })
+				ctx.roblox.implementProperty(spec.className, spec.name, function(instance: any)
+					local value = store[instance]
+					if value == nil then
+						return spec.default
+					end
+					return value
+				end, function(instance: any, value: any)
+					if type(value) ~= spec.kind then
+						error(`{spec.className}.{spec.name} expects a {spec.kind}, got {typeof(value)}`, 2)
+					end
+					store[instance] = value
+				end)
+			end
 			ctx.defineMethods("Workspace", {
 				RegisterCollisionGroup = function(_workspace: any, name: string)
 					if name == "Default" then

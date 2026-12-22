@@ -11,6 +11,7 @@
 ]]
 
 local Kit = require(script.Parent.Kit)
+local Structures = require(script.Parent.Structures)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
@@ -23,6 +24,17 @@ type Run = { a: Vector3, b: Vector3 }
 
 local C = WorldConfig.Colors
 local HW = WorldConfig.Highway
+local MARK = WorldConfig.Markings
+local F = WorldConfig.Furniture
+local VEG = WorldConfig.Vegetation
+local SURFACE_TAG = WorldConfig.Tags.RoadSurface
+local MARKING_TAG = WorldConfig.Tags.RoadMarking
+
+local function tagAll(parts: { BasePart }, tag: string)
+	for _, part in parts do
+		part:AddTag(tag)
+	end
+end
 local LANE = WorldConfig.LaneWidth
 local RIVER = WorldConfig.River
 local ROAD_THICKNESS = 1.2
@@ -119,123 +131,291 @@ local function rightOf(a: Vector3, b: Vector3): Vector3
 	return Vector3.new(-flat.Z, 0, flat.X).Unit
 end
 
-local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
+-- Dash intervals { from, to } (distances along a line) of a dash/gap pattern
+-- whose phase is fixed at distance 0, clipped to [start, start + length].
+-- Pieces shorter than `minimum` are dropped. Pure.
+function Roads.dashIntervals(start: number, length: number, dash: number, gap: number, minimum: number?): { { number } }
+	local result: { { number } } = {}
+	local period = dash + gap
+	local finish = start + length
+	local shortest = minimum or 0.5
+	for k = math.floor(start / period), math.floor(finish / period) do
+		local d0 = math.max(k * period, start)
+		local d1 = math.min(k * period + dash, finish)
+		if d1 - d0 >= shortest then
+			table.insert(result, { d0, d1 })
+		end
+	end
+	return result
+end
+
+-- Distances in [start, start + length) of markers every `every` studs at
+-- phase `phase` (fixed at distance 0). Pure.
+function Roads.markerStations(start: number, length: number, every: number, phase: number): { number }
+	local result: { number } = {}
+	local k = math.ceil((start - phase) / every)
+	local s = phase + k * every
+	while s < start + length do
+		table.insert(result, s)
+		k += 1
+		s = phase + k * every
+	end
+	return result
+end
+
+-- Dashed separator along a->b; `travelled` = distance of `a` from the start
+-- of the road (keeps the dash phase continuous across runs).
+local function dashedLine(kit: Kit, a: Vector3, b: Vector3, travelled: number, lateral: number, color: Color3, lineWidth: number)
+	local delta = b - a
+	local length = delta.Magnitude
+	if length < 1e-6 then
+		return
+	end
+	local direction = delta / length
+	for _, piece in Roads.dashIntervals(travelled, length, MARK.dash, MARK.gap) do
+		tagAll(
+			kit:slab("Markings", a + direction * (piece[1] - travelled), a + direction * (piece[2] - travelled), lineWidth, 0.2, {
+				color = color,
+				material = Enum.Material.SmoothPlastic,
+				lateral = lateral,
+				raise = 0.04,
+				name = "LaneDash",
+			}),
+			MARKING_TAG
+		)
+	end
+end
+
+-- Guardrail spans { s0, s1 } along a->b at the right edge (`half` from the
+-- centre line), kept clear where ramps diverge or join. Pure.
+local function guardrailSpans(a: Vector3, b: Vector3, half: number, cells: { [number]: boolean }): { { number } }
+	local spans: { { number } } = {}
+	local length = (b - a).Magnitude
+	local direction = (b - a) / math.max(length, 1e-6)
+	local right = rightOf(a, b)
+	local spanStart: number? = nil
+	local t = 0
+	while true do
+		local p = a + direction * t + right * half
+		local clear = not rampNear(cells, p, 48)
+		if clear and spanStart == nil then
+			spanStart = t
+		end
+		local finished = t >= length
+		if (not clear or finished) and spanStart ~= nil then
+			local s0, s1 = spanStart :: number, if clear then t else math.max(t - 40, spanStart :: number)
+			if s1 - s0 > 20 then
+				table.insert(spans, { s0, s1 })
+			end
+			spanStart = nil
+		end
+		if finished then
+			break
+		end
+		t = math.min(t + 40, length)
+	end
+	return spans
+end
+
+-- +1 when the road turns left between run directions d0 -> d1, -1 right, 0 straight.
+local function turnSide(d0: Vector3, d1: Vector3): number
+	local flat0 = Vector3.new(d0.X, 0, d0.Z)
+	local flat1 = Vector3.new(d1.X, 0, d1.Z)
+	if flat0.Magnitude < 1e-6 or flat1.Magnitude < 1e-6 then
+		return 0
+	end
+	local a, b = flat0.Unit, flat1.Unit
+	local angle = math.acos(math.clamp(a:Dot(b), -1, 1))
+	if angle < F.chevronTurn then
+		return 0
+	end
+	return if a:Cross(b).Y > 0 then 1 else -1
+end
+
+-- Black chevron panels with a yellow arrow on the outside of curves, facing
+-- oncoming drivers: on the guardrail for left-hand curves, on the median
+-- barrier for right-hand ones.
+local function chevrons(kit: Kit, runs: { Run }, half: number, cells: { [number]: boolean })
+	local travelled, nextAt = 0, F.chevronSpacing / 2
+	for index, run in runs do
+		local a, b = run.a, run.b
+		local length = (b - a).Magnitude
+		local previous = runs[index - 1]
+		local following = runs[index + 1]
+		local d0 = if previous then previous.b - previous.a else b - a
+		local d1 = if following then following.b - following.a else b - a
+		local side = turnSide(d0, d1)
+		while nextAt <= travelled + length do
+			if side ~= 0 and length > 1e-6 then
+				local direction = (b - a) / length
+				local right = rightOf(a, b)
+				local base = a + direction * (nextAt - travelled)
+				local lateral = if side > 0 then half + 0.2 else -half + 0.6
+				if side > 0 and rampNear(cells, base + right * half, 48) then
+					nextAt += F.chevronSpacing
+					continue -- no guardrail to stand on where a ramp leaves
+				end
+				local lift = if side > 0 then F.railTop else F.barrierHeight
+				local centre = base + right * lateral + Vector3.new(0, lift + F.chevronPanel.Y / 2, 0)
+				local panel = kit:part("Signs", {
+					size = F.chevronPanel,
+					cframe = CFrame.lookAt(centre, centre - direction),
+					color = Color3.fromRGB(16, 16, 18),
+					material = Enum.Material.SmoothPlastic,
+					name = "Chevron",
+				})
+				kit:text(panel, Enum.NormalId.Front, if side > 0 then "‹" else "›", Color3.fromRGB(255, 200, 40))
+			end
+			nextAt += F.chevronSpacing
+		end
+		travelled += length
+	end
+end
+
+-- 256-stud cells holding a city block (towers, shops, houses, civic halls):
+-- Beltway runs next to one get a noise wall behind the guardrail.
+local function cityCells(plan: Plan): { [number]: boolean }
+	local result: { [number]: boolean } = {}
+	for _, block in plan.blocks do
+		if block.kind == "Tower" or block.kind == "Commercial" or block.kind == "House" or block.kind == "Civic" then
+			result[math.floor(block.center.X / 256) * 100000 + math.floor(block.center.Z / 256)] = true
+		end
+	end
+	return result
+end
+
+local function nearCity(city: { [number]: boolean }, p: Vector3): boolean
+	local cx, cz = math.floor(p.X / 256), math.floor(p.Z / 256)
+	for dx = -1, 1 do
+		for dz = -1, 1 do
+			if city[(cx + dx) * 100000 + (cz + dz)] then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean }, city: { [number]: boolean }?)
 	local width = road.width
 	local half = width / 2
 	local tunnel = road.tunnel == true
 	local elevated = road.elevated == true
 	local thickness = if elevated then DECK_THICKNESS else ROAD_THICKNESS
 	local lanes = road.lanesPerDirection
-	for _, run in Roads.runs(road.points, 0.6) do
+	local travelled = 0
+	local runs = Roads.runs(road.points, 0.6)
+	if not tunnel and lanes == HW.lanes then
+		chevrons(kit, runs, half, cells)
+	end
+	local stations: { Structures.Station } = {}
+	if tunnel then
+		local roadLength = 0
+		for _, run in runs do
+			roadLength += (run.b - run.a).Magnitude
+		end
+		stations = Structures.tunnelStations(roadLength)
+	end
+	for _, run in runs do
 		local a, b = run.a, run.b
 		local extend = half * 0.06 + 1
-		kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend })
-		-- markings (relative to the road centre line)
+		tagAll(kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }), SURFACE_TAG)
+		-- markings (relative to the road centre line): solid edge lines,
+		-- dashed separators, cat's eyes in the gaps, darker shoulder
 		local function line(offsetFromLoop: number, color: Color3, lineWidth: number)
-			kit:slab("Markings", a, b, lineWidth, 0.2, {
-				color = color,
-				material = Enum.Material.SmoothPlastic,
-				lateral = offsetFromLoop - half,
-				raise = 0.04,
-				extend = extend,
-			})
+			tagAll(
+				kit:slab("Markings", a, b, lineWidth, 0.2, {
+					color = color,
+					material = Enum.Material.SmoothPlastic,
+					lateral = offsetFromLoop - half,
+					raise = 0.04,
+					extend = extend,
+				}),
+				MARKING_TAG
+			)
 		end
+		local edge = HW.medianHalf + HW.lanes * LANE + 0.6
 		line(HW.medianHalf - 0.6, C.Yellow, 0.6)
+		line(edge, C.Marking, 0.6)
 		for k = 1, lanes - 1 do
-			line(HW.medianHalf + k * LANE, C.Marking, 0.45)
+			local lateral = HW.medianHalf + k * LANE - half
+			dashedLine(kit, a, b, travelled, lateral, C.Marking, 0.45)
 		end
-		line(HW.medianHalf + HW.lanes * LANE + 0.6, C.Marking, 0.6)
-		-- concrete median barrier on the loop centre line (each side builds half)
-		kit:slab("Barriers", a, b, 0.9, 4.2, {
+		local shoulderWidth = half * 2 - edge - 0.3
+		if MARK.shoulderSlab and shoulderWidth > 1 then
+			tagAll(
+				kit:slab("Markings", a, b, shoulderWidth, 0.2, {
+					color = C.Shoulder,
+					material = Enum.Material.Asphalt,
+					lateral = edge + 0.3 + shoulderWidth / 2 - half,
+					raise = 0.02,
+					extend = extend,
+					name = "Shoulder",
+				}),
+				SURFACE_TAG
+			)
+		end
+		travelled += (b - a).Magnitude
+		-- concrete median barrier on the loop centre line, F-shape approximated
+		-- by a sloped (grime-darkened) base and a stem; each side builds half
+		kit:slab("Barriers", a, b, F.barrierBaseHalf, F.barrierBaseHeight + 1, {
+			color = F.barrierBase,
+			material = Enum.Material.Concrete,
+			collide = true,
+			lateral = -half + F.barrierBaseHalf / 2,
+			raise = F.barrierBaseHeight,
+			extend = extend,
+			name = "BarrierBase",
+		})
+		kit:slab("Barriers", a, b, F.barrierStemHalf, F.barrierHeight - F.barrierBaseHeight + 0.2, {
 			color = C.Concrete,
 			material = Enum.Material.Concrete,
 			collide = true,
-			lateral = -half + 0.45,
-			raise = 3.2,
+			lateral = -half + F.barrierStemHalf / 2,
+			raise = F.barrierHeight,
 			extend = extend,
+			shadow = true,
+			name = "BarrierStem",
 		})
-		local right = rightOf(a, b)
 		if tunnel then
-			kit:slab("Tunnels", a, b, 1.5, 24, {
-				color = C.Concrete,
-				material = Enum.Material.Concrete,
-				collide = true,
-				lateral = half + 0.75,
-				raise = 22,
-				extend = extend,
-			})
-			kit:slab("Tunnels", a, b, width + 3, 1.5, {
-				color = C.Concrete,
-				material = Enum.Material.Concrete,
-				collide = true,
-				lateral = 1.5,
-				raise = 23.5,
-				extend = extend,
-			})
-			kit:slab("Tunnels", a, b, width + 80, 26, {
-				color = C.Rock,
-				material = Enum.Material.Rock,
-				collide = true,
-				lateral = 40,
-				raise = 49.5,
-				extend = extend,
-				shadow = true,
-			})
-			-- warm lamps every 60 studs, a light every 120
-			local length = (b - a).Magnitude
-			local direction = (b - a) / math.max(length, 1e-6)
-			local t = 30
-			local index = 0
-			while t < length do
-				local p = a + direction * t + right * (HW.medianHalf + 2.5 * LANE - half) + Vector3.new(0, 22.3, 0)
-				local lamp = kit:part("TunnelLights", {
-					size = Vector3.new(1.4, 0.4, 8),
-					cframe = CFrame.lookAt(p, p + direction),
-					color = C.TunnelLight,
-					material = Enum.Material.Neon,
-					name = "TunnelLamp",
-				})
-				if index % 2 == 0 then
-					local light = Instance.new("PointLight")
-					light.Range = 42
-					light.Brightness = 1.6
-					light.Color = C.TunnelLight
-					light.Shadows = false
-					light.Parent = lamp
-				end
-				index += 1
-				t += 60
-			end
+			Structures.tunnelRun(kit, a, b, half, extend, travelled - (b - a).Magnitude, stations)
 		elseif lanes == HW.lanes then
-			-- guardrail on the right edge, kept clear where ramps diverge or join
+			-- W-beam guardrail on the right edge (posts are client decor)
 			local length = (b - a).Magnitude
 			local direction = (b - a) / math.max(length, 1e-6)
-			local spanStart: number? = nil
-			local t = 0
-			while true do
-				local p = a + direction * t + right * half
-				local clear = not rampNear(cells, p, 48)
-				if clear and spanStart == nil then
-					spanStart = t
+			local wallIndex = 0
+			local urban = city ~= nil and nearCity(city, (a + b) / 2 + rightOf(a, b) * (half + 200))
+			for _, span in guardrailSpans(a, b, half, cells) do
+				local p0, p1 = a + direction * span[1], a + direction * span[2]
+				if urban then
+					-- noise wall behind the rail facing the city (alternating panel colours)
+					wallIndex += 1
+					local colors = VEG.noiseWallColors
+					kit:slab("Guardrails", p0, p1, 0.8, VEG.noiseWallHeight + 1, {
+						color = colors[(wallIndex + math.floor(a.X / 97)) % #colors + 1],
+						material = Enum.Material.Concrete,
+						collide = true,
+						lateral = half + 6,
+						raise = VEG.noiseWallHeight,
+						shadow = true,
+						name = "NoiseWall",
+					})
 				end
-				local finished = t >= length
-				if (not clear or finished) and spanStart ~= nil then
-					local s0, s1 = spanStart :: number, if clear then t else math.max(t - 40, spanStart :: number)
-					if s1 - s0 > 20 then
-						kit:slab("Guardrails", a + direction * s0, a + direction * s1, 0.5, 3.2, {
-							color = C.Metal,
-							material = Enum.Material.Metal,
-							collide = true,
-							lateral = half - 0.25,
-							raise = 2.6,
-						})
-					end
-					spanStart = nil
-				end
-				if finished then
-					break
-				end
-				t = math.min(t + 40, length)
+				kit:slab("Guardrails", p0, p1, 0.3, F.railHeight, {
+					color = F.railColor,
+					material = Enum.Material.Metal,
+					collide = true,
+					lateral = half - 0.25,
+					raise = F.railTop,
+					name = "GuardRail",
+				})
+				kit:slab("Guardrails", p0, p1, 0.35, 0.2, {
+					color = F.lipColor,
+					material = Enum.Material.Metal,
+					lateral = half - 0.25,
+					raise = F.railTop - 0.55,
+					name = "RailLip",
+				})
 			end
 		end
 		if elevated then
@@ -247,11 +427,12 @@ local function highwayRoad(kit: Kit, road: Road, cells: { [number]: boolean })
 				raise = 3,
 				extend = extend,
 			})
+			Structures.fascia(kit, a, b, half, extend)
 		end
 	end
 end
 
-local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, name: string, avoid: { [number]: boolean }?)
+local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: number, name: string, avoid: { [number]: boolean }?, caps: boolean?)
 	local travelled, nextPier = 0, spacing / 2
 	for index = 2, #points do
 		local a, b = points[index - 1], points[index]
@@ -271,6 +452,9 @@ local function piers(kit: Kit, points: { Vector3 }, spacing: number, size: numbe
 					shadow = true,
 					name = name,
 				})
+				if caps and height > 8 then
+					Structures.pierCap(kit, p, top, b - a)
+				end
 			end
 			nextPier += spacing
 		end
@@ -287,15 +471,18 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 	for _, run in Roads.runs(road.points, 0.6) do
 		local a, b = run.a, run.b
 		local extend = if road.oneWay then half * 0.12 + 0.5 else 0
-		kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend })
+		tagAll(kit:slab("Roads", a, b, width, thickness, { color = C.Asphalt, material = Enum.Material.Asphalt, collide = true, extend = extend }), SURFACE_TAG)
 		local function line(lateral: number, color: Color3, lineWidth: number)
-			kit:slab("Markings", a, b, lineWidth, 0.2, {
-				color = color,
-				material = Enum.Material.SmoothPlastic,
-				lateral = lateral,
-				raise = 0.04,
-				extend = extend,
-			})
+			tagAll(
+				kit:slab("Markings", a, b, lineWidth, 0.2, {
+					color = color,
+					material = Enum.Material.SmoothPlastic,
+					lateral = lateral,
+					raise = 0.04,
+					extend = extend,
+				}),
+				MARKING_TAG
+			)
 		end
 		if twoWay then
 			line(0, C.Yellow, 0.9)
@@ -338,22 +525,88 @@ local function cityRoad(kit: Kit, road: Road, highwayCells: { [number]: boolean 
 	end
 end
 
+-- Client-side decoration along the Beltway (built near the camera by
+-- DecorController, never on the server): cat's eyes in the separator gaps
+-- (variant 1 white) and along the median edge line (variant 2 amber), and
+-- guardrail posts every Furniture.postSpacing along the server-built rails.
+-- `emit(kind, cframe, size, variant)`. Pure; same runs as the builder.
+function Roads.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> ())
+	local rampCells = classCells(plan, "Ramp")
+	local post = F.postSize
+	local size = MARK.catsEyeSize
+	local function markers(a: Vector3, b: Vector3, travelled: number, lateral: number, every: number, phase: number, variant: number)
+		local delta = b - a
+		local length = delta.Magnitude
+		if length < 1e-6 then
+			return
+		end
+		local direction = delta / length
+		local shift = rightOf(a, b) * lateral
+		for _, s in Roads.markerStations(travelled, length, every, phase) do
+			local centre = a + direction * (s - travelled) + shift + Vector3.new(0, size.Y / 2, 0)
+			emit("CatsEye", CFrame.lookAt(centre, centre + delta), size, variant)
+		end
+	end
+	local period = MARK.dash + MARK.gap
+	for _, road in plan.roads do
+		if road.class ~= "Highway" then
+			continue
+		end
+		local half = road.width / 2
+		local travelled = 0
+		for _, run in Roads.runs(road.points, 0.6) do
+			local a, b = run.a, run.b
+			for k = 1, road.lanesPerDirection - 1 do
+				markers(a, b, travelled, HW.medianHalf + k * LANE - half, MARK.catsEyeEvery, MARK.dash + MARK.gap / 2, 1)
+			end
+			markers(a, b, travelled, HW.medianHalf - 0.6 - half, MARK.catsEyeMedianEvery, period / 2, 2)
+			if not road.tunnel and road.lanesPerDirection == HW.lanes then
+				local length = (b - a).Magnitude
+				local direction = (b - a) / math.max(length, 1e-6)
+				local shift = rightOf(a, b) * (half + 0.1)
+				for _, span in guardrailSpans(a, b, half, rampCells) do
+					local s = span[1] + 0.5
+					while s <= span[2] - 0.5 do
+						local centre = a + direction * s + shift + Vector3.new(0, post.Y / 2, 0)
+						emit("GuardrailPost", CFrame.lookAt(centre, centre + direction), post, 1)
+						s += F.postSpacing
+					end
+				end
+				-- delineator posts behind the rail, reflector cap above it
+				local behind = rightOf(a, b) * (half + 1.2)
+				for _, s in Roads.markerStations(travelled, length, VEG.delineatorEvery, VEG.delineatorEvery / 2) do
+					local foot = a + direction * (s - travelled) + behind
+					local postAt = foot + Vector3.new(0, 1.7, 0)
+					emit("Delineator", CFrame.lookAt(postAt, postAt + direction), Vector3.new(0.3, 3.4, 0.3), 1)
+					local capAt = foot + Vector3.new(0, 3.1, 0)
+					emit("DelineatorCap", CFrame.lookAt(capAt, capAt + direction), Vector3.new(0.34, 0.6, 0.34), 1)
+				end
+			end
+			travelled += (b - a).Magnitude
+		end
+	end
+end
+
 -- Jobs that build every road, intersection pad and stop bar.
 function Roads.jobs(kit: Kit, plan: Plan): { Job }
 	local jobs: { Job } = {}
 	local cells = classCells(plan, "Ramp")
 	local highwayCells = classCells(plan, "Highway")
+	local city = cityCells(plan)
 	for _, road in plan.roads do
 		table.insert(jobs, function()
 			if road.class == "Highway" then
-				highwayRoad(kit, road, cells)
+				highwayRoad(kit, road, cells, city)
 				if road.elevated then
-					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier")
+					piers(kit, road.points, WorldConfig.Build.pierSpacing, 8, "BridgePier", nil, true)
 				end
 			else
 				cityRoad(kit, road, highwayCells)
 			end
 		end)
+	end
+	for _, job in Structures.landmarkJobs(kit, plan) do
+		table.insert(jobs, job)
 	end
 	table.insert(jobs, function()
 		for _, intersection in plan.intersections do
@@ -367,7 +620,7 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 					material = Enum.Material.Asphalt,
 					collide = true,
 					name = "Intersection",
-				})
+				}):AddTag(SURFACE_TAG)
 			end
 		end
 	end)
@@ -384,16 +637,57 @@ function Roads.jobs(kit: Kit, plan: Plan): { Job }
 					color = C.Marking,
 					material = Enum.Material.SmoothPlastic,
 					name = "StopLine",
-				})
+				}):AddTag(MARKING_TAG)
 			end
 		end
 	end)
 	return jobs
 end
 
--- Jobs for ground tiles (top at Y = 0), the river bed and its water.
+-- Terrain grass blocks { cframe, size } for the verge band beside every
+-- Beltway run (skipping tunnels and the river): 4 studs deep with the
+-- surface 0.4 above the ground parts so animated grass shows. Pure.
+function Roads.vergeBlocks(plan: Plan): { { cframe: CFrame, size: Vector3 } }
+	local blocks: { { cframe: CFrame, size: Vector3 } } = {}
+	local width = VEG.vergeWidth
+	for _, road in plan.roads do
+		if road.class ~= "Highway" or road.tunnel or road.elevated then
+			continue
+		end
+		local half = road.width / 2
+		for _, run in Roads.runs(road.points, 0.6) do
+			local a, b = run.a, run.b
+			local flatA, flatB = Vector3.new(a.X, 0, a.Z), Vector3.new(b.X, 0, b.Z)
+			local length = (flatB - flatA).Magnitude
+			if length < 4 or nearRiver(flatA.X) or nearRiver(flatB.X) then
+				continue
+			end
+			local right = rightOf(a, b)
+			local centre = (flatA + flatB) / 2 + right * (half + 2 + width / 2) + Vector3.new(0, 0.4 - 2, 0)
+			table.insert(blocks, {
+				cframe = CFrame.lookAt(centre, centre + (flatB - flatA)),
+				size = Vector3.new(width, 4, length + 4),
+			})
+		end
+	end
+	return blocks
+end
+
+-- Jobs for ground tiles (top at Y = 0), the river bed and its water, and
+-- the Terrain grass verge along the Beltway.
 function Roads.groundJobs(kit: Kit, plan: Plan, terrain: Terrain?): { Job }
 	local jobs: { Job } = {}
+	if terrain then
+		local grass = terrain
+		table.insert(jobs, function()
+			grass.Decoration = true
+			grass.GrassLength = VEG.grassLength
+			grass:SetMaterialColor(Enum.Material.Grass, VEG.grassColor)
+			for _, block in Roads.vergeBlocks(plan) do
+				grass:FillBlock(block.cframe, block.size, Enum.Material.Grass)
+			end
+		end)
+	end
 	local tile = 2000
 	local riverMin, riverMax = RIVER.x - RIVER.halfWidth, RIVER.x + RIVER.halfWidth
 	local spans = {

@@ -101,6 +101,7 @@ export type Settings = {
 	cameraShake: boolean,
 	steeringAssist: boolean,
 	graphicsLow: boolean,
+	hudScale: number, -- 0.75..1.25 multiplier on the HUD's automatic scale
 }
 
 export type DailyChallenge = {

@@ -46,3 +46,130 @@ Split of the plan
 
 REQUEST: once track A lands I will post "ready-for-test" here; please screenshot the same views as your
 first run so we can compare before and after.
+
+## 2026-12-21 17:55 UTC — READY-FOR-TEST: driving (first drivable build)
+
+Merged on main: the raycast chassis, 14-vehicle catalog, keyboard/gamepad input, chase/hood/cockpit/
+cinematic cameras, server vehicle service with motion validation, plus dispatch/incidents/pursuit.
+469 offline tests pass. **None of it has run in the engine — you are the first.**
+
+How to test
+- Build from main (`rojo build -o build/PATROLRIDER.rbxlx` or `rojo serve`), press Play.
+  `GameConfig.Debug.AutoDeploy` puts you in the Halberd Sentinel at the headquarters spawn once the
+  world is ready (the body is still a placeholder; the art engineer is replacing it).
+- Keys: W/S or arrows throttle/brake (brake at a standstill reverses), A/D steer, Space handbrake,
+  LeftShift boost, C camera, V look back, Q/Z lights up/down, R siren tone, H horn, period/comma shift
+  up/down (manual mode), B recover onto the road, Y exit. Gamepad: triggers, left stick, D-pad for lights.
+- There is no traffic yet (in progress), so dispatch calls can create a suspect but the full patrol
+  loop is not testable until traffic lands.
+
+REQUEST: driving verdict
+1. Full Output from boot to driving for a minute (errors and warnings verbatim).
+2. Does the car spawn, can you sit, does it move? If not, the first error is the whole report.
+3. Feel, using the symptom → setting table in `docs/reports/vehicle-dynamics.md` (in-engine tuning
+   checklist): steering response, grip, braking, body roll, high-speed stability on the Beltway, camera
+   lag and FOV. Say what felt wrong and, where you can, which value felt right after you tuned it.
+4. Frame rate while driving on the Beltway at night (Shift+F5) and any hitch during the world build.
+
+## 2026-12-21 18:14 UTC — Backend merged; in-engine test guide for you
+
+- Saving (session-locked profiles; in-memory in Studio unless API access is on), economy and ranks,
+  garage purchases and loadouts, settings, monetization plumbing (all pass/product ids are still 0),
+  analytics and leaderboards are on main. 637 offline tests pass.
+- `docs/TESTING.md` §4 is addressed to you: in-engine checks grouped by system with exact steps and the
+  expected result, and §5 is an ordered first-Studio checklist. Do the driving test from my previous
+  message first; the backend checks can follow.
+- Lead decision recorded in `docs/BUGS.md`: `Config/Economy` sets the size of every payout.
+
+Next from me: the UI/HUD/menus/runtime-audio engineer starts now; traffic and radar, car bodies and
+lights and audio files, and the code-only visual upgrade are in progress.
+
+## 2026-12-21 18:22 UTC — READY-FOR-TEST: traffic and radar (patrol loop without UI)
+
+Merged on main: server-simulated traffic (about 57–70 cars around each player, six driver personalities,
+signals, stop signs, lane changes, ramps, cars move right for you at Code 2/3), client rendering with
+dead reckoning, radar (server-verified locks), and the incident system now runs against real traffic.
+684 offline tests pass; nothing has run in the engine.
+
+There is still **no HUD** (the UI engineer is building it), so the radar and dispatch are invisible. What
+you can test now:
+- Traffic: density on the Beltway and downtown, lane changes, merges, red lights, how cars react when you
+  approach with lights on (Q twice for Code 3, R siren), pop-in when cars spawn (they should appear
+  ≥ 650 studs away), any jitter or snapping, collisions between your car and traffic.
+- Pursuit without UI: E accepts a dispatch call when offered (watch Output for dispatch lines), T locks
+  radar on the car ahead, then pull up behind a speeder with lights on and the stop starts automatically.
+
+REQUEST: traffic verdict — Output, a short screen recording or screenshots of the Beltway with traffic,
+frame rate (Shift+F5), and the worst three problems. The in-engine checklist is in
+`docs/reports/traffic.md`.
+
+## 2026-12-21 22:12 UTC — REQUEST: the owner's gameplay recording
+
+The owner recorded the game on their computer at `C:\Users\Geodi\Videos\2026-12-21 12-39-37.mp4`. The
+cloud session cannot open files on that computer, so please turn it into frames I can read:
+
+1. Make the folder `docs/studio/2026-12-21-owner-recording/`.
+2. Extract a frame every 3 seconds at 1280 px wide (needs ffmpeg; on Windows `winget install ffmpeg`
+   if it is missing):
+   `ffmpeg -i "C:\Users\Geodi\Videos\2026-12-21 12-39-37.mp4" -vf "fps=1/3,scale=1280:-1" -q:v 4 docs/studio/2026-12-21-owner-recording/frame_%03d.jpg`
+   If that gives more than 80 frames, use `fps=1/6` instead. Do not commit the video itself.
+3. Add `notes.md` beside the frames: what build it was, what the owner was doing, and anything you
+   notice (errors in Output, frame rate, what looks wrong).
+4. Commit and push, then reply here with `RE: the owner's gameplay recording`.
+
+## 2026-12-21 22:40 UTC — READY-FOR-TEST: car bodies, emergency lights, customization; audio ready to upload
+
+Merged on main:
+- Part-built bodies for all seven styles (about 68 parts each: panels, glass, wheel arches, interior with
+  dash and cluster screens, twelve working lamps, plates, roof unit number), RootPriority-correct chassis.
+- **Your Blender models plug straight in:** `VehicleBuilder` uses `assets/models/vehicles/<id>.rbxm`
+  when it passes the mesh-contract checks and falls back to the part-built car with one warning naming
+  the problem. Traffic meshes: `assets/models/props/civ_<body>.rbxm`. `assets/blender/build_vehicles.py`
+  is a block-out script for the four priority cars — **never executed** (no Blender here); try it as a
+  starting point and fix it freely.
+- Emergency lights: eight flash-pattern sets per stage (Caution / Code 2 / Code 3), synced across clients,
+  reduced-flashing variants; brake/reverse/head/indicator lamps from speed. Ten civilian body types.
+- 138 customization items across 20 slots (garage UI comes with the UI engineer).
+
+REQUEST (needs the owner's approval per batch): upload the 64 original sound files in `assets/audio/`
+(generated here, original, 1.2 MB total) following `docs/AUDIO_PIPELINE.md` → Upload, then run
+`python tools/audio/apply_ids.py <ids.json>` to write the ids into `Config/AudioManifest`, commit and
+push. Until then the game is silent apart from Roblox UI sounds.
+
+What to look at in Studio: wedge slope directions on the windscreens, whether the roof unit number reads
+correctly, whether a default character fits the driver seat, light patterns at night, and traffic brake
+lamps.
+
+## 2026-12-21 22:47 UTC — READY-FOR-TEST: world visual upgrade (code-only track A)
+
+Merged on main: night-first time-of-day lighting (long golden and blue hours), 48 nearest street lights
+lit (sodium on the Beltway, LED downtown), dashed lane lines + cat's eyes, towers with floor bands, fins,
+crowns, lit window cells and red beacons, shop neon, wet roads that darken plus reflection streaks under
+lamps (car lamps and roof bars included), reworked rain, sloped median barriers, double-arm median poles,
+bordered gantries with HighwayGothic text, tiled tunnels with sodium lamps, bridge arches, 1,957 trees,
+grass verges, noise walls, a distant skyline. 28,947 server parts; trees, cat's eyes and posts are built
+on each client near the camera only. 810 offline tests pass.
+
+REQUEST: before/after screenshots — same views as your first run (or the views in
+`docs/reports/world.md` → before/after checklist) at night, golden hour, midday and in rain. Tune values
+in `src/shared/Config/WorldConfig.luau` by eye where something is off (the checklist maps each symptom to
+its value) and tell me what you changed. Also report frame rate (Shift+F5) and boot time.
+
+Known risks: the rain texture, the chevron glyph in HighwayGothic, SpotLight pool cost on phones,
+terrain verge boot cost.
+
+## 2026-12-21 23:07 UTC — READY-FOR-TEST: full patrol loop with UI (most important test so far)
+
+Merged on main: HUD (speed, gear, RPM, lights/siren chips, unit status, road sign), dispatch transcript
++ 12-second offer card (spoken by text-to-speech through a radio filter), pursuit HUD (Resolve, gap,
+levels, arrest ring, gadgets, reward card), radar head, heading-up minimap with route, notifications,
+main/pause menu, garage with 3D preview and customization cart, career file, settings, touch controls,
+runtime audio (engines, sirens, tyres, wind — silent until the sound upload). 905 offline tests pass.
+
+**Behaviour change:** the car no longer auto-deploys; press **Patrol** in the main menu. If the menu breaks
+in engine, set `GameConfig.Debug.SkipMenu = true` to get the old auto-deploy back and report the error.
+
+REQUEST: play one full loop and report each step as works / broken (with Output) / feels wrong:
+menu → Patrol → drive → radar lock (T) on a speeder → Initiate Stop with lights on → comply or pursuit →
+arrest → reward card → garage purchase → customization → settings. Then the PC / phone / gamepad checks
+in `docs/reports/ui.md`. Screenshots of every screen, please.

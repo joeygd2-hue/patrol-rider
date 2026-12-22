@@ -54,9 +54,14 @@ case "$STEP" in
 	analyze) analyze || status=1 ;;
 	test) build && test_suite || status=1 ;;
 	all)
-		build || status=1
-		analyze || status=1
-		test_suite || status=1
+		if build; then
+			analyze || status=1
+			test_suite || status=1
+		else
+			# never run the specs against a stale build/test.rbxl
+			echo "build failed: skipping analyze and tests"
+			status=1
+		fi
 		;;
 	*) echo "unknown step: $STEP"; status=2 ;;
 esac

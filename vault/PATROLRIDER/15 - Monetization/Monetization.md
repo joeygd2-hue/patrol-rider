@@ -13,7 +13,7 @@ Cosmetic and convenience passes, cosmetic bundles; no pay-to-win. [[GAME_DESIGN]
 DataService, PolicyService.
 
 ## Implementation status
-in progress — backend engineer (wave 1)
+merged on main, offline-tested (session-locked data, economy, garage, monetization plumbing, leaderboards)
 
 ## Testing criteria
 Receipt replay grants once; failed save never grants.

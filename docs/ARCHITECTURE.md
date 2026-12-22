@@ -79,6 +79,10 @@ and other Luau runtimes).
     Humanoid, `SetPrimaryPartCFrame`, …). Create instances, set properties, **parent last**.
 12. Performance: no per-frame allocation in hot loops, no `FindFirstChild` chains per frame (cache
     references), no `Instance` creation in steady state (pool). Budget targets in §9.
+12b. Tags: write `instance:AddTag(tag)`, `instance:HasTag(tag)`, `instance:RemoveTag(tag)`; use
+    `CollectionService` only for `GetTagged`, `GetInstanceAddedSignal`, `GetInstanceRemovedSignal`. (Both forms
+    are valid in Roblox, but the offline harness cannot emulate `CollectionService:AddTag/HasTag/RemoveTag`:
+    Lune's built-in `Instance:AddTag` shadows them.)
 13. Format with `stylua` (tabs, default config). Keep files under ~500 lines; split by responsibility.
 14. Every public function of a shared/service/controller module has a one-line comment stating what it
     does, units, and whether it yields.
@@ -388,8 +392,8 @@ Server tick (Heartbeat): `TrafficService.step(dt)` at a fixed 20 Hz accumulator 
 | Server traffic step (70 cars) | < 1.0 ms average at 20 Hz |
 | Client local chassis step | < 0.3 ms |
 | Client traffic render (40 visible cars) | < 0.8 ms |
-| Player vehicle instances | ≤ 120 per car |
+| Player vehicle instances | ≤ 220 per car (welds included; raised from 120 for visual detail) |
 | Traffic car instances | ≤ 16 per car, pooled |
-| World parts | ≤ 25k anchored, streamed |
+| World parts | ≤ 30k anchored server parts, streamed (plus client-only decor near the camera, ≤ ~800) |
 | Remote traffic | ≤ 12 KB/s per client steady state |
 | UI | no layout thrash: update text/positions only when values change |

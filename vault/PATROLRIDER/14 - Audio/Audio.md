@@ -13,7 +13,7 @@ Per-vehicle engine profiles, sirens (wail/yelp/phaser/hi-lo), radio chain, mix b
 Uploads to Roblox (ids are 0 until then); platform text-to-speech.
 
 ## Implementation status
-in progress — art & audio engineer (wave 1) (assets) / not started — wave 2 (runtime)
+merged on main, offline-tested (part-built cars, mesh loader, lights, 138 items, 64 original sounds not yet uploaded) (assets) / merged on main, offline-tested (HUD, dispatch, pursuit, radar, minimap, menus, garage, settings, touch, runtime audio) (runtime)
 
 ## Testing criteria
 Loop seams, levels, durations, manifest ↔ file consistency.

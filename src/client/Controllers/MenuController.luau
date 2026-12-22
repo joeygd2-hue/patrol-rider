@@ -1,0 +1,432 @@
+--!strict
+--[[
+	MenuController — main menu, pause menu and the career file.
+
+		main menu    on join (unless GameConfig.Debug.SkipMenu), over a slow
+		             cinematic orbit of headquarters: PATROL (deploys the active
+		             vehicle through RequestDeploy), GARAGE, CAREER FILE, SETTINGS,
+		             and the officer card (rank, XP, credits, active vehicle)
+		pause menu   the Menu action (Tab) while driving: RESUME, GARAGE, CAREER
+		             FILE, SETTINGS, RETURN TO STATION (RequestDespawn)
+		career file  rank ladder, service record, daily orders with CLAIM
+		             (ClaimDaily), commendations
+
+	While any menu page is open the driving HUD, dispatch column, radar and
+	minimap are hidden ("menu" reason). Gamepad: the first button is selected
+	on open (GuiService.SelectedObject), Back buttons on every page, the Menu
+	action steps back. Garage and settings are their own controllers' screens.
+
+		MenuController.open(state?)    -- "main" | "pause"
+		MenuController.close()
+		MenuController.getState(): string   -- "hidden" | "main" | "pause" | "career" | "garage" | "settings"
+		MenuController.deploy()        -- Patrol
+]]
+
+local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GameConfig = require(Shared.Config.GameConfig)
+local Net = require(Shared.Core.Net)
+local RankMath = require(Shared.Progression.RankMath)
+local Types = require(Shared.Types)
+local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local WorldData = require(Shared.World.WorldData)
+
+local UI = script.Parent.Parent:WaitForChild("UI")
+local CareerView = require(UI.CareerView)
+local Components = require(UI.Components)
+local Format = require(UI.Format)
+local MenuViews = require(UI.MenuViews)
+local Theme = require(UI.Theme)
+
+local AudioController = require(script.Parent.AudioController)
+local DispatchUiController = require(script.Parent.DispatchUiController)
+local GarageUiController = require(script.Parent.GarageUiController)
+local HudController = require(script.Parent.HudController)
+local InputController = require(script.Parent.InputController)
+local MinimapController = require(script.Parent.MinimapController)
+local ProfileController = require(script.Parent.ProfileController)
+local RadarUiController = require(script.Parent.RadarUiController)
+local SettingsUiController = require(script.Parent.SettingsUiController)
+local VehicleController = require(script.Parent.VehicleController)
+
+local MenuController = { Priority = 90 }
+
+MenuController.CAMERA_BINDING = "PatrolriderMenuCamera"
+MenuController.ORBIT_PERIOD = 90 -- seconds per revolution of the menu camera
+
+local Color = Theme.Color
+
+local gui: ScreenGui? = nil
+local backdropGui: ScreenGui? = nil
+local main: MenuViews.Main? = nil
+local career: MenuViews.Shell? = nil
+local careerView: CareerView.View? = nil
+local state = "hidden"
+local deploying = false
+local cameraBound = false
+local orbitAngle = 0
+
+local function unit(): Format.SpeedUnit
+	return Format.unit(ProfileController.getSetting("speedUnit"))
+end
+
+local function driving(): boolean
+	return VehicleController.getModel() ~= nil
+end
+
+local function setGameplayHidden(hidden: boolean)
+	HudController.setHidden("menu", hidden)
+	DispatchUiController.setHidden("menu", hidden)
+	RadarUiController.setHidden("menu", hidden)
+	MinimapController.setHidden("menu", hidden)
+end
+
+local function selectButton(button: GuiObject?)
+	if InputController.getDevice() == "gamepad" then
+		GuiService.SelectedObject = button
+	end
+end
+
+--------------------------------------------------------------------------
+-- Cinematic camera
+--------------------------------------------------------------------------
+
+local function headquarters(): CFrame
+	local plan = WorldData.get().plan
+	for _, spawn in plan.spawns do
+		if spawn.kind == "HQ" then
+			return spawn.cframe
+		end
+	end
+	local first = plan.spawns[1]
+	return if first then first.cframe else CFrame.new()
+end
+
+local orbitCentre: Vector3? = nil
+
+-- Camera pose of the menu orbit at `angle` radians around `centre`. Pure.
+function MenuController.orbitPose(centre: Vector3, angle: number): CFrame
+	local eye = centre + Vector3.new(math.cos(angle) * 110, 38, math.sin(angle) * 110)
+	return CFrame.lookAt(eye, centre + Vector3.new(0, 6, 0))
+end
+
+local function renderCamera(dt: number)
+	local camera = workspace.CurrentCamera
+	if not camera or driving() then
+		return
+	end
+	local centre = orbitCentre
+	if not centre then
+		centre = headquarters().Position
+		orbitCentre = centre
+	end
+	orbitAngle += dt * 2 * math.pi / MenuController.ORBIT_PERIOD
+	camera.CameraType = Enum.CameraType.Scriptable
+	local pose = MenuController.orbitPose(centre :: Vector3, orbitAngle)
+	camera.CFrame = pose
+	camera.Focus = CFrame.new(centre :: Vector3)
+end
+
+local function setCamera(active: boolean)
+	if active == cameraBound then
+		return
+	end
+	cameraBound = active
+	if active then
+		RunService:BindToRenderStep(MenuController.CAMERA_BINDING, Enum.RenderPriority.Camera.Value + 2, renderCamera)
+	else
+		RunService:UnbindFromRenderStep(MenuController.CAMERA_BINDING)
+		local camera = workspace.CurrentCamera
+		if camera and not driving() then
+			camera.CameraType = Enum.CameraType.Custom
+		end
+	end
+end
+
+--------------------------------------------------------------------------
+-- Officer card / buttons
+--------------------------------------------------------------------------
+
+local function refreshCard()
+	local view = main
+	local profile = ProfileController.get()
+	if not view then
+		return
+	end
+	if not profile then
+		view.rank.Text = "CONNECTING..."
+		view.credits.Text = ""
+		view.vehicle.Text = ""
+		view.xpText.Text = ""
+		return
+	end
+	view.rank.Text = string.upper(profile.rankTitle ~= "" and profile.rankTitle or RankMath.title(profile.rank))
+	local nextXp = profile.xpForNextRank
+	view.xp.set(if nextXp > 0 then profile.xpIntoRank / nextXp else 1)
+	view.xpText.Text = if nextXp > 0
+		then string.format("%s / %s XP", Format.thousands(profile.xpIntoRank), Format.thousands(nextXp))
+		else "TOP RANK"
+	view.credits.Text = Format.credits(profile.credits)
+	local def = VehicleCatalog.get(profile.activeVehicle)
+	view.vehicle.Text = if def then string.upper(def.name) else ""
+	local view2 = careerView
+	if view2 and state == "career" then
+		view2.update(profile, unit())
+	end
+end
+
+local function layoutButtons()
+	local view = main
+	if not view then
+		return
+	end
+	local pause = state == "pause"
+	view.buttons.Resume.Visible = pause
+	view.buttons.Station.Visible = pause
+	view.buttons.Patrol.Visible = not pause
+	Components.setButton(view.buttons.Patrol, if deploying then "DEPLOYING..." else "PATROL")
+	view.buttons.Patrol.Active = not deploying and ProfileController.get() ~= nil
+end
+
+local function firstButton(): TextButton?
+	local view = main
+	if not view then
+		return nil
+	end
+	for _, id in view.order do
+		local button = view.buttons[id]
+		if button.Visible then
+			return button
+		end
+	end
+	return nil
+end
+
+--------------------------------------------------------------------------
+-- State machine
+--------------------------------------------------------------------------
+
+local function apply()
+	local screen = gui
+	local view = main
+	local backdrop = backdropGui
+	if not screen or not view or not backdrop then
+		return
+	end
+	local visible = state ~= "hidden"
+	screen.Enabled = visible
+	backdrop.Enabled = state == "main" or state == "pause" or state == "career"
+	view.frame.Visible = state == "main" or state == "pause"
+	local page = career
+	if page then
+		page.frame.Visible = state == "career"
+	end
+	setGameplayHidden(visible)
+	setCamera(visible and not driving())
+	layoutButtons()
+	refreshCard()
+end
+
+-- Current menu state.
+function MenuController.getState(): string
+	return state
+end
+
+-- Opens the menu ("main" before deploying, "pause" while driving).
+function MenuController.open(which: string?)
+	state = which or (if driving() then "pause" else "main")
+	apply()
+	selectButton(firstButton())
+	AudioController.playUi("open")
+end
+
+-- Closes every menu page and returns to the road (only while driving).
+function MenuController.close()
+	GarageUiController.close()
+	SettingsUiController.close()
+	state = "hidden"
+	apply()
+	selectButton(nil)
+end
+
+local function backToMenu()
+	state = if driving() then "pause" else "main"
+	apply()
+	selectButton(firstButton())
+end
+
+local function openCareer()
+	state = "career"
+	apply()
+	local profile = ProfileController.get()
+	local view = careerView
+	if profile and view then
+		view.update(profile, unit())
+	end
+	local page = career
+	selectButton(if page then page.back else nil)
+end
+
+local function openGarage()
+	state = "garage"
+	apply()
+	GarageUiController.open(backToMenu)
+end
+
+local function openSettings()
+	state = "settings"
+	apply()
+	SettingsUiController.open(backToMenu)
+end
+
+-- Deploys the active vehicle (the Patrol button). Yields in its own thread.
+function MenuController.deploy()
+	local profile = ProfileController.get()
+	if deploying or not profile then
+		return
+	end
+	deploying = true
+	layoutButtons()
+	local view = main
+	if view then
+		view.status.Text = "Heading out of Meridian HQ..."
+	end
+	AudioController.playUi("confirm")
+	task.spawn(function()
+		local ok, accepted, errorCode = Net.call("RequestDeploy", profile.activeVehicle)
+		deploying = false
+		local statusView = main
+		if ok and accepted == true then
+			if statusView then
+				statusView.status.Text = ""
+			end
+			if not driving() then
+				-- the seat arrives with replication; Entered closes the menu
+				state = "hidden"
+				apply()
+			end
+		else
+			AudioController.playUi("error")
+			if statusView then
+				statusView.status.Text = "Could not deploy (" .. tostring(errorCode or "no response") .. "). Try again."
+				statusView.status.TextColor3 = Color.Warning
+			end
+			layoutButtons()
+		end
+	end)
+end
+
+local function ownVehicleExists(): boolean
+	local player = Players.LocalPlayer
+	if not player then
+		return false
+	end
+	for _, model in CollectionService:GetTagged(GameConfig.Tags.PlayerVehicle) do
+		if model:GetAttribute(GameConfig.VehicleAttributes.OwnerUserId) == player.UserId and model.Parent then
+			return true
+		end
+	end
+	return false
+end
+
+local function onExited()
+	task.delay(0.5, function()
+		if not driving() and not ownVehicleExists() and not GameConfig.Debug.SkipMenu then
+			MenuController.open("main")
+		end
+	end)
+end
+
+function MenuController.Init(_self: any)
+	local backdrop, backdropRoot = Components.screen("MenuBackdrop", {
+		order = 49,
+		insets = Enum.ScreenInsets.None,
+		scaled = false,
+		enabled = false,
+	})
+	backdropGui = backdrop
+	MenuViews.backdrop(backdropRoot)
+	local screen, root = Components.screen("Menu", { order = 50, enabled = false })
+	gui = screen
+	main = MenuViews.main(root)
+	local page = MenuViews.screenShell(root, "CareerPage", "CAREER FILE")
+	career = page
+	careerView = CareerView.build(page.content)
+end
+
+function MenuController.Start(_self: any)
+	local view = main :: MenuViews.Main
+	view.buttons.Patrol.Activated:Connect(MenuController.deploy)
+	view.buttons.Resume.Activated:Connect(MenuController.close)
+	view.buttons.Garage.Activated:Connect(openGarage)
+	view.buttons.Career.Activated:Connect(openCareer)
+	view.buttons.Settings.Activated:Connect(openSettings)
+	view.buttons.Station.Activated:Connect(function()
+		AudioController.playUi("confirm")
+		Net.fire("RequestDespawn")
+		state = "main"
+		apply()
+	end)
+	local page = career :: MenuViews.Shell
+	page.back.Activated:Connect(backToMenu)
+	local cv = careerView :: CareerView.View
+	for index, row in cv.daily do
+		row.claim.Activated:Connect(function()
+			task.spawn(function()
+				local ok, accepted = Net.call("ClaimDaily", index)
+				AudioController.playUi(if ok and accepted == true then "reward" else "error")
+			end)
+		end)
+	end
+
+	InputController.Action:Connect(function(actionId: string, pressed: boolean)
+		if not pressed or actionId ~= "Menu" then
+			return
+		end
+		if state == "hidden" then
+			if driving() then
+				MenuController.open("pause")
+			end
+		elseif state == "pause" then
+			MenuController.close()
+		elseif state == "career" or state == "garage" or state == "settings" then
+			GarageUiController.close()
+			SettingsUiController.close()
+			backToMenu()
+		end
+	end)
+	InputController.DeviceChanged:Connect(function(device: string)
+		-- picking up a gamepad while a menu page is open: give it a focus
+		if device == "gamepad" and GuiService.SelectedObject == nil then
+			if state == "main" or state == "pause" then
+				selectButton(firstButton())
+			elseif state == "career" then
+				local shellPage = career
+				selectButton(if shellPage then shellPage.back else nil)
+			end
+		end
+	end)
+	ProfileController.Changed:Connect(function(_profile: Types.PublicProfile)
+		refreshCard()
+		layoutButtons()
+	end)
+	VehicleController.Entered:Connect(function()
+		deploying = false
+		if state == "main" or state == "hidden" then
+			state = "hidden"
+		end
+		apply()
+	end)
+	VehicleController.Exited:Connect(onExited)
+
+	if not GameConfig.Debug.SkipMenu and not driving() then
+		MenuController.open("main")
+	end
+end
+
+return MenuController

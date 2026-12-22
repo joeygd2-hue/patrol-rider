@@ -13,7 +13,7 @@ Persistent career that survives failures.
 DataStoreService.
 
 ## Implementation status
-in progress — backend engineer (wave 1)
+merged on main, offline-tested (session-locked data, economy, garage, monetization plumbing, leaderboards)
 
 ## Testing criteria
 Load/save/rejoin, shutdown flush, failure injection, corrupt-data recovery against mocks.

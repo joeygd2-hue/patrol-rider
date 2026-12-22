@@ -1,0 +1,252 @@
+-- VehicleService (server) and the pure MotionValidator.
+
+return function(t)
+	local expect = t.expect
+
+	t.describe("MotionValidator", function()
+		local env = t.newEnv({ side = "server" })
+		local V = env.require("ReplicatedStorage/Shared/Vehicle/MotionValidator")
+		local TOP = 250
+
+		-- drives a straight line at `speed` for `seconds` sampled at 10 Hz;
+		-- `tweak(i, sample)` may alter a sample. Returns the first reason.
+		local function drive(speed: number, seconds: number, tweak: ((number, any) -> ())?): string?
+			local track = V.newTrack()
+			local config = V.config(TOP)
+			local z = 0
+			for i = 0, math.floor(seconds * 10) do
+				local sample = { now = i * 0.1, x = 0, y = 5, z = z, vx = 0, vy = 0, vz = -speed, spin = 0 }
+				if tweak then
+					tweak(i, sample)
+				end
+				local reason = V.check(track, config, sample.now, sample.x, sample.y, sample.z, sample.vx, sample.vy, sample.vz, sample.spin)
+				if reason then
+					return reason
+				end
+				z -= speed * 0.1
+			end
+			return nil
+		end
+
+		t.it("accepts honest driving up to the governed speed plus margin", function()
+			expect(drive(TOP, 30)).toBeNil()
+			expect(drive(TOP * 1.15 + 15, 30)).toBeNil()
+		end)
+
+		t.it("tolerates single spikes (a ram, a kerb launch)", function()
+			expect(drive(150, 20, function(i, s)
+				if i % 40 == 20 then
+					s.vz = -TOP * 1.6 -- one over-speed sample every 4 s
+					s.spin = 50
+				end
+			end)).toBeNil()
+		end)
+
+		t.it("trips on sustained over-speed", function()
+			expect(drive(TOP * 1.5, 5)).toBe("overspeed")
+		end)
+
+		t.it("trips on a teleport", function()
+			expect(drive(100, 5, function(i, s)
+				if i == 20 then
+					s.x = 3000
+				end
+			end)).toBe("teleport")
+		end)
+
+		t.it("trips at once on NaN or infinity", function()
+			expect(drive(100, 1, function(i, s)
+				if i == 3 then
+					s.vx = 0 / 0
+				end
+			end)).toBe("nonfinite")
+			expect(drive(100, 1, function(i, s)
+				if i == 3 then
+					s.y = math.huge
+				end
+			end)).toBe("nonfinite")
+		end)
+
+		t.it("trips on impossible repeated acceleration", function()
+			local speed = 0
+			expect(drive(0, 5, function(_, s)
+				speed += 40 -- 400 studs/s² of horizontal gain, but under top speed
+				speed = math.min(speed, 150)
+				if speed >= 150 then
+					speed = 0
+				end
+				s.vz = -speed
+			end)).toBe("acceleration")
+		end)
+
+		t.it("ignores samples during a grace period", function()
+			local track = V.newTrack()
+			local config = V.config(TOP)
+			V.check(track, config, 0, 0, 0, 0, 0, 0, 0, 0)
+			V.grace(track, 0, 1)
+			expect(V.check(track, config, 0.1, 5000, 0, 0, 0, 0, 0, 0)).toBeNil()
+			expect(V.check(track, config, 1.2, 5000, 0, 0, 0, 0, 0, 0)).toBeNil()
+		end)
+	end)
+
+	t.describe("VehicleService", function()
+		local env, Service, GameConfig, Vector3, CFrame, player
+
+		local function boot(autoDeploy: boolean?)
+			env = t.newEnv({ side = "server" })
+			GameConfig = env.require("ReplicatedStorage/Shared/Config/GameConfig")
+			GameConfig.Debug.AutoDeploy = autoDeploy == true
+			Vector3, CFrame = env.roblox.Vector3, env.roblox.CFrame
+			env.boot()
+			Service = env.require("ServerScriptService/Server/Services/VehicleService")
+			player = env.addPlayer("Rookie", 502)
+			env.advance(0.1, 2)
+		end
+
+		local function deploy(): any
+			local ok, errorCode = Service.deploy(player, "sentinel", nil)
+			expect(errorCode).toBeNil()
+			expect(ok).toBe(true)
+			return Service.getVehicle(player)
+		end
+
+		t.it("deploys after the world is ready, seats the character and assigns ownership", function()
+			boot()
+			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
+			player:LoadCharacter()
+			local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+			local seated
+			humanoid.Seated:Connect(function(active, seat)
+				seated = active and seat
+			end)
+			local model = deploy()
+			expect(WorldService.isReady()).toBe(true)
+			env.flush()
+			expect(seated).toBe(model:FindFirstChild(GameConfig.VehicleParts.Seat))
+			expect(model.PrimaryPart:GetNetworkOwner()).toBe(player)
+			expect(Service.getVehicleId(player)).toBe("sentinel")
+			-- at ride height above the HQ spawn, facing its direction
+			local spawn = WorldService.getSpawn(nil).cframe
+			local catalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
+			local pivot = model:GetPivot()
+			local comHeight = catalog.get("sentinel").chassis.geometry.comHeight
+			expect((pivot.Position - (spawn * CFrame.new(0, comHeight, 0)).Position).Magnitude).toBeLessThan(0.01)
+			expect(pivot.LookVector:Dot(spawn.LookVector)).toBeGreaterThan(0.999)
+			local pose, velocity = Service.getPose(player)
+			expect(pose).toBeTruthy()
+			expect(velocity.Magnitude).toBe(0)
+		end)
+
+		t.it("refuses unknown and unowned vehicles", function()
+			boot()
+			expect(select(2, Service.deploy(player, "nope", nil))).toBe("unknown_vehicle")
+			expect(select(2, Service.deploy(player, "apex", nil))).toBe("not_owned")
+		end)
+
+		t.it("auto-deploys the active vehicle once profile and character are ready", function()
+			boot(true)
+			expect(Service.getVehicle(player)).toBeNil()
+			player:LoadCharacter()
+			env.advance(1 / 60, 120) -- the world builds over ~45 frames first
+			local model = Service.getVehicle(player)
+			expect(model).toBeTruthy()
+			expect(model:GetAttribute(GameConfig.VehicleAttributes.VehicleId)).toBe("sentinel")
+		end)
+
+		t.it("sets emergency lights, siren tones and horn from validated remotes", function()
+			boot()
+			local model = deploy()
+			env.fireRemote("SetEmergency", player, 3, "yelp")
+			expect(Service.getEmergency(player)).toBe(3)
+			expect(select(2, Service.getEmergency(player))).toBe("yelp")
+			env.fireRemote("SetEmergency", player, 2, "yelp")
+			expect(select(2, Service.getEmergency(player))).toBe("off")
+			env.fireRemote("SetEmergency", player, 3, "airraid")
+			expect(Service.getEmergency(player)).toBe(2) -- unknown tone rejected
+			env.fireRemote("SetHorn", player, true)
+			expect(model:GetAttribute(GameConfig.VehicleAttributes.Horn)).toBe(true)
+		end)
+
+		t.it("recovers onto the nearest lane, upright and at rest", function()
+			boot()
+			local model = deploy()
+			local root = model.PrimaryPart
+			local start = root.CFrame
+			model:PivotTo(start * CFrame.new(9, 6, 0) * CFrame.Angles(0, 0, math.rad(170)))
+			root.AssemblyLinearVelocity = Vector3.new(30, 0, 0)
+			env.fireRemote("RequestRecover", player)
+			local frame = root.CFrame
+			expect(frame.UpVector.Y).toBeGreaterThan(0.95)
+			expect(root.AssemblyLinearVelocity.Magnitude).toBe(0)
+			local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
+			local hit = WorldData.get().graph:nearest(frame.Position, 20)
+			expect(hit).toBeTruthy()
+			expect(hit.distance).toBeLessThan(0.5)
+		end)
+
+		t.it("validates motion: honest cruising passes, over-speed and teleports are reset", function()
+			boot()
+			local model = deploy()
+			local root = model.PrimaryPart
+			local violations = {}
+			Service.Violation:Connect(function(p, reason)
+				table.insert(violations, reason)
+			end)
+			env.advance(0.1, 20) -- spawn grace
+			-- honest: moves as fast as its velocity says, at the governed speed
+			local speed = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog").get("sentinel").topSpeed
+			for _ = 1, 100 do
+				root.AssemblyLinearVelocity = root.CFrame.LookVector * speed
+				root.CFrame = root.CFrame + root.CFrame.LookVector * speed * 0.1
+				env.advance(0.1)
+			end
+			expect(#violations).toBe(0)
+			-- cheat: 3x top speed
+			for _ = 1, 20 do
+				if #violations > 0 then
+					break
+				end
+				root.AssemblyLinearVelocity = root.CFrame.LookVector * speed * 3
+				root.CFrame = root.CFrame + root.CFrame.LookVector * speed * 0.3
+				env.advance(0.1)
+			end
+			env.flush()
+			expect(violations[1]).toBe("overspeed")
+			expect(root:GetNetworkOwner()).toBeNil()
+			expect(root.AssemblyLinearVelocity.Magnitude).toBe(0)
+		end)
+
+		t.it("trips at once on a NaN velocity", function()
+			boot()
+			local model = deploy()
+			local reasons = {}
+			Service.Violation:Connect(function(_, reason)
+				table.insert(reasons, reason)
+			end)
+			env.advance(0.1, 20)
+			model.PrimaryPart.AssemblyLinearVelocity = Vector3.new(0 / 0, 0, 0)
+			env.advance(0.1, 2)
+			env.flush()
+			expect(reasons[1]).toBe("nonfinite")
+		end)
+
+		t.it("cleans up when the player leaves or dies", function()
+			boot()
+			local removed = 0
+			Service.Removed:Connect(function()
+				removed += 1
+			end)
+			player:LoadCharacter()
+			local model = deploy()
+			env.signal(player.Character:FindFirstChildOfClass("Humanoid"), "Died"):Fire()
+			env.flush()
+			expect(Service.getVehicle(player)).toBeNil()
+			expect(model.Parent).toBeNil()
+			deploy()
+			env.removePlayer(player)
+			env.flush()
+			expect(Service.getVehicle(player)).toBeNil()
+			expect(removed).toBe(2)
+		end)
+	end)
+end

@@ -1,0 +1,127 @@
+-- CameraController and RemoteVehicleController.
+
+return function(t)
+	local ClientScene = t.load("sim/ClientScene")
+	local expect = t.expect
+
+	local function scene(fps: number?)
+		local s = ClientScene.new(t, { controllers = { "ProfileController", "InputController", "VehicleController", "CameraController" } })
+		s.Camera = s.controllers.CameraController
+		s.dt = 1 / (fps or 60)
+		return s
+	end
+
+	t.it("takes over the camera behind the car on entry and restores it on exit", function()
+		local s = scene()
+		local camera = s.env.workspace.CurrentCamera
+		local Enum = s.env.roblox.Enum
+		s:sit()
+		s.env.advance(s.dt, 30)
+		expect(camera.CameraType).toBe(Enum.CameraType.Scriptable)
+		local car = s.root.CFrame
+		local offset = car:PointToObjectSpace(camera.CFrame.Position)
+		expect(offset.Z).toBeGreaterThan(8) -- behind (+Z is back)
+		expect(offset.Y).toBeGreaterThan(2) -- above
+		expect(camera.CFrame.LookVector.Z).toBeLessThan(0) -- looking forward
+		expect(s.Camera.getMode()).toBe("chase")
+		s.controllers.InputController.press("ExitVehicle", true)
+		s.env.flush()
+		expect(camera.CameraType).toBe(Enum.CameraType.Custom)
+		expect(camera.CameraSubject).toBe(s.humanoid)
+		expect(camera.FieldOfView).toBe(70)
+	end)
+
+	t.it("widens the field of view with speed", function()
+		local s = scene()
+		local camera = s.env.workspace.CurrentCamera
+		s:sit()
+		s.env.advance(s.dt, 30)
+		local slow = camera.FieldOfView
+		s.root.AssemblyLinearVelocity = s.env.roblox.Vector3.new(0, 0, -s.def.topSpeed)
+		s.env.advance(s.dt, 120)
+		expect(camera.FieldOfView).toBeGreaterThan(slow + 10)
+	end)
+
+	t.it("lags behind a turn the same way at 30 and 240 FPS", function()
+		local positions = {}
+		for _, fps in { 30, 240 } do
+			local s = scene(fps)
+			s:sit()
+			s.env.advance(s.dt, math.floor(fps * 0.5 + 0.5))
+			-- the car snaps 45 degrees left; the camera swings round with a lag
+			s.root.CFrame = s.root.CFrame * s.env.roblox.CFrame.Angles(0, math.rad(45), 0)
+			s.env.advance(s.dt, math.floor(fps * 0.3 + 0.5))
+			positions[fps] = s.env.workspace.CurrentCamera.CFrame.Position
+			local offset = s.root.CFrame:PointToObjectSpace(positions[fps])
+			expect(math.abs(offset.X)).toBeGreaterThan(1) -- still lagging
+		end
+		expect((positions[30] - positions[240]).Magnitude).toBeLessThan(0.05)
+	end)
+
+	t.it("looks back while LookBack is held; cycles modes", function()
+		local s = scene()
+		local camera = s.env.workspace.CurrentCamera
+		local Input = s.controllers.InputController
+		s:sit()
+		s.env.advance(s.dt, 30)
+		Input.press("LookBack", true)
+		s.env.advance(s.dt, 2)
+		local offset = s.root.CFrame:PointToObjectSpace(camera.CFrame.Position)
+		expect(offset.Z).toBeLessThan(-8) -- in front of the car, looking back
+		expect(camera.CFrame.LookVector.Z).toBeGreaterThan(0)
+		Input.press("LookBack", false)
+		Input.press("CameraCycle", true)
+		s.env.advance(s.dt, 2)
+		expect(s.Camera.getMode()).toBe("hood")
+		offset = s.root.CFrame:PointToObjectSpace(camera.CFrame.Position)
+		expect(offset.Magnitude).toBeLessThan(s.def.body.length * 0.4)
+		for _ = 1, 3 do
+			Input.press("CameraCycle", true)
+		end
+		expect(s.Camera.getMode()).toBe("chase")
+		s.Camera.setMode("bogus")
+		expect(s.Camera.getMode()).toBe("chase")
+	end)
+
+	t.it("shakes on impact and settles", function()
+		local s = scene()
+		local camera = s.env.workspace.CurrentCamera
+		s:sit()
+		s.env.advance(s.dt, 60)
+		local steady = camera.CFrame.Position
+		s.Camera.shake(1)
+		s.env.advance(s.dt, 2)
+		expect((camera.CFrame.Position - steady).Magnitude).toBeGreaterThan(0.05)
+		s.env.advance(s.dt, 180)
+		expect((camera.CFrame.Position - steady).Magnitude).toBeLessThan(0.01)
+	end)
+
+	t.it("animates other players' wheels from replicated velocity", function()
+		local s = ClientScene.new(t, { ownerId = 4242, controllers = { "RemoteVehicleController" } })
+		local Remote = s.controllers.RemoteVehicleController
+		local CollectionService = s.env.game:GetService("CollectionService")
+		s.model:AddTag(s.GameConfig.Tags.PlayerVehicle)
+		CollectionService:GetInstanceAddedSignal(s.GameConfig.Tags.PlayerVehicle):Fire(s.model)
+		expect(Remote.count()).toBe(1)
+		local Vector3 = s.env.roblox.Vector3
+		s.root.AssemblyLinearVelocity = Vector3.new(0, 0, -60)
+		s.root.AssemblyAngularVelocity = Vector3.new(0, 0.5, 0) -- turning left
+		s.env.advance(1 / 60, 60)
+		local wheels = s.model:FindFirstChild(s.GameConfig.VehicleParts.Wheels)
+		local front = wheels.FL.Hub.Mount.C0
+		expect(front.LookVector.X).toBeLessThan(-0.02) -- steered left
+		local rear = wheels.RL.Hub.Mount.C0
+		expect(math.abs(rear.LookVector.X)).toBeLessThan(1e-6)
+		expect(rear.UpVector:Dot(Vector3.new(0, 1, 0))).toBeLessThan(0.9999) -- spun
+		s.model.Parent = nil
+		s.env.advance(1 / 60)
+		expect(Remote.count()).toBe(0)
+	end)
+
+	t.it("leaves the local player's own vehicle to VehicleController", function()
+		local s = ClientScene.new(t, { controllers = { "RemoteVehicleController" } })
+		s.model:AddTag(s.GameConfig.Tags.PlayerVehicle)
+		s.env.game:GetService("CollectionService"):GetInstanceAddedSignal(s.GameConfig.Tags.PlayerVehicle):Fire(s.model)
+		expect(s.controllers.RemoteVehicleController.count()).toBe(0)
+	end)
+end

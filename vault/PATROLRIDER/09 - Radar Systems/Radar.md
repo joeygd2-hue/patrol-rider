@@ -13,7 +13,7 @@ Front/rear antennas; TARGET (nearest in beam) / LOCK / PATROL windows; auto-lock
 TrafficController views, VehicleController state, TrafficService/VehicleService poses.
 
 ## Implementation status
-in progress — traffic & radar engineer (wave 1)
+merged on main, offline-tested (lane-agent traffic, six personalities, radar); awaiting in-engine test
 
 ## Testing criteria
 Cone/range edges, nearest vs fastest, closing-speed correction, auto-lock, server rejection of out-of-beam locks.
