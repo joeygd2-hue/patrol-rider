@@ -85,6 +85,7 @@ class Cabin:
     kit = None                                                             # module with its own dash, console, wheel and lever (exotic.py)
     line_from, line_z = 960, 560                                           # the inside of the body is lined above this height, behind this z
     partition = 0                                                          # z of the partition behind the front seats, 0 = none
+    lever_at = None                                                        # hinge of a console lever, None = beside the armrest
 
     def __init__(self, **k):
         for a, b in k.items():
@@ -334,7 +335,7 @@ def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=27
     if base is not None: st += lining(base, holes, c.pillars, y0=c.line_from, z0=c.line_z)
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
-    t, b = pedals(); lev = np.array([-28., c.console_y + 12, c.dash_z1 + 215]) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)
+    t, b = pedals(); lev = np.array(c.lever_at or (-28., c.console_y + 12, c.dash_z1 + 215), float) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)
     parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': (X.steering_wheel(c) if X else wheel_classic(c) if c.wheel_style == 'classic' else steering_wheel(c)).transform(rot('x', -c.wheel_tilt)), 'Shifter': X.shifter(c) if X else shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
     head = np.array([c.driver, c.head - 45, c.seat_z + 44 + np.tan(np.radians(c.back)) * (c.head - 45 - c.seat_y) - 150])
     emp = {'SteeringWheel': (hub, axis), 'Shifter': (lev, (1, 0, 0)), 'PedalThrottle': (np.array([c.driver + 132, c.floor + 26, z]), (-1, 0, 0)), 'PedalBrake': (np.array([c.driver + 22, c.floor + 330, z - 40]), (1, 0, 0)), 'EyeDriver': (head, (0, 0, -1)), 'SeatDriver': (np.array([c.driver, c.seat_y, c.seat_z]), (0, 0, -1))}
