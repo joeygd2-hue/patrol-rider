@@ -204,24 +204,32 @@ return function(t)
 			expect(table.concat(problems, "; ")).toBe("")
 		end)
 
-		t.it("recolours Body for paint, seats the driver at SeatDriver and mounts the lightbar", function()
-			deliver(template())
-			local model = build()
-			local Looks = env.require("ReplicatedStorage/Shared/Vehicle/Styles/Looks")
-			expect(model.Body.Body.Color).toEqual(Looks.DEFAULT.paint)
-			local chassis = model.PrimaryPart
-			local chassisY = SPEC.rideHeight + (SPEC.height - SPEC.rideHeight) / 2
-			local seat = chassis.CFrame:PointToObjectSpace(model.DriveSeat.CFrame.Position)
-			expect(seat.X).toBeNear(-1.4, 1e-3)
-			expect(seat.Y + chassisY).toBeNear(1.5, 1e-3)
-			expect(#model.Lightbar:GetChildren()).toBeGreaterThan(0)
-			local mount = model:GetAttribute("LightbarMount")
-			expect(mount.Position.Y + chassisY).toBeNear(SPEC.height, 1e-3)
-			expect(mount.Position.Z).toBeNear(-0.4, 1e-3)
-			local Labels = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Labels")
-			expect(Labels.getText(model, "PlateFront")).toBe("MHP 77")
-			expect(Labels.getText(model, "UnitNumber")).toBe("9")
-		end)
+		t.it(
+			"recolours Body for paint, seats the driver at SeatDriver (head box permitting) and mounts the lightbar",
+			function()
+				deliver(template())
+				local model = build()
+				local Looks = env.require("ReplicatedStorage/Shared/Vehicle/Styles/Looks")
+				expect(model.Body.Body.Color).toEqual(Looks.DEFAULT.paint)
+				local chassis = model.PrimaryPart
+				local chassisY = SPEC.rideHeight + (SPEC.height - SPEC.rideHeight) / 2
+				local seat = chassis.CFrame:PointToObjectSpace(model.DriveSeat.CFrame.Position)
+				expect(seat.X).toBeNear(-1.4, 1e-3)
+				-- the SeatDriver empty (1.7 -> seat centre 1.5) unless the seated R15
+				-- head box (Config/VehicleLooks.Occupant) needs the seat lower
+				local Geometry = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Geometry")
+				local g = Geometry.layout(SPEC)
+				expect(seat.Y + chassisY).toBeNear(math.min(1.5, g.seatPartTop - 0.2), 1e-3)
+				expect(seat.Y + chassisY).toBeLessThan(1.5) -- this low sedan needs it lower
+				expect(#model.Lightbar:GetChildren()).toBeGreaterThan(0)
+				local mount = model:GetAttribute("LightbarMount")
+				expect(mount.Position.Y + chassisY).toBeNear(SPEC.height, 1e-3)
+				expect(mount.Position.Z).toBeNear(-0.4, 1e-3)
+				local Labels = env.require("ReplicatedStorage/Shared/Vehicle/Parts/Labels")
+				expect(Labels.getText(model, "PlateFront")).toBe("MHP 77")
+				expect(Labels.getText(model, "UnitNumber")).toBe("9")
+			end
+		)
 	end)
 
 	t.describe("validation failures fall back to the part-built body", function()
