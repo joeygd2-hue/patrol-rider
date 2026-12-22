@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CockpitConfig = require(Shared.Config.CockpitConfig)
 local GameConfig = require(Shared.Config.GameConfig)
+local Geometry = require(Shared.Vehicle.Parts.Geometry)
 local Instruments = require(Shared.Vehicle.Cockpit.Instruments)
 local Lever = require(Shared.Vehicle.Cockpit.Lever)
 local Log = require(Shared.Core.Log)
@@ -43,7 +44,10 @@ local Console = require(Cockpit.Console)
 local Draw = require(Cockpit.Draw)
 local Hands = require(Cockpit.Hands)
 local MovingParts = require(Cockpit.MovingParts)
+local Windscreen = require(Cockpit.Windscreen)
 local PartBuilt = require(script.Parent.Parent.CarMesh.PartBuilt)
+local AudioController = require(script.Parent.AudioController)
+local EnvironmentController = require(script.Parent.EnvironmentController)
 local ProfileController = require(script.Parent.ProfileController)
 local RadarController = require(script.Parent.RadarController)
 local VehicleController = require(script.Parent.VehicleController)
@@ -79,6 +83,8 @@ type Own = {
 	inside: boolean, -- cockpit view dressing applied
 	fades: { BasePart },
 	arms: Arms.Arms?, -- cockpit view only
+	glass: Windscreen.View?, -- rain and wipers, cockpit view only
+	strokes: number,
 	input: Instruments.Input,
 	extra: Cluster.Extra,
 	info: Console.Info,
@@ -214,6 +220,10 @@ local function applyInside(o: Own)
 			Arms.destroy(o.arms)
 			o.arms = nil
 		end
+		if o.glass then
+			Windscreen.destroy(o.glass)
+			o.glass = nil
+		end
 		return
 	end
 	if not o.arms or o.arms.folder.Parent == nil then
@@ -306,6 +316,8 @@ local function enter(model: Model, vehicleId: string)
 		inside = false,
 		fades = {},
 		arms = nil,
+		glass = nil,
+		strokes = 0,
 		input = { speed = 0, rpm = 0, gear = 0, throttle = 0, brake = 0, handbrake = false, manual = false },
 		extra = {
 			clock = 0,
@@ -340,6 +352,32 @@ local function enter(model: Model, vehicleId: string)
 		o.hands = Hands.new(humanoid, root)
 	end
 	Arms.prepare()
+end
+
+-- Rain on the windscreen: made with the first drops, gone when it is dry again.
+local function stepGlass(o: Own, speed: number, dt: number)
+	local rain = EnvironmentController.getLighting().rain
+	local glass = o.glass
+	if not glass then
+		if rain <= 0.05 then
+			return
+		end
+		glass = Windscreen.new(o.def.id, o.model, o.root, Geometry.layout(o.def.body).chassisY)
+		o.glass, o.strokes = glass, 0
+	end
+	if glass then
+		-- under a roof (tunnel) no new drops land
+		local falling = if EnvironmentController.isCovered() then 0 else rain
+		local strokes = Windscreen.step(glass, falling, speed, dt)
+		if strokes ~= o.strokes then
+			o.strokes = strokes
+			AudioController.playOneShot("wiper", "effects", 0.5)
+		end
+		if not Windscreen.active(glass) then
+			Windscreen.destroy(glass)
+			o.glass = nil
+		end
+	end
 end
 
 local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
@@ -390,6 +428,9 @@ local function stepOwn(o: Own, dt: number, check: boolean, eye: Vector3?)
 	end
 	if o.arms then
 		Arms.step(o.arms, o.rig, angle, moving and o.kit.shifter ~= "sequential", dt)
+	end
+	if o.inside then
+		stepGlass(o, drive.speed, dt)
 	end
 	local close = eye ~= nil and (o.root.CFrame.Position - eye).Magnitude < CockpitController.DRAW_DISTANCE
 	if o.drawn and (inside or close) then

@@ -116,6 +116,9 @@ radio_code4,radio/radio_code4.ogg,radio,False,0.5,5175,2,upload,d6765dbc73d73681
 radar_beep,radar/radar_beep.ogg,ui,False,0.11,4126,2,upload,cc011ef410fb06cb93b760f0078db2d9f4f707c662f7e2085a6fb0f72ee590b1,synthetic
 radar_lock,radar/radar_lock.ogg,ui,True,1.0,6123,2,upload,6214f559ef8ac47023e0cce733315d8ce39556d10d4e65a8a7676596dd893d5b,synthetic
 radar_alert,radar/radar_alert.ogg,ui,False,0.29,5074,2,upload,feccda27cee6734fb5ae08f6ed40762df86c0d2d77667f1426a160e0207f6a40,synthetic
+wiper,ambient/wiper.ogg,effects,False,1.03,12532,2,upload,5d546113f8e41d9d9be48fbdef59d47c6fcb0a890f4a09a3793ab780f929ac1e,synthetic
+thunder_near,ambient/thunder_near.ogg,ambient,False,7.03,39228,2,upload,3a829ae81d57ae6bbabda37f410e9e32e143173e0a03b9967267d05055976eea,synthetic
+thunder_far,ambient/thunder_far.ogg,ambient,False,7.03,31442,2,upload,c4219407c1a17f1821a247095e8344177dff4100e1393d405fe2596a760e864b,synthetic
 amb_rain,ambient/amb_rain.ogg,ambient,True,8.0,74075,2,upload,db77e1b65c619a377cb9c6e56d8d78560f8908604643d9fc2ae9cbef3960c980,synthetic
 amb_city,ambient/amb_city.ogg,ambient,True,12.0,102305,2,upload,1ae8e7f241da1970bee3aa57d098ba05550874754eb7123347767cec24ac4bdb,synthetic
 amb_hq,ambient/amb_hq.ogg,ambient,True,20.0,157387,2,upload,c35cd9d89ec31a7e8e81a963a5fffe13b3524bd37a808a81b9daa8052d6a57c9,synthetic

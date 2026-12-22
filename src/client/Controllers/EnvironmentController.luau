@@ -14,6 +14,7 @@
 	  * Rain: streak emitters led ahead of the camera, splashes by wetness;
 	  * LitRain: at night, self-lit rain in the car's headlight pool and
 	    under the nearest street lamps;
+	  * Storm: lightning and thunder in heavy rain;
 	  * RoadGrain: asphalt grain overlays on the nearest road surfaces
 	    (uploaded asphalt texture when its id exists, wet variant when wet);
 	  * RoadMaterial: the uploaded asphalt MaterialVariants (dry / wet) when
@@ -46,6 +47,7 @@ local Rain = require(Modules:WaitForChild("Rain"))
 local RoadGrain = require(Modules:WaitForChild("RoadGrain"))
 local RoadMaterial = require(Modules:WaitForChild("RoadMaterial"))
 local Signals = require(Modules:WaitForChild("Signals"))
+local Storm = require(Modules:WaitForChild("Storm"))
 local Sky = require(Modules:WaitForChild("Sky"))
 local SkyView = require(Modules:WaitForChild("SkyView"))
 
@@ -82,6 +84,11 @@ end
 -- The lighting preset currently shown (read-only; for tests and other visuals).
 function EnvironmentController.getLighting(): Environment.LightingPreset
 	return Sky.current()
+end
+
+-- Under a tunnel roof: no rain, no lightning.
+function EnvironmentController.isCovered(): boolean
+	return Sky.tunnelBoost() > 0.05
 end
 
 -- One frame of environment work at server time `now`; driven by Heartbeat,
@@ -132,6 +139,8 @@ function EnvironmentController.update(now: number, dt: number)
 		RoadMaterial.update(wetness)
 		weatherTimer = 0
 	end
+	local shown = Sky.current()
+	Storm.update(now, shown.rain, shown.exposure + Sky.tunnelBoost(), EnvironmentController.isCovered())
 end
 
 -- Number of tunnel PointLights enabled by the last cull pass.

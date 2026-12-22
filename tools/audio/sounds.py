@@ -303,6 +303,48 @@ def rain(name: str) -> np.ndarray:
     return bed * (1 + 0.15 * dsp.slow_mod(n, r, 0.5)) + 0.6 * drops
 
 
+def wiper(name: str) -> np.ndarray:
+    """One wiper stroke there and back: rubber on wet glass, a soft knock at each end."""
+    r = dsp.rng(name)
+    n = int(SR * 1.0)
+    t = np.arange(n) / SR
+    rub = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(500, 3200, 2), dsp.peak(1100, 0.8, 7)))
+    rub /= np.std(rub)
+    stroke = np.sin(np.pi * np.clip(t / 0.44, 0, 1)) ** 1.5 + 0.8 * np.sin(np.pi * np.clip((t - 0.5) / 0.44, 0, 1)) ** 1.5
+    x = 0.35 * rub * stroke
+    for at, gain in ((0.45, 0.8), (0.95, 1.0)):
+        m = int(SR * 0.05)
+        knock = np.sin(2 * np.pi * 135 * np.arange(m) / SR) * dsp.env_exp(m, 0.012)
+        dsp.place(x, knock, int(at * SR), gain, wrap=False)
+    return dsp.fade(x, 5, 30)
+
+
+def thunder(name: str, near: float) -> np.ndarray:
+    """A crack that breaks into a long rolling rumble; `near` 1 overhead, 0 far off."""
+    r = dsp.rng(name)
+    n = int(SR * 7.0)
+    t = np.arange(n) / SR
+    rumble = dsp.shape(dsp.brown(n, r), dsp.chain(dsp.highpass(28, 2), dsp.lowpass(110 + 190 * near, 2)))
+    rumble /= np.std(rumble)
+    # rolls: several swells, later ones weaker
+    envelope = np.zeros(n)
+    for k in range(9):
+        at = 0.05 + (0.1 if near > 0.5 else 0.5) + k * r.uniform(0.35, 0.65)
+        rise = 0.05 + 0.18 * (1 - near) + 0.05 * k
+        w = np.where(t < at, np.exp(-((t - at) ** 2) / (2 * rise**2)), np.exp(-(t - at) / r.uniform(0.5, 1.1)))
+        envelope += w * r.uniform(0.5, 1.0) * np.exp(-0.28 * k)
+    x = rumble * envelope
+    if near > 0.5:
+        crack = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.highpass(220, 2), dsp.lowpass(2600, 3)))
+        crack /= np.std(crack)
+        burst = np.zeros(n)
+        for _ in range(26):
+            at = r.exponential(0.09)
+            burst += np.where(t >= at, np.exp(-np.maximum(t - at, 0) / r.uniform(0.008, 0.05)), 0) * r.uniform(0.2, 1.0)
+        x += 0.5 * crack * burst * np.exp(-t / 0.5)
+    return dsp.fade(np.tanh(0.45 * x), 6, 900)
+
+
 def city(name: str) -> np.ndarray:
     r = dsp.rng(name)
     n = int(SR * 12.0)
