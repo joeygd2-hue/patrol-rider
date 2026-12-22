@@ -37,6 +37,16 @@ return function(t)
 		return part
 	end
 
+	-- The place carries the uploaded asphalt variants (default.project.json);
+	-- without them the road falls back to the overlays tested here.
+	local function withoutVariants()
+		for _, child in env.game:GetService("MaterialService"):GetChildren() do
+			if child:IsA("MaterialVariant") then
+				child:Destroy()
+			end
+		end
+	end
+
 	local function grainOf(part)
 		local list = {}
 		for _, child in part:GetChildren() do
@@ -162,6 +172,7 @@ return function(t)
 				parts[index + 1] = road(-index * 50)
 			end
 			table.clear(env.require("ReplicatedStorage/Shared/Config/AssetRegistry").Images) -- nothing uploaded
+			withoutVariants()
 			local camera = env.workspace.CurrentCamera
 			camera.CFrame = CFrame.new(0, 6, 0)
 			Controller:Init()
@@ -542,6 +553,7 @@ return function(t)
 			RoadMaterial = env.require(CONTROLLERS .. "Environment/RoadMaterial")
 			MaterialService = env.game:GetService("MaterialService")
 			table.clear(AssetRegistry.Images) -- each test uploads what it needs
+			withoutVariants()
 		end
 
 		t.it("has an uploaded id for every texture the world asks for", function()

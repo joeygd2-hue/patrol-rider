@@ -47,7 +47,7 @@ roofRay.IgnoreWater = true
 
 -- Painted skybox by clock. The sunset set is painted for a western sun; turned half round it
 -- serves the dawn. Returns the set's name and its turn about Y in degrees.
-local SKY_FACES =
+local SKY_FACES: { [string]: string } =
 	{ SkyboxFt = "ft", SkyboxBk = "bk", SkyboxLf = "lf", SkyboxRt = "rt", SkyboxUp = "up", SkyboxDn = "dn" }
 local shownSkySet = ""
 
