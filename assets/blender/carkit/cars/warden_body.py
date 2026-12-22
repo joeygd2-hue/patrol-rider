@@ -58,9 +58,11 @@ TOP = [
 ]
 
 
-def cage(front=FRONT, rear=REAR):
-    return Cage(STA, ROWS, front, rear, TOP,
-                crease_rows=[(7, 'F', 1, 1.5), (5, 'F', 1, .8), (8, 5, 13, 1.2), (5, 16, 'R', 1.5), (6, 16, 'R', 1.5), (8, 16, 'R', 1.6)],
+def cage(front=FRONT, rear=REAR, rows={}, crease=()):
+    """rows: {row: {z: (x, y)}} replaces single points of the side band (the bumpers of the two cars differ)."""
+    R = [[(k[0], *rows.get(r, {}).get(k[0], k[1:])) for k in row] for r, row in enumerate(ROWS)]
+    return Cage(STA, R, front, rear, TOP,
+                crease_rows=[*crease, (7, 'F', 1, 1.5), (5, 'F', 1, .8), (8, 5, 13, 1.2), (5, 16, 'R', 1.5), (6, 16, 'R', 1.5), (8, 16, 'R', 1.6)],
                 crease_cols=[(1, 6, 8, .6), (1, 11, 13, .6)], crease_sta=[(6, 1, 3, 1.4), (8, 1, 3, .8), (11, 1, 3, .6), (13, 1, 3, 1.0)])
 
 
@@ -163,6 +165,28 @@ def rear_lamps(B):
     B.put('Trim', wall(red.inset(-1.5), ec, 5), color=GLOSS)
     rv, core, erv, ecr = cut(core, B.region('T', ref(REVERSE, 1.5)), size=16); B.put('Trim', wall(core, ecr, 12), color=(120, 124, 130)); lens, frame, _, _ = cut(rv.inset(9), B.region('T', ref(REVERSE, 1.5), -1.2), size=14); B.put('ReverseR', lens); B.put('Metal', frame, color=SILVER)
     sg, core, _, ecs = cut(core, B.region('T', ref(SIGNAL, 1.5)), size=16); B.put('Trim', wall(core, ecs, 7), color=GLOSS); B.put('IndicatorRR', sg.inset(6)); black.append(core); B.put('Trim', *black, color=GLOSS)
+
+
+n1 = crop(575, 445, 5)
+LAMP = n1([(60, 185), (95, 150), (150, 110), (200, 80), (250, 60), (320, 55), (400, 65), (600, 85), (800, 115), (1000, 135), (1180, 150), (1268, 158), (1275, 215), (1290, 300), (1310, 390), (1340, 488), (1200, 487), (1000, 478), (700, 455), (500, 432), (350, 405), (250, 378), (180, 335), (130, 290), (90, 240), (65, 205)])
+LED = n1([(728, 288), (755, 252), (800, 235), (900, 238), (1060, 245), (1200, 258), (1206, 362), (1172, 362), (1165, 346), (1000, 334), (850, 322), (790, 310), (750, 300)])
+LED_IN = n1([(775, 280), (800, 256), (850, 250), (1000, 256), (1155, 266), (1158, 326), (1000, 314), (850, 302), (800, 292)])
+EYE = n1([(235, 202), (270, 178), (330, 188), (420, 212), (452, 235), (430, 256), (350, 243), (260, 226)])
+PIPE = n1([(122, 207), (160, 270), (230, 318), (330, 350), (480, 375), (700, 399), (1000, 424), (1212, 438)])
+CHIP = n1([(700, 350), (735, 330), (812, 333), (765, 372)])
+
+
+def headlamp(B, patch):
+    """Smoked housing with projector, light strip, corner reflector and the long chrome line."""
+    B1 = B.cam['B']; q = patch.inset(12); f = lambda P, g=0.0, r=1.5: B.region('B', ref(P, r), g); W = []
+    led, q, el, eq = cut(q, f(LED), size=14); W.append(wall(q, eq, 7)); rib, tube, er, et = cut(led.inset(3), f(LED_IN), size=12); k = np.floor(B1(rib.centers())[:, 0] / 1.9) % 2; B.put('HeadR', tube); B.put('Metal', wall(tube, et, 4), color=(120, 124, 130))
+    from kit import rgb as c; n = len(rib.F); col = np.where(k[:, None] > 0, c((176, 180, 186)), c((112, 116, 122))); R = rib.inset(4); B.put('Metal', Mesh(R.V[R.F].reshape(-1, 3), np.arange(3 * n).reshape(-1, 3), R.N[R.F].reshape(-1, 3), np.repeat(col, 3, 0)))
+    eye, q, ee, eq = cut(q, f(EYE), size=14); W.append(wall(q, eq, 6)); B.put('IndicatorFR', eye.inset(5))
+    p, q, ep, _ = strip(q, B1, spline(PIPE, 3), 3.8, 14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(168, 172, 178)); p, q, ep, _ = cut(q, f(CHIP), size=14); B.put('Metal', p.inset(-3), wall(p.inset(-3), ep, 6), color=(120, 124, 130))
+    at = np.array([B1.at(*n1([(568, 240)])[0], 2, z) for z in (-700, -600)]); d = norm(at[1] - at[0]); j = np.argmin([np.linalg.norm(np.cross(v - at[0], d)) for v in patch.V]); o, nn = patch.V[j], norm(np.array([.35, .05, -1.])); M = rot('y', np.degrees(np.arctan2(-nn[2], nn[0])))
+    hole, q, eh, eq = cut(q, lambda m: np.hypot(*(((m.V - o) @ np.stack([norm(np.cross((0, 1, 0), nn)), (0, 1, 0)], 1)).T)) - 40, size=12); W.append(wall(q, eq, 26, direction=-nn)); B.put('Trim', hole.inset(30), color=(12, 12, 14))
+    ball = lathe([(-12, 31), (4, 30), (13, 22), (18, 11), (19, .5)], 20).transform(M).moved(o - nn * 26); ringm = lathe([(-14, 40), (6, 40), (9, 36), (2, 31), (-12, 31)], 24).transform(M).moved(o - nn * 26); B.put('HeadR', ball); B.put('Metal', ringm, color=(150, 154, 160))
+    B.put('Trim', *W, color=(26, 27, 29)); B.put('Trim', q, color=(24, 25, 28))
 
 
 def shut_lines(B, bump=True):

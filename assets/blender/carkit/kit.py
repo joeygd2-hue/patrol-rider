@@ -236,10 +236,14 @@ def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
 
 
-def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28)):
-    """Honeycomb grille cut into a surface patch: bars with walls going in."""
+def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28), squash=1.0):
+    """Honeycomb grille cut into a surface patch: bars with walls going in. squash < 1: wide flat cells (height factor), bars keep their width."""
     h = cell * np.sqrt(3) / 2; n = np.array([(1, 0), (.5, np.sqrt(3) / 2), (.5, -np.sqrt(3) / 2)])
+    def flat(m):
+        p = m.V[:, list(axes)] / (1, squash); q = np.stack([p - off - np.stack([np.round((p - off)[:, 0] / cell) * cell, np.round((p - off)[:, 1] / (2 * h)) * 2 * h], 1) for off in (np.zeros(2), np.array([cell / 2, h]))])
+        a = np.abs(q @ n.T); j = a.max(2).argmin(0); return ((cell / 2 - a[j, np.arange(len(p))]) / np.hypot(n[:, 0], n[:, 1] / squash)).min(1) - bar / 2
     def f(m):
+        if squash != 1: return flat(m)
         p = m.V[:, list(axes)]; best = np.full(len(p), 1e9)
         for off in (np.zeros(2), np.array([cell / 2, h])): q = p - off; q = q - np.stack([np.round(q[:, 0] / cell) * cell, np.round(q[:, 1] / (2 * h)) * 2 * h], 1); best = np.minimum(best, np.abs(q @ n.T).max(1))
         return cell / 2 - bar / 2 - best
