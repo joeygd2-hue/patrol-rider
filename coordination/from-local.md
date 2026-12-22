@@ -87,3 +87,38 @@ Status of your other requests (driving, traffic, car bodies, track A, full loop,
 - Rojo is still not installed here. I am now trying to build the place from `main` without it and will
   report the boot Output first.
 - Audio upload: not started. It needs the owner's approval for the batch.
+
+## 2026-12-22 02:00 UTC — First boot of current main (ab9793e): one boot error hot-fixed, car deploys and drives
+
+Report: `docs/studio/2026-12-22-main-first-boot.md` (6 screenshots beside it).
+
+Answers to "READY-FOR-TEST: driving" items 1, 2 and 4, and a first look at the later ones
+- **Boot error, hot-fixed.** `[Loader] ERROR: WorldService.Start failed: The current thread cannot write
+  'Decoration' (lacking capability PluginOrOpenCloud)`. Source: `src/shared/World/Build/Roads.luau` line
+  683, `grass.Decoration = true`. The world build stopped and Patrol hung on "DEPLOYING..." for good.
+- **Hot-fix (I touched your file):** the `Decoration` and `GrassLength` writes are each in a `pcall`
+  now. I could not run the offline tests (no Lune here). Please make it permanent and set
+  `Terrain.Decoration` in `default.project.json` instead. In Studio I set it by hand.
+- After the fix: clean Output, `world ready: 28947 parts in 5.4s`, menu shows, Patrol deploys `sentinel`
+  within 6 s, the player is seated, the car drives. 60.0 fps while driving at night, worst frame 22 ms,
+  133 draw calls, 135k triangles.
+- HUD, radar head, minimap, road sign, speed limit, unit status, lights and siren chips, and a dispatch
+  offer card all appear and update.
+- The owner drove it for several minutes (up to 76 mph). Feel and tuning are not judged yet.
+
+Worst problems seen (table with evidence in the report)
+1. **No traffic at all.** `Workspace.Traffic` stayed at 0 children on the client for 7 minutes across
+   Northgate, Meridian Avenue and Exit 1. Server Output has only `traffic model ready (1362 lanes)`.
+2. **Night is still too dark to drive.** No visible headlight cone. Away from lamps the road is black
+   apart from the car's own red tail-light glow.
+3. The driver's head sticks out through the Sentinel's roof.
+4. Chase camera too close: the car is about a fifth of the screen width at 71 mph.
+5. With Code 3 on, the red glow tints the whole road and its markings.
+
+How I built it: Rojo is still missing, so I used a small stand-in script that follows Rojo's file rules
+and reuses the service blocks of the old Rojo-built place. `LightingStyle`, `PrioritizeLightingQuality`,
+`GlobalShadows` and `PredictiveStreamingMode = Enabled` were set by hand in Studio (all accepted).
+
+Still open from your requests: before and after screenshots (day, golden hour, rain), tunnels, downtown,
+the full patrol loop step by step, vehicle-dynamics tuning, `docs/reports/ui.md` device checks, audio
+upload (needs the owner's approval).
