@@ -435,3 +435,132 @@ end)
 for _, m in vehicles:GetChildren() do
 	task.spawn(place, m)
 end
+
+-- Look-target traffic: civilian shells of the delivered car body running the loop, one speed per lane.
+-- They are anchored and only follow the centre line; real traffic is the game's own system.
+task.spawn(function()
+	local assets = game:GetService("ReplicatedStorage"):WaitForChild("Assets", 10)
+	local folder = assets and assets:WaitForChild("vehicles", 10)
+	local template = folder and folder:WaitForChild("sentinel", 20)
+	if not template then
+		return
+	end
+	local total, starts = 0, {}
+	for i, f in frames do
+		starts[i] = total
+		total += f.len
+	end
+	local function poseAt(s, x, reverse)
+		s %= total
+		local lo, hi = 1, #frames
+		while lo < hi do
+			local mid = (lo + hi + 1) // 2
+			if starts[mid] <= s then
+				lo = mid
+			else
+				hi = mid - 1
+			end
+		end
+		local f = frames[lo]
+		local cf = f.cf * CFrame.new(x, 0, f.len / 2 - (s - starts[lo]))
+		return if reverse then cf * CFrame.Angles(0, math.pi, 0) else cf
+	end
+
+	local PAINTS = {
+		Color3.fromRGB(18, 19, 22), Color3.fromRGB(150, 152, 156), Color3.fromRGB(205, 206, 208), Color3.fromRGB(70, 12, 14),
+		Color3.fromRGB(16, 30, 58), Color3.fromRGB(52, 54, 58), Color3.fromRGB(96, 98, 100), Color3.fromRGB(24, 44, 34),
+	}
+	local LAMPS = {
+		TailL = { Color3.fromRGB(200, 22, 16), Enum.Material.Neon }, TailR = { Color3.fromRGB(200, 22, 16), Enum.Material.Neon },
+		BrakeL = { Color3.fromRGB(96, 14, 14), Enum.Material.SmoothPlastic }, BrakeR = { Color3.fromRGB(96, 14, 14), Enum.Material.SmoothPlastic },
+		HeadL = { Color3.fromRGB(255, 248, 235), Enum.Material.Neon }, HeadR = { Color3.fromRGB(255, 248, 235), Enum.Material.Neon },
+	}
+	local traffic = Instance.new("Model")
+	traffic.Name = "DevTraffic"
+	local function shell(paint)
+		local model = Instance.new("Model")
+		model.Name = "Civilian"
+		local rootPart = Instance.new("Part")
+		rootPart.Name = "Root"
+		rootPart.Size = Vector3.new(6.6, 4.2, 18.4)
+		rootPart.Transparency = 1
+		rootPart.Anchored = true
+		rootPart.CFrame = CFrame.new(0, 2.6, 0)
+		rootPart.Parent = model
+		local function add(src, cf)
+			local p = src:Clone()
+			p.Anchored = false
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Massless = true
+			p.CFrame = cf
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = rootPart
+			w.Part1 = p
+			w.Parent = p
+			p.Parent = model
+			return p
+		end
+		for _, src in template:GetChildren() do
+			if src:IsA("MeshPart") then
+				local name = src.Name
+				if name == "Body" or string.sub(name, 1, 5) == "Body_" then
+					local p = add(src, src.CFrame)
+					p.Color = paint
+					p.Reflectance = 0.12
+				elseif name == "Glass" then
+					local p = add(src, src.CFrame)
+					p.Color = Color3.fromRGB(16, 20, 26)
+					p.Transparency = 0.25
+				elseif name == "Trim" then
+					add(src, src.CFrame)
+				elseif LAMPS[name] then
+					local p = add(src, src.CFrame)
+					p.Color = LAMPS[name][1]
+					p.Material = LAMPS[name][2]
+				elseif name == "Wheel" then
+					for _, w in { "WheelFL", "WheelFR", "WheelRL", "WheelRR" } do
+						local e = template:FindFirstChild(w)
+						if e then
+							local left = string.sub(w, 7, 7) == "L"
+							add(src, CFrame.new(e.Position) * (if left then CFrame.Angles(0, math.pi, 0) else CFrame.identity))
+						end
+					end
+				end
+			end
+		end
+		model.PrimaryPart = rootPart
+		return model
+	end
+
+	local cars = {}
+	local SPEEDS = { 150, 125, 100 } -- studs per second by lane, fast lane next to the median (94, 78, 63 mph)
+	for dir = 1, 2 do
+		for lane = 1, LANES do
+			local s = rng:NextNumber(0, 400)
+			while s < total - 300 do
+				local model = shell(PAINTS[rng:NextInteger(1, #PAINTS)])
+				model.Parent = traffic
+				table.insert(cars, {
+					root = model.PrimaryPart,
+					s = s,
+					x = (if dir == 1 then 1 else -1) * (MEDIAN / 2 + SHOULDER_IN + LANE * (lane - 0.5)),
+					v = SPEEDS[lane] * (if dir == 1 then 1 else -1),
+					reverse = dir == 2,
+				})
+				s += rng:NextNumber(520, 1500)
+			end
+		end
+		task.wait()
+	end
+	traffic.Parent = root
+	print(string.format("[DevExpressway] %d traffic shells on the loop", #cars))
+	local lift = CFrame.new(0, 2.6, 0)
+	RunService.Heartbeat:Connect(function(dt)
+		for _, car in cars do
+			car.s += car.v * dt
+			car.root.CFrame = poseAt(car.s, car.x, car.reverse) * lift
+		end
+	end)
+end)

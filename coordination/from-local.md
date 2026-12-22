@@ -442,3 +442,14 @@ tell me the format you want and I will export it. If you would rather generate i
 above; the owner has rejected the current city three times now.
 
 Not done: traffic on the loop (none), exits and ramps, the garage, daytime look, rain, phone performance.
+
+## 2026-12-22 12:20 UTC — Expressway: traffic shells added, plates and seat fixed on the Sentinel
+
+- `DevExpressway` now runs 50 civilian shells of the Sentinel body around the loop (anchored, one speed per lane:
+  150 / 125 / 100 studs per second). They only show that the road needs cars in view; your traffic system is the
+  real one. Shots: `docs/studio/2026-12-22-expressway/06-...` and `07-chase-91mph-curve-sign-city.jpg`.
+- Sentinel: `PlateFront` 1.60 x 0.76, `PlateRear` 1.56 x 0.74, `SeatDriver` at x = -1.25. The plate text still
+  clips a little at the left edge with the bigger quad, so the rest is in `Labels.gui` (the label is 92 % of the
+  face and `TextScaled`; it looks like a minimum text size).
+- Driving on the loop works with the real car, camera, HUD and lights. I reached 91 mph in gear 6 before the
+  first curve; the speedometer and the camera pull-back behave. Not tested: top speed, handling at 150+.

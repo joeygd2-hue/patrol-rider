@@ -313,9 +313,9 @@ def main():
         return single(name, make)
 
     pz = (F[4].z + F[5].z) / 2
-    plate_front = quad("PlateFront", (0, car.cap_point(F, 1, car.bow_front, 0, pz).y + 0.03, pz), 1.30, 0.60, 1)
+    plate_front = quad("PlateFront", (0, car.cap_point(F, 1, car.bow_front, 0, pz).y + 0.03, pz), 1.60, 0.76, 1)
     rz = (T[4].z + T[5].z) / 2
-    plate_rear = quad("PlateRear", (0, car.cap_point(T, -1, car.bow_rear, 0, rz, 0.05).y - 0.02, rz), 1.30, 0.44, -1)
+    plate_rear = quad("PlateRear", (0, car.cap_point(T, -1, car.bow_rear, 0, rz, 0.05).y - 0.02, rz), 1.56, 0.74, -1)
     cluster = quad("ClusterScreen", (-1.45, 2.98, 3.02), 0.92, 0.36, -1)
     dash = quad("DashScreen", (0.0, 2.96, 2.86), 1.05, 0.56, -1)
 
@@ -387,7 +387,7 @@ def main():
 
     for name, (x, y) in {"WheelFL": (-TRACK / 2, WB / 2), "WheelFR": (TRACK / 2, WB / 2), "WheelRL": (-TRACK / 2, -WB / 2), "WheelRR": (TRACK / 2, -WB / 2)}.items():
         empty(name, (x, y, R))
-    empty("SeatDriver", (-1.45, -0.15, 1.78))
+    empty("SeatDriver", (-1.25, -0.15, 1.78))
     empty("LightbarMount", (0, -0.9, car.top_point(-0.9, 0.0)[0].z + 0.02))
 
     # --- materials ------------------------------------------------------------------------------
