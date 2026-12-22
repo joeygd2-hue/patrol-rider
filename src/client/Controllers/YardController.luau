@@ -1,8 +1,9 @@
 --!strict
 --[[
 	YardController — the live parts of the motor pool yard: the leaderboards on
-	the islands (UI/YardBoards) and the glowing areas that start a mode when
-	the player stops their car in one (Config/YardConfig boards and zones).
+	the islands (UI/YardBoards) and the glowing areas that start a mode, or open
+	the car list in front of the showroom, when the player stops their car in
+	one (Config/YardConfig boards and zones).
 
 	Boards are read one at a time and only while the camera is near them: a
 	board again after REFRESH seconds, never two reads within READ_GAP (the
@@ -20,6 +21,7 @@ local Units = require(Shared.Core.Units)
 local YardConfig = require(Shared.Config.YardConfig)
 local ActivityController = require(script.Parent.ActivityController)
 local AudioController = require(script.Parent.AudioController)
+local MenuController = require(script.Parent.MenuController)
 local VehicleController = require(script.Parent.VehicleController)
 local YardBoards = require(script.Parent.Parent.UI.YardBoards)
 local Activities = require(Shared.Config.Activities)
@@ -35,7 +37,15 @@ YardController.STOP_SECONDS = 0.8
 local INTERVAL = 0.1
 
 type BoardEntry = { view: YardBoards.Board, id: string, readAt: number }
-type ZoneEntry = { view: YardBoards.Zone, mode: string, variant: string?, held: number, used: boolean }
+type ZoneEntry = {
+	view: YardBoards.Zone,
+	mode: string?, -- starts this mode ...
+	variant: string?,
+	menu: string?, -- ... or opens this page of the menu
+	prompt: string,
+	held: number,
+	used: boolean,
+}
 
 local boards: { [BasePart]: BoardEntry } = {}
 local zones: { [BasePart]: ZoneEntry } = {}
@@ -46,6 +56,7 @@ local reading = false
 local starting = false
 
 local PROMPT = "STOP HERE TO START"
+local MENU_PROMPT = "STOP HERE TO SEE THE CARS"
 
 local function watch(tag: string, added: (BasePart) -> (), removed: (BasePart) -> ())
 	local function add(instance: Instance)
@@ -107,17 +118,24 @@ end
 
 local function start(entry: ZoneEntry)
 	entry.used = true
+	local mode = entry.mode
+	if not mode then
+		if entry.menu then
+			MenuController.openPage(entry.menu)
+		end
+		return
+	end
 	starting = true
 	entry.view.detail.Text = "STARTING"
 	AudioController.playUi("confirm")
 	task.spawn(function()
-		local ok, code = ActivityController.start(entry.mode, entry.variant)
+		local ok, code = ActivityController.start(mode, entry.variant)
 		starting = false
 		if ok then
-			entry.view.detail.Text = PROMPT
+			entry.view.detail.Text = entry.prompt
 		else
 			AudioController.playUi("error")
-			entry.view.detail.Text = YardController.refusal(entry.mode, code)
+			entry.view.detail.Text = YardController.refusal(mode, code)
 		end
 	end)
 end
@@ -146,7 +164,7 @@ function YardController.step(dt: number)
 			if entry.used then
 				entry.used = false
 				if not starting then
-					entry.view.detail.Text = PROMPT
+					entry.view.detail.Text = entry.prompt
 				end
 			end
 		elseif not entry.used and not starting and ActivityController.getState() == nil then
@@ -172,10 +190,16 @@ function YardController.Start(_self: any)
 	end)
 	watch(YardConfig.zones.tag, function(area)
 		local mode, variant = area:GetAttribute("Mode"), area:GetAttribute("Variant")
-		if type(mode) == "string" and not zones[area] then
+		local menu = area:GetAttribute("Menu")
+		if (type(mode) == "string" or type(menu) == "string") and not zones[area] then
+			local view = YardBoards.zone(area)
+			local prompt = if type(mode) == "string" then PROMPT else MENU_PROMPT
+			view.detail.Text = prompt
 			zones[area] = {
-				view = YardBoards.zone(area),
-				mode = mode,
+				view = view,
+				mode = if type(mode) == "string" then mode else nil,
+				menu = if type(menu) == "string" then menu else nil,
+				prompt = prompt,
 				variant = if type(variant) == "string" then variant else nil,
 				held = 0,
 				used = false,

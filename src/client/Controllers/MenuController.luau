@@ -402,10 +402,11 @@ local function openDaily()
 	DailyUiController.open(backToMenu)
 end
 
-local function openGarage()
+-- `toRoad`: opened from the driver's seat, so "back" returns there.
+local function openGarage(toRoad: boolean?)
 	state = "garage"
 	apply()
-	GarageUiController.open(backToMenu, function()
+	GarageUiController.open(if toRoad == true then MenuController.close else backToMenu, function()
 		-- a car was spawned from the garage: straight onto the road
 		state = "hidden"
 		MenuScene.clear()
@@ -432,6 +433,17 @@ local function openModes()
 		state = "hidden"
 		apply()
 	end)
+end
+
+-- Opens one page straight from the road (the showroom in the yard); "back"
+-- leads back to the road. False when the menu is already in use.
+function MenuController.openPage(page: string): boolean
+	if state ~= "hidden" or page ~= "garage" then
+		return false
+	end
+	openGarage(true)
+	AudioController.playUi("open")
+	return true
 end
 
 -- Deploys the active vehicle (the Patrol button). Yields in its own thread.
@@ -557,7 +569,9 @@ function MenuController.Start(_self: any)
 	local view = main :: MenuViews.Main
 	view.buttons.Patrol.Activated:Connect(MenuController.deploy)
 	view.buttons.Resume.Activated:Connect(MenuController.close)
-	view.buttons.Garage.Activated:Connect(openGarage)
+	view.buttons.Garage.Activated:Connect(function()
+		openGarage()
+	end)
 	view.buttons.Career.Activated:Connect(openCareer)
 	view.buttons.Daily.Activated:Connect(openDaily)
 	view.buttons.Settings.Activated:Connect(openSettings)

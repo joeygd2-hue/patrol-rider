@@ -178,8 +178,12 @@ return function(t)
 		local Z = w.Y.zones
 		for _, spot in Z.list do
 			expect(math.abs(spot.along) - Z.size.X / 2).toBeGreaterThan(w.Y.starts.from + 14 + CAR.X / 2)
-			local found = hits(w.env.roblox.CFrame.new(spot.along, 0, Z.deep), Z.size, 1)
+			local found = hits(w.env.roblox.CFrame.new(spot.along, 0, spot.deep or Z.deep), Z.size, 1)
 			expect(found).toEqual({})
+			if spot.menu then
+				expect(spot.mode).toBeNil()
+				continue
+			end
 			local Activities = w.env.require(SHARED .. "Config/Activities")
 			local mode = Activities.get(spot.mode)
 			expect(mode).toBeTruthy()

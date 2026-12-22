@@ -321,13 +321,14 @@ end
 local function zones(kit: Kit, at: At)
 	local Z = ST.zones
 	for _, spot in Z.list do
-		local floor = at(spot.along, 0, Z.deep)
+		local floor = at(spot.along, 0, spot.deep or Z.deep)
 		local area = SiteKit.put(kit, "ModeZone", floor * CFrame.new(0, Z.size.Y / 2, 0), Z.size, spot.color, SMOOTH, {
 			transparency = 1,
 			shadow = false,
 		})
 		area:SetAttribute("Mode", spot.mode)
 		area:SetAttribute("Variant", spot.variant)
+		area:SetAttribute("Menu", spot.menu)
 		area:SetAttribute("Title", spot.title)
 		area:AddTag(Z.tag)
 		for _, side in { -1, 1 } do

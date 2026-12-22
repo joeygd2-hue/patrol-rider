@@ -40,9 +40,13 @@ return function(t)
 			Variant = "rush_hour",
 			Title = "PURSUIT CHALLENGE",
 		})
+		local sales = part(Yard.zones.tag, V.new(0, 2.5, 900), Yard.zones.size, {
+			Menu = "garage",
+			Title = "MHP FLEET SALES",
+		})
 		ui.profile()
 		ui.start({ "ProfileController", "AudioController", "VehicleController", "ActivityController", "YardController" })
-		return ui, parts, area, reads
+		return ui, parts, area, reads, sales
 	end
 
 	t.it("fills the boards one at a time and marks the player's own line", function()
@@ -80,6 +84,36 @@ return function(t)
 		ui.env.advance(0.25, 400)
 		expect(#reads).toBe(4)
 		expect(ui.env.errors()).toEqual({})
+	end)
+
+	t.it("opens the car list when the car stops in front of the showroom, once per visit", function()
+		local ui, _, _, _, area = setup()
+		local Yard = ui.module("Config/YardConfig")
+		local spot
+		for _, each in Yard.zones.list do
+			spot = if each.menu then each else spot
+		end
+		expect(spot.menu).toBe("garage")
+		ui.env.advance(0.1, 2)
+		expect(ui.find(area, "ZoneDetail").Text).toBe("STOP HERE TO SEE THE CARS")
+		local opened = {}
+		ui.controller("MenuController").openPage = function(page)
+			table.insert(opened, page)
+			return true
+		end
+		local Vehicle = ui.controller("VehicleController")
+		Vehicle.getState = function()
+			return { speed = 0 }
+		end
+		Vehicle.getModel = function()
+			return {
+				GetPivot = function()
+					return area.CFrame
+				end,
+			}
+		end
+		ui.env.advance(0.1, 40)
+		expect(opened).toEqual({ "garage" })
 	end)
 
 	t.it("starts a mode when the car stops in its area, once per visit, and says why not", function()

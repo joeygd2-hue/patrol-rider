@@ -17,6 +17,16 @@
 	  * frame rate drops in the yard      -> fewer `parkedShare`, wider `wash.spacing`
 ]]
 
+export type ZoneSpot = {
+	along: number,
+	deep: number?, -- `zones.deep` when absent
+	mode: string?, -- Config/Activities id and variant
+	variant: string?,
+	menu: string?, -- MenuController.openPage id
+	title: string,
+	color: Color3,
+}
+
 local YardConfig = {
 	name = "MHP Motor Pool",
 	tag = "StartArea", -- on the lot: the client knows the place has streamed in
@@ -78,7 +88,8 @@ local YardConfig = {
 			{ along = 104, turn = -9, board = "timeattack.beltway_sprint", title = "BELTWAY SPRINT", unit = "TIME" },
 		},
 	},
-	-- Glowing areas by the gate: stop in one to start its mode.
+	-- Glowing areas: stop in one to start its mode, or to open a page of the
+	-- menu (`menu`). By the gate, and in front of the showroom.
 	zones = {
 		tag = "ModeZone",
 		size = Vector3.new(26, 5, 34),
@@ -98,7 +109,14 @@ local YardConfig = {
 				title = "PURSUIT CHALLENGE",
 				color = Color3.fromRGB(64, 132, 255),
 			},
-		},
+			{
+				along = -249,
+				deep = 225, -- in front of the showroom, between the parking rows
+				menu = "garage",
+				title = "MHP FLEET SALES",
+				color = Color3.fromRGB(92, 214, 110),
+			},
+		} :: { ZoneSpot },
 	},
 
 	-- Tall thin masts. The light sits at the top; an engine light reaches 120
