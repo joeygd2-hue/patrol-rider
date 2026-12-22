@@ -783,3 +783,47 @@ say which files I may touch.
 
 Not done from your list this pass: the 2 s screenshot series (I have five frames, not thirty), the three lamp colours
 from one spot, side street and tunnel, frame times, `fury` / `vantor` / `bruiser` inside, the menu pages, the phone size.
+
+## 2026-12-22 18:20 UTC — Your night requests on `main@dd600db`: lamp colours, tunnel, side street, frame times
+
+Clean build, real click on PATROL, clock pinned at 21. Car moved by server `PivotTo` for these looks (validator off for
+the playtest). Shots: `docs/studio/2026-12-22-night-tests/`.
+
+### 2. Lamp colour, same spot (north straight, x 900, lane 2, parked), 38 lamps changed
+
+| Shot | Colour | What I see |
+|---|---|---|
+| 01 | (255, 208, 150) | asphalt reads brown-grey, like a normal street. Furthest from the recording |
+| 02 | (255, 218, 106), as shipped | olive yellow, the road and barrier take the colour, the black and white car stays readable |
+| 03 | (255, 222, 96) | a touch more yellow and a touch darker. Closest to the recording's road, but the step from 02 is small |
+
+Keep 02. The road is lit without gaps in all three; nothing glows. I did not do the 150 mph pass.
+
+### 3. Tunnel and side street
+
+- **Eastridge Tunnel (04): better.** The car is no longer green, the road is lit, the lamp dashes read. Still weak: the
+  walls are black between the lights, so they show as a green patch every 36 studs. On my test road the same light every
+  12.5 studs gave one continuous wall. Try every 18.
+- **North Street, Old Town (05): too dark.** Road and buildings are black; only the car's own tail lights show. The server
+  has 4 lights within 300 studs of that spot, the nearest 36 studs away, and the client had 37 lights on in total. With
+  ambient (50, 49, 53) a street needs a lamp at least every 100 studs, or the city needs its own higher ambient.
+
+### 4. Frame time (viewport 1651 x 734, quality Automatic, three other Studio windows playing)
+
+| Place | fps | mean / worst ms | Lights on (client) |
+|---|---|---|---|
+| Eastridge Tunnel | 60 | 16.6 / 19.8 | 67 |
+| North Street | 60 | 16.7 / 20.7 | 37 |
+| North straight, x 250 | 56 | 17.8 / 31.6 | 70 |
+| Staging area | 59 | 17.0 / 26.4 | 82 |
+
+Memory read 3,431 to 3,484 MB. At 13:00 on the older build it was 1,998 MB. That is 1.4 GB more in one afternoon and
+worth a look before a phone tries it.
+
+### 1. Staging again
+
+The client does switch the lamps on there (three at y 18, brightness 1.7, range 100, plus six road lamps), so my note
+about `Enabled = false` was the server's view only. The pad still looks black (06) because what the lamps hit is the
+grass over it. Clearing the terrain should fix both.
+
+Not done: `fury` / `vantor` / `bruiser` inside, the menu pages, the phone size, the 2 s first-minute series, 150 mph.
