@@ -552,7 +552,32 @@ function Components.button(props: Props?): TextButton
 		Parent = button,
 	})
 	Components.hover(button, rim)
+	Components.press(button)
 	return button
+end
+
+-- Press feedback: the button dips to Theme.Motion.PressScale while held and
+-- springs back on release. The UIScale ("Press") is made on the first press,
+-- so idle buttons cost no instance.
+function Components.press(button: GuiButton)
+	local function scale(): UIScale
+		local existing = button:FindFirstChild("Press")
+		if existing and existing:IsA("UIScale") then
+			return existing
+		end
+		return make("UIScale", { Name = "Press", Scale = 1, Parent = button })
+	end
+	button.MouseButton1Down:Connect(function()
+		Motion.tween(scale(), { Scale = Theme.Motion.PressScale }, Theme.Motion.Press)
+	end)
+	local function release()
+		local existing = button:FindFirstChild("Press")
+		if existing and existing:IsA("UIScale") and existing.Scale ~= 1 then
+			Motion.tween(existing, { Scale = 1 }, Theme.Motion.Hover, Enum.EasingStyle.Back)
+		end
+	end
+	button.MouseButton1Up:Connect(release)
+	button.MouseLeave:Connect(release)
 end
 
 -- Updates a kit button's label and key glyph.

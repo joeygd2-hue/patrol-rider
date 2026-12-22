@@ -216,9 +216,16 @@ Theme.Radius = { xs = 3, s = 5, m = 8, l = 12, xl = 16, pill = 999 }
 Theme.Motion = {
 	In = 0.18,
 	Out = 0.12,
-	Hover = 0.08,
+	Hover = 0.1, -- rim light on hover / selection
 	Slow = 0.35,
 	Style = Enum.EasingStyle.Quad,
+	-- press feedback: buttons dip to PressScale in Press seconds and spring
+	-- back in Hover. Feels mushy -> lower Press; too jumpy -> PressScale nearer 1.
+	Press = 0.06,
+	PressScale = 0.94,
+	-- toasts ease in over Toast seconds with ToastStyle (fast start, soft land)
+	Toast = 0.3,
+	ToastStyle = Enum.EasingStyle.Quint,
 }
 
 -- Button styles: fill colour and label colour.

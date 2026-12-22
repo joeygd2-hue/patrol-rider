@@ -273,7 +273,12 @@ function NotificationController.toast(toast: Types.Toast)
 	target.expires = now + (toast.duration or NotificationController.DEFAULT_DURATION)
 	target.frame.Visible = true
 	target.frame.BackgroundTransparency = 1
-	Motion.tween(target.frame, { BackgroundTransparency = Theme.Transparency.Hud })
+	Motion.tween(
+		target.frame,
+		{ BackgroundTransparency = Theme.Transparency.Hud },
+		Theme.Motion.Toast,
+		Theme.Motion.ToastStyle
+	)
 	stats.toasts += 1
 	AudioController.playUi(KIND_SOUND[toast.kind] or "toast")
 end
