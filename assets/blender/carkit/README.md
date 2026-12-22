@@ -8,6 +8,7 @@ right in the render. Never judge by numbers alone. Three finished examples, copy
 cockpit module, **the newest and fastest method, read it first**), `cars/stratos.py` (sports coupe,
 digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin with equipment console, computer and partition).
 Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` and `cars/warden_srx.py` (widebody) share `cars/warden_body.py`, `muscle.py` (cabin) and the photo set (`PHOTOS`).
+Three-row utility: `cars/outrider_hp.py`, with a dash laid out from one interior photo through its solved camera (`muscle_suv.py`), a flat step behind the tailgate (`shelf`) and pressed shapes whose normals follow the shape (`push`).
 
 ## Steps for one car
 
