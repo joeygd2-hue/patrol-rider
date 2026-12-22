@@ -9,7 +9,7 @@
    "ref_rpm": null,
    "file": "siren/siren_wail.ogg",
    "rms_target": -14,
-   "priority": 2,
+   "priority": 1,
    "samples": 229320,
    "sha256": "f54295f12e34d026fae7dfebbc6052b303882f482e64530198bdc5df1a4ef7fe"
   },
@@ -21,7 +21,7 @@
    "ref_rpm": null,
    "file": "siren/siren_yelp.ogg",
    "rms_target": -14,
-   "priority": 2,
+   "priority": 1,
    "samples": 169344,
    "sha256": "229156d37c3dad79628f9178b028314bd7bfaf0df5d86425ef98bcb69aa14366"
   },
@@ -33,7 +33,7 @@
    "ref_rpm": null,
    "file": "siren/siren_phaser.ogg",
    "rms_target": -14,
-   "priority": 2,
+   "priority": 1,
    "samples": 141120,
    "sha256": "beb274791a1f8d0b804f0fff07ae257a1d27c6d42d7d9755d6c09fe34c9662fe"
   },
@@ -45,7 +45,7 @@
    "ref_rpm": null,
    "file": "siren/siren_hilo.ogg",
    "rms_target": -14,
-   "priority": 2,
+   "priority": 1,
    "samples": 145530,
    "sha256": "bc056ae4b546df8984e352d40541c988a95d02a799347275d3de85df8074b1f8"
   },
@@ -81,7 +81,7 @@
    "ref_rpm": null,
    "file": "siren/siren_airhorn.ogg",
    "rms_target": -13,
-   "priority": 2,
+   "priority": 1,
    "samples": 52920,
    "sha256": "49b98f8970f5ccc439bdf3c4649ff84d2b2eaf9b431c021388ece1fd458cf040"
   },
@@ -93,7 +93,7 @@
    "ref_rpm": null,
    "file": "horn/horn_standard.ogg",
    "rms_target": -15,
-   "priority": 2,
+   "priority": 1,
    "samples": 44100,
    "sha256": "656c9919008b74351c82891e193c110515940b3887098fdb0bc5ea1e3e658897"
   },
@@ -861,7 +861,7 @@
    "ref_rpm": null,
    "file": "vehicle/tire_squeal.ogg",
    "rms_target": -18,
-   "priority": 2,
+   "priority": 1,
    "samples": 132300,
    "sha256": "f8ea5e168d3387f227ef9eec1525495b78b39baf59c4e713ae27fc27d7f0a509"
   },
@@ -885,7 +885,7 @@
    "ref_rpm": null,
    "file": "vehicle/road_rumble.ogg",
    "rms_target": -19,
-   "priority": 2,
+   "priority": 1,
    "samples": 264600,
    "sha256": "4b6b40e38203a4fdde57b7bfba041260d03ecd63a071e03a495c4771a4050405"
   },
@@ -909,7 +909,7 @@
    "ref_rpm": null,
    "file": "vehicle/wind.ogg",
    "rms_target": -21,
-   "priority": 2,
+   "priority": 1,
    "samples": 352800,
    "sha256": "c1fe4325a7e325b3c441f2c8cfe38b8f1d32e5b1ae74b6abdfe6ed6774e561fd"
   },
@@ -921,7 +921,7 @@
    "ref_rpm": null,
    "file": "vehicle/susp_thump_1.ogg",
    "rms_target": null,
-   "priority": 2,
+   "priority": 1,
    "samples": 18963,
    "sha256": "618d6777cf45542979738f9af8ca5002b6f6590d7d3943c4cdac1b6a2cc64f32"
   },
@@ -957,7 +957,7 @@
    "ref_rpm": null,
    "file": "vehicle/impact_medium.ogg",
    "rms_target": null,
-   "priority": 2,
+   "priority": 1,
    "samples": 43218,
    "sha256": "04b511851fc1018a793e9b5181f17386c5d950b0e1975d0cda5e1139d1796290"
   },
@@ -993,7 +993,7 @@
    "ref_rpm": null,
    "file": "radio/radio_squelch.ogg",
    "rms_target": null,
-   "priority": 2,
+   "priority": 1,
    "samples": 11025,
    "sha256": "5c23d76e010f1b011d764095efa5a2d9bfd28c97877d867f70be5cd1362b7ab9"
   },
@@ -1017,7 +1017,7 @@
    "ref_rpm": null,
    "file": "radio/radio_alert.ogg",
    "rms_target": null,
-   "priority": 2,
+   "priority": 1,
    "samples": 26901,
    "sha256": "5df1991adf8e60704c7b98bfd6f421ac46aa16d40768bc2eb8f41be191aabf15"
   },
@@ -1113,7 +1113,7 @@
    "ref_rpm": null,
    "file": "ambient/amb_hq.ogg",
    "rms_target": -20,
-   "priority": 2,
+   "priority": 1,
    "samples": 882000,
    "sha256": "c35cd9d89ec31a7e8e81a963a5fffe13b3524bd37a808a81b9daa8052d6a57c9"
   },
@@ -1125,7 +1125,7 @@
    "ref_rpm": null,
    "file": "music/music_menu.ogg",
    "rms_target": -17,
-   "priority": 2,
+   "priority": 1,
    "samples": 1128960,
    "sha256": "ec10cc859a0121a92babc7e3caa70b6ad91106dac8783a72b49f3f6412dce234"
   },

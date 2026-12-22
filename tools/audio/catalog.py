@@ -113,6 +113,18 @@ ROBLOX_UI = {
     "ui_roblox_stinger": (15675043410, "Tonal_Stinger"),
 }
 
+# Upload priority 1 beyond the engines, pops and essential UI cues: what a
+# first session hears in the hub, on patrol and in a pursuit. With the
+# 100-uploads-a-month quota of an account without ID verification these go
+# first (about 42 files); the rest are variety.
+FIRST_BATCH = (
+    "siren_wail", "siren_yelp", "siren_phaser", "siren_hilo", "siren_airhorn", "horn_standard",
+    "tire_squeal", "road_rumble", "wind", "susp_thump_1", "impact_medium",
+    "radio_squelch", "radio_alert", "music_menu", "amb_hq",
+)
+for _id in FIRST_BATCH:
+    CATALOG[_id]["priority"] = 1
+
 # Tolerances verify.py enforces
 LOOP_RMS_TOLERANCE_DB = 1.5
 PEAK_CEILING_DBFS = -0.3  # after OGG round trip
