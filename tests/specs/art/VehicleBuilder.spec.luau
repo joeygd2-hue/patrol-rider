@@ -79,24 +79,135 @@ return function(t)
 	end)
 
 	t.describe("driver seat", function()
+		-- Assumed seated R15 character (scale 1, default proportions, typical
+		-- hair), in the DriveSeat's space, studs above the seat part's top
+		-- surface: head box 1.5 wide x 1.6 tall x 1.5 deep (rounded in side
+		-- view: an ellipse inscribed in the box), top 4.9 (Roblox's
+		-- SeatWeld holds the root ~2 studs above the seat, the head top is
+		-- ~2.3-2.6 above the root, plus ~0.3 hair; matches the owner's avatar
+		-- measured in docs/studio/2026-12-22-main-first-boot/03). Collidable
+		-- LowerTorso underside 1.0, thigh underside 0.5. Values from
+		-- Config/VehicleLooks.Occupant; checked against the BUILT parts (Roof,
+		-- Windscreen, RearGlass, SideGlass, Chassis), not the layout maths.
+		local function headRoom(model, def, VehicleLooks)
+			local occ = VehicleLooks.Occupant
+			local chassis = model.PrimaryPart
+			local chassisY = Geometry.chassisCentreHeight(def.body)
+			local function local_(part)
+				local p = chassis.CFrame:PointToObjectSpace(part.CFrame.Position)
+				return Vector3.new(p.X, p.Y + chassisY, p.Z), part.Size
+			end
+			local seat = model:FindFirstChild("DriveSeat")
+			local seatPos, seatSize = local_(seat)
+			local seatTop = seatPos.Y + seatSize.Y / 2
+			local body = model:FindFirstChild("Body")
+			local roofPos, roofSize = local_(body:FindFirstChild("Roof"))
+			local wsPos, wsSize = local_(body:FindFirstChild("Windscreen"))
+			local rgPos, rgSize = local_(body:FindFirstChild("RearGlass"))
+			local sidePos, sideSize = local_(body:FindFirstChild("SideGlass"))
+			local belt = sidePos.Y - sideSize.Y / 2
+			local roofUnder = roofPos.Y - roofSize.Y / 2
+			local wsBase, wsTop = wsPos.Z - wsSize.Z / 2, wsPos.Z + wsSize.Z / 2
+			local rgTop, rgBase = rgPos.Z - rgSize.Z / 2, rgPos.Z + rgSize.Z / 2
+			-- inner ceiling at z from the built glass: rising windscreen line,
+			-- flat roof, falling rear-glass line
+			local function ceiling(z)
+				if z < wsTop then
+					return belt + (roofUnder - belt) * math.max(z - wsBase, 0) / (wsTop - wsBase)
+				elseif z > rgTop then
+					return belt + (roofUnder - belt) * math.max(rgBase - z, 0) / (rgBase - rgTop)
+				end
+				return roofUnder
+			end
+			-- the head box rounded in side view: an ellipse inscribed in it
+			local headZ = seatPos.Z + occ.headForward
+			local headTop = seatTop + occ.headTop
+			local ry = (occ.headTop - occ.headBottom) / 2
+			local room = math.huge
+			for i = -20, 20 do
+				local u = i / 20
+				local top = headTop - ry + ry * math.sqrt(1 - u * u)
+				room = math.min(room, ceiling(headZ + u * occ.headHalfDepth) - top)
+			end
+			return {
+				seat = seat,
+				seatPos = seatPos,
+				seatTop = seatTop,
+				headTop = headTop,
+				roofUnder = roofUnder,
+				room = room,
+				sideHalf = sideSize.X / 2,
+				hips = seatTop + occ.hips,
+				thighs = seatTop + occ.thighs,
+			}
+		end
+
+		local function checkCar(model, def, VehicleLooks, label)
+			local occ = VehicleLooks.Occupant
+			local g = Geometry.layout(def.body)
+			local r = headRoom(model, def, VehicleLooks)
+			expect(r.seat.ClassName).toBe("VehicleSeat")
+			print(
+				string.format(
+					"[measure] %s: seat top %.2f, head top %.2f, roof underside %.2f, head room %.2f, roof lift %.2f",
+					label,
+					r.seatTop,
+					r.headTop,
+					r.roofUnder,
+					r.room,
+					g.roofLift
+				)
+			)
+			-- the head box is under the roof and the glass lines
+			expect(r.room).toBeGreaterOrEqual(0)
+			-- ...and inside the greenhouse width
+			expect(math.abs(r.seatPos.X) + occ.headHalfWidth).toBeLessOrEqual(r.sideHalf)
+			-- the collidable torso stays above the chassis floor, the thighs off the road
+			expect(r.hips).toBeGreaterOrEqual(def.body.rideHeight + 0.05)
+			expect(r.thighs).toBeGreaterOrEqual(0.05)
+			-- seat on the driver's (left) side, inside the cabin
+			expect(r.seatPos.X).toBeLessThan(0)
+			expect(r.seatPos.Z).toBeBetween(g.wsBase, g.rgTop)
+			expect(r.seat.CanCollide).toBe(false)
+			expect(r.seat.MaxSpeed).toBe(0)
+			return r, g
+		end
+
 		for _, style in H.STYLES do
-			t.it(style .. ": a seated default character fits under the roof", function()
+			t.it(style .. ": a seated R15 head box fits under the roof", function()
 				local model, def = build(style)
-				local g = Geometry.layout(def.body)
-				local seat = model:FindFirstChild("DriveSeat")
-				expect(seat.ClassName).toBe("VehicleSeat")
-				local local_ = model.PrimaryPart.CFrame:PointToObjectSpace(seat.CFrame.Position)
-				local seatTop = local_.Y + g.chassisY + seat.Size.Y / 2
-				expect(seatTop + Geometry.HEAD_ROOM).toBeLessOrEqual(def.body.height - g.roofT + 1e-6)
-				expect(seatTop).toBeGreaterThan(def.body.rideHeight)
-				-- seat inside the greenhouse footprint, on the driver's (left) side
-				expect(math.abs(local_.X) + seat.Size.X / 2).toBeLessOrEqual(g.gw / 2)
-				expect(local_.X).toBeLessThan(0)
-				expect(local_.Z).toBeBetween(g.wsBase, g.rgTop)
-				expect(seat.CanCollide).toBe(false)
-				expect(seat.MaxSpeed).toBe(0)
+				local VehicleLooks = env.require("ReplicatedStorage/Shared/Config/VehicleLooks")
+				checkCar(model, def, VehicleLooks, style)
 			end)
 		end
+
+		t.it("every catalog car seats an R15 driver under its roof; only low cars raise it", function()
+			local VehicleLooks = env.require("ReplicatedStorage/Shared/Config/VehicleLooks")
+			local worst = math.huge
+			for _, def in VehicleCatalog.all() do
+				local model = VehicleBuilder.build(def, Customization.defaultLoadout(def))
+				local r, g = checkCar(model, def, VehicleLooks, def.id)
+				worst = math.min(worst, r.room)
+				expect(g.roofLift).toBeLessOrEqual(VehicleLooks.Occupant.maxRoofLift)
+				if def.body.style == "sedan" or def.body.style == "suv" then
+					expect(g.roofLift).toBe(0)
+				end
+				-- the lightbar sits on the (possibly raised) roof
+				local mount = model:GetAttribute("LightbarMount")
+				expect(mount.Position.Y + g.chassisY).toBeNear(g.H, 1e-4)
+			end
+			print(string.format("[measure] smallest head room over the catalog: %.3f studs", worst))
+		end)
+
+		t.it("the Sentinel's head clears the roof that it pierced in Studio", function()
+			local def = VehicleCatalog.get("sentinel")
+			local VehicleLooks = env.require("ReplicatedStorage/Shared/Config/VehicleLooks")
+			local model = VehicleBuilder.build(def, Customization.defaultLoadout(def))
+			local r = checkCar(model, def, VehicleLooks, "sentinel (Studio 2026-12-22: seat top 1.65, hair top 6.55)")
+			-- the seat that put the hair 1.35 above the roof top is gone
+			expect(r.seatTop).toBeLessThan(1.65 - 1.3)
+			expect(r.headTop).toBeLessOrEqual(def.body.height - 0.2 + 1e-6)
+		end)
 	end)
 
 	t.describe("silhouettes", function()
