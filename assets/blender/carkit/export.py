@@ -24,14 +24,14 @@ def collect(mod, B):
     return out
 
 
-def _slim(job): n, m, s, e = job; return n, slim(m, e * (.45 if n in ('Interior', 'SteeringWheel', 'Shifter') else 1)), s
+def _slim(job): n, m, s, e = job; return n, slim(m, **e) if isinstance(e, dict) else slim(m, e * (.45 if n in ('Interior', 'SteeringWheel', 'Shifter') else 1)), s
 
 
 def build(car, error=None):
-    """A car module may set ERROR = <mm> (allowed error of the reduction, 1.2 without it) and SLIM = {part: factor} on it; pieces from B.keep are added after the reduction."""
-    mod = importlib.import_module(car); B = mod.build(); P = collect(mod, B); error = getattr(mod, 'ERROR', 1.2) if error is None else error
+    """A car module may set ERROR = <mm> (allowed error of the reduction, 1.2 without it) and SLIM = {part: factor on it, or {argument of slim: value}}; pieces from B.keep are added after the reduction."""
+    mod = importlib.import_module(car); B = mod.build(); P = collect(mod, B); own = getattr(mod, 'SLIM', {}) if error is None else {k: v for k, v in getattr(mod, 'SLIM', {}).items() if not isinstance(v, dict)}; error = getattr(mod, 'ERROR', 1.2) if error is None else error
     if error > 0:
-        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error * getattr(mod, 'SLIM', {}).get(n, 1)) for n, (m, s) in P.items()])}
+        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, own[n] if isinstance(own.get(n), dict) else error * own.get(n, 1)) for n, (m, s) in P.items()])}
     for n, ms in B.fixed.items(): a, s = P[n]; k = join(*ms); P[n] = (join(a, k, k.mirrored()) if s == 'whole' else join(a, k), s)
     E = {k: (np.asarray(p, float), a) for k, (p, a) in B.empties.items()}
     for ax, (x, y, z) in mod.AXLES.items():

@@ -58,17 +58,22 @@ local VehicleService = {
 	Deployed = Signal.new() :: Signal.Signal<Player, Model, string>,
 	Removed = Signal.new() :: Signal.Signal<Player>,
 	Violation = Signal.new() :: Signal.Signal<Player, string>,
-	Driven = Signal.new() :: Signal.Signal<Player, string, number>, -- vehicle id, studs since the last one
+	Driven = Signal.new() :: Signal.Signal<Player, string, number, number>, -- vehicle id, studs and top speed (studs/s) since the last one
 }
 
 VehicleService.VALIDATION_INTERVAL = 0.1 -- seconds (10 Hz)
 VehicleService.RETURN_DELAY = 2 -- seconds of server ownership after a reset
 VehicleService.ODOMETER_INTERVAL = 5 -- seconds between odometer reports
+VehicleService.PACE_SECONDS = 1 -- a top speed counts when it is held this long
 -- The chassis box on walls and road: it slides and does not bounce. The
 -- default (elasticity 0.5) threw a car that touched down into the air again.
 local CHASSIS_SURFACE = { density = 0.7, friction = 0.15, elasticity = 0, weight = 100 }
 local MOVE_GRACE = 1.5 -- seconds without motion scoring after a server move
 local RECOVER_RANGE = 400 -- studs searched for a lane
+
+-- One second of driving: the held speed is the lower of the distance covered
+-- and the slowest reading, so neither a lag jump nor one false reading counts.
+type Pace = { seconds: number, studs: number, slowest: number }
 
 type Entry = {
 	model: Model,
@@ -81,6 +86,8 @@ type Entry = {
 	odometer: Odometer.State,
 	unreported: number, -- studs driven since the last Driven
 	reportAt: number, -- clock of the next report
+	pace: Pace,
+	fastest: number, -- best held speed since the last Driven, studs/s
 	connections: { RBXScriptConnection },
 	serverHeldUntil: number,
 }
@@ -210,9 +217,23 @@ local function reportDistance(player: Player, entry: Entry)
 	if studs <= 0 then
 		return
 	end
+	local fastest = entry.fastest
 	entry.unreported = 0
+	entry.fastest = 0
 	entry.model:SetAttribute(Attr.OdometerMiles, Odometer.attribute(entry.odometer.total))
-	VehicleService.Driven:Fire(player, entry.vehicleId, studs)
+	VehicleService.Driven:Fire(player, entry.vehicleId, studs, fastest)
+end
+
+-- Adds one validated sample (`moved` studs in `dt` seconds) to the held speed.
+local function pace(entry: Entry, dt: number, moved: number, speed: number)
+	local window = entry.pace
+	window.seconds += dt
+	window.studs += moved
+	window.slowest = math.min(window.slowest, speed)
+	if window.seconds >= VehicleService.PACE_SECONDS - 1e-6 then
+		entry.fastest = math.max(entry.fastest, math.min(window.studs / window.seconds, window.slowest))
+		window.seconds, window.studs, window.slowest = 0, 0, math.huge
+	end
 end
 
 function VehicleService.despawn(player: Player)
@@ -365,6 +386,8 @@ function VehicleService.deploy(player: Player, vehicleId: string, spawnId: strin
 		odometer = odometer,
 		unreported = 0,
 		reportAt = clock + VehicleService.ODOMETER_INTERVAL,
+		pace = { seconds = 0, studs = 0, slowest = math.huge },
+		fastest = 0,
 		connections = {},
 		serverHeldUntil = 0,
 	}
@@ -451,6 +474,7 @@ function VehicleService.validate()
 			VehicleService.Violation:Fire(player, reason)
 		else
 			entry.unreported += Odometer.add(entry.odometer, entry.track.moved)
+			pace(entry, VehicleService.VALIDATION_INTERVAL, entry.track.moved, entry.track.speed)
 		end
 		if clock >= entry.reportAt then
 			reportDistance(player, entry)

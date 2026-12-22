@@ -4,8 +4,9 @@ import numpy as np
 from surf import Mesh, norm, weld
 
 
-def slim(mesh, error=.6, angle=14.0, edge_max=400.0, border=3.0):
-    """Collapses edges while the surface stays within `error` mm and its shading normals within `angle` degrees."""
+def slim(mesh, error=.6, angle=14.0, edge_max=400.0, border=3.0, bend=None):
+    """Collapses edges while the surface stays within `error` mm and its shading normals within `angle` degrees. `bend`: the shading at the place
+    of a removed vertex may turn by this many degrees at most, that keeps highlights on tight folds straight."""
     m = weld(mesh)
     if len(m.F) < 8: return m
     V, F, N, C = m.V.copy(), m.F.copy(), m.N.copy(), m.C; nf = len(F)
@@ -23,7 +24,7 @@ def slim(mesh, error=.6, angle=14.0, edge_max=400.0, border=3.0):
     for (p, q), ts in E.items():
         if len(ts) == 1:
             rim[[p, q]] = True; e = V[q] - V[p]; n = norm(np.cross(e, fn[ts[0]])); P = np.append(n, -n @ V[p]); K1 = np.outer(P, P) * border; Q[p] += K1; Q[q] += K1
-    lim = np.cos(np.radians(angle)); dead = np.zeros(nf, bool); gone = np.zeros(len(V), bool); stamp = np.zeros(len(V), int); on_rim = {e for e, ts in E.items() if len(ts) == 1}; near = [set() for _ in V]
+    fold = np.cos(np.radians(bend or 0)); lim = np.cos(np.radians(angle)); dead = np.zeros(nf, bool); gone = np.zeros(len(V), bool); stamp = np.zeros(len(V), int); on_rim = {e for e, ts in E.items() if len(ts) == 1}; near = [set() for _ in V]
     for p, q in E: near[p].add(q); near[q].add(p)
     heap = []
 
@@ -51,6 +52,11 @@ def slim(mesh, error=.6, angle=14.0, edge_max=400.0, border=3.0):
         for t in rest:
             f = [q if v == p else v for v in F[t]]; n = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); l = np.linalg.norm(n)
             if l < 1e-3 or (n / l) @ fn[t] < .90 or min((n / l) @ N[v] for v in f) < .45: bad = True; break
+            if bend is not None:
+                b = [np.cross(V[f[(i + 2) % 3]] - V[f[(i + 1) % 3]], V[p] - V[f[(i + 1) % 3]]) @ n / l ** 2 for i in range(3)]
+                if min(b) > -.02:
+                    s = b[0] * N[f[0]] + b[1] * N[f[1]] + b[2] * N[f[2]]
+                    if s @ N[p] < fold * np.linalg.norm(s): bad = True; break
         if bad: continue
         for t in shared: dead[t] = True; [faces[v].discard(t) for v in F[t]]
         for t in rest:

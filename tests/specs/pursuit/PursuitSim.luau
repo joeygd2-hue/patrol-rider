@@ -50,7 +50,14 @@ function PursuitSim.new(PursuitLogic: any, Rng: any, Vector3: any, options: any)
 		rng = Rng.new(options.seed or 1),
 		stopFleeChance = options.stopFleeChance,
 		config = options.config,
+		style = options.style,
 	})
+	self.road = options.road -- what the suspect's driver sees (nil: open road)
+	if options.tactics == false then
+		self.state.driver.pause = math.huge -- no evasive moves: exact arithmetic
+		self.state.driver.exitPause = math.huge
+		self.state.driver.breakPause = math.huge
+	end
 	self.time = 0
 	self.suspectX = 0
 	self.suspectSpeed = options.suspectSpeed or 0
@@ -117,6 +124,7 @@ function PursuitSim:step(dt: number)
 		position = self.Vector3.new(self.suspectX, 0, 0),
 		speed = self.suspectSpeed,
 		covered = self.covered,
+		road = self.road,
 	}
 	local events = self.PursuitLogic.step(state, dt, suspect, observations)
 	self:record(events)

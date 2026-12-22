@@ -4,7 +4,7 @@
 	unreliable PursuitHud remote (~8 Hz) and unpacks it on the client.
 
 	A dictionary with every optional field set is close to the 900-byte
-	budget of an unreliable remote; this layout is 74 bytes plus 7 per toast.
+	budget of an unreliable remote; this layout is 77 bytes plus 7 per toast.
 	Fractions travel as u16 (0..65535), distances and timers as f32.
 
 		local packet = PursuitHudCodec.encode(hud)            -- server
@@ -12,12 +12,13 @@
 ]]
 
 local PursuitConfig = require(script.Parent.Parent.Config.PursuitConfig)
+local SuspectConfig = require(script.Parent.Parent.Config.SuspectConfig)
 local Types = require(script.Parent.Parent.Types)
 
 local PursuitHudCodec = {}
 
-local VERSION = 1
-local HEADER = 74
+local VERSION = 2
+local HEADER = 77
 local TOAST = 7
 local MAX_TOASTS = 4
 
@@ -26,7 +27,13 @@ local PHASES: { Types.IncidentPhase } =
 local MODES = { "pursuit", "stop" }
 local VISUALS = { "solid", "grace", "search" }
 local AIR = { "enroute", "overhead", "holding", "searching" }
-local LABELS = { PursuitConfig.Precision.close.label, PursuitConfig.Precision.precision.label }
+local LABELS =
+	{ PursuitConfig.Precision.close.label, PursuitConfig.Precision.precision.label, SuspectConfig.Beaten.label }
+local MOVES = { "run", "brake", "cut", "juke", "swipe", "exit", "slip" }
+local DRIVERS: { string } = {}
+for index, id in SuspectConfig.StyleOrder do
+	DRIVERS[index] = SuspectConfig.Styles[id].label
+end
 
 local FLAG_CONTACT = 1
 local FLAG_ARREST_OPEN = 2
@@ -35,6 +42,7 @@ local FLAG_CAN_SECURE = 8
 local FLAG_ESCAPE = 16
 local FLAG_LAST_KNOWN = 32
 local FLAG_PULSE_LOCK = 64
+local FLAG_MOVE_NOW = 128
 
 PursuitHudCodec.maxSize = HEADER + TOAST * MAX_TOASTS
 
@@ -89,6 +97,9 @@ function PursuitHudCodec.encode(hud: Types.PursuitHud): buffer
 	if hud.pulseLock ~= nil then
 		flags += FLAG_PULSE_LOCK
 	end
+	if hud.moveNow then
+		flags += FLAG_MOVE_NOW
+	end
 
 	buffer.writeu8(packet, 0, VERSION)
 	buffer.writeu16(packet, 1, math.floor(finite(hud.seq)) % 65536)
@@ -124,6 +135,9 @@ function PursuitHudCodec.encode(hud: Types.PursuitHud): buffer
 		buffer.writef32(packet, 66, finite(lastKnown.Y))
 		buffer.writef32(packet, 70, finite(lastKnown.Z))
 	end
+	buffer.writeu8(packet, 74, indexOf(DRIVERS, hud.driver))
+	buffer.writeu8(packet, 75, indexOf(MOVES, hud.move))
+	buffer.writei8(packet, 76, math.sign(finite(hud.moveSide)))
 
 	for index = 1, toastCount do
 		-- the newest toasts win when there are more than fit
@@ -206,6 +220,10 @@ function PursuitHudCodec.decode(packet: any): Types.PursuitHud?
 		lastKnown = if flag(FLAG_LAST_KNOWN)
 			then Vector3.new(buffer.readf32(packet, 62), buffer.readf32(packet, 66), buffer.readf32(packet, 70))
 			else nil,
+		driver = DRIVERS[buffer.readu8(packet, 74)],
+		move = MOVES[buffer.readu8(packet, 75)],
+		moveSide = buffer.readi8(packet, 76),
+		moveNow = flag(FLAG_MOVE_NOW),
 		toasts = toasts,
 	}
 	return hud

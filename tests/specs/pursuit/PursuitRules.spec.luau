@@ -262,7 +262,7 @@ return function(t)
 		t.it("a completed lock cuts power, takes a Resolve chunk and starts the cooldown", function()
 			local pulse = PursuitConfig.Gadgets.pulse
 			-- in range, outside the pressure zone: only the gadget acts
-			local sim = newSim()
+			local sim = newSim({ tactics = false })
 			sim:officer(1, PursuitSim.tail(150))
 			sim:start()
 			sim:run(1)
@@ -274,7 +274,8 @@ return function(t)
 			expect(PursuitLogic.hud(sim.state, 1, 1).pulseLock).toBeGreaterThan(0.8)
 			sim:run(0.5)
 			expect(sim:count("pulse_hit")).toBe(1)
-			expect(sim.state.resolve).toBeNear(resolveBefore - pulse.chunk, 1e-9)
+			-- (nobody presses at this distance, so it recovers a little meanwhile)
+			expect(sim.state.resolve).toBeBetween(resolveBefore - pulse.chunk - 1e-9, resolveBefore - pulse.chunk + 0.5)
 			expect(sim.state.speedFactor).toBeNear(factorBefore * pulse.cutFactor, 1e-9)
 			expect(sim.state.officers[1].contribution).toBeGreaterThan(pulse.chunk - 1e-9)
 

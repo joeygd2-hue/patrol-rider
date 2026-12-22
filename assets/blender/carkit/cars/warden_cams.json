@@ -89,6 +89,26 @@
    1.1945314472018769,
    17.352867841557654,
    5.61921329584022
+  ],
+  "X": [
+   1.048518,
+   -0.134626,
+   0.770816,
+   -0.067936,
+   -0.618252,
+   -0.720352,
+   4.371935,
+   -0.35586
+  ],
+  "W": [
+   1.078629,
+   0.040427,
+   2.498648,
+   -0.097157,
+   -1.905931,
+   -0.83843,
+   5.502306,
+   -1.487048
   ]
  },
  "pp": {
@@ -127,6 +147,14 @@
   "N": [
    640.0,
    368.5
+  ],
+  "X": [
+   640,
+   480
+  ],
+  "W": [
+   640,
+   426.5
   ]
  },
  "side": {
@@ -138,7 +166,9 @@
   "H": -1,
   "T": 1,
   "R": 1,
-  "N": 1
+  "N": 1,
+  "X": -1,
+  "W": -1
  },
  "points": {
   "hubF": [
@@ -402,5 +432,5 @@
    506.7
   ]
  },
- "note": "reference photos on Wikimedia Commons, not in the repository: F / R 2021 Scat Pack front right / rear right (Cruisin' the River, 19 June 2023), P / Q 2019 Pursuit, Wheeling, front left / rear left (6 June 2026), B / T 2019 SXT in B5 Blue Pearl, front right / rear right (21 May 2022). S 2022 392 left side (Hanau meet, a0f8a4), H 2022 Scat Pack front left from above (59d370). one body, three trims: only common points are shared; N was solved last, against the finished points"
+ "note": "reference photos on Wikimedia Commons, not in the repository: F / R 2021 Scat Pack front right / rear right (Cruisin' the River, 19 June 2023), P / Q 2019 Pursuit, Wheeling, front left / rear left (6 June 2026), B / T 2019 SXT in B5 Blue Pearl, front right / rear right (21 May 2022). S 2022 392 left side (Hanau meet, a0f8a4), H 2022 Scat Pack front left from above (59d370). one body, three trims: only common points are shared; N was solved last, against the finished points; X (b9e5f7, 2022 Redeye widebody front left, 16 points, median 3.7 px) and W (f96df6, widebody rear left, 13 points, median 2.3 px) likewise"
 }
