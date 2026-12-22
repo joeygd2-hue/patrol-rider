@@ -65,7 +65,7 @@ TOP = [
 
 def cage(fitted=True):
     c = Cage(STA, ROWS, FRONT, REAR, TOP,
-             crease_rows=[(1, 'F', 'R', 3.0), (2, 'F', 'R', 2.0), (3, 5, 12, 2.0), (3, 16, 'R', 1.2), (4, 17, 'R', 2.0), (5, 5, 12, 3.0), (5, 'F', 0, 1.5), (5, 15, 'R', 2.0), (6, 'F', 0, 2.0), (6, 18, 'R', 2.0), (7, 14, 17, .6), (7, 17, 'R', 1.8), (4, 'F', 0, .8)],
+             crease_rows=[(1, 'F', 'R', 3.0), (2, 'F', 'R', 2.0), (3, 16, 'R', 1.2), (4, 17, 'R', 2.0), (5, 5, 12, 3.0), (5, 'F', 0, 1.5), (5, 15, 'R', 2.0), (6, 'F', 0, 2.0), (6, 18, 'R', 2.0), (7, 14, 17, .6), (7, 17, 'R', 1.8), (4, 'F', 0, .8)],
              crease_cols=[(0, 7, 13, .6)], crease_vert=[('r', 1, 4, .5)], crease_sta=[(6, 0, 3, 1.2), (9, 0, 3, .4), (15, 0, 3, .8)])
     return c.load('mustero') if fitted else c
 
@@ -156,6 +156,21 @@ TRACE = [
 ]
 
 
+def door_line(B, slope=.27):
+    """Low on the doors the body tucks in to a line; the band below it faces up and out down to the sill crease, pointed at both ends."""
+    f = lambda L: (lambda P: P[np.argsort(P[:, 2])])(np.array([B.cam['S'].at(u, v, 0, 905) for u, v in L])); T, L = f([(458, 357), (472, 349), (490, 342.5), (530, 338), (580, 336), (630, 336), (730, 339), (805, 342.5), (855, 346.5), (885, 351), (900, 354.5), (912, 361)]), f([(458, 357), (530, 357.2), (700, 358.8), (800, 360), (912, 361)])
+    from scipy.interpolate import PchipInterpolator, LinearNDInterpolator
+    zz = np.linspace(T[0, 2], T[-1, 2], 160); tt = PchipInterpolator(T[:, 2], T[:, 1])(zz); top = lambda z: np.interp(z, zz, tt); low = lambda z: np.interp(z, L[:, 2], L[:, 1]) - .05; tall = lambda z: np.maximum(top(z) - low(z), .1); z0, z1 = T[0, 2], T[-1, 2]
+    m = refine(B.shell, lambda m: np.abs(m.V[:, 1] - low(m.V[:, 2]) - 40), 26, reach=70, where=B.zone((1, 0, 0), .2, (700, 2000, 200, 700, z0 - 60, z1 + 60)))
+    a, b, _, _ = cut(m, lambda m: np.maximum.reduce([m.V[:, 1] - top(m.V[:, 2]), low(m.V[:, 2]) - m.V[:, 1], 700 - m.V[:, 0], z0 - m.V[:, 2], m.V[:, 2] - z1]), size=26)
+    n = m.V[(m.V[:, 0] > 700) & (m.N[:, 0] > .2) & (np.abs(m.V[:, 1] - 400) < 330)]; X = LinearNDInterpolator(n[:, [2, 1]], n[:, 0]); at = lambda z, y: np.nan_to_num(X(z, y), nan=905.)
+    for q, band in ((a, 1), (b, 0)):
+        z, y = q.V[:, 2], q.V[:, 1]; h = tall(z); t = np.clip((y - low(z)) / h, 0, 1); on = (q.V[:, 0] > 700) & (z > z0 - .5) & (z < z1 + .5) & ((t > .5) | bool(band)) & (y < top(z) + 215)
+        x = at(z, low(z)) * (1 - t) + (at(z, top(z)) - slope * h) * t if band else q.V[:, 0] - slope * h * (.5 + .5 * np.cos(np.pi * np.clip((y - top(z)) / 210, 0, 1)))
+        q.V[:, 0] = np.where(on, x, q.V[:, 0]); g = Mesh(q.V, q.F).N; q.N[on] = g[on]
+    B.shell = join(a, b); B.base = B.shell.copy()
+
+
 def wing_mirror():
     """Helmet-shaped housing (body colour) over a black base with the stalk, glass to the rear."""
     ring = np.array([(1052, 992), (1040, 1036), (1004, 1066), (950, 1088), (902, 1094), (866, 1072), (836, 1032), (808, 984), (798, 962), (850, 960), (950, 962), (1030, 966)], float); base = np.array([(1052, 992), (1030, 966), (950, 962), (850, 960), (798, 962), (804, 944), (906, 944), (1000, 950), (1036, 960)], float)
@@ -168,15 +183,15 @@ def wing_mirror():
     stalk = sweep([(790, 930, 900), (850, 944, 925), (930, 954, 985)], [(-46, -9), (46, -9), (46, 9), (-46, 9)], up=(0, 1, 0), scale=[1.0, .95, .8]); return top, join(low, lip, stalk), g.color(rgb((120, 134, 150)))
 
 
-def y10_wheel(rim, width, dish=20, node=.41, fork=.189, w=(30, 24, 13)):
-    """Ten forked spokes whose stems stand in pairs between the five nuts, 19 inch."""
-    R = rim - 10; st = np.pi / 5; out = [rim_barrel(rim, width)]; pt = lambda r, a, x=0: np.array([-dish * (1 - (r / R) ** 2.2) - 3 + x, r * np.cos(a), r * np.sin(a)])
+def y10_wheel(rim, width, dish=22, node=.49, fork=np.pi / 20, w=(40, 27, 17)):
+    """Ten forked spokes, twenty even ends at the rim; the stems stand in pairs between the five nuts, 19 inch."""
+    R = rim - 10; st = np.pi / 5; out = [rim_barrel(rim, width)]; pt = lambda r, a, x=0: np.array([-dish * (1 - min(r / R, 1) ** 2) - 3 + x, r * np.cos(a), r * np.sin(a)])
     for k in range(10):
-        a = (k + .5) * st; s = 1 if k % 2 else -1; b = a + s * .10
-        out.append(rib(pt(.17 * R, b, -6), pt(node * R, a, 0), w[0] * 1.15, w[0], 0, 36, 4))
-        for q in (-1, 1): m = pt(.62 * R, a + q * fork * .62); out += [rib(pt(node * R * .93, a + q * .035), m, w[1], w[1] * .72, 0, 32, 3), rib(m, pt(R + 3, a + q * fork), w[1] * .72, w[2], 0, 26, 3)]
-    out.append(lathe([(-dish - 36, .27 * R), (-dish - 12, .262 * R), (-dish - 9, .22 * R), (-dish - 9, .145 * R), (-dish - 1, .14 * R), (-dish + 2, .115 * R), (-dish + 1, 1)], 30))
-    for k in range(5): t = k * 2 * st; c = .195 * R; out.append(lathe([(-dish - 10, 10.5), (-dish + 6, 10), (-dish + 9, 7), (-dish + 9, .5)], 6).moved((0, c * np.cos(t), c * np.sin(t))))
+        a = (k + .5) * st; s = 1 if k % 2 else -1; b = a + s * .09
+        out.append(rib(pt(.2 * R, b, -4), pt(node * R, a, 0), w[0], w[1] * 1.12, 0, 34, 5))
+        for q in (-1, 1): out.append(rib(pt(node * R * .955, a + q * .025), pt(R + 3, a + q * fork), w[1] * .82, w[2], 0, 32, 4))
+    out.append(lathe([(-dish - 38, .315 * R), (-dish - 6, .30 * R), (-dish - 1, .27 * R), (-dish - 1, .155 * R), (-dish + 7, .15 * R), (-dish + 9, .12 * R), (-dish + 8, 1)], 30))
+    for k in range(5): t = (2 * k + 1) * st; c = .222 * R; out.append(lathe([(-dish - 3, 11.5), (-dish + 12, 11), (-dish + 15, 7), (-dish + 15, .5)], 6).moved((0, c * np.cos(t), c * np.sin(t))))
     m = join(*out); m.C = None; return m
 
 
@@ -314,7 +329,7 @@ def cabin(B, glassy):
 
 def build(levels=2):
     B = Builder(cage().surface(levels, shape=shape)); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mustero_cams.json'))
-    undercut(B); arches(B); glassy = glasshouse(B); nose(B); bonnet(B); sides(B); glassy.append(tail(B)); plates(B, (0, 407, -958), rot('x', 3) @ rot('y', 180), (0, 604, 3772), rot('x', 11))
+    undercut(B); door_line(B); arches(B); glassy = glasshouse(B); nose(B); bonnet(B); sides(B); glassy.append(tail(B)); plates(B, (0, 407, -958), rot('x', 3) @ rot('y', 180), (0, 604, 3772), rot('x', 11))
     h, low, g = wing_mirror(); B.put('Body', h); B.put('Trim', low, color=GLOSS); B.put('Metal', g); cabin(B, glassy)
     under = Mesh([(-560, 190, -760), (560, 190, -760), (560, 190, 440), (800, 190, 440), (800, 200, 2290), (560, 210, 2290), (560, 260, 3620), (-560, 260, 3620), (-560, 210, 2290), (-800, 200, 2290), (-800, 190, 440), (-560, 190, 440)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); under = under if under.N[0, 1] < 0 else under.flipped(); B.whole['Trim_under'] = under.color(rgb(DARK))
     B.empties.update({'LightbarMount': ((0, 1384, 1700), (0, 1, 0)), 'ExhaustL': ((-590, 290, 3740), (0, 0, 1)), 'ExhaustR': ((590, 290, 3740), (0, 0, 1)), 'SpoilerMount': ((0, 1036, 3560), (0, 1, 0)), 'PushbarMount': ((0, 420, -960), (0, 0, -1))})
@@ -330,7 +345,7 @@ def wheels():
     """Modelled as right-hand wheels: hub centre at the origin, outer face towards +x."""
     out = {}
     for n, r, w in (('Wheel', TYRE_F, TW_F), ('Rear', TYRE_R, TW_R)):
-        ty = tyre(r, w, 257, 38); ri = y10_wheel(257, w * .9); d, c = brake(257, disc=.76, color=(150, 18, 20), angle=180 if n == 'Wheel' else 0); s = w / 2; out[n + 'Tire'], out[n + 'Rim'], out[n + 'Disc'], out[n + 'Caliper'] = [m.moved((s, 0, 0)) for m in (ty, ri, d, c)]
+        ty = tyre(r, w, 263, 38); ri = y10_wheel(263, w * .9); d, c = brake(263, disc=.76, color=(44, 44, 47), angle=180 if n == 'Wheel' else 0); s = w / 2; out[n + 'Tire'], out[n + 'Rim'], out[n + 'Disc'], out[n + 'Caliper'] = [m.moved((s, 0, 0)) for m in (ty, ri, d, c)]
     return out
 
 
