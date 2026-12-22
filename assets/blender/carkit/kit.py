@@ -111,10 +111,12 @@ class Builder:
         else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
         return a, ea
 
-    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False):
+    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False, lines=()):
         """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains.
-        fine > 0: triangles inside are split to that size first, for depths with sharp folds.
+        fine > 0: triangles inside are split to that size first, for depths with sharp folds; lines = fields whose zero lines
+        become edges of the mesh, so that the folds of the depth run along them (crisper, and with far fewer triangles than fine).
         raised: the depth is negative, the region comes out and its step faces outwards."""
+        for f in lines: p, q, _, _ = cut(self.shell, f, where=where); self.shell = weld(join(p, q)) if len(p.F) else q
         a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
         if fine: a = refine(a, lambda m: np.zeros(len(m.V)), fine)
         if w is not None:
