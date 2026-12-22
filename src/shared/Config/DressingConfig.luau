@@ -640,13 +640,19 @@ DressingConfig.pylons = { height = 30, panel = Vector3.new(10, 7, 1.2), chance =
 --   "parking lots look empty" -> raise parked.occupancy
 --   "too many cars, frame drops downtown" -> lower parked.occupancy or radius.medium
 DressingConfig.parked = {
-	bodies = { "sedan", "compact", "hatchback", "suv", "coupe", "pickup", "van" }, -- fit a 9 x 19 stall
+	bodies = { "sedan", "midsize", "charger", "suv", "coupe", "muscle", "compact", "hatchback", "van" }, -- fit a 9 x 19 stall
 	stallWidth = 9.5,
 	stallDepth = 19,
 	occupancy = 0.55,
 	driveway = 0.45, -- share of houses with a car on a pad beside them
 	collide = true, -- parked cars block the player (their Body part only)
 	stripPlates = true, -- drop the plate SurfaceGui (saves 2 instances per car)
+	-- the nearest cars show their mesh version (about 15,000 triangles each)
+	meshRadius = 260,
+	meshCars = 14,
+	lowMeshRadius = 110, -- with low graphics
+	lowMeshCars = 4,
+	detailInterval = 0.4, -- seconds between two passes
 }
 
 -- Roadside life -----------------------------------------------------------

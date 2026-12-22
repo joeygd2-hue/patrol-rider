@@ -3,8 +3,8 @@ traced in solved reference photos (`python cagefit.py sentinel_pi`)."""
 import os
 import numpy as np
 from cage import Cage
-from kit import BLACK, DARK, GLOSS, Builder, bars, blade, brake, lattice, mirror, oval_wheel, rgb, strip, tyre
-from photofit import cameras
+from kit import BLACK, DARK, GLOSS, Builder, bars, blade, brake, dish, lattice, mirror, oval_wheel, rgb, strip, tyre
+from photofit import cameras, hit
 from slim import slim
 from surf import Mesh, box, cut, facet, join, lathe, norm, rot, rounded, sd_poly, spline, sweep, wall
 
@@ -148,7 +148,6 @@ SCREEN = [(531, 194), (556, 187.6), (615, 183.5), (674, 182), (718, 182), (748, 
 REARW = [(622, 149), (596, 146.5), (567, 144), (538, 142.4), (490, 142.3), (449, 145), (420, 147.5), (391, 153), (300, 190), (217, 226), (270, 226.8), (320, 228), (380, 229.5), (440, 232.5), (486, 236), (520, 212), (560, 184), (593, 164)]
 HOOD = [(645, 309), (648, 320), (660, 333), (700, 343), (740, 355), (780, 370), (810, 382), (829, 391.2), (840, 392), (900, 400), (968, 409), (1024, 416.2), (1052, 416), (1060, 410.5), (1100, 404), (1165, 395.5), (1206, 391), (1300, 360), (1300, 250), (925, 289), (860, 291.5), (800, 297), (780, 299.5), (750, 306), (720, 310), (690, 311)]
 LAMP = [(811.5, 392.5), (816, 391.5), (840, 394), (900, 402.5), (968, 411.5), (1021, 418), (1025, 420.5), (1010, 455.5), (1004, 457.5), (960, 455), (900, 446), (860, 440), (840, 434), (828, 427), (819, 415)]
-SIGNAL = [(988, 418.5), (1019, 422.3), (1016, 430.5), (1001, 431), (996, 427.5), (985, 426)]
 VENT = [(588, 381.5), (610, 385.5), (640, 390.5), (643, 394), (638, 400.5), (628, 407.5), (619, 410), (600, 409), (588, 407)]
 TAIL = [(286, 270.5), (292, 269.5), (353, 271), (420, 275), (428, 279), (430.5, 285), (397, 344.5), (350, 346), (290, 344), (240, 340.5), (232, 338), (234, 332), (275, 278)]
 SPLIT = [(376, 244), (372, 249), (363, 257), (354, 270), (340, 284), (320, 306), (300, 330), (287, 344), (275, 361)]
@@ -182,7 +181,7 @@ def build(levels=2):
     # doors with their chrome-framed windows as one panel; the gap between them
     up = B.region('F', CHROME_OUT); low = B.region('side', np.array(DOOR_F + [(2790, 1160), (1700, 1160), (500, 1060)] + DOOR[::-1], float)); xz = lambda m: m.V[:, 1] - np.interp(m.V[:, 2], [500, 545, 850, 1250, 1680, 2450, 2700, 2790], [1018, 1045, 1075, 1099, 1121, 1152, 1156, 1136])
     door = lambda m: np.minimum(np.maximum(low(m), xz(m)), up(m) / ws)
-    D = B.groove(door, B.zone((1, 0, 0), .05, (400, 2000, 200, 1540, 400, 3000)), 6, 14, 70); D = B.seam('side', GAP, 6, side, 14, 70, target=D); shell, B.shell = B.shell, D
+    D = B.groove(door, B.zone((1, 0, 0), .05, (560, 2000, 200, 1540, 400, 3000)), 6, 14, 70); D = B.seam('side', GAP, 6, side, 14, 70, target=D); shell, B.shell = B.shell, D
     gz = B.zone((1, 0, 0), .1, (400, 2000, 960, 1540, 450, 2950)); belt = lambda q: np.clip((np.interp(q[:, 0], [150, 364, 600], [264, 286, 318]) - q[:, 1]) / 14, 0, 1); co = B.region('F', ref(CHROME_OUT, 2)); a, _ = B.opening(lambda m: co(m) + .2 + 1.7 * belt(F(m.V)), gz, 14, size=60, wall_color=GLOSS); p0 = B.region('F', ref(PANE, 2)); pane = lambda m: p0(m) + 1.4 - 1.6 * belt(F(m.V))
     inner, frame, _, ef = cut(a, pane, size=60); fr = frame.inset(-3); fr = Mesh(fr.V, fr.F, norm(fr.N + np.array([0, 1., 0]) * (1.5 - belt(F(fr.V)))[:, None])); B.put('Metal', fr, wall(fr, ef, 14), color=CHROME); B.put('Trim', wall(frame.inset(-3), B.rim(frame), 6), color=GLOSS); rest = inner.inset(7)
     for poly in (GLASS1, GLASS2, GLASS3):
@@ -220,11 +219,18 @@ def build(levels=2):
 
     # headlamps: silver bucket, projector, turn signal at the inner end, amber reflector at the outer end
     lamp = ref(LAMP, 2.5); lz = B.zone((.5, .2, -.8), -.1, (330, 1000, 640, 900, -1000, -350)); a, _ = B.opening(B.region('F', lamp), lz, 40, size=30, wall_color=GLOSS); core, rim, _, er = cut(a.inset(3), B.region('F', lamp, -1.6), size=30); B.put('Trim', rim, wall(rim, er, 14), color=GLOSS)
-    sig, rest, es, _ = cut(core.inset(9), B.region('F', ref(SIGNAL, 2)), size=22); B.put('IndicatorFR', sig, wall(sig, es, 14)); am, rest, ea, _ = cut(rest, B.region('F', ref([(824, 407), (850, 412), (878, 420), (872, 426), (850, 424), (832, 418)], 2)), size=22); B.put('Trim', am.inset(-2), wall(am.inset(-2), ea, 12), color=(214, 120, 40))
-    disc = lambda r: (lambda m: np.linalg.norm((F(m.V) - (941, 426.5)) * [1, .88], axis=1) - r); hood, rest, eh, _ = cut(rest, disc(15.5), size=18); lens, hood, el, _ = cut(hood, disc(11.5), size=18); B.put('HeadR', lens.inset(-8), wall(lens.inset(-8), el, 30)); B.put('Metal', hood.inset(-5), wall(hood.inset(-5), eh, 26), color=(200, 204, 210))
-    bar, rest, eb, _ = strip(rest, F, spline([(836, 401), (880, 407), (920, 412), (960, 414)], 4), 3.0, 22); B.put('Metal', bar.inset(-7), wall(bar.inset(-7), eb, 16), color=(214, 217, 222))
-    for q in ([(952, 420), (980, 428), (990, 433), (1008, 435)], [(978, 451), (984, 442.5), (1009, 441)]): bar, rest, eb, _ = strip(rest, F, q, 1.5, 18); B.put('Metal', bar.inset(-4), wall(bar.inset(-4), eb, 12), color=(222, 224, 228))
-    dark, rest, ed, _ = cut(rest, B.region('F', ref([(866, 416), (905, 421), (922, 424), (925, 436), (900, 434), (872, 427)], 2)), size=24); B.put('Metal', dark.inset(12), color=(92, 96, 104)); B.put('Metal', rest.inset(5), color=(172, 177, 185))
+    lf, grey = B.region('F', lamp), lambda t: (t, t + 2, t + 6); white, line = grey(226), lambda m, q, w: strip(m, F, q, w, 34)
+    edge, core, ee, _ = cut(core.inset(5), lambda m: -4.3 - lf(m), size=36); B.put('Trim', edge, wall(edge, ee, 14), color=grey(222))
+    pod, rest, _, ep = cut(core, lambda m: np.linalg.norm((F(m.V) - (945, 428.5)) * [.68, 1], axis=1) - 14.8, size=26); B.put('Trim', pod.inset(70), color=grey(104)); B.put('Trim', wall(rest, ep, 70), color=grey(158))
+    ring, rest, er, _ = cut(rest, B.region('F', ref([(869.5, 412), (927, 420.5), (931, 421), (931, 433), (923, 433), (884, 427)], 1)), size=34); skirt = wall(ring, er, 14); slot, ring, _, ei = cut(ring, B.region('F', ref([(878.5, 415), (928, 422.3), (928, 431.4), (923, 431.3), (888, 425.6)], 1)), size=34); B.put('Trim', ring, skirt, wall(ring, ei, 14), color=white); B.put('Trim', slot.inset(13), color=grey(150))
+    for q, w in (([(955, 414), (966, 418), (976, 424), (985, 427.5), (1015, 429)], 1.6), ([(1013, 430), (1010, 438.5), (993, 440), (987, 448)], 1.6), ([(842, 400), (861, 432)], 1.1)):
+        b, rest, eb, _ = line(rest, spline(q, 2) if len(q) == 5 and w == 1.6 else q, w); B.put('Trim', b, wall(b, eb, 13), color=white)
+    am, rest, ea, _ = cut(rest, B.region('F', [(824, 407), (850, 411), (877, 420), (872, 425), (850, 423.5), (832, 418)]), size=20); B.put('Trim', am.inset(4), wall(am.inset(4), ea, 8), color=(214, 104, 34))
+    top, rest, _, et = cut(rest, B.region('F', [(958, 410), (1025, 410), (1025, 429), (985, 427.5), (976, 424), (966, 418)]), size=34); B.put('Trim', wall(rest, et, 14), color=grey(120))
+    rib = Mesh(top.inset(14).V, top.F, top.N); rib.C = np.array(rgb(grey(176)))[None] * np.where(np.sin(F(top.V)[:, :1] * 2.2) > 0, 1.12, .84); B.put('Trim', rib)
+    bowl, bulb = dish(base, F, (1000.5, 434.3), 4.6, .8, 10, 3, 12, 2, 7, grey(214), .2); B.keep('Trim', bowl); B.put('IndicatorFR', bulb)
+    q = F(rest.V); t = np.interp(q[:, 0], [815, 945, 1015], [204, 134, 176]) - np.interp(q[:, 1] - np.interp(q[:, 0], [811, 1021], [404, 440]), [-8, 8], [-14, 34]); rest = rest.inset(12); rest.C = np.array([rgb(grey(x)) for x in t]); B.put('Trim', rest)
+    c = np.array(hit(base, F, [(949.5, 428)]))[0]; c = c + norm(c - F.eye()) * 58; tube, lens = (lathe(q, 20).transform(rot('y', 90)) for q in ([(-60, 41), (-5, 41), (0, 38.5), (0, 34), (-6, 33)], [(-6, 33), (3, 25), (8, 13), (10, .5)])); B.put('Trim', tube.moved(c), color=grey(204)); B.put('HeadR', lens.moved(c))
 
     # lower intake between two sloped cheeks, black lip, brake ducts
     a, _ = B.opening(B.region('front', ref(INTAKE, 12)), fz, 70, size=36, wall_color=CLAD); m = a.inset(26); m, _, _, _ = cut(m, lambda q: q.V[:, 0] - 352 + (q.V[:, 1] - 290) * .10, size=36); B.put('Trim', lattice(m, (40, 27), 4, 10), color=(40, 41, 43)); B.put('Trim', a.inset(66), color=(5, 5, 6))
@@ -240,8 +246,10 @@ def build(levels=2):
     tl = ref(TAIL, 3.5); tz = B.zone((.6, .1, .8), -.1, (250, 1000, 840, 1140, 3500, 4100)); a, _ = B.opening(B.region('R', tl), tz, 30, size=26, wall_color=DARK); SP = np.array(SPLIT, float); inl = B.region('R', np.concatenate([SP, [(150, 361), (150, 244)]]))
     gap, a2, _, _ = strip(a, R, SPLIT, 2.6, 26); B.put('Trim', gap.inset(16), color=DARK); lid, out, el, eo = cut(a2, inl, size=26); B.put('Trim', wall(lid, el, 16), wall(out, eo, 16), color=(70, 8, 12))
     for q in (REV1, REV2): r, lid, er, _ = cut(lid, B.region('R', ref(q, 1.5)), size=20); B.put('ReverseR', r.inset(4), wall(r.inset(4), er, 10))
-    core, rim, _, _ = cut(out.inset(1), lambda m, f=B.region('R', tl), g=B.region('R', np.concatenate([SP, [(150, 361), (150, 244)]])): np.maximum(f(m) + 6, 7 - g(m) * -1 - 2 * np.abs(g(m)) * 0 if False else 7 - np.abs(g(m))), size=24); B.put('TailR', lid.inset(1), rim)
-    dv = [(395, 262), (388, 290), (366, 334), (358, 352)]; ln, core, _, _ = strip(core, R, dv, 1.6, 24); B.put('Trim', ln.inset(3), color=(92, 8, 12)); brk, sig, _, _ = cut(core, B.region('R', np.concatenate([np.array(dv, float), [(200, 352), (200, 262)]])), size=24); B.put('BrakeR', brk.inset(4)); B.put('IndicatorRR', sig.inset(4))
+    crim = (118, 12, 26); tf = B.region('R', tl); core, rim, _, er = cut(out.inset(1), lambda m: tf(m) + 4.2, size=36); B.put('Trim', rim, wall(rim, er, 10), color=crim)
+    tube, core, eb, _ = strip(core, R, spline([(392, 270), (386, 287), (374, 318), (366, 331), (350, 335), (296, 334)], 2), 5.5, 30); B.put('TailR', tube.inset(1)); B.put('Trim', wall(tube.inset(1), eb, 11), color=(84, 7, 16))
+    brk, sig, _, _ = cut(core, B.region('R', [(392, 262), (386, 287), (374, 318), (366, 331), (350, 335), (270, 334), (200, 360), (200, 262)]), size=24); B.put('BrakeR', brk.inset(9)); B.put('IndicatorRR', sig.inset(9))
+    tube, lid, eb, _ = strip(lid, R, [(345, 277), (287, 275.5), (268, 292), (250, 312), (239, 331), (243, 334.5), (292, 337)], 2.2, 30); B.put('TailR', tube.inset(1), wall(tube.inset(1), eb, 4)); B.put('Trim', lid.inset(2), color=crim)
 
     # lid: across the deck by its plan, down the back along the gap seen in the photo
     lidR = B.region('R', np.concatenate([[(430, 200)], SP, [(262, 380), (252, 395), (243, 400), (180, 396), (140, 392), (90, 384), (60, 376), (20, 360), (20, 200)]])); deck = B.region('top', [(-20, 3440), (229, 3432), (454, 3392), (640, 3318), (712, 3330), (716, 3500), (700, 3620), (660, 3705), (640, 3800), (-20, 3990)])
@@ -269,7 +277,7 @@ def build(levels=2):
     # plates, cabin, underside
     from interior import Cabin, build as cabin, plate, quad, rrect
     for name, at, M in (('PlateFront', (0, 450, -1062), rot('y', 180)), ('PlateRear', (0, 500, 4046), rot('x', -2))): n = M @ np.array([0, 0, 1.]); B.whole[name] = quad(305, 152, np.add(at, n * 8), M); B.whole['Trim_' + name] = plate(rrect(318, 166, 8, 2), 20, np.add(at, n * 6.5), M, (24, 24, 26), 3)
-    c = Cabin(driver=-390, wheel_at=(930, 1130), wheel_tilt=24., wheel_r=190, dash_top=1052, dash_z0=560, dash_z1=970, dash_half=800, door_x=842, belt=1046, sill=360, seat_y=600, seat_z=1640, seat_w=570, seat_x=390, back=22., head=1330, floor=300, tunnel_w=310, console_y=640, rear_z=2520, dash=dash, bulkhead=True, lining_error=3.0, cowl=(430, 560), accent=(40, 40, 43), seat_color=(44, 45, 49), seat_mid=(56, 58, 63), trim=(34, 34, 37), lever='column', style='classic', wheel_style='utility', pillars=26, cluster=(330, 125), screen=(250, 156), layout='police', bright=(58, 59, 63), bolster=.6, upper=(38, 39, 43), lower=(31, 32, 35), partition=2010, line_from=1080, line_z=470)
+    c = Cabin(driver=-390, wheel_at=(930, 1130), wheel_tilt=24., wheel_r=190, dash_top=1052, dash_z0=560, dash_z1=970, dash_half=800, door_x=842, belt=1046, sill=360, seat_y=600, seat_z=1640, seat_w=570, seat_x=390, back=22., head=1330, floor=300, tunnel_w=310, console_y=640, rear_z=2520, dash=dash, bulkhead=True, lining_error=3.0, cowl=(430, 560), accent=(40, 40, 43), seat_color=(44, 45, 49), seat_mid=(56, 58, 63), trim=(34, 34, 37), lever='column', style='classic', wheel_style='utility', pillars=26, cluster=(330, 122), cluster_at=(-57, -12), screen=(250, 156), layout='police', bright=(58, 59, 63), bolster=.6, upper=(38, 39, 43), lower=(31, 32, 35), partition=2010, line_from=1080, line_z=470)
     parts, B.empties = cabin(c, base, glassy, header=(1455, 1130), doors=(640, 2640), end=2900); B.whole.update(parts); B.cabin = c
     under = Mesh([(-560, 262, -900), (560, 262, -900), (560, 222, 470), (800, 232, 500), (800, 242, 2430), (560, 235, 2430), (560, 350, 3900), (-560, 350, 3900), (-560, 235, 2430), (-800, 242, 2430), (-800, 232, 500), (-560, 222, 470)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); under = under if under.N[0, 1] < 0 else under.flipped(); B.whole['Trim_under'] = under.color(rgb(DARK))
     B.empties.update({'LightbarMount': ((0, lookup(base, 0, 1900)[1], 1900), (0, 1, 0)), 'ExhaustL': ((-566, 345, 3955), (0, 0, 1)), 'ExhaustR': ((566, 345, 3955), (0, 0, 1)), 'SpoilerMount': ((0, 1190, 3800), (0, 1, 0)), 'PushbarMount': ((0, 450, -1050), (0, 0, -1))})
@@ -290,8 +298,8 @@ def dash(c):
     from interior import PIANO, facing, grid, plate, rrect
     out = []; x = np.array([-1, -.95, -.86, -.76, -.62, -.48, -.34, -.25, -.19, -.06, .06, .19, .27, .42, .62, .82, .95, 1.]) * c.dash_half; T, z1 = c.dash_top, c.dash_z1; end = np.abs(x) / c.dash_half; back = 52 * end ** 5
     hood, wave, mid = np.exp(-((x - c.driver) / 250) ** 6), np.exp(-((x + c.driver) / 300) ** 4), np.exp(-(x / 205) ** 10); rows = []
-    prof = [(0, 2, 0, 0), (0, 6, 2, 0), (c.dash_z0 + 180, 2, 14, 6), (z1 - 100, -10, 38, 12), (z1 - 40, -20, 42, 14), (z1 - 20, -36, 32, 10), (z1 - 30, -54, 0, 2), (z1 - 44, -72, 0, 0), (z1 - 48, -124, 0, 0), (z1 - 16, -142, 0, 0), (z1 - 6, -178, 0, 0), (z1 - 30, -204, 0, 0), (z1 - 34, -300, 0, 0), (z1 - 100, -390, 0, 0)]
-    for i, (z, y, h, w) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h + wave * w, (z - back + hood * 58 * (3 <= i <= 5) + mid * 18 * (i >= 6)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
+    prof = [(0, 2, 0, 0), (0, 6, 2, 0), (c.dash_z0 + 180, 2, 14, 6), (z1 - 100, -10, 46, 12), (z1 - 40, -20, 54, 14), (z1 - 20, -36, 45, 10), (z1 - 30, -54, 34, 2), (z1 - 44, -72, 0, 0), (z1 - 48, -124, 0, 0), (z1 - 16, -142, 0, 0), (z1 - 6, -178, 0, 0), (z1 - 30, -204, 0, 0), (z1 - 34, -300, 0, 0), (z1 - 100, -390, 0, 0)]
+    for i, (z, y, h, w) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h + wave * w, (z - back + hood * 26 * (3 <= i <= 5) + mid * 18 * (i >= 6)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
     out.append(grid(np.array(rows), np.array([c.upper] * 8 + [c.lower] * 6, float)[:, None].repeat(len(x), 1), hard=34, toward=(0, 1700, 1500))); silver, black = (128, 130, 136), (17, 18, 20); a = facing(24); o = np.array([0., T - 150, z1 + 34]); at = lambda u, v, w=0.: o + a @ (u, v, w)
     out.append(plate(rounded([(-178, 122), (178, 122), (172, 0), (138, -170), (-138, -170), (-172, 0)], 26, 3), 60, o, a, (30, 31, 34), 5))   # stack
     for s in (-1, 1):
