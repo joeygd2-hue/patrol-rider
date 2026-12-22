@@ -310,7 +310,7 @@ return function(t)
 			expect(banks).toBe(10)
 		end)
 
-		t.it("every exhaust stage is louder, brighter, raspier and crackles more; stock is civil", function()
+		t.it("every exhaust stage is louder, brighter, more overdriven and crackles more; stock is civil", function()
 			for id in EngineAudio.vehicles do
 				local _, p = EngineAudio.resolve(id, nil)
 				local last = nil

@@ -11,8 +11,8 @@
 	          exhaust is, shifts, limiter, pops, turbo or supercharger
 	vehicles  which profile each car uses, with small differences
 	tune      what the garage's exhaust / turbo / engine stages (0..4) do to
-	          it: a stock car is civil; every stage is louder, brighter and
-	          raspier, with more overrun crackle, launch bangs and limiter shots
+	          it: a stock car is civil; every stage is louder and brighter with
+	          more overdrive, overrun crackle, launch bangs and limiter shots
 
 	Audio/EngineModel cross-fades the loops by rpm and load and pitches each by
 	rpm / refRpm. Every number is something the local session may tune by ear in
@@ -444,7 +444,7 @@ function EngineAudio.resolve(vehicleId: string?, catalogAudio: string?): (string
 end
 
 -- What the garage stages make of a profile. Every stage of the exhaust is
--- louder, brighter and raspier than the one before. A turbo stage on an engine
+-- louder, brighter and more overdriven than the one before. A turbo stage on an engine
 -- without forced induction fits one. Pure.
 function EngineAudio.tune(p: Profile, stages: { [string]: any }?): Tune
 	local exhaust = stageOf(stages, "exhaust")

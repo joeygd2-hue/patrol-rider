@@ -114,9 +114,14 @@ Changes apply to a running engine at once.
 
 | | per stage |
 |---|---|
-| exhaust | +1.3 dB, low-pass opens, brighter, more overdrive (rasp), +2 overrun pops per second for longer, louder pops and shift bark; launch bangs from stage 2 (1, 2, 3); shots on the limiter |
+| exhaust | +1.3 dB, low-pass opens, brighter, more overdrive, +2 overrun pops per second for longer, louder pops and shift bark; launch bangs from stage 2 (1, 2, 3); shots on the limiter |
 | turbo | louder whistle and blow-off, faster spool; on an engine without forced induction it fits a turbo |
 | engine | +0.4 dB, a little more overdrive, harder limiter chop, more limiter shots |
+
+Measured offline (`demo.py`): level and brightness rise on every bank. The rasp figure (modulation of 0.8 to 6 kHz) rises
+on the V8, flat-six and W16 banks, stays level on V10 and V12 and falls on `i6`, `v6` and `f4`: the opened exhaust lets in
+steadier high-frequency noise, and less overdrive does not help. The master compressor also takes back about half of the
+extra level: +6 to +11 dB at the engine bus is +3.5 to +5 dB at the output. Whether tuned cars sound raspy enough has to be judged by ear (checklist 19).
 
 ### Engine at runtime (`Audio/EngineModel`, `Config/EngineAudio`)
 

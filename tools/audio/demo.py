@@ -111,7 +111,7 @@ def render(run):
             x = np.interp(np.arange(int(len(x) / pitch)) * pitch, np.arange(len(x)), x) * volume
             at = int(index * SR / run["rate"])
             shots[at : at + len(x)] += x
-    return engine + shots[:n], count
+    return engine, shots[:n], count
 
 
 def master(x):
@@ -142,14 +142,17 @@ def main(argv):
             text = subprocess.run(["lune", "run", os.path.join(HERE, "demo_drive.luau"), car, *map(str, CARS[car]), str(stage)],
                                   cwd=ROOT, check=True, capture_output=True, text=True).stdout
             run = json.loads(text[text.index("{") :])
-            x, count = render(run)
+            engine, shots, count = render(run)
+            x = engine + shots
             pull = [i for i, fr in enumerate(run["frames"]) if fr["load"] > 0.9]
             a, b = int(pull[0] * SR / run["rate"]), int(pull[-1] * SR / run["rate"])
             y = master(x)
+            clean = master(engine)  # backfires are not rasp: measured without them, over the whole pull
+            rough = np.mean([compare_engines.features(clean[k : k + SR], 5000)["rough"] for k in range(a, b - SR, SR)])
             spec = np.abs(np.fft.rfft(y[a:b])) ** 2
             f = np.fft.rfftfreq(b - a, 1 / SR)
             facts.append(dict(bus=dsp.rms_db(x[a:b]), out=dsp.rms_db(y[a:b]), bright=10 * np.log10(spec[f > 2000].sum() / spec.sum()),
-                              rough=compare_engines.features(y[a : a + SR * 2], 5000)["rough"], shots=count))
+                              rough=rough, shots=count))
             parts += [y, np.zeros(int(0.5 * SR))]
         audio = np.concatenate(parts[:-1])
         with tempfile.TemporaryDirectory() as tmp:
@@ -159,7 +162,7 @@ def main(argv):
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-b:a", "192k", path], check=True)
         s, t = facts
         print(f"{os.path.basename(path):44s} {len(audio) / SR:4.1f} s  pulling: engine bus {s['bus']:.1f} -> {t['bus']:.1f} dBFS, after master {s['out']:.1f} -> {t['out']:.1f}, "
-              f"above 2 kHz {s['bright']:.1f} -> {t['bright']:.1f} dB, rasp {s['rough']:.2f} -> {t['rough']:.2f}, shots {s['shots']} -> {t['shots']}")
+              f"above 2 kHz {s['bright']:.1f} -> {t['bright']:.1f} dB, engine-only rasp {s['rough']:.2f} -> {t['rough']:.2f}, shots {s['shots']} -> {t['shots']}")
 
 
 if __name__ == "__main__":

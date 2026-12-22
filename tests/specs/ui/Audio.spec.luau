@@ -592,7 +592,7 @@ return function(t)
 			ui.scene.model:SetAttribute("Tune_turbo", 2)
 			ui.env.advance(1 / 60, 60)
 			expect(volumeOf(4)).toBeGreaterThan(stockVolume * 1.5) -- louder
-			expect(drive.Level).toBeGreaterThan(stockDrive + 0.2) -- raspier
+			expect(drive.Level).toBeGreaterThan(stockDrive + 0.2) -- more overdrive
 			expect(tone.HighGain - tone.MidGain).toBeGreaterThan(stockHigh + 5) -- brighter
 			expect(load.Frequency).toBeGreaterThan(stockHz * 2)
 			expect(engine.inductionHandle).toBeTruthy()
