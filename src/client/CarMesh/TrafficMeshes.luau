@@ -129,7 +129,9 @@ function TrafficMeshes.dress(
 		part.Color = Color3.fromRGB(242, 242, 236)
 		part.Material = Enum.Material.SmoothPlastic
 		part.CollisionGroup = GameConfig.CollisionGroups.Traffic
-		Labels.gui("Plate", Enum.NormalId.Front, plate, Color3.fromRGB(24, 34, 80), 60).Parent = part
+		local gui = Labels.gui("Plate", Enum.NormalId.Front, plate, Color3.fromRGB(24, 34, 80), 60)
+		Labels.fit(gui:FindFirstChild("Text") :: TextLabel, Labels.PLATE_CHARS, part.Size.X, part.Size.Y)
+		gui.Parent = part
 		table.insert(parts, part)
 		table.insert(offsets, quad.cframe * CFrame.new(0, 0, 0.025))
 	end

@@ -92,6 +92,21 @@ function Components.textStroke(parent: Instance, transparency: number?): UIStrok
 	})
 end
 
+-- Text that sits straight on the scene, without a surface behind it: a label
+-- with the dark outline of Theme.Outline (readable over a white sky).
+function Components.onScene(props: Props?): TextLabel
+	local label = Components.label(props)
+	make("UIStroke", {
+		Name = "Outline",
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Color = Color.Black,
+		Transparency = Theme.Outline.transparency,
+		Thickness = Theme.Outline.thickness,
+		Parent = label,
+	})
+	return label
+end
+
 -- Equal padding inside `parent`.
 function Components.padding(parent: Instance, x: number, y: number?): UIPadding
 	local vertical = y or x
@@ -189,16 +204,13 @@ function Components.screen(name: string, opts: Props?): (ScreenGui, Frame, UISca
 	return gui, root, scale
 end
 
--- Dark translucent glass panel: top-lit gradient fill, a thin rim brighter
--- at the top, 8 px corners. props.night = more opaque; props.hud = the
--- driving-HUD glass (Transparency.Hud, even fill: text over a bright sky);
--- props.gradient = false for a flat fill; props.radius overrides the corner.
+-- Flat near-black surface with small corners. Its rim is invisible until a
+-- caller lights it. props.night = more opaque; props.hud = the driving HUD's
+-- surface (Transparency.Hud); props.radius overrides the corner.
 function Components.panel(props: Props?): Frame
 	local options: Props = props or {}
 	local night = options.night
 	options.night = nil
-	local gradient = options.gradient ~= false
-	options.gradient = nil
 	local radius = options.radius
 	options.radius = nil
 	local hud = options.hud
@@ -215,17 +227,7 @@ function Components.panel(props: Props?): Frame
 		}, options)
 	)
 	Components.corner(frame, radius)
-	local rim = Components.stroke(frame)
-	if gradient then
-		make("UIGradient", { Rotation = 90, Transparency = Theme.Gradient.Rim, Parent = rim })
-		make("UIGradient", {
-			Rotation = 90,
-			Color = Theme.Gradient.Panel,
-			-- HUD glass stays even (text sits on it over a bright sky)
-			Transparency = if hud then NumberSequence.new(0) else NumberSequence.new(0, 0.06),
-			Parent = frame,
-		})
-	end
+	Components.stroke(frame)
 	return frame
 end
 
@@ -253,7 +255,7 @@ function Components.shadow(target: GuiObject, spread: number?, radius: number?):
 	return shadow
 end
 
--- The identity stripe: a thin red | white | blue lightbar rule.
+-- A thin red | white | blue rule, for things that are police lights.
 function Components.stripe(props: Props?): Frame
 	local frame = make(
 		"Frame",
@@ -288,10 +290,10 @@ function Components.label(props: Props?): TextLabel
 	)
 end
 
--- A heavy italic caps title (screen titles, panel headers).
+-- A bold caps title (screen titles, panel headers).
 function Components.title(props: Props?): TextLabel
 	return Components.label(merge({
-		FontFace = Theme.Font.HeadingHeavy,
+		FontFace = Theme.Font.HeadingUpright,
 		TextSize = Theme.TextSize.Title,
 		TextColor3 = Color.Text,
 	}, props))
@@ -308,8 +310,7 @@ end
 
 export type Chip = { frame: Frame, label: TextLabel, set: (text: string, color: Color3?) -> () }
 
--- A pill-shaped status chip: coloured fill at low alpha, coloured border,
--- upper-case label. `set` only writes when something changed.
+-- A small status chip: coloured fill at low alpha, upper-case label. `set` only writes when something changed.
 function Components.chip(props: Props?): Chip
 	local options: Props = props or {}
 	local color: Color3 = options.color or Color.Accent
@@ -326,9 +327,9 @@ function Components.chip(props: Props?): Chip
 			Size = UDim2.fromOffset(0, 26),
 		}, options)
 	)
-	Components.corner(frame, Theme.Radius.pill)
-	local border = Components.stroke(frame, color, 0.2)
-	Components.padding(frame, 11, 0)
+	Components.corner(frame, Theme.Radius.s)
+	local border = Components.stroke(frame, color, 1)
+	Components.padding(frame, 9, 0)
 	local label = Components.label({
 		Name = "Text",
 		Text = text,
@@ -356,7 +357,7 @@ end
 
 export type Bar = { frame: Frame, fill: Frame, set: (fraction: number, color: Color3?) -> (), value: () -> number }
 
--- Horizontal (default) or vertical progress bar with a lit fill. Writes only
+-- Horizontal (default) or vertical flat progress bar. Writes only
 -- when the displayed fraction moves by more than half a percent.
 function Components.bar(props: Props?): Bar
 	local options: Props = props or {}
@@ -387,11 +388,6 @@ function Components.bar(props: Props?): Bar
 		Parent = frame,
 	})
 	Components.corner(fill, radius)
-	make("UIGradient", {
-		Rotation = if vertical then 0 else 90,
-		Color = Theme.Gradient.Button,
-		Parent = fill,
-	})
 	local shown = 0
 	local shownColor = color
 	local function set(fraction: number, newColor: Color3?)
@@ -418,7 +414,7 @@ function Components.bar(props: Props?): Bar
 	}
 end
 
--- Key hint: a magenta pill with the binding text ("Q", "RB", "Shift").
+-- Key hint: a small grey key cap with the binding text ("Q", "RB", "Shift").
 -- Hidden when `text` is empty (touch).
 function Components.keyGlyph(props: Props?): (Frame, TextLabel)
 	local options: Props = props or {}
@@ -436,8 +432,8 @@ function Components.keyGlyph(props: Props?): (Frame, TextLabel)
 			Visible = text ~= "",
 		}, options)
 	)
-	Components.corner(frame, Theme.Radius.pill)
-	make("UIPadding", { PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7), Parent = frame })
+	Components.corner(frame, Theme.Radius.s)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = frame })
 	local label = Components.label({
 		Name = "Text",
 		Text = text,
@@ -494,10 +490,11 @@ function Components.hover(button: GuiButton, rim: UIStroke)
 	end)
 end
 
-export type ButtonStyle = "primary" | "go" | "secondary" | "ghost" | "outline" | "danger" | "success" | "money"
+export type ButtonStyle = "primary" | "go" | "secondary" | "ghost" | "outline" | "text" | "danger" | "success" | "money"
 
--- A TextButton in the kit's style: heavy italic caps label, selectable for
--- gamepad navigation, an optional key pill (`key = "E"`) on its left, a rim
+-- A TextButton in the kit's style: flat fill, bold caps label (heavy italic on
+-- the lime one), selectable for gamepad navigation, an optional key cap
+-- (`key = "E"`) on its left, a rim
 -- that lights up on hover / selection. Use `.Activated`.
 function Components.button(props: Props?): TextButton
 	local options: Props = props or {}
@@ -508,13 +505,16 @@ function Components.button(props: Props?): TextButton
 	local text: string = options.text or ""
 	options.text = nil
 	local fill = Theme.ButtonFill[style] or Theme.ButtonFill.secondary
-	local filled = style ~= "secondary" and style ~= "ghost" and style ~= "outline"
 	local button = make(
 		"TextButton",
 		merge({
 			AutoButtonColor = false,
 			BackgroundColor3 = fill,
-			BackgroundTransparency = if style == "ghost" then 0.45 elseif style == "outline" then 0.15 else 0.02,
+			BackgroundTransparency = if style == "text"
+				then 1
+				elseif style == "ghost" then 0.45
+				elseif style == "outline" then 0.15
+				else 0,
 			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(200, 44),
 			Text = "",
@@ -523,12 +523,7 @@ function Components.button(props: Props?): TextButton
 		}, options)
 	)
 	Components.corner(button, Theme.Radius.s)
-	local rim = if style == "outline"
-		then Components.stroke(button, Color.Outline, 0.15, 1.5)
-		else Components.stroke(button, Color.Stroke, if filled then 0.7 else 0.82)
-	if filled then
-		make("UIGradient", { Rotation = 90, Color = Theme.Gradient.Button, Parent = button })
-	end
+	local rim = Components.stroke(button, if style == "outline" then Color.Outline else Color.Stroke, 1)
 	make("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -542,7 +537,7 @@ function Components.button(props: Props?): TextButton
 	Components.label({
 		Name = "Label",
 		Text = text,
-		FontFace = Theme.Font.HeadingHeavy,
+		FontFace = if style == "go" then Theme.Font.Brand else Theme.Font.HeadingUpright,
 		TextSize = Theme.TextSize.Body,
 		TextColor3 = Theme.ButtonText[style] or Color.Text,
 		TextXAlignment = Enum.TextXAlignment.Center,

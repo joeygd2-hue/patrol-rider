@@ -17,9 +17,9 @@ return function(t)
 		Data.update(player, function(p)
 			p.xp = 1e6
 			p.credits = 1e6
-			p.items = { paint_black = true, kit_calipers = true }
+			p.items = { paint_white = true, kit_calipers = true }
 			local car = p.vehicles.sentinel
-			car.loadout = { paint = "paint_black" }
+			car.loadout = { paint = "paint_white" }
 			car.parts = { engine = 3, brakes = 2 }
 			car.tuning = { engine = 3 }
 			car.style = { caliper = "red", unit = "12" }
@@ -66,12 +66,12 @@ return function(t)
 			expect(BuildCode.clean({ vehicleId = "a b" })).toBeNil()
 			expect(BuildCode.clean({
 				vehicleId = "dart",
-				loadout = { paint = "paint_black", [3] = "x", tint = "no spaces" },
+				loadout = { paint = "paint_white", [3] = "x", tint = "no spaces" },
 				tuning = { engine = 9, junk = 1 },
 				style = { paint = "zzz", unit = "77" },
 			})).toEqual({
 				vehicleId = "dart",
-				loadout = { paint = "paint_black" },
+				loadout = { paint = "paint_white" },
 				tuning = { engine = 4 },
 				style = { unit = "77" },
 			})
@@ -92,7 +92,7 @@ return function(t)
 			end)
 			expect((call("LoadBuild", player, "sentinel", 1))).toBe(true)
 			expect(car().tuning).toEqual({ engine = 3 })
-			expect(car().loadout.paint).toBe("paint_black")
+			expect(car().loadout.paint).toBe("paint_white")
 			expect(car().style).toEqual({ caliper = "red", unit = "12" })
 			expect(select(2, call("RenameBuild", player, "sentinel", 1, "Day"))).toBe("Day")
 			expect(car().builds[1].name).toBe("Day")
@@ -123,7 +123,7 @@ return function(t)
 			end)
 			expect((call("LoadBuild", player, "sentinel", 1))).toBe(true)
 			expect(car().tuning).toEqual({ engine = 1 })
-			expect(car().loadout.paint).toBe("paint_white")
+			expect(car().loadout.paint).toBe("paint_black")
 			expect(car().style).toEqual({ unit = "12" })
 			expect(Data.getProfile(player).credits).toBe(1e6)
 		end)
@@ -160,13 +160,13 @@ return function(t)
 			local Tuning = world.shared("Config/Tuning")
 			local tier = world.shared("Config/VehicleCatalog").get("sentinel").tier
 			local price = Tuning.price("engine", 3, tier)
-				+ world.shared("Config/Customization").getItem("paint_black").price
+				+ world.shared("Config/Customization").getItem("paint_white").price
 				+ world.shared("Config/VehicleStyle").getKit("kit_calipers").price
 			expect((call("ApplyBuild", other, "sentinel", build.source, true))).toBe(true)
 			expect(Data.getProfile(other).credits).toBe(1e6 - price)
 			expect(car(other).parts.engine).toBe(3)
 			expect(car(other).tuning).toEqual({ engine = 3 })
-			expect(car(other).loadout.paint).toBe("paint_black")
+			expect(car(other).loadout.paint).toBe("paint_white")
 			expect(Data.getProfile(other).items.kit_calipers).toBe(true)
 		end)
 

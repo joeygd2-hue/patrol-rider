@@ -288,6 +288,42 @@ return function(t)
 			expect(IncidentService.getActiveFor(player)).toBeNil()
 		end)
 
+		t.it("accepts a radar lock as evidence when the driver brakes for the patrol car", function()
+			bootWorld()
+			local player = officer("Radar", 880, 2)
+			local carId = TrafficService.spawnSuspect({ near = Vector3.new(900, 0, -4800), minDistance = 200 })
+			local car = TrafficService.getCar(carId)
+			car.override = { speedFactor = 1.6 }
+			for _ = 1, 120 do
+				env.advance(0.1, 1)
+				if car.speed > car.speedLimit + 20 then
+					break
+				end
+			end
+			place(player, carId, 80)
+			local _, locked = env.invokeRemote("RadarLock", player, carId, "front")
+			expect(locked).toBe(true)
+			car.override = { speedFactor = 0.8 }
+			for _ = 1, 100 do
+				env.advance(0.1, 1)
+				if car.speed < car.speedLimit then
+					break
+				end
+			end
+			expect(car.speed).toBeLessThan(car.speedLimit + 1)
+			place(player, carId, 50)
+			local _, accepted = env.invokeRemote("InitiateStop", player, carId)
+			expect(accepted).toBe(true)
+			-- an old reading, or somebody else's, is no evidence
+			local other = officer("Rookie", 881, 2)
+			local second = TrafficService.spawnSuspect({ near = Vector3.new(1800, 0, -4800), minDistance = 200 })
+			env.advance(0.1, 5)
+			place(other, second, 50)
+			local _, refused, code = env.invokeRemote("InitiateStop", other, second)
+			expect(refused).toBe(false)
+			expect(code).toBe("not_violator")
+		end)
+
 		t.it("always makes an officer's first stop flee, and validates a speeder", function()
 			bootWorld()
 			for index = 1, 3 do
@@ -298,7 +334,13 @@ return function(t)
 					TrafficService.spawnSuspect({ near = Vector3.new(index * 900, 0, -4800), minDistance = 200 })
 				local car = TrafficService.getCar(carId)
 				car.override = { speedFactor = 1.6 }
-				env.advance(0.1, 20) -- up to speed: a real speeder
+				-- up to speed: a real speeder
+				for _ = 1, 120 do
+					env.advance(0.1, 1)
+					if car.speed > car.speedLimit + 20 then
+						break
+					end
+				end
 				place(player, carId, 50)
 				local ok, accepted, id = env.invokeRemote("InitiateStop", player, carId)
 				expect(ok).toBe(true)
@@ -324,9 +366,12 @@ return function(t)
 			local result = PursuitLogic.initiate(record.state, 951, { forceComply = true })
 			expect(result).toBe("comply")
 			local creditsBefore = DataService.getProfile(player).credits
-			for _ = 1, 40 do
+			for _ = 1, 100 do
 				place(player, record.carId, 35)
 				env.advance(0.05, 2)
+				if record.state.stop and record.state.stop.ready then
+					break
+				end
 			end
 			expect(TrafficService.getCar(record.carId).pulledOver).toBe(true)
 			expect(record.state.stop.ready).toBe(true)

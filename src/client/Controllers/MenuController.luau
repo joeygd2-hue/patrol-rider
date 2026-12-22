@@ -3,13 +3,18 @@
 	MenuController — main menu, pause menu and the career file.
 
 		main menu    on join (unless GameConfig.Debug.SkipMenu), over the live
-		             car scene (UI/MenuScene: the active car at headquarters,
-		             slow low orbit, depth of field): SETTINGS, CAREER, GARAGE
+		             car scene (UI/MenuScene: the active car on the staging
+		             area, the skyline behind it): SETTINGS, CAREER, GARAGE
 		             and the lime PATROL (deploys the active vehicle through
 		             RequestDeploy) along the bottom; DAILY, MODES, SQUAD links
 		             and the officer card (rank, XP, credits, vehicle) top right
 		pause menu   the Menu action (Tab) while driving: STATION (RequestDespawn),
 		             SETTINGS, CAREER, GARAGE, RESUME; the same links
+
+	The loading screen (src/first) stays up until the menu's picture is
+	complete (UI/SceneReady), and every trip between menu and road goes through
+	black (UI/Transition): the player never sees a car, a camera or a street
+	jump into place.
 
 	The menu camera skips its writes while the Workspace attribute
 	DebugFreeCamera is true (Studio screenshots).
@@ -31,6 +36,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,9 +44,11 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameConfig = require(Shared.Config.GameConfig)
+local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
 local RankMath = require(Shared.Progression.RankMath)
 local Types = require(Shared.Types)
+local Staging = require(Shared.World.Build.Staging)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local WorldData = require(Shared.World.WorldData)
 
@@ -51,7 +59,10 @@ local ControlsView = require(UI.ControlsView)
 local Format = require(UI.Format)
 local MenuScene = require(UI.MenuScene)
 local MenuViews = require(UI.MenuViews)
+local RoadEntry = require(UI.RoadEntry)
+local SceneReady = require(UI.SceneReady)
 local Theme = require(UI.Theme)
+local Transition = require(UI.Transition)
 
 local ActivityUiController = require(script.Parent.ActivityUiController)
 local AudioController = require(script.Parent.AudioController)
@@ -69,9 +80,12 @@ local SquadUiController = require(script.Parent.SquadUiController)
 local VehicleController = require(script.Parent.VehicleController)
 
 local MenuController = { Priority = 90 }
+local log = Log.scope("MenuController")
 
 MenuController.CAMERA_BINDING = "PatrolriderMenuCamera"
 MenuController.READY_ATTRIBUTE = "PatrolriderUiReady" -- read by src/first/LoadingScreen
+MenuController.READY_TIMEOUT = 16 -- seconds after the city is built before the menu shows whatever there is
+MenuController.STATION_TIMEOUT = 8 -- seconds of black on the way back to the menu, at most
 
 local Color = Theme.Color
 
@@ -112,15 +126,12 @@ end
 -- Cinematic camera
 --------------------------------------------------------------------------
 
-local function headquarters(): CFrame
+-- Where the menu's car stands.
+local function showSpot(): CFrame
 	local plan = WorldData.get().plan
-	for _, spawn in plan.spawns do
-		if spawn.kind == "HQ" then
-			return spawn.cframe
-		end
-	end
+	local spot = Staging.show(plan)
 	local first = plan.spawns[1]
-	return if first then first.cframe else CFrame.new()
+	return spot or (if first then first.cframe else CFrame.new())
 end
 
 local orbitCentre: Vector3? = nil
@@ -157,7 +168,7 @@ local function showScene()
 		return
 	end
 	sceneTried = key
-	MenuScene.show(def, owned.loadout, owned.plate, headquarters(), owned.style)
+	MenuScene.show(def, owned.loadout, owned.plate, showSpot(), owned.style)
 end
 
 local PAGES =
@@ -176,19 +187,39 @@ local function renderCamera(dt: number)
 		return -- Studio free camera: leave the camera to the screenshot tool
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
-	local carCentre = MenuScene.centre()
-	if carCentre then
-		camera.CFrame = MenuScene.pose(carCentre, orbitAngle)
+	local carCentre, view = MenuScene.centre(), MenuScene.view(orbitAngle)
+	if carCentre and view then
+		camera.CFrame = view
 		camera.Focus = CFrame.new(carCentre)
 		return
 	end
 	local centre = orbitCentre
 	if not centre then
-		centre = headquarters().Position
+		centre = showSpot().Position
 		orbitCentre = centre
 	end
 	camera.CFrame = MenuController.orbitPose(centre :: Vector3, orbitAngle)
 	camera.Focus = CFrame.new(centre :: Vector3)
+end
+
+-- The character waits on the staging area while the menu is open: without
+-- this, WASD and Space walk it into the picture.
+local HOLD = "PatrolriderMenuHold"
+local MOVES = {
+	Enum.PlayerActions.CharacterForward,
+	Enum.PlayerActions.CharacterBackward,
+	Enum.PlayerActions.CharacterLeft,
+	Enum.PlayerActions.CharacterRight,
+	Enum.PlayerActions.CharacterJump,
+}
+local function holdCharacter(hold: boolean)
+	if hold then
+		ContextActionService:BindActionAtPriority(HOLD, function()
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value, table.unpack(MOVES))
+	else
+		ContextActionService:UnbindAction(HOLD)
+	end
 end
 
 local function setCamera(active: boolean)
@@ -196,6 +227,7 @@ local function setCamera(active: boolean)
 		return
 	end
 	cameraBound = active
+	holdCharacter(active)
 	if active then
 		RunService:BindToRenderStep(MenuController.CAMERA_BINDING, Enum.RenderPriority.Camera.Value + 2, renderCamera)
 	else
@@ -414,24 +446,25 @@ function MenuController.deploy()
 		local bootError = ReplicatedStorage:GetAttribute(GameConfig.BootErrorAttribute)
 		view.status.Text = if type(bootError) == "string"
 			then "Server error (" .. bootError .. "): the deploy may not finish."
-			else "Heading out of Meridian HQ..."
+			else "Heading out..."
 	end
 	AudioController.playUi("confirm")
 	task.spawn(function()
-		local ok, accepted, errorCode = Net.call("RequestDeploy", profile.activeVehicle)
-		deploying = false
-		local statusView = main
-		if ok and accepted == true then
-			if statusView then
-				statusView.status.Text = ""
+		local accepted, errorCode = RoadEntry.go(function()
+			local ok, answer, problem = Net.call("RequestDeploy", profile.activeVehicle)
+			return ok and answer == true, problem
+		end, function()
+			deploying = false
+			if main then
+				main.status.Text = ""
 			end
 			MenuScene.clear()
-			if not driving() then
-				-- the seat arrives with replication; Entered closes the menu
-				state = "hidden"
-				apply()
-			end
-		else
+			state = "hidden"
+			apply()
+		end)
+		deploying = false
+		local statusView = main
+		if not accepted then
 			AudioController.playUi("error")
 			if statusView then
 				local bootError = ReplicatedStorage:GetAttribute(GameConfig.BootErrorAttribute)
@@ -443,6 +476,39 @@ function MenuController.deploy()
 			layoutButtons()
 		end
 	end)
+end
+
+-- Back from the road to the menu, behind black until its picture stands.
+local function returnToStation()
+	Transition.cover()
+	Net.fire("RequestDespawn")
+	state = "main"
+	apply()
+	local waited = 0
+	while (driving() or SceneReady.missing()) and waited < MenuController.STATION_TIMEOUT do
+		waited += task.wait(0.1)
+	end
+	Transition.reveal()
+end
+
+-- Tells the loading screen (src/first) when the menu's picture is complete.
+local function announceReady(player: Player)
+	local built: number? = nil
+	while state == "main" and not driving() do
+		local missing = SceneReady.missing()
+		if not missing then
+			break
+		end
+		if not built and workspace:GetAttribute(GameConfig.WorldAttributes.Ready) == true then
+			built = os.clock()
+		end
+		if built and os.clock() - built > MenuController.READY_TIMEOUT then
+			log.warn("menu shown without its %s after %d s", missing, MenuController.READY_TIMEOUT)
+			break
+		end
+		task.wait(0.1)
+	end
+	player:SetAttribute(MenuController.READY_ATTRIBUTE, true)
 end
 
 local function ownVehicleExists(): boolean
@@ -498,9 +564,7 @@ function MenuController.Start(_self: any)
 	view.buttons.Squad.Activated:Connect(openSquad)
 	view.buttons.Station.Activated:Connect(function()
 		AudioController.playUi("confirm")
-		Net.fire("RequestDespawn")
-		state = "main"
-		apply()
+		task.spawn(returnToStation)
 	end)
 	local page = career :: MenuViews.Shell
 	page.back.Activated:Connect(backToMenu)
@@ -577,10 +641,9 @@ function MenuController.Start(_self: any)
 	if not GameConfig.Debug.SkipMenu and not driving() then
 		MenuController.open("main")
 	end
-	-- tells the ReplicatedFirst loading screen (src/first) that the client UI is up
 	local player = Players.LocalPlayer
 	if player then
-		player:SetAttribute(MenuController.READY_ATTRIBUTE, true)
+		task.spawn(announceReady, player)
 	end
 end
 

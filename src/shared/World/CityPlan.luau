@@ -14,7 +14,7 @@
 	    Meridian Highway Patrol headquarters, and the Proving Grounds circuit.
 
 	The street network is fixed by design; the seed varies buildings and
-	signal offsets. `plan.spawns[1]` is the headquarters spawn.
+	signal offsets. `plan.spawns[1]` is the staging area's front bay.
 ]]
 
 local CityLayout = require(script.Parent.Plan.CityLayout)
@@ -23,6 +23,7 @@ local Parcels = require(script.Parent.Plan.Parcels)
 local PlanContext = require(script.Parent.Plan.PlanContext)
 local PlanTypes = require(script.Parent.PlanTypes)
 local Rng = require(script.Parent.Parent.Core.Rng)
+local Staging = require(script.Parent.Build.Staging)
 local WorldConfig = require(script.Parent.Parent.Config.WorldConfig)
 
 type Plan = PlanTypes.Plan
@@ -150,6 +151,20 @@ function CityPlan.generate(seed: number): Plan
 		table.insert(plan.spawns, entry)
 	end
 
+	-- Staging area: every player's start -----------------------------------
+	local padCentre, padSize, padTurn = Staging.place(highway.positionAt)
+	block(Staging.KIND, ctx:districtAt(padCentre), padCentre, padSize, padTurn)
+	for index, start in Staging.starts(plan.blocks[#plan.blocks]) do
+		local name = WorldConfig.Staging.name
+		spawn(
+			if index == 1 then "start" else `start_{index}`,
+			if index == 1 then name else `{name} {index}`,
+			Staging.KIND,
+			start
+		)
+	end
+	poi("staging", "Parking", WorldConfig.Staging.name, plan.spawns[1].cframe)
+
 	-- Headquarters, civic landmarks --------------------------------------
 	local hq = CityPlan.Hq
 	block("HQ", "Civic Center", hq.main.center, hq.main.size, hq.main.rotation)
@@ -211,7 +226,7 @@ function CityPlan.generate(seed: number): Plan
 	-- Highway: rest areas, shoulder spawns, speed trap spots -------------
 	local L = highway.length
 	local laneCount = WorldConfig.Highway.lanes
-	local shoulderOffset = WorldConfig.Highway.medianHalf + laneCount * WorldConfig.LaneWidth + 4
+	local shoulderOffset = WorldConfig.Highway.medianHalf + laneCount * WorldConfig.Highway.laneWidth + 4
 	for index, rest in highway.restAreas do
 		local mid = (rest.u0 + rest.u1) / 2
 		local lotOffset = WorldConfig.Highway.restOffset + 70

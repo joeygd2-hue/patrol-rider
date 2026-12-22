@@ -12,6 +12,7 @@ A known place needs no photo: ('at', (row, p), (x, y, z)), None = free. For the 
 Only the distance across a line counts, a point may slide along it. Everything the photos do not show keeps the shape of the tables:
 the correction is kept smooth, so the tables only have to be roughly right (within 60 mm). With `FAIR = 4` (mm) in the car file the
 surface itself is kept free of dents as well: curvature may change only slowly along a panel, up to the next crease. Prints the remaining error per line.
+`FIT = dict(smooth=2, keep=30)` in the car file asks for a calmer surface (defaults 6 and 60): large plain panels show every small wave.
 """
 import importlib, os, sys
 import numpy as np
@@ -122,6 +123,6 @@ class Fit:
 
 
 if __name__ == '__main__':
-    car = sys.argv[1]; sys.path[:0] = [HERE, os.path.join(HERE, 'cars')]; mod = importlib.import_module(car); c = mod.cage(fitted=False); f = Fit(c, cameras(f'{HERE}/cars/{car}_cams.json'), mod.TRACE, getattr(mod, 'FAIR', 0)); before = f.rows(c.P); P, after = f.solve(int(sys.argv[2]) if len(sys.argv) > 2 else 14)
+    car = sys.argv[1]; sys.path[:0] = [HERE, os.path.join(HERE, 'cars')]; mod = importlib.import_module(car); c = mod.cage(fitted=False); f = Fit(c, cameras(f'{HERE}/cars/{car}_cams.json'), mod.TRACE, getattr(mod, 'FAIR', 0)); before = f.rows(c.P); P, after = f.solve(int(sys.argv[2]) if len(sys.argv) > 2 else 14, **getattr(mod, 'FIT', {}))
     for t, (v, what, *_) in enumerate(mod.TRACE): a, b = [np.abs([q[2] for q in m if q[4] == t]) for m in (before, after)]; print(f'{v or "":3s}{str(what):24s} {len(b):3d} points  mean {a.mean() if len(a) else np.nan:5.0f} -> {b.mean() if len(b) else np.nan:4.1f} mm   worst {b.max() if len(b) else np.nan:4.0f}')
     d = np.linalg.norm(P - c.P, axis=1); print('moved: median', d.mean().round(1), 'most', np.sort(d)[-4:].round(), ' all lines: median error', np.median(np.abs([q[2] for q in after])).round(1), 'mm'); c.save(car, P)

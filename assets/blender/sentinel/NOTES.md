@@ -1,30 +1,42 @@
-# Sentinel patrol sedan (mesh contract v1)
+# Sentinel patrol sedan (mesh, contract v1.1)
 
-Original design by the local session, 2026-12-22. No third-party base mesh, no real make copied.
-Built procedurally: `blender -b --factory-startup -P assets/blender/sentinel/build_sentinel.py`
-writes `sentinel.blend` here and `assets/export/sentinel/sentinel.glb` and `.fbx`.
+Original design, full-size sedan class. Built by code: `assets/blender/meshbuilder.py` (generic car
+generator) + `assets/blender/sentinel/build_sentinel.py` (the Sentinel's curves and details).
+
+    blender -b --factory-startup -P assets/blender/sentinel/build_sentinel.py
+
+Outputs: `sentinel.blend` here, `assets/export/sentinel/sentinel.glb` and `.fbx`.
+Previews: `assets/previews/sentinel_*.jpg` (front, front34, side, rear34, rear, chase). The previews
+paint doors and roof white and the rest black; the exported panels are all plain white.
+
+## State (2026-12-22, v3)
 
 | Item | Value |
 |---|---|
-| Size (studs) | 6.96 wide (mirrors included), 18.75 long, 5.21 high. Target 6.8 x 18.6 x 5.2, all within 3 % |
-| Wheelbase, track, wheel radius | 10.6, 5.7, 1.2 (wheel empties at ride height) |
-| Axes in Blender | Faces +Y, left is -X, up +Z. Standard Y-up conversion gives Roblox forward -Z, left -X |
-| Triangles | Body 5,490, Trim 1,928 (body + trim 7,418 of 12,000), Interior 3,206 of 6,000, Wheel 768 of 1,500, Glass 96, twelve lamps 16 each, four quads 2 each. Total 11,688 |
-| Mesh objects | 21 (limit 30): Body, Trim, Glass, Interior, Wheel, 12 lamps, PlateFront, PlateRear, ClusterScreen, DashScreen |
-| Empties | WheelFL, WheelFR, WheelRL, WheelRR, SeatDriver, LightbarMount |
-| Colour | Vertex colours (attribute `Col`), no textures yet |
-| LOD | Not made yet |
+| Size (x, y, z) | 6.95 x 18.49 x 5.16 studs (target 6.8 x 18.6 x 5.2, all within 3 %) |
+| Paint panels | `Body`, `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`, `Body_front`, `Body_rear`, `Body_mirror`: 5,026 triangles, white vertex colours |
+| `Trim` | 4,564 triangles (cladding, shut lines, window surround, grille, lamp housings, liners, push bar, exhausts, handles, wipers, antennas, spotlight) |
+| Body + trim | 9,590 (budget 12,000) |
+| `Glass` | 468, recessed 0.03 studs with a black reveal |
+| `Interior` | 4,082 (budget 6,000) |
+| `Wheel` | 892 (budget 1,500) |
+| Lamps | 12 thin lens strips, 12 triangles each, inside recessed housings |
+| Visual parts | 27 (limit 30) |
+| Roof underside above the driver | 5.03 studs (asked: 5.0) |
 
-Colour scheme, baked in vertex colours on `Body`
-- Doors, roof and A/C pillars are white (1, 1, 1): the part colour tints them, so paint choices apply there.
-- Hood, trunk, fenders, lower cladding, B-pillar and window frames are fixed black: the classic two-tone
-  patrol look. If full-body paint is wanted, rebuild with `BLACK = PAINT` in the script.
+## What changed from v2 (the cloud session's list)
 
-Lamps are thin strips that follow the body surface: a full-width rear light bar (TailL, TailR), brake
-strips below it, reverse lamps inboard, amber indicators at the corners, slim head lamps with an amber
-strip under them.
+1. Body lines: a shoulder ledge from head lamp to tail lamp, a tucked-under lower door crease,
+   bumpers that step out in the side view, flared wheel arches with a lip.
+2. Rear: recessed full-width lamp housing, trunk shut lines, plate recess, dark diffuser with fins,
+   two exhaust tips set into it, a lip on the trunk edge.
+3. Greenhouse: curved roof line, slimmer A-pillars, raked glass, black window surround and B-pillar.
+4. Normals come from the surface itself, so the roof no longer smudges.
+5. Mirrors with stalks and glass, wipers, recessed door handles, two antennas, push bar, spotlight.
 
-Known gaps for the next pass: no LOD, no textures or SurfaceAppearance, simple greenhouse (flat glass
-panels), no separate lightbar or push bar meshes, interior is basic.
+## Not done
 
-Previews: `assets/previews/sentinel_front34.jpg`, `_rear34.jpg`, `_side.jpg`, `_chase.jpg`.
+- Not imported into Studio yet: model upload waits on the owner switching on asset permissions.
+- No UVs and no textures. Paint is vertex colour x part colour.
+- No lower LOD mesh; Roblox's automatic level of detail is the plan unless it looks bad.
+- The mirrors make the width 6.95. A wider mirror would fail the 3 % size check.

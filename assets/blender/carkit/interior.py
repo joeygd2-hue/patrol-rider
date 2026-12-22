@@ -89,6 +89,7 @@ class Cabin:
     dash, bulkhead = None, False                                           # function(cabin) -> parts of this car's own dashboard; wall below the parcel shelf
     lining_error = 0.0                                                     # mm: coarser inside skin (saves 1,000 triangles at 2.0)
     lever_at = None                                                        # hinge of a console lever, None = beside the armrest
+    visor = (-26, 128, 160, 78, 14)                                        # sun visors: below and behind the header point, depth, tilt, thickness; low roofs need them flat against the lining
     cargo, load_y = 0, 740                                                 # utilities: z of the inner tailgate (0 = none), height of the loading floor
 
     def __init__(self, **k):
@@ -308,7 +309,8 @@ def overhead(c, y, z):
     """Rear-view mirror, roof console, sun visors. (y, z) is the header point at the centre of the windscreen."""
     out = [sweep([(0, y - 14, z + 26), (0, y - 60, z + 58), (0, y - 78, z + 74)], [(-9, -7), (9, -7), (9, 7), (-9, 7)]).color(rgb(LOW)), plate(rrect(238, 62, 24, 4), 24, (0, y - 88, z + 92), facing(-8, -12), (14, 14, 16), 4), quad(222, 48, np.add((0, y - 88, z + 92), facing(-8, -12) @ (0, 0, 1)), facing(-8, -12)).color(rgb((126, 138, 150)))]
     out.append(plate(rrect(210, 190, 26, 3), 26, (0, y - 14, z + 190), rot('x', 84), (34, 34, 37), 6))
-    for s in (-1, 1): out.append(plate(rrect(390, 160, 24, 3), 14, (s * 350, y - 26, z + 128), rot('x', 78), (46, 46, 49), 4)); out.append(box((36, 5, 20), (s * 52, y - 30, z + 120), 2).color(rgb((230, 214, 170))))
+    dy, dz, deep, tilt, thick = c.visor
+    for s in (-1, 1): out.append(plate(rrect(390, deep, 24, 3), thick, (s * 350, y + dy, z + dz), rot('x', tilt), (46, 46, 49), 4)); out.append(box((36, 5, 20), (s * 52, y - 30, z + 120), 2).color(rgb((230, 214, 170))))
     return out
 
 

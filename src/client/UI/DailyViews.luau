@@ -153,7 +153,7 @@ local function card(parent: Instance, index: number): Card
 	local stamp = Components.label({
 		Name = "Stamp",
 		Text = "CLAIMED",
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Heading,
 		TextColor3 = Theme.readable(Color.Money),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -236,7 +236,7 @@ local function streakStrip(parent: Instance): (TextLabel, TextLabel, { Pip })
 	local title = Components.label({
 		Name = "StreakTitle",
 		Text = "DUTY STREAK",
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = Theme.TextSize.Heading,
 		Size = UDim2.new(0.3, 0, 0, 34),
 		Parent = strip,

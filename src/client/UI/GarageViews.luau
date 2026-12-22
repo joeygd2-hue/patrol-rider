@@ -300,7 +300,7 @@ function GarageViews.build(parent: Instance, vehicleIds: { string }, tierNames: 
 	local name = Components.label({
 		Name = "VehicleName",
 		Text = "",
-		FontFace = Theme.Font.Brand,
+		FontFace = Theme.Font.HeadingHeavy,
 		TextSize = 28,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, -168, 0, 36),

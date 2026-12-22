@@ -154,7 +154,7 @@ local modes: { ModeDef } = {
 		reward = { credits = 0, xp = 0 }, -- first completion pays Economy.Tutorial via ProgressService
 		rewardCooldown = 0,
 		busy = true,
-		variants = { { id = "academy", title = "Academy", description = "The first shift.", spawn = "hq" } },
+		variants = { { id = "academy", title = "Academy", description = "The first shift.", spawn = "start" } },
 	},
 	{
 		id = "timeattack",

@@ -17,7 +17,9 @@ return function(t)
 			expect(WorldService.isReady()).toBe(false)
 			local world = env.workspace:FindFirstChild("World")
 			expect(world).toBeTruthy()
-			-- the headquarters spawn exists from the first frames
+			-- the character spawn exists from the first frames, and clients can read the progress
+			expect(env.workspace:GetAttribute("WorldReady")).toBe(false)
+			expect(env.workspace:GetAttribute("WorldProgress")).toBeLessThan(0.5)
 			local spawnFound = false
 			for _, descendant in world:GetDescendants() do
 				if descendant:IsA("SpawnLocation") then
@@ -34,6 +36,8 @@ return function(t)
 			print(string.format("world ready after %d frames", frames))
 			expect(WorldService.isReady()).toBe(true)
 			expect(fired).toBe(1)
+			expect(env.workspace:GetAttribute("WorldReady")).toBe(true)
+			expect(env.workspace:GetAttribute("WorldProgress")).toBe(1)
 			expect(frames).toBeGreaterThan(20) -- really chunked
 			local stats = WorldService.getBuildStats()
 			expect(stats.Roads).toBeGreaterThan(0)
@@ -105,17 +109,18 @@ return function(t)
 			local Enum = env.roblox.Enum
 			WorldService:Init()
 			local lighting = env.game:GetService("Lighting")
-			-- night key: the sodium wash (WorldConfig.NightLook)
+			-- night key: the lamps light the road (WorldConfig.NightLook)
 			local look = env.require("ReplicatedStorage/Shared/Config/WorldConfig").NightLook
 			expect(lighting.Brightness).toBeNear(look.moonBrightness, 1e-6)
 			expect(lighting.EnvironmentSpecularScale).toBe(1)
 			expect(lighting.EnvironmentDiffuseScale).toBeNear(look.skyDiffuse, 1e-6)
 			expect(lighting.ExposureCompensation).toBeNear(look.exposure, 1e-6)
 			expect(lighting.OutdoorAmbient.B).toBeNear(look.outdoorAmbient.B, 1e-4)
-			-- warm wash: red > green > blue, bright enough to read the road unlit
-			expect(lighting.OutdoorAmbient.R).toBeGreaterThan(lighting.OutdoorAmbient.G)
-			expect(lighting.OutdoorAmbient.G).toBeGreaterThan(lighting.OutdoorAmbient.B)
-			expect(lighting.OutdoorAmbient.R * 255).toBeGreaterThan(120)
+			-- a dark, near-neutral wash (measured in Studio, 2026-12-22): the
+			-- colour comes from the lamps, a brighter wash turned the night grey
+			local wash = lighting.OutdoorAmbient
+			expect(math.max(wash.R, wash.G, wash.B) * 255).toBeBetween(40, 90)
+			expect((math.max(wash.R, wash.G, wash.B) - math.min(wash.R, wash.G, wash.B)) * 255).toBeLessThan(12)
 			local atmosphere = lighting.Atmosphere
 			expect(atmosphere.Density).toBeNear(look.hazeDensity, 1e-6)
 			expect(atmosphere.Offset).toBeNear(look.hazeOffset, 1e-6)
@@ -152,11 +157,12 @@ return function(t)
 			expect(late.FrustumStreaming).toBe(Automatic)
 		end)
 
-		t.it("returns spawns by id with the headquarters as default", function()
+		t.it("returns spawns by id with the staging area as default", function()
 			local env = t.newEnv({ side = "server" })
 			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
-			expect(WorldService.getSpawn().kind).toBe("HQ")
-			expect(WorldService.getSpawn("nope").id).toBe("hq")
+			expect(WorldService.getSpawn().kind).toBe("Staging")
+			expect(WorldService.getSpawn("nope").id).toBe("start")
+			expect(WorldService.getSpawn("hq").kind).toBe("HQ")
 			expect(WorldService.getSpawn("proving_grounds").kind).toBe("TestTrack")
 			expect(#WorldService.getSpawns()).toBeGreaterThan(8)
 		end)

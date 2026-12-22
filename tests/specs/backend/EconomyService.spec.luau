@@ -162,22 +162,22 @@ return function(t)
 				profile.credits = 700
 			end)
 			local delivered = 0
-			local code = Economy.purchase(player, 800, "item", "paint_black", function()
+			local code = Economy.purchase(player, 800, "item", "paint_white", function()
 				delivered += 1
 			end)
 			expect(code).toBe("insufficient_funds")
 			expect(delivered).toBe(0)
-			code = Economy.purchase(player, 500, "item", "paint_black", function(profile)
-				profile.items.paint_black = true
+			code = Economy.purchase(player, 500, "item", "paint_white", function(profile)
+				profile.items.paint_white = true
 				delivered += 1
 			end)
 			expect(code).toBeNil()
 			expect(delivered).toBe(1)
 			expect(Data.getProfile(player).credits).toBe(200)
-			expect(Data.getProfile(player).items.paint_black).toBe(true)
+			expect(Data.getProfile(player).items.paint_white).toBe(true)
 			local sink = env.services.analytics.calls("LogEconomyEvent")
 			expect(sink[#sink].transactionType).toBe("Shop")
-			expect(sink[#sink].itemSku).toBe("paint_black")
+			expect(sink[#sink].itemSku).toBe("paint_white")
 			expect(sink[#sink].endingBalance).toBe(200)
 		end)
 	end)

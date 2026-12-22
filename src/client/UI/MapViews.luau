@@ -3,7 +3,7 @@
 	MapViews — the full-screen city map (MapUiController fills it):
 
 		backdrop    near-opaque night scrim over the whole screen
-		header      MERIDIAN in heavy italic over the lightbar stripe, the
+		header      MERIDIAN, the
 		            district you are in, and the close hint (key pill)
 		map         the whole city fitted into the left of the screen: district
 		            washes tinted by kind with their names, every road (built
@@ -107,7 +107,6 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 		Size = UDim2.fromOffset(400, 40),
 		Parent = frame,
 	})
-	Components.stripe({ Position = UDim2.fromOffset(m + 10, m + 38), Size = UDim2.fromOffset(160, 3), Parent = frame })
 	local where = Components.label({
 		Name = "Where",
 		Text = "",
@@ -138,7 +137,6 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 		Name = "Area",
 		Position = UDim2.fromOffset(m, m + MapViews.HEADER),
 		Size = UDim2.fromOffset(areaW, areaH),
-		gradient = false,
 		hud = true,
 		Parent = frame,
 	})

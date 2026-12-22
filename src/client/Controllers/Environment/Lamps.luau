@@ -5,9 +5,8 @@
 
 	  * lenses glow (Neon, lens colour per kind) while it is night;
 	  * only the nearest WorldConfig.Lights.maxActive SpotLights within
-	    maxDistance of the camera are enabled (none on graphicsLow): the warm
-	    night wash (WorldConfig.NightLook) already lights the road, these add
-	    soft pools near the car;
+	    maxDistance ahead of the camera are enabled (lowMaxActive on
+	    graphicsLow); lamps further than `behind` studs behind it stay off;
 	  * tunnel PointLights: the nearest Tunnel.maxLights within lightDistance,
 	    at any hour (Tunnel.lowMaxLights on graphicsLow).
 
@@ -18,6 +17,36 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Shared").Config.WorldConfig)
+
+-- The dark housing over a lens and the arm to its pole (World/Props/
+-- StreetLights). Client parts, so two thousand of them do not count against
+-- the replicated world; they hang on the lens and leave with it.
+local function dress(head: BasePart, arm: Vector3)
+	local function piece(name: string, size: Vector3, cframe: CFrame, color: Color3)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.CFrame = cframe
+		part.Color = color
+		part.Material = Enum.Material.Metal
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Parent = head
+	end
+	local colors = WorldConfig.Colors
+	local top = head.CFrame.Position + arm
+	local tip = Vector3.new(head.CFrame.Position.X, top.Y, head.CFrame.Position.Z)
+	piece(
+		"LampHousing",
+		head.Size + Vector3.new(0.2, 0.15, 0.2),
+		head.CFrame * CFrame.new(0, 0.4, 0),
+		colors.LampHousing
+	)
+	piece("LightArm", Vector3.new(0.5, 0.5, (tip - top).Magnitude), CFrame.lookAt((tip + top) / 2, tip), colors.Metal)
+end
 
 -- A street-light lens; `position` is cached (anchored), `mark` = last cull
 -- pass that selected it.
@@ -101,6 +130,10 @@ function Lamps.track(head: Instance)
 		light.Enabled = false -- the next cull pass enables it when it is among the nearest
 	end
 	applyLightSettings(lamp)
+	local arm = head:GetAttribute("Arm")
+	if typeof(arm) == "Vector3" and not head:FindFirstChild("LampHousing") then
+		dress(head, arm)
+	end
 	table.insert(lamps, lamp)
 	lampOf[head] = lamp
 	applyLampLook(lamp)
@@ -114,7 +147,8 @@ function Lamps.trackTunnel(part: Instance)
 	if not part:IsA("BasePart") or tunnelLampOf[part] then
 		return
 	end
-	local light = part:FindFirstChildOfClass("PointLight")
+	-- the light hangs on an attachment off the wall (Build/Structures)
+	local light = part:FindFirstChildWhichIsA("PointLight", true)
 	local lamp: Lamp = {
 		head = part,
 		light = light,
@@ -149,16 +183,26 @@ local function byDistance(a: number, b: number): boolean
 end
 
 -- Enables the lights of at most `maxCount` lamps of `list`, nearest first,
--- within `maxDistance` of `origin` (none when `enabled` is false); writes
+-- within `maxDistance` of `origin` (none when `enabled` is false). With `look`
+-- (unit), lamps more than `behind` studs behind `origin` are left out. Writes
 -- Enabled only where it changes. Returns the number enabled.
-local function cull(list: { Lamp }, origin: Vector3, maxCount: number, maxDistance: number, enabled: boolean): number
+local function cull(
+	list: { Lamp },
+	origin: Vector3,
+	maxCount: number,
+	maxDistance: number,
+	enabled: boolean,
+	look: Vector3?,
+	behind: number?
+): number
 	table.clear(candidates)
 	cullMark += 1
 	if enabled then
 		for index, lamp in list do
-			local d = (lamp.position - origin).Magnitude
+			local offset = lamp.position - origin
+			local d = offset.Magnitude
 			distances[index] = d
-			if d <= maxDistance then
+			if d <= maxDistance and not (look and offset:Dot(look) < -(behind or 0)) then
 				table.insert(candidates, index)
 			end
 		end
@@ -186,9 +230,17 @@ local function cull(list: { Lamp }, origin: Vector3, maxCount: number, maxDistan
 	return active
 end
 
--- One cull pass around `origin` (the camera).
-function Lamps.cull(origin: Vector3, lowGraphics: boolean)
-	activeLights = cull(lamps, origin, LIGHTS.maxActive, LIGHTS.maxDistance, night and not lowGraphics)
+-- One cull pass around `origin` (the camera), which faces `look`.
+function Lamps.cull(origin: Vector3, lowGraphics: boolean, look: Vector3?)
+	activeLights = cull(
+		lamps,
+		origin,
+		if lowGraphics then LIGHTS.lowMaxActive else LIGHTS.maxActive,
+		LIGHTS.maxDistance,
+		night,
+		look,
+		LIGHTS.behind
+	)
 	activeTunnelLights = cull(
 		tunnelLamps,
 		origin,

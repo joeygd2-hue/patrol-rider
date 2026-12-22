@@ -104,12 +104,13 @@ local function cross(name: string, side: number, a: number, b: number, c: number
 		},
 	}
 end
+-- (the crossing ones ride 3 studs higher: their crossbeams pass over the median lamps)
 local decks: { DeckDef } = {
-	cross("North Viaduct", 1, 4725, 5475, 6225, 6325, 44),
+	cross("North Viaduct", 1, 4725, 5475, 6225, 6325, 47),
 	follow("Shore Viaduct", -1, 4600, 5250, 44),
-	cross("South Viaduct", -1, 22727, 23527, 24277, 24727, 44),
+	cross("South Viaduct", -1, 22727, 23527, 24277, 24727, 47),
 	follow("Southport Viaduct", 1, 22677, 23327, 44),
-	cross("West Viaduct", 1, 32560, 33160, 33860, 34160, 44),
+	cross("West Viaduct", 1, 32560, 33160, 33860, 34160, 47),
 }
 CorridorConfig.decks = decks
 
@@ -126,6 +127,15 @@ CorridorConfig.Deck = {
 	reach = 30, -- a single column carries the deck when it stands within this of its centre
 	lampEvery = 220,
 	lampHeight = 22,
+}
+
+-- The block across each T junction where an exit road ends outside the loop.
+CorridorConfig.RoadEnds = {
+	kinds = { "office", "flats", "tower", "flats", "office" }, -- side by side, the third in line with the road
+	spacing = 172, -- between their centres
+	setback = 34, -- from the edge of the asphalt
+	wall = Vector3.new(1.6, 3.4, 0), -- concrete barrier: thickness, height
+	board = Vector3.new(16, 7, 0.4), -- yellow two-way arrow board on it
 }
 
 -- Colours

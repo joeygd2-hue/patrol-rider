@@ -115,6 +115,18 @@ CockpitConfig.Hands = {
 	smoothTime = 0.04,
 }
 
+-- Driver's arms in the cockpit view (client Cockpit/Arms), studs ----------------
+
+CockpitConfig.Arms = {
+	shoulder = Vector3.new(0.68, -0.85, 0.2), -- from the eye: aside, up, back; sleeves too close -> lower y
+	bend = 0.94, -- longest reach as a share of the arm's length: elbows look locked -> lower
+	elbow = Vector3.new(0.55, -1, 0.15), -- where the elbows point: aside, up, back
+	rim = 0.06, -- half the thickness of a modelled wheel's rim
+	priority = 90, -- mesh queue: before the other cars of the street
+	sleeve = Color3.fromRGB(41, 51, 78), -- plain stand-ins while the meshes are built
+	glove = Color3.fromRGB(36, 36, 40),
+}
+
 -- Cockpit camera ---------------------------------------------------------------
 
 CockpitConfig.Camera = {

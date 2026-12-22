@@ -180,7 +180,7 @@ return function(t)
 			expect(seated).toBe(model:FindFirstChild(GameConfig.VehicleParts.Seat))
 			expect(model.PrimaryPart:GetNetworkOwner()).toBe(player)
 			expect(Service.getVehicleId(player)).toBe("sentinel")
-			-- at ride height above the HQ spawn, facing its direction
+			-- at ride height above the first start bay, facing its direction
 			local spawn = WorldService.getSpawn(nil).cframe
 			local catalog = env.require("ReplicatedStorage/Shared/Config/VehicleCatalog")
 			local pivot = model:GetPivot()
@@ -208,11 +208,18 @@ return function(t)
 				expect(ok).toBe(true)
 				table.insert(roots, Service.getVehicle(p).PrimaryPart)
 			end
+			local block
+			for _, candidate in WorldData.get().plan.blocks do
+				block = if candidate.kind == "Staging" then candidate else block
+			end
+			local pad = CFrame.new(block.center) * CFrame.Angles(0, block.rotation, 0)
+			local size = env.require("ReplicatedStorage/Shared/Config/WorldConfig").Staging
+			size = Vector3.new(size.length, 0, size.depth)
 			for i, a in roots do
 				expect(a.CFrame.LookVector:Dot(first.LookVector)).toBeGreaterThan(0.999)
-				local hit = WorldData.get().graph:nearest(a.CFrame.Position, 20, a.CFrame.LookVector)
-				expect(hit).toBeTruthy()
-				expect(hit.distance).toBeLessThan(3)
+				-- on the paved pad of the staging area
+				local spot = pad:PointToObjectSpace(a.CFrame.Position)
+				expect(math.abs(spot.X) < size.X / 2 and math.abs(spot.Z) < size.Z / 2).toBe(true)
 				for j = i + 1, #roots do
 					local offset = a.CFrame:PointToObjectSpace(roots[j].CFrame.Position)
 					-- clear by more than a car's width or a car's length
@@ -235,6 +242,18 @@ return function(t)
 			b.Parent:PivotTo(a.CFrame * CFrame.new(3, 6, 0))
 			env.fireRemote("RequestRecover", other)
 			expect((a.CFrame.Position - b.CFrame.Position).Magnitude).toBeGreaterThan(20)
+		end)
+
+		t.it("puts the officer back on the staging area when they leave the road", function()
+			boot()
+			player:LoadCharacter()
+			deploy()
+			local plan = env.require("ReplicatedStorage/Shared/World/WorldData").get().plan
+			local home = env.require("ReplicatedStorage/Shared/World/Build/Staging").home(plan)
+			player.Character:PivotTo(env.roblox.CFrame.new(3000, 5, 3000))
+			env.fireRemote("RequestDespawn", player)
+			expect(Service.getVehicle(player)).toBeNil()
+			expect((player.Character:GetPivot().Position - home.Position).Magnitude).toBeLessThan(6)
 		end)
 
 		t.it("refuses unknown and unowned vehicles", function()

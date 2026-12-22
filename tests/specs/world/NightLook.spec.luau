@@ -47,7 +47,7 @@ return function(t)
 		return list
 	end
 
-	t.describe("sodium wash", function()
+	t.describe("night light", function()
 		-- sRGB <-> linear (the renderer works in linear light)
 		local function linear(c)
 			return if c <= 0.04045 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
@@ -57,36 +57,59 @@ return function(t)
 			return if l <= 0.0031308 then l * 12.92 else 1.055 * l ^ (1 / 2.4) - 0.055
 		end
 
-		t.it("lights unlit asphalt and grass to a readable warm colour (offline model, no tone map)", function()
+		t.it("keeps the ambient neutral and dim, and lets the lamps light the road (offline model)", function()
 			local look = WorldConfig.NightLook
 			local gain = 2 ^ look.exposure
-			local function shade(albedo)
-				return {
-					r = srgb(linear(albedo.R) * linear(look.outdoorAmbient.R) * gain) * 255,
-					g = srgb(linear(albedo.G) * linear(look.outdoorAmbient.G) * gain) * 255,
-					b = srgb(linear(albedo.B) * linear(look.outdoorAmbient.B) * gain) * 255,
-				}
+			local lamp = WorldConfig.Lights.kinds.highway
+			-- the darkest spot of the carriageway: halfway between two lamps,
+			-- falloff modelled as (1 - d/r)^2
+			local reach = Vector3.new(
+				WorldConfig.Build.streetLightSpacing / 2,
+				WorldConfig.Furniture.medianPoleHeight,
+				0
+			).Magnitude
+			local level = 2 * lamp.brightness * math.max(0, 1 - reach / lamp.range) ^ 2
+			local function shade(albedo, channel, lampLevel)
+				local light = linear(look.outdoorAmbient[channel]) + linear(lamp.light[channel]) * lampLevel
+				return srgb(linear(albedo[channel]) * light * gain) * 255
 			end
-			local asphalt = shade(WorldConfig.Colors.Asphalt)
-			local grass = shade(WorldConfig.NightLook.groundNight)
+			local road = WorldConfig.Colors.Asphalt
+			local lit = { r = shade(road, "R", level), g = shade(road, "G", level), b = shade(road, "B", level) }
+			local unlit = { r = shade(road, "R", 0), b = shade(road, "B", 0) }
 			print(
 				string.format(
-					"night wash model: asphalt (%.0f, %.0f, %.0f), grass (%.0f, %.0f, %.0f) before tone mapping; old look asphalt ~ (5, 6, 8)",
-					asphalt.r,
-					asphalt.g,
-					asphalt.b,
-					grass.r,
-					grass.g,
-					grass.b
+					"night model: asphalt between two lamps (%.0f, %.0f, %.0f), out of their reach (%.0f, -, %.0f), before tone mapping",
+					lit.r,
+					lit.g,
+					lit.b,
+					unlit.r,
+					unlit.b
 				)
 			)
-			-- road clearly readable without any lamp, warm (sodium) not blue
-			expect(asphalt.r).toBeGreaterThan(45)
-			expect(asphalt.r).toBeGreaterThan(asphalt.g)
-			expect(asphalt.g).toBeGreaterThan(asphalt.b)
-			-- ground off the road not black, but darker than the road
-			expect(grass.g).toBeGreaterThan(20)
-			expect(grass.g).toBeLessThan(asphalt.g)
+			-- lit road: readable at its darkest spot, warm
+			expect(lit.r).toBeGreaterThan(40)
+			expect(lit.r).toBeGreaterThan(lit.g)
+			expect(lit.g).toBeGreaterThan(lit.b)
+			-- what no lamp reaches: dark and without a colour of its own
+			expect(unlit.r).toBeLessThan(lit.r / 2)
+			expect(unlit.r).toBeGreaterThan(4)
+			expect(math.abs(unlit.r - unlit.b)).toBeLessThan(4)
+			-- white paint under a lamp stays white paint: below the bloom threshold
+			-- without any lamp, by a wide margin
+			local white = 0.85 * linear(look.outdoorAmbient.G) * gain
+			expect(white).toBeLessThan(look.bloomThreshold / 5)
+		end)
+
+		t.it("overlaps the pools of neighbouring lamps on the Beltway and in the city", function()
+			local B = WorldConfig.Build
+			local kinds = WorldConfig.Lights.kinds
+			local function reaches(kind, height, spacing)
+				return (kind.range ^ 2 - height ^ 2) ^ 0.5 > spacing / 2
+			end
+			expect(reaches(kinds.highway, WorldConfig.Furniture.medianPoleHeight, B.streetLightSpacing)).toBe(true)
+			expect(reaches(kinds.sodium, 24, B.cityLightSpacing)).toBe(true)
+			expect(reaches(kinds.led, 24, B.cityLightSpacing)).toBe(true)
+			expect(reaches(kinds.sodium, 24, B.rampLightSpacing)).toBe(true)
 		end)
 	end)
 
@@ -137,6 +160,7 @@ return function(t)
 			for index = 0, 99 do
 				parts[index + 1] = road(-index * 50)
 			end
+			table.clear(env.require("ReplicatedStorage/Shared/Config/AssetRegistry").Images) -- nothing uploaded
 			local camera = env.workspace.CurrentCamera
 			camera.CFrame = CFrame.new(0, 6, 0)
 			Controller:Init()
@@ -330,12 +354,14 @@ return function(t)
 			-- a SpotLight halfway along its range, falloff modelled as (1 - d/r)^2
 			local headLevel = L.head.low.brightness * 0.25
 			local strongestLamp = 0
-			for _, kind in WorldConfig.Lights.kinds do
-				strongestLamp = math.max(strongestLamp, kind.brightness)
+			local height = { highway = WorldConfig.Furniture.medianPoleHeight, sodium = 18, led = 18, yard = 18 }
+			for name, kind in WorldConfig.Lights.kinds do
+				-- what reaches the road right under it
+				strongestLamp = math.max(strongestLamp, kind.brightness * (1 - height[name] / kind.range) ^ 2)
 			end
 			print(
 				string.format(
-					"light hierarchy (offline model): wash %.2f, low beam at half range %.2f, lamp (full) %.2f, tail %.1f",
+					"light hierarchy (offline model): wash %.2f, low beam at half range %.2f, lamp on the road %.2f, tail %.1f",
 					washLevel,
 					headLevel,
 					strongestLamp,
@@ -343,7 +369,7 @@ return function(t)
 				)
 			)
 			expect(headLevel).toBeGreaterOrEqual(2 * washLevel)
-			expect(L.head.low.brightness).toBeGreaterOrEqual(3 * strongestLamp)
+			expect(headLevel).toBeGreaterOrEqual(1.5 * strongestLamp)
 			expect(L.tail.brightness).toBeGreaterOrEqual(3 * strongestLamp)
 		end)
 
@@ -507,7 +533,21 @@ return function(t)
 			RoadGrain = env.require(CONTROLLERS .. "Environment/RoadGrain")
 			RoadMaterial = env.require(CONTROLLERS .. "Environment/RoadMaterial")
 			MaterialService = env.game:GetService("MaterialService")
+			table.clear(AssetRegistry.Images) -- each test uploads what it needs
 		end
+
+		t.it("has an uploaded id for every texture the world asks for", function()
+			local Images = env.require("ReplicatedStorage/Shared/Config/AssetRegistry").Images
+			local wanted = { WorldConfig.RoadGrain.asphalt.dry, WorldConfig.RoadGrain.asphalt.wet }
+			for _, texture in WorldConfig.Facades.textures do
+				for _, suffix in { "", "_night", "_night_cool" } do
+					table.insert(wanted, texture.atlas .. suffix)
+				end
+			end
+			for _, name in wanted do
+				expect(string.match(tostring(Images[name]), "^rbxassetid://%d+$")).toBeTruthy()
+			end
+		end)
 
 		t.it("falls back to the noise layers without ids, and fades the speckle when wet", function()
 			setup()

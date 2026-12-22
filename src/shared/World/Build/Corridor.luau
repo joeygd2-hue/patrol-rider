@@ -7,6 +7,7 @@
 		local layout = Corridor.layout(plan)
 		layout.lots                          -- { kind, frame, width, depth, floors, seed, row }
 		layout.decks                         -- { name, stations, bents }
+		layout.ends                          -- { frame, half }: T junctions closed by a block
 		Corridor.covers(plan, x, z, pad)     -- inside a lot grown by `pad`?
 
 	A lot's frame stands on the ground at the footprint centre, LookVector
@@ -35,7 +36,10 @@ export type Lot = {
 export type Station = { position: Vector3, s: number, o: number } -- deck top centre
 export type Bent = { position: Vector3, direction: Vector3, columns: { Vector3 } } -- columns: ground positions
 export type Deck = { name: string, stations: { Station }, bents: { Bent } }
-export type Layout = { lots: { Lot }, decks: { Deck } }
+-- The far side of a junction where an exit road ends: ground point on the
+-- edge of the asphalt, LookVector back toward the road.
+export type RoadEnd = { frame: CFrame, half: number }
+export type Layout = { lots: { Lot }, decks: { Deck }, ends: { RoadEnd } }
 
 local CFG = CorridorConfig
 local PAD = DressingConfig.clearance
@@ -237,6 +241,78 @@ local function build(plan: Plan): Layout
 		end
 		return rng:PickWeighted(names, list)
 	end
+	-- A lot of `name` unless something stands there or the map ends.
+	local function tryLot(
+		name: string,
+		frame: CFrame,
+		size: Vector3,
+		floors: number,
+		seed: number,
+		index: number
+	): boolean
+		local box = boxOf(frame, size.X / 2 + 5, size.Z / 2 + 5)
+		if
+			box.x0 <= plan.min.X + bounds
+			or box.x1 >= plan.max.X - bounds
+			or box.z0 <= plan.min.Z + bounds
+			or box.z1 >= plan.max.Z - bounds
+			or taken.touches(box)
+		then
+			return false
+		end
+		taken.add(box)
+		table.insert(lots, {
+			kind = name,
+			frame = frame,
+			width = size.X,
+			depth = size.Z,
+			floors = floors,
+			seed = seed,
+			row = index,
+		})
+		return true
+	end
+
+	-- The six exit roads end at a T junction outside the loop. Without this the
+	-- avenue stopped at an open field (Studio, 2026-12-22): a street of
+	-- buildings now closes the view.
+	local ends: { RoadEnd } = {}
+	local E = CFG.RoadEnds
+	local segmentOf = { north = 1, east = 3, south = 5, west = 7 }
+	for _, def in HW.interchanges do
+		local segment = path.segments[segmentOf[def.side]]
+		local tangent = Vector3.new(segment.dx, 0, segment.dz)
+		local outward = Vector3.new(tangent.Z, 0, -tangent.X)
+		local along = if def.side == "north" or def.side == "south"
+			then (def.at - segment.ax) / segment.dx
+			else (def.at - segment.az) / segment.dz
+		local centre = Vector3.new(segment.ax, 0, segment.az) + tangent * along + outward * HW.terminalOffset
+		local radius = 40
+		for _, crossing in plan.intersections do
+			local p = crossing.position
+			if (Vector3.new(p.X, 0, p.Z) - centre).Magnitude < 20 then
+				radius = crossing.radius
+			end
+		end
+		local edge = centre + outward * radius
+		table.insert(ends, { frame = CFrame.lookAt(edge, edge - outward), half = radius })
+		for index, name in E.kinds do
+			local kind = CFG.kinds[name]
+			local width = math.floor((kind.width[1] + kind.width[2]) / 2)
+			local depth = math.floor((kind.depth[1] + kind.depth[2]) / 2)
+			local lateral = (index - (#E.kinds + 1) / 2) * E.spacing
+			local p = edge + outward * (E.setback + depth / 2) + tangent * lateral
+			tryLot(
+				name,
+				CFrame.lookAt(p, p - outward),
+				Vector3.new(width, 0, depth),
+				rng:NextInteger(kind.floors[1], kind.floors[2]),
+				rng:NextInteger(1, 2 ^ 30),
+				1
+			)
+		end
+	end
+
 	local function row(zone: CorridorConfig.Zone, side: number, index: number)
 		local weights = if index == 1 then zone.front else zone.back
 		local s = zone.from + rng:Range(0, 60)
@@ -261,24 +337,7 @@ local function build(plan: Plan): Layout
 					local p, tangent = at(s + width / 2, side * (start + extra + depth / 2))
 					local toRoad = Vector3.new(tangent.Z, 0, -tangent.X) * side
 					local frame = CFrame.lookAt(p, p + toRoad)
-					local box = boxOf(frame, width / 2 + 5, depth / 2 + 5)
-					if
-						box.x0 > plan.min.X + bounds
-						and box.x1 < plan.max.X - bounds
-						and box.z0 > plan.min.Z + bounds
-						and box.z1 < plan.max.Z - bounds
-						and not taken.touches(box)
-					then
-						taken.add(box)
-						table.insert(lots, {
-							kind = name,
-							frame = frame,
-							width = width,
-							depth = depth,
-							floors = floors,
-							seed = seed,
-							row = index,
-						})
+					if tryLot(name, frame, Vector3.new(width, 0, depth), floors, seed, index) then
 						placed = true
 						break
 					end
@@ -294,7 +353,7 @@ local function build(plan: Plan): Layout
 			end
 		end
 	end
-	return { lots = lots, decks = decks }
+	return { lots = lots, decks = decks, ends = ends }
 end
 
 local cache: { [Plan]: Layout } = setmetatable({}, { __mode = "k" }) :: any

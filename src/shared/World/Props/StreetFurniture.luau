@@ -1,14 +1,14 @@
 --!strict
 --[[
-	StreetFurniture — street lights (tag StreetLight), traffic lights at
-	signalised stop lines (tag TrafficLight, attributes SignalId/SignalGroup,
-	lamp children Red/Yellow/Green), overhead exit and rest-area signs on the
-	Beltway and speed-limit signs. Lights are built switched off; the client
-	EnvironmentController turns them on at dusk.
+	StreetFurniture — traffic lights at signalised stop lines (tag
+	TrafficLight, attributes SignalId/SignalGroup, lamp children
+	Red/Yellow/Green), overhead exit and rest-area signs on the Beltway and
+	speed-limit signs. Street lights: StreetLights beside this file.
 ]]
 
 local Kit = require(script.Parent.Parent.Build.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local StreetLights = require(script.Parent.StreetLights)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local Units = require(script.Parent.Parent.Parent.Core.Units)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -29,221 +29,6 @@ local StreetFurniture = {}
 local function flatRight(direction: Vector3): Vector3
 	local flat = Vector3.new(-direction.Z, 0, direction.X)
 	return if flat.Magnitude > 1e-6 then flat.Unit else Vector3.new(1, 0, 0)
-end
-
--- A lamp at the arm tip: dark housing over a lens (tag StreetLight,
--- attribute Lamp = kind) carrying a switched-off SpotLight. The client lights
--- the lens at dusk and enables only the nearest SpotLights.
-local function lampHead(
-	kit: Kit,
-	tip: Vector3,
-	toward: Vector3,
-	kind: string,
-	roadY: number,
-	parent: Instance?
-): BasePart
-	local look = WorldConfig.Lights.kinds[kind]
-	local housingAt = tip - Vector3.new(0, 0.1, 0)
-	kit:part("StreetLights", {
-		size = Vector3.new(1.8, 0.5, 3.4),
-		cframe = CFrame.lookAt(housingAt, housingAt + toward),
-		color = C.LampHousing,
-		material = Enum.Material.Metal,
-		name = "LampHousing",
-		parent = parent,
-	})
-	local lensAt = tip - Vector3.new(0, 0.5, 0)
-	local head = kit:part("StreetLights", {
-		size = Vector3.new(1.6, 0.35, 3.2),
-		cframe = CFrame.lookAt(lensAt, lensAt + toward),
-		color = C.LampOff,
-		material = Enum.Material.SmoothPlastic,
-		name = "LampHead",
-		parent = parent,
-	})
-	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Bottom
-	light.Angle = look.angle
-	light.Range = look.range
-	light.Brightness = look.brightness
-	light.Color = look.light
-	light.Shadows = false
-	light.Enabled = false
-	light.Parent = head
-	head:SetAttribute("Lamp", kind)
-	head:SetAttribute("RoadY", roadY) -- road height under the lamp (wet-road streaks)
-	head:AddTag(GameConfig.Tags.StreetLight)
-	return head
-end
-
--- One street light: pole at `foot`, arm reaching `reach` studs toward `toward`.
-local function streetLight(
-	kit: Kit,
-	foot: Vector3,
-	toward: Vector3,
-	reach: number,
-	height: number,
-	kind: string,
-	roadY: number
-)
-	local pole = kit:part("StreetLights", {
-		size = Vector3.new(0.8, height, 0.8),
-		cframe = CFrame.new(foot + Vector3.new(0, height / 2, 0)),
-		color = C.Metal,
-		material = Enum.Material.Metal,
-		collide = true,
-		name = "LightPole",
-	})
-	local tip = foot + toward * reach + Vector3.new(0, height, 0)
-	local mid = (foot + Vector3.new(0, height, 0) + tip) / 2
-	kit:part("StreetLights", {
-		size = Vector3.new(0.5, 0.5, reach),
-		cframe = CFrame.lookAt(mid, tip),
-		color = C.Metal,
-		material = Enum.Material.Metal,
-		name = "LightArm",
-		parent = pole.Parent,
-	})
-	lampHead(kit, tip, toward, kind, roadY, pole.Parent)
-end
-
--- Median double-arm pole on the loop centre line: one pole, a crossbar
--- reaching `reach` to each side, a lamp over each carriageway's inner lane.
-local function medianLight(kit: Kit, foot: Vector3, direction: Vector3, roadY: number)
-	local height = F.medianPoleHeight
-	local reach = F.medianArmReach
-	local pole = kit:part("StreetLights", {
-		size = Vector3.new(0.9, height, 0.9),
-		cframe = CFrame.new(foot + Vector3.new(0, height / 2, 0)),
-		color = C.Metal,
-		material = Enum.Material.Metal,
-		collide = true,
-		name = "LightPole",
-	})
-	local right = flatRight(direction)
-	local top = foot + Vector3.new(0, height, 0)
-	kit:part("StreetLights", {
-		size = Vector3.new(reach * 2 + 1, 0.5, 0.5),
-		cframe = CFrame.lookAt(top, top + direction),
-		color = C.Metal,
-		material = Enum.Material.Metal,
-		name = "LightArm",
-		parent = pole.Parent,
-	})
-	for _, side in { 1, -1 } do
-		lampHead(kit, top + right * (side * reach), right * side, "sodium", roadY, pole.Parent)
-	end
-end
-
-local function nearRamp(cells: { [number]: boolean }, p: Vector3): boolean
-	local cx, cz = math.floor(p.X / 48), math.floor(p.Z / 48)
-	for dx = -1, 1 do
-		for dz = -1, 1 do
-			if cells[(cx + dx) * 100000 + (cz + dz)] then
-				return true
-			end
-		end
-	end
-	return false
-end
-
--- Calls fn(position, direction) every `spacing` studs along a polyline.
-local function along(points: { Vector3 }, spacing: number, first: number, fn: (Vector3, Vector3, number) -> ())
-	local travelled, nextAt, index = 0, first, 0
-	for i = 2, #points do
-		local a, b = points[i - 1], points[i]
-		local segment = (b - a).Magnitude
-		if segment > 1e-6 then
-			local direction = (b - a) / segment
-			while nextAt <= travelled + segment do
-				index += 1
-				fn(a + direction * (nextAt - travelled), direction, index)
-				nextAt += spacing
-			end
-		end
-		travelled += segment
-	end
-end
-
--- 48-stud cells of the decks of elevated city roads (overpasses): no
--- 36-stud median pole may stand under one.
-local function overpassCells(plan: Plan): { [number]: boolean }
-	local cells: { [number]: boolean } = {}
-	for _, road in plan.roads do
-		if road.class ~= "Highway" and road.elevated then
-			for index = 2, #road.points do
-				local a, b = road.points[index - 1], road.points[index]
-				local steps = math.max(1, math.ceil((b - a).Magnitude / 24))
-				for step = 0, steps do
-					local p = a + (b - a) * (step / steps)
-					cells[math.floor(p.X / 48) * 100000 + math.floor(p.Z / 48)] = true
-				end
-			end
-		end
-	end
-	return cells
-end
-
-local function lightJobs(kit: Kit, plan: Plan, jobs: { Job })
-	local overpasses = overpassCells(plan)
-	-- both carriageways share the median: a pole is placed once (the second
-	-- carriageway finds the first one's pole within half a spacing)
-	local placed: { [number]: { Vector3 } } = {}
-	local spacing = WorldConfig.Build.streetLightSpacing
-	local function poleNear(p: Vector3): boolean
-		local cx, cz = math.floor(p.X / spacing), math.floor(p.Z / spacing)
-		for dx = -1, 1 do
-			for dz = -1, 1 do
-				for _, other in placed[(cx + dx) * 100000 + (cz + dz)] or {} do
-					if (other - p).Magnitude < spacing / 2 then
-						return true
-					end
-				end
-			end
-		end
-		return false
-	end
-	for _, road in plan.roads do
-		if road.tunnel then
-			continue
-		end
-		if road.class == "Highway" then
-			table.insert(jobs, function()
-				along(road.points, spacing, 90, function(p: Vector3, direction: Vector3)
-					local foot = p - flatRight(direction) * (road.width / 2) -- loop centre line
-					if nearRamp(overpasses, foot) or poleNear(foot) then
-						return
-					end
-					local key = math.floor(foot.X / spacing) * 100000 + math.floor(foot.Z / spacing)
-					placed[key] = placed[key] or {}
-					table.insert(placed[key], foot)
-					medianLight(kit, foot, direction, p.Y)
-				end)
-			end)
-		elseif (road.class == "Arterial" or road.class == "Street") and not road.oneWay and not road.elevated then
-			local kind = if road.district == "Downtown" then "led" else "sodium"
-			table.insert(jobs, function()
-				along(
-					road.points,
-					WorldConfig.Build.cityLightSpacing,
-					40,
-					function(p: Vector3, direction: Vector3, index: number)
-						local side = if index % 2 == 0 then 1 else -1
-						local right = flatRight(direction) * side
-						streetLight(
-							kit,
-							p + right * (road.width / 2 + 3) + Vector3.new(0, 0.7, 0),
-							-right,
-							5,
-							18,
-							kind,
-							p.Y
-						)
-					end
-				)
-			end)
-		end
-	end
 end
 
 local function trafficLightJobs(kit: Kit, plan: Plan, jobs: { Job })
@@ -370,9 +155,9 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 			local p, q = lane.points[1], lane.points[2]
 			local direction = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Unit
 			local right = flatRight(direction)
-			local loopOffset = HW.medianHalf + (HW.lanes - 0.5) * LANE
+			local loopOffset = HW.medianHalf + (HW.lanes - 0.5) * HW.laneWidth
 			local leftFoot = p - right * (loopOffset - 1.5)
-			local rightFoot = p + right * (LANE + HW.shoulder + 4)
+			local rightFoot = p + right * (HW.laneWidth + HW.shoulder + 4)
 			local height = 34 -- panel bottom 19 studs over the road (>= 18.6 clearance, note 12)
 			for _, foot in { leftFoot, rightFoot } do
 				kit:part("Signs", {
@@ -505,7 +290,7 @@ end
 -- Jobs for every prop.
 function StreetFurniture.jobs(kit: Kit, plan: Plan): { Job }
 	local jobs: { Job } = {}
-	lightJobs(kit, plan, jobs)
+	StreetLights.jobs(kit, plan, jobs)
 	trafficLightJobs(kit, plan, jobs)
 	signJobs(kit, plan, jobs)
 	return jobs

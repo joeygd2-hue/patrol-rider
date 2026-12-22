@@ -194,7 +194,7 @@ return function(t)
 			end
 		end)
 
-		t.it("puts no crossbeam into a median lamp pole", function()
+		t.it("carries every crossbeam clear over the median lamps", function()
 			local g = generated()
 			local env = t.newEnv({ side = "server" })
 			local shared = function(path)
@@ -206,7 +206,7 @@ return function(t)
 			shared("World/WorldBuilder").new(plan, folder, env.workspace.Terrain):buildAll()
 			local lamps = {}
 			for _, part in folder:GetDescendants() do
-				if part:IsA("BasePart") and part.Name == "LampHousing" then
+				if part:IsA("BasePart") and part.Name == "LampHead" then
 					table.insert(lamps, part.CFrame.Position)
 				end
 			end
@@ -216,9 +216,11 @@ return function(t)
 					if #bent.columns == 2 then
 						local a, b = bent.columns[1], bent.columns[2]
 						local ab = b - a
+						local D = g.Config.Deck
+						local under = bent.position.Y + 3 - D.thick - D.girder - 6
 						for _, p in lamps do
 							local u = math.clamp((flat(p) - a):Dot(ab) / ab:Dot(ab), 0, 1)
-							if p.Y > 20 and (flat(p) - (a + ab * u)).Magnitude < 6 then
+							if (flat(p) - (a + ab * u)).Magnitude < 6 and under < p.Y + 1.5 then
 								error(`{deck.name}: crossbeam at {bent.position} meets the lamp at {p}`)
 							end
 						end

@@ -219,8 +219,9 @@ return function(t)
 		ui.click(tile(ui, gui, "COLOR MIXER"))
 		ui.click(ui.find(gui, "Swatch_D0202A"))
 		expect(Bay.getEditor().getDraft().style.paint).toBe("D0202A")
-		local door = Bay.getSession().scene.car:FindFirstChild("DoorL", true)
-		expect(door.Color:ToHex()).toBe("d0202a")
+		-- the doors are white in the stock black and white; the body wears the paint
+		local hood = Bay.getSession().scene.car:FindFirstChild("Hood", true)
+		expect(hood.Color:ToHex()).toBe("d0202a")
 	end)
 
 	t.it("sets the plate through the server and the unit number in the draft", function()

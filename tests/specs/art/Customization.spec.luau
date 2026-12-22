@@ -118,7 +118,7 @@ return function(t)
 				end
 			end
 			expect(n).toBeGreaterOrEqual(6)
-			expect(Customization.getSetup("paint_white")).toBeNil()
+			expect(Customization.getSetup("paint_black")).toBeNil()
 		end)
 
 		t.it("itemsForSlot respects the vehicle's slots and sorts by price", function()
@@ -130,7 +130,7 @@ return function(t)
 			end
 			local loadout = Customization.defaultLoadout(dart)
 			expect(loadout.pushbar).toBeNil()
-			expect(loadout.paint).toBe("paint_white")
+			expect(loadout.paint).toBe("paint_black")
 			-- implicit "nothing fitted" slots stay out of the loadout
 			local sentinel = Customization.defaultLoadout(VehicleCatalog.get("sentinel"))
 			expect(sentinel.spoiler).toBeNil()
@@ -200,9 +200,9 @@ return function(t)
 			loadout.siren, loadout.setup, loadout.plate = "siren_highway", "setup_sprint", "plate_black"
 			local model = VehicleBuilder.build(def, loadout, { plate = "P" })
 			local red = Customization.getItem("paint_red").visual.paint
-			expect(model.Body.DoorL.Color).toEqual(red)
-			expect(model.Body.DoorL.Material.Name).toBe("Metal")
-			expect(model.Body.Front.Color).never.toEqual(red) -- black panel of the livery
+			expect(model.Body.Front.Color).toEqual(red)
+			expect(model.Body.Front.Material.Name).toBe("Metal")
+			expect(model.Body.DoorL.Color).never.toEqual(red) -- white door of the livery
 			expect(model.Body.Windscreen.Transparency).toBeNear(0.12, 1e-3)
 			expect(model.Wheels.FL.Rim.Color).toEqual(Customization.getItem("rims_gold").visual.rim)
 			expect(model:GetAttribute("LightScheme")).toBe("bluewhite")
@@ -240,7 +240,7 @@ return function(t)
 			)
 			expect(owned.rims).toBe("rims_chrome")
 			expect(owned.livery).toBe("livery_supervisor")
-			expect(owned.paint).toBe("paint_white")
+			expect(owned.paint).toBe("paint_black")
 			-- picking a slot's free default is always allowed (and implicit "none" is stored as absent)
 			local none =
 				Customization.sanitize(def, { spoiler = "spoiler_none", lightbar = "lightbar_led" }, ownsNothing)
@@ -262,8 +262,8 @@ return function(t)
 			local hostile = {
 				false,
 				42,
-				"paint_black",
-				{ [1] = "paint_black", [true] = "x" },
+				"paint_white",
+				{ [1] = "paint_white", [true] = "x" },
 				{ paint = 7, rims = { "rims_chrome" }, tint = false },
 				{ paint = string.rep("x", 10000) },
 				setmetatable({}, {

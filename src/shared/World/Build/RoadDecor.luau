@@ -17,7 +17,7 @@ local HW = WorldConfig.Highway
 local MARK = WorldConfig.Markings
 local F = WorldConfig.Furniture
 local VEG = WorldConfig.Vegetation
-local LANE = WorldConfig.LaneWidth
+local LANE = WorldConfig.Highway.laneWidth
 
 local RoadDecor = {}
 
@@ -88,7 +88,8 @@ function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> 
 				local length = (b - a).Magnitude
 				local direction = (b - a) / math.max(length, 1e-6)
 				local shift = RoadMath.rightOf(a, b) * (half + 0.1)
-				for _, span in RoadMath.guardrailSpans(a, b, half, rampCells) do
+				local rails = RoadMath.guardrailSpans(a, b, half, rampCells)
+				for _, span in rails do
 					local s = span[1] + 0.5
 					while s <= span[2] - 0.5 do
 						local centre = a + direction * s + shift + Vector3.new(0, post.Y / 2, 0)
@@ -115,7 +116,7 @@ function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> 
 					local wallFace = RoadMath.rightOf(a, b) * (half + 6 - 0.4 - SIDE.noiseWallPostSize.X / 2)
 					local postSize =
 						Vector3.new(SIDE.noiseWallPostSize.X, VEG.noiseWallHeight + 0.6, SIDE.noiseWallPostSize.Z)
-					for _, span in RoadMath.guardrailSpans(a, b, half, rampCells) do
+					for _, span in rails do
 						local s = span[1] + SIDE.noiseWallPostEvery / 2
 						while s <= span[2] - 1 do
 							local at = a + direction * s + wallFace + Vector3.new(0, postSize.Y / 2, 0)
@@ -124,9 +125,13 @@ function RoadDecor.decor(plan: Plan, emit: (string, CFrame, Vector3, number) -> 
 						end
 					end
 				end
-				-- delineator posts behind the rail, reflector cap above it
+				-- delineator posts behind the rail (none across a ramp's mouth or the
+				-- staging area), reflector cap above it
 				local behind = RoadMath.rightOf(a, b) * (half + 1.2)
 				for _, s in RoadMath.markerStations(travelled, length, VEG.delineatorEvery, VEG.delineatorEvery / 2) do
+					if not RoadMath.inSpans(rails, s - travelled) then
+						continue
+					end
 					local foot = a + direction * (s - travelled) + behind
 					local postAt = foot + Vector3.new(0, 1.7, 0)
 					emit("Delineator", CFrame.lookAt(postAt, postAt + direction), Vector3.new(0.3, 3.4, 0.3), 1)

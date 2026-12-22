@@ -1,10 +1,10 @@
 --!strict
 --[[
 	MenuScene — the live 3D scene behind the main menu: the player's active
-	car, built client-side at the headquarters spawn and lit like a showroom
-	(a warm key light from the front, a cool MHP-blue rim behind), filmed by
-	a slow low orbit with depth of field so the car stays sharp and the hub
-	behind it goes soft. Sub-pages (garage, settings, career, daily) add a
+	car, built client-side on the staging area (World/Build/Staging.show) and
+	lit like a showroom (a warm key light from the front, a cool MHP-blue rim
+	behind), filmed low from its front corner by a camera that swings slowly
+	from side to side, always with the skyline behind the car. Sub-pages (garage, settings, career, daily) add a
 	blur that pushes the scene back.
 
 	Only this client sees the scene: the car is anchored, never collides,
@@ -12,6 +12,8 @@
 
 		MenuScene.show(def, loadout, plate, anchor, style?)  -- (re)builds the car
 		MenuScene.pose(centre, angle): CFrame        -- pure camera pose
+		MenuScene.angle(anchor, phase): number       -- pure camera angle for `phase` (radians)
+		MenuScene.view(phase): CFrame?               -- camera pose now, nil without a car
 		MenuScene.setBlur(on) / MenuScene.clear()
 ]]
 
@@ -34,10 +36,15 @@ local MenuScene = {}
 MenuScene.RADIUS = 15 -- studs from the car: car too small -> lower
 MenuScene.HEIGHT = 2.6 -- eye height over the car's centre: too top-down -> lower
 MenuScene.SHIFT = 2.2 -- studs the look-at point moves left so the car sits right of centre
-MenuScene.PERIOD = 70 -- seconds per orbit: too busy -> raise
+MenuScene.PERIOD = 48 -- seconds per swing there and back: too busy -> raise
+-- Degrees from the car's nose to the camera, and how far it swings each way.
+-- Picked from renders: the towers and the raised road fill the background, no
+-- lamp post stands behind the roof. Something in the way -> change SIDE first.
+MenuScene.SIDE = -38
+MenuScene.SWING = 16
 -- Post effects (local to this client, under the camera).
 MenuScene.FOCUS_RADIUS = 7 -- studs around the car kept sharp
-MenuScene.FAR_BLUR = 0.55 -- background softness: hub too sharp -> raise
+MenuScene.FAR_BLUR = 0.22 -- background softness: the skyline is part of the picture; too busy -> raise
 MenuScene.PAGE_BLUR = 14 -- BlurEffect size behind full-screen pages
 -- Showroom lights.
 MenuScene.KEY_COLOR = Color3.fromRGB(255, 236, 210)
@@ -51,6 +58,7 @@ local scene: Folder? = nil
 local car: Model? = nil
 local shownKey = ""
 local centre: Vector3? = nil
+local stand: CFrame? = nil
 local dof: DepthOfFieldEffect? = nil
 local blur: BlurEffect? = nil
 local wanted = { active = false, page = false }
@@ -62,6 +70,20 @@ function MenuScene.pose(target: Vector3, angle: number): CFrame
 	local forward = (target - eye).Unit
 	local right = forward:Cross(Vector3.yAxis).Unit
 	return CFrame.lookAt(eye, target - right * MenuScene.SHIFT + Vector3.new(0, 0.4, 0))
+end
+
+-- Camera angle around a car standing at `anchor`, `phase` radians into the swing. Pure.
+function MenuScene.angle(anchor: CFrame, phase: number): number
+	local nose = anchor.LookVector
+	return math.atan2(nose.Z, nose.X) + math.rad(MenuScene.SIDE + MenuScene.SWING * math.sin(phase))
+end
+
+-- Camera pose for the shown car, nil without one.
+function MenuScene.view(phase: number): CFrame?
+	if centre and stand then
+		return MenuScene.pose(centre, MenuScene.angle(stand, phase))
+	end
+	return nil
 end
 
 -- Centre of the showcased car (nil until one is built).
@@ -185,6 +207,7 @@ function MenuScene.show(def: any, loadout: any, plate: string?, anchor: CFrame, 
 	car = model
 	shownKey = key
 	centre = pose.Position
+	stand = pose
 	MenuScene.setBlur(wanted.active, wanted.page)
 	return true
 end
@@ -194,7 +217,7 @@ function MenuScene.clear()
 	if scene then
 		scene:Destroy()
 	end
-	scene, car, centre, shownKey = nil, nil, nil, ""
+	scene, car, centre, stand, shownKey = nil, nil, nil, nil, ""
 	local focus, soft = effects()
 	if focus then
 		focus.Enabled = false

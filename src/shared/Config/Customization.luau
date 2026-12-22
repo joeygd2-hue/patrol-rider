@@ -107,8 +107,8 @@ local function add(
 end
 
 -- Paint -------------------------------------------------------------------
-add("paint", "paint_white", "Patrol White", 0, 1, "common", { paint = rgb(236, 238, 242) })
-add("paint", "paint_black", "Onyx Black", 500, 1, "common", { paint = rgb(22, 23, 26) })
+add("paint", "paint_black", "Onyx Black", 0, 1, "common", { paint = rgb(22, 23, 26) })
+add("paint", "paint_white", "Patrol White", 500, 1, "common", { paint = rgb(236, 238, 242) })
 add("paint", "paint_silver", "Silver Line", 800, 1, "common", { paint = rgb(178, 182, 188) })
 add("paint", "paint_grey", "Graphite", 800, 1, "common", { paint = rgb(92, 96, 102) })
 add("paint", "paint_navy", "Meridian Navy", 1200, 2, "common", { paint = rgb(24, 38, 78) })
@@ -298,16 +298,17 @@ add("tint", "tint_blue", "Blue Tint", 3000, 5, "rare", { glass = rgb(20, 36, 70)
 add("tint", "tint_green", "Green Tint", 3000, 5, "rare", { glass = rgb(20, 50, 36), glassTransparency = 0.25 })
 
 -- Livery (panel roles: fascia front door rear roof hood trunk mirror spoiler body) --
-local BLACK_PANELS = {
-	fascia = "black",
-	front = "black",
-	rear = "black",
-	hood = "black",
-	trunk = "black",
-	mirror = "black",
-	spoiler = "black",
-}
-add("livery", "livery_solid", "Solid", 0, 1, "common", { livery = {}, markings = "" })
+-- The first item is what every new patrol car wears: the body in its paint
+-- (black until another one is chosen) with white doors and roof. It reads as
+-- police at once, and unlike an all-white car it keeps its shape under street
+-- lamps (Studio, 2026-12-22).
+add("livery", "livery_blackwhite", "Classic Black & White", 0, 1, "common", {
+	livery = { door = "secondary", roof = "secondary" },
+	secondary = rgb(236, 238, 242),
+	markings = "MHP",
+	markingColor = rgb(18, 18, 20),
+})
+add("livery", "livery_solid", "Solid", 500, 1, "common", { livery = {}, markings = "" })
 add(
 	"livery",
 	"livery_patrol",
@@ -316,15 +317,6 @@ add(
 	1,
 	"common",
 	{ livery = {}, markings = "HIGHWAY PATROL", markingColor = rgb(20, 34, 80) }
-)
-add(
-	"livery",
-	"livery_blackwhite",
-	"Classic Black & White",
-	3000,
-	3,
-	"uncommon",
-	{ livery = BLACK_PANELS, markings = "MHP", markingColor = rgb(18, 18, 20) }
 )
 add(
 	"livery",

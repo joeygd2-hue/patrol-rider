@@ -6,15 +6,17 @@
 	screen is 1920 x 1080 units and a 19.5:9 phone, 844 x 390 with the phone
 	boost, is about 1612 x 745 units).
 
-	Zones follow the owner's second reference (shares of the screen):
+	Zones follow the owner's second reference (shares of the screen), kept
+	small: together they cover about a tenth of the picture, and only the
+	radar strip, the minimap and the tiles have a surface of their own.
 
-		rank bar        top centre, 4 % from the top
+		rank line       top centre, one line of text
 		score slot      under it (patrol score; the pursuit panel stacks below)
 		action column   right edge, six tiles, 34-71 % of the height
-		speedometer     bottom right, 72-99 % of the width
-		money           bottom left; the radar head and its stop prompt
+		speedometer     bottom right, the road name and limit above it
+		money           bottom left; the radar strip and its stop prompt
 		                stack above it
-		minimap         top left (MinimapController)
+		minimap         top left, round (MinimapController)
 		dispatch        top right, inset so the action column keeps its lane
 		toasts          centre, above the clear road band (NotificationController)
 
@@ -37,36 +39,36 @@ local Layout = require(script.Parent.Layout)
 
 local HudLayout = {}
 
-HudLayout.MARGIN = 24 -- gap to the screen edge: widgets feel cramped -> raise
+HudLayout.MARGIN = 28 -- gap to the screen edge: widgets feel cramped -> raise
 
 -- Right-edge lane reserved for the action column. Other right-side widgets
 -- (dispatch column, squad invite) keep RIGHT_INSET away from the edge.
-HudLayout.TILE = 56 -- action tile size (>= 44 px on every screen)
-HudLayout.TILE_PITCH = 68 -- tile + half the key pill + gap
+HudLayout.TILE = 46 -- action tile size (>= 44 px on every screen)
+HudLayout.TILE_PITCH = 54 -- tile + gap
 HudLayout.ACTION_COUNT = 6
 HudLayout.ACTION_CENTRE = 0.525 -- column centre as a share of the height
-HudLayout.LANE = HudLayout.TILE + 8 -- the key pill may be wider than the tile
+HudLayout.LANE = HudLayout.TILE
 HudLayout.RIGHT_INSET = HudLayout.MARGIN + HudLayout.LANE + 14
 
 -- Top centre.
-HudLayout.RANK_TOP = 22
-HudLayout.RANK_SIZE = Vector2.new(720, 44) -- rank bar: too wide on 4:3 -> lower X
-HudLayout.SCORE_TOP = HudLayout.RANK_TOP + HudLayout.RANK_SIZE.Y + 10
-HudLayout.SCORE_SIZE = Vector2.new(420, 120)
+HudLayout.RANK_TOP = 16
+HudLayout.RANK_SIZE = Vector2.new(560, 24) -- rank bar: too wide on 4:3 -> lower X
+HudLayout.SCORE_TOP = HudLayout.RANK_TOP + HudLayout.RANK_SIZE.Y + 8
+HudLayout.SCORE_SIZE = Vector2.new(336, 92)
 HudLayout.PURSUIT_TOP = HudLayout.SCORE_TOP + HudLayout.SCORE_SIZE.Y + 10 -- pursuit panel stack
 
 -- Bottom right.
-HudLayout.CLUSTER_SIZE = Vector2.new(520, 150) -- speedometer
-HudLayout.LOCATION_SIZE = Vector2.new(330, 104) -- road sign + speed limit, above the speedometer
+HudLayout.CLUSTER_SIZE = Vector2.new(400, 116) -- speedometer
+HudLayout.LOCATION_SIZE = Vector2.new(400, 58) -- road name + speed limit, above the speedometer
 
 -- Bottom left.
-HudLayout.MONEY_SIZE = Vector2.new(270, 52)
+HudLayout.MONEY_SIZE = Vector2.new(270, 32)
 
 -- Other screens' zones (their controllers read these).
-HudLayout.MINIMAP_SIZE = 264
+HudLayout.MINIMAP_SIZE = 224
 HudLayout.UNDER_MINIMAP = HudLayout.MARGIN + HudLayout.MINIMAP_SIZE + 20 -- strips under the minimap
-HudLayout.RADAR_SIZE = Vector2.new(560, 132)
-HudLayout.STOP_SIZE = Vector2.new(560, 52) -- radar's initiate-stop prompt
+HudLayout.RADAR_SIZE = Vector2.new(392, 70)
+HudLayout.STOP_SIZE = Vector2.new(392, 48) -- radar's initiate-stop prompt
 HudLayout.DISPATCH_WIDTH = 440
 
 -- The car's band: no widget inside these shares of the screen.
@@ -80,8 +82,8 @@ HudLayout.TOUCH_MARGIN = 28
 HudLayout.TOUCH_PAD_SIZE = Vector2.new(400, 150) -- steering pad, bottom left
 HudLayout.TOUCH_BUTTON = 72 -- round action buttons, two columns over the pedals
 HudLayout.TOUCH_MENU = 56 -- MENU button beside the minimap
-HudLayout.TOUCH_RADAR_SCALE = 0.8 -- radar head on phones: crowds the top -> lower
-HudLayout.TOUCH_CLUSTER_SCALE = 0.8 -- speedometer on phones: hard to read -> raise (column room permitting)
+HudLayout.TOUCH_RADAR_SCALE = 1 -- radar head on phones: crowds the top -> lower
+HudLayout.TOUCH_CLUSTER_SCALE = 1 -- speedometer on phones: hard to read -> raise (column room permitting)
 HudLayout.TOUCH_DISPATCH_SCALE = 0.8 -- dispatch column on phones: too small to read -> raise (it must fit its zone)
 HudLayout.DISPATCH_WIDTH_FULL = 440 -- = DispatchViews.WIDTH (the column's design width)
 HudLayout.TOUCH_STRIP_TOP = 192 -- tutorial card / activity strip: top centre, under the radar row

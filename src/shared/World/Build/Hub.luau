@@ -11,9 +11,9 @@
 	                 and beacon), the drive-in outfitting bay (open door,
 	                 ceiling light grid, two lifts, cyan neon floor ring around
 	                 the car spot, one GarageTerminal), a forecourt with
-	                 parking bays, flagpoles, tall thin LED lot lights, the
-	                 character SpawnLocation under the canopy, a driveway from
-	                 the avenue, and the gateway arch over the avenue.
+	                 parking bays, flagpoles, tall thin LED lot lights, a
+	                 driveway from the avenue, and the gateway arch over the
+	                 avenue.
 	  HQFleet (east): painted fleet lot, the showcase turntable (neon rim,
 	                 floods, "FEATURED UNIT" board), the best-times board, the
 	                 fleet carport, lot lights, the second GarageTerminal and a
@@ -733,21 +733,7 @@ function Hub.buildMain(kit: Kit, block: Block)
 	local sx, sz = block.size.X, block.size.Z
 	local anchor = apron(kit, base, Vector3.new(sx, 0, sz))
 	outfittingBay(kit, at, anchor)
-	local canopy = headquarters(kit, at, block)
-	-- character spawn under the canopy
-	local spawn = kit:part("Sites", {
-		className = "SpawnLocation",
-		name = "HeadquartersSpawn",
-		size = Vector3.new(14, 1, 14),
-		cframe = canopy * CFrame.new(0, 0.5, 0),
-		color = H.blue,
-		material = Enum.Material.SmoothPlastic,
-		collide = true,
-	}) :: SpawnLocation
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.AllowTeamChangeOnTouch = false
-	spawn.Enabled = true
+	headquarters(kit, at, block)
 	-- forecourt parking: one row of bays along the front of the building
 	local bayWidth, bayDepth = 12, 22
 	local rowZ = -sz / 2 + 14 + bayDepth / 2

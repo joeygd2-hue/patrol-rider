@@ -19,7 +19,7 @@ return function(t)
 		profile.xp = 7000
 		profile.credits = 12345
 		profile.stats = { arrest = 12, top_speed = 240.5 }
-		profile.items = { paint_black = true }
+		profile.items = { paint_white = true }
 		for key, value in overrides or {} do
 			profile[key] = value
 		end
@@ -101,14 +101,14 @@ return function(t)
 				conduct = 74,
 				vehicles = {
 					[Catalog.starterIds[1]] = {
-						loadout = { paint = "paint_black" },
+						loadout = { paint = "paint_white" },
 						plate = "",
 						odometer = 3000,
 						pursuits = 4,
 					},
 				},
 				activeVehicle = Catalog.starterIds[1],
-				items = { paint_black = true },
+				items = { paint_white = true },
 				settings = Template.defaultSettings(),
 				stats = { arrest = 4, top_speed = 13370, distance = 3000 }, -- top_speed was a sum in v1
 				achievements = {},
@@ -125,7 +125,7 @@ return function(t)
 			expect(profile.stats.arrest).toBe(4)
 			expect(profile.stats.top_speed).toBeNil() -- the meaningless sum is gone
 			expect(profile.stats.distance).toBe(3000)
-			expect(profile.vehicles[Catalog.starterIds[1]].loadout.paint).toBe("paint_black")
+			expect(profile.vehicles[Catalog.starterIds[1]].loadout.paint).toBe("paint_white")
 			expect(profile.tutorial.completed).toBe(true)
 			expect(profile.receipts).toEqual({})
 			expect(profile.daily.lastDutyDay).toBe(0)
@@ -137,13 +137,13 @@ return function(t)
 			local raw = saved({
 				version = 2,
 				vehicles = {
-					sentinel = { loadout = { paint = "paint_black" }, plate = "MHP 7", odometer = 900, pursuits = 1 },
+					sentinel = { loadout = { paint = "paint_white" }, plate = "MHP 7", odometer = 900, pursuits = 1 },
 				},
 			})
 			local result = Schema.load(raw, NOW)
 			expect(result.status).toBe("migrated")
 			local car = result.profile.vehicles.sentinel
-			expect(car.loadout.paint).toBe("paint_black")
+			expect(car.loadout.paint).toBe("paint_white")
 			expect(car.plate).toBe("MHP 7")
 			expect(car.odometer).toBe(900)
 			expect(car.parts).toEqual({})
@@ -208,7 +208,7 @@ return function(t)
 			expect(profile.activeVehicle).toBe(Catalog.starterIds[1])
 			expect(profile.stats.arrest).toBe(0)
 			expect(profile.stats.bogus).toBeNil()
-			expect(profile.items.paint_black).toBe(true)
+			expect(profile.items.paint_white).toBe(true)
 			expect(profile.items.weird).toBeNil()
 			expect(profile.achievements).toEqual({})
 			expect(profile.vehicles.ghost).toBeNil()

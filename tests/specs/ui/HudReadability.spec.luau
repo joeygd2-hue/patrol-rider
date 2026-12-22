@@ -1,7 +1,9 @@
 -- Driving HUD readability (Studio, 2026-12-22: panels washed out at midday
 -- and the radar head covered the car's rear and plate):
 --   * every HUD and radar text keeps Theme.MIN_CONTRAST (4.5:1) over its
---     panels composited on a white sky and on a black night;
+--     panels composited on a white sky and on a black night; text that sits
+--     straight on the scene is measured against its dark outline
+--     (Theme.Outline), which every such label must have;
 --   * no widget covers the car's band (HudLayout.CLEAR_*: 35-65 % of the
 --     width below 80 % of the height) at 16:9, 16:10, 4:3, 19.5:9 and on
 --     phones and tablets, widgets stay on screen and never overlap.
@@ -97,6 +99,14 @@ return function(t)
 			for _, key in gradient.Color.Keypoints do
 				local c, base = key.Value, label.TextColor3
 				table.insert(textColors, Color3.new(base.R * c.R, base.G * c.G, base.B * c.B))
+			end
+		end
+		-- text without a surface: the outline is what surrounds the letters. Only
+		-- one that is thick and dark enough counts.
+		local outline = label:FindFirstChild("Outline")
+		if outline and outline.Thickness >= 1.5 and outline.Transparency <= 0.25 then
+			for index, below in results do
+				results[index] = Theme.over(outline.Color, outline.Transparency, below)
 			end
 		end
 		local worst = math.huge

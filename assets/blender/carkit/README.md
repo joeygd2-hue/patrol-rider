@@ -50,10 +50,16 @@ Three-row utility: `cars/outrider_hp.py`, with a dash laid out from one interior
    step around such a lip, a badge plate. `bricks` in `cars/fury.py` is a running-bond mesh for `B.keep`.
    Pressings (domes, scoops, vents): triangulate their corners first (`photofit.meet` over two or three photos). When the surface itself is wrong there, press it down to a
    table of measured heights (`HOOD_Y` in `cars/fury.py`), and cut the mesh along every sharp edge before pressing, otherwise the edge comes out serrated.
+   `cars/stingray.py` has two more: `fold` presses a sharp crease along a traced line and keeps it as a hard line in the shading (with `band` also the narrow face under it, bounded by a second
+   hard line: the pressed lines of a bonnet, the edge over a grille), `basin` makes a hollow with sloping painted sides (plate, corner outlets) without the slivers that a `recess` of zero depth at its outline leaves.
+   A cage row that runs along the same line must stay under 3.0 there, or both edges fray. Limb traces of one photo can stand 40 mm off at the roof: check the height against two others before trusting it.
+   Surfaces that no photo shows square on (bonnet, upper edge of a lamp, haunch) can be 50 mm wrong while every outline fits: solve a line there from three photos, or from both sides of one
+   (find x and y at a given z so that all pixels agree), and give the points to the cage as `near`. A lamp that one camera only grazes is cut by two outlines together (`lamps` in `cars/stingray.py`).
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible. A cockpit with
    its own architecture gets a module like `exotic.py` (functions `dashboard`, `screens`, `console`, `shifter`, `steering_wheel`), used through `Cabin(kit=exotic)`.
    `pony.py` is the one of the American sports coupes (double-brow dash, round vents, toggle row, ball lever), `brawler.py` the one of the big muscle coupe (two round dials
-   behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console). Low tail: `line_to` ends the inside lining and
+   behind one figure-of-eight bezel, centre stack turned to the driver, climate pad on the slope of the console), `manta.py` the one of the low mid-engine coupe (hooded
+   digital cluster, screen on a bright ledge, wall with the row of climate keys between the seats, squared wheel; its `Shifter` part are the gear toggles). Low tail: `line_to` ends the inside lining and
    `shelf` sets the corner of the parcel shelf, or both show through the boot lid.
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
@@ -74,6 +80,9 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
   Pressed lines in body colour: `seam(..., paint=True)`.
   `strip` (and `seam`, which uses it) makes long triangles beside the line shorter by itself, so a line also stays whole where the mesh is coarse; no `refine` before it is needed.
 - No splinters: `cut` returns one edge list per piece, and a piece that is cut again gets new vertex numbers. `wall(piece, edges, ...)` with the list of another piece, or of an earlier cut, weaves triangles across the opening. Make the wall before the next cut.
+- The **far side** of a slanted photo fits too, not only the near one. Lines traced on the near side leave the corners of nose and tail free to slide along the line of sight:
+  they lie on the photo from that side and are still 60 mm too narrow (`regent`). Trace the far outline as `('R', ('limb',), [...])`, and triangulate corners seen on both sides
+  by mirroring the second ray. Then compare with the side photo.
 - Outlines traced in a slanted photo also hit the far side of the car. Limit them with a tight `B.zone(box=...)`, then look at the rear window and the roof.
 - Small shapes (under about 30 mm) need `size=` near a quarter of their width, long ones do not: fine cuts in a lamp cost several hundred triangles.
 - Reflections are calm: no dents or kinks beside lamps, arches and pillars. If there are, a cage number is off; fix the number, do not smooth it over.
@@ -86,9 +95,14 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 
 Cabin options for police cars: `layout='police'` (equipment console, computer on a mount), `partition=<z>` (cage behind the front seats), `lever='column'`,
 `style='classic'` (saloon dash with round dials), `wheel_style='classic'`, `bright=`, `bolster=`, `upper=`, `lower=`.
+Sun visors in the driver's view (low roofs)? `visor=(up, back, depth, tilt, thickness)` lays them flat against the lining (`stingray`).
 Dials hidden from the driver (`eye` view)? `cluster_at=(up, back)` moves them, `hood_rise` lifts the hood of the classic dash, `hood_out` (58) is its overhang; a high eye point needs a short one.
 `dash=<function(cabin) -> parts>` in the car file gives a car its own dashboard and keeps everything else (`sentinel_pi`); `bulkhead=True` closes the gap below the parcel shelf
 (needed when lamps show through the rear side windows); `lining_error=2.0` saves about 1,000 triangles on the inside skin.
+
+Folds in a `recess` (creases along the doors): `lines=[field, ...]` makes the zero lines of the fields edges of the mesh. Crisper than `fine=`, with half the triangles (`regent`: doors 6,700 to 3,300).
+
+Two-tone wheels: the turned bright faces go into `WheelDisc` (it keeps its colours), the painted rest into `WheelRim`. Faces in the disc do not grow with another rim size.
 
 Points that are visible in only one photo: `photofit.hit(mesh, camera, pixels)` puts them on the finished surface, `photofit.match(a, pixel, b, line)` finds
 the place on a line of the second photo that belongs to a pixel of the first.
@@ -118,3 +132,15 @@ No photo of the right-hand side? A mirrored copy of a left-hand photo is a full 
 `CIVS` at the top says which police car a body comes from, which wheels it gets and which police parts are left out; `--parts` lists the loose pieces
 with their places. Run it again after the police car changed. A new body type also needs an entry in `src/shared/Config/CivilianVehicles.luau` with the
 size of the car. The loader merges a pack into ten parts at most and draws the windows opaque.
+
+## Vans, trucks and buses
+
+`python big.py <van | boxtruck | bus | semi>` builds the large traffic vehicles without photos on the desk: `solid.py` makes a solid from the side, top and
+front outline (`both` cuts them with one edge radius, `either` melts two solids together, `lean` slopes a curved windscreen), `nets` turns it into a mesh
+with smooth normals, and the usual cuts of the kit add windows, doors, lamps and grilles. Sizes are the published ones, in the comment of each function.
+`--raw --cache x.pkl` gives a quick look without reduction; look at it with `preview.py x.pkl out.jpg free --eye=<eye x,y,z>,<target x,y,z>,<lens>`.
+The left side of the van and the bus is built separately, their doors are only on the right.
+Two things to know: faces of two boxes must not lie in the same plane (they flicker), and a cut takes the surface away, so cut doors before a window band that crosses them.
+
+`python3 driver.py` writes the driver's arms for the cockpit view (pack `kit_driver`: two gloves closed round the rim, forearm and
+upper arm sleeve). Origins and axes are in its header; `src/client/Cockpit/Arms.luau` holds the same lengths.
