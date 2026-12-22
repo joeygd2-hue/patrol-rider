@@ -7,7 +7,7 @@ The rule: a car is done when its outline, lamps, grille, windows and shut lines 
 right in the render. Never judge by numbers alone. Three finished examples, copy the structure of the closest one: `cars/vantor.py` (mid-engine wedge, own
 cockpit module, **the newest and fastest method, read it first**), `cars/stratos.py` (sports coupe,
 digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin with equipment console, computer and partition).
-Two cars on one body: `cars/warden.py` (muscle saloon) and `cars/patrolman.py` share `cars/warden_body.py`, `muscle.py` (cabin) and the photo set (`PHOTOS`).
+Three cars on one body: `cars/warden.py` (muscle saloon), `cars/patrolman.py` and `cars/warden_srx.py` (widebody) share `cars/warden_body.py`, `muscle.py` (cabin) and the photo set (`PHOTOS`).
 
 ## Steps for one car
 

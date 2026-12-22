@@ -121,18 +121,20 @@ def start(cg, levels=2):
     B = Builder(cg.surface(levels, shape=shape)); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'warden_cams.json')); return B
 
 
-def sides(B, trim=GLOSS):
-    """Wheel openings, dent in the doors, doors, windows, handles, mirrors, side markers."""
+def sides(B, trim=GLOSS, arches=None):
+    """Wheel openings, dent in the doors, doors, windows, handles, mirrors, side markers. arches: own outlines, without the flat lip."""
     side = B.zone((1, 0, 0), .15)
     for poly, col, n, bx in ((MARK_F, (196, 78, 16), (.9, .1, -.3), (700, 1200, 350, 700, -560, -300)), (MARK_R, (150, 14, 16), (.9, .1, .3), (700, 1200, 400, 780, 3250, 3620))):
         a, e, b, eb = B.take(B.region('S', ref(poly, 1.2)), B.zone(n, .1, bx), 30); B.put('Trim', a.inset(-6.5), wall(a.inset(-6.5), e, 8), color=col)
 
     ledge = lambda z: np.interp(z, [430, 690, 1104, 1915, 2640], [252, 259, 267, 277, 287]); zs = np.linspace(425, 2660, 24); q = np.concatenate([np.stack([zs, ledge(zs)], 1), np.stack([zs, ledge(zs) + 80], 1)[::-1]])
     B.recess(B.region('side', q), side, lambda V: 10 * (1 - step((V[:, 1] - ledge(V[:, 2])) / 74)), size=30, fine=30)     # the skirt stands out under the doors
-    for poly, zc in ((ARCH_F, 0), (ARCH_R, 3085)):
-        q = ref(poly, 25); bx = (480, 2000, 215, 900, zc - 620, zc + 620); a, ea, _, _ = B.take(B.region('side', q, 31), B.zone((1, 0, 0), .15, bx), 34); lip = a.inset(-3.2); B.put('Body', wall(lip, ea, 5)); shell, B.shell = B.shell, lip     # flat flare round the opening
+    for poly, zc in arches or ((ARCH_F, 0), (ARCH_R, 3085)):
+        c = Mesh([(545, 240, zc - 440), (545, 780, zc - 440), (545, 780, zc + 430), (545, 240, zc + 430)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); q = ref(poly, 25)
+        if arches: B.put('Trim', c, color=DARK); B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=34, paint_lip=22, direction=(-1, 0, 0)); continue
+        bx = (480, 2000, 215, 900, zc - 620, zc + 620); a, ea, _, _ = B.take(B.region('side', q, 31), B.zone((1, 0, 0), .15, bx), 34); lip = a.inset(-3.2); B.put('Body', wall(lip, ea, 5)); shell, B.shell = B.shell, lip     # flat flare round the opening
         B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=34, paint_lip=16, direction=(-1, 0, 0)); B.put('Body', B.shell); B.shell = shell; B.opening(B.region('side', q), B.zone(None, box=(480, 2000, -50, 900, zc - 620, zc + 620)), 400, size=45, direction=(-1, 0, 0))
-        c = Mesh([(545, 240, zc - 440), (545, 780, zc - 440), (545, 780, zc + 430), (545, 240, zc + 430)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK)
+        B.put('Trim', c, color=DARK)
     sc = ref(SCOOP, 20); st = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
     def dent(V):
         d = -sd_poly(V[:, [2, 1]], sc); z = V[:, 2]; w = 42 + 62 * st((1250 - z) / 330); return 29 * st(d / w) * (1 - st((z - 1200) / 1300)) * st((V[:, 1] - 380) / 40)
@@ -218,11 +220,11 @@ def hollow(x, y, y0=452, k=50 / 235, edge=(425, 455, .822, .57)):
     a, b = k * (y - y0), 2 + 1.15 * np.maximum(0, (edge[0] - np.abs(x)) * edge[2] - (y - edge[1]) * edge[3]); return np.clip(-7 * np.log(np.exp(-a / 7) + np.exp(-b / 7)), 0, 60)
 
 
-def valance(B, view, outline, c, r0=66):
+def valance(B, view, outline, c, r0=66, finish=lambda m: m):
     """Dark lower part of the rear bumper with an arch over the exhaust at c = (x, y)."""
     R = B.cam[view]; v = ref(outline, 3); a, ea, b, eb = B.take(B.region(view, v), B.zone((0, 0, 1), -.35, (-1, 860, 150, 480, 3840, 4300)), 26); B.put('Trim', wall(b, eb, 8), color=DARK)
     r = lambda V: np.hypot(V[:, 0] - c[0], np.maximum(V[:, 1] - c[1], 0)); a = refine(a, lambda m: np.maximum(r(m.V) - r0 - 39, 0), 14); a = press(a, lambda V: 7 * step(-sd_poly(R(V), v) / 2.4) + 34 * (1 - step((r(V) - r0 + 6) / 48)))
-    hole, a, _, ea = cut(a, lambda m: np.where(m.V[:, 1] > c[1], np.hypot(m.V[:, 0] - c[0], m.V[:, 1] - c[1]), np.abs(m.V[:, 0] - c[0])) - r0, size=16); B.put('Trim', a, color=(50, 51, 54)); B.put('Trim', wall(a, ea, 150, direction=(0, 0, -1)), color=(20, 20, 21))
+    hole, a, _, ea = cut(a, lambda m: np.where(m.V[:, 1] > c[1], np.hypot(m.V[:, 0] - c[0], m.V[:, 1] - c[1]), np.abs(m.V[:, 0] - c[0])) - r0, size=16); B.put('Trim', finish(a), color=(50, 51, 54)); B.put('Trim', wall(a, ea, 150, direction=(0, 0, -1)), color=(20, 20, 21))
 
 
 def ducktail(B, path, top, low, reach=112, color=(24, 25, 27)):
