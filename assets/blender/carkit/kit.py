@@ -104,12 +104,13 @@ class Builder:
         ring, er, rest, es = self.take(lambda m: field(m) - width / 2, where, size)
         self.put('Trim', ring.inset(depth), wall(a, ea, depth), wall(rest, es, depth), color=DARK); return a
 
-    def seam(self, view, pts, width, where, depth=14.0, size=60, target=None):
-        """Shut line along an open line; width in units of the view (pixels for photos)."""
-        P = np.asarray(pts, float); t = norm(np.gradient(P, axis=0)); n = np.stack([-t[:, 1], t[:, 0]], 1) * width * 12; f = self.line(view, P, width)
-        s = self.shell if target is None else target; i, o, _, _ = cut(s, self.region(view, np.concatenate([P, (P + n)[::-1]])), size=size, where=where); s = weld(join(i, o))
-        if target is None: self.shell = s
-        a, ea, b, eb = self.take(f, where, size, None if target is None else s, reach=width * .4); self.put('Trim', a.inset(depth), wall(b, eb, depth), color=DARK); return b
+    def seam(self, view, pts, width, where, depth=14.0, size=60, target=None, paint=False):
+        """Shut line along an open line; width in units of the view (pixels for photos). `paint`: a pressed groove in body colour."""
+        s = self.shell if target is None else target; a, b, _, eb = strip(s, self.project(view), pts, width, size, where); w = wall(b, eb, depth); part = 'Body' if paint else 'Trim'
+        if target is None: self.shell = b
+        if paint: self.put(part, Mesh(a.V - a.N * depth, a.F, a.N), w)
+        else: self.put(part, a.inset(depth), w, color=DARK)
+        return b
 
     def on(self, y, zs, out=0.0, ring=None):
         """Points of the side of the body at height y for the given z, pushed out by `out` mm (for blades and trims)."""
@@ -120,6 +121,12 @@ class Builder:
 
     def finish(self):
         self.put('Body', self.shell); return {k: join(*v) for k, v in self.parts.items()}
+
+
+def strip(mesh, project, pts, width, size=40, where=None):
+    """Cuts a band along an open line, however narrow: first splits along the middle. Returns what `cut` returns."""
+    P = np.asarray(pts, float); t = norm(np.gradient(P, axis=0)); n = np.stack([-t[:, 1], t[:, 0]], 1) * width * 12; Q = np.concatenate([P, (P + n)[::-1]])
+    i, o, _, _ = cut(mesh, lambda m: sd_poly(project(m.V), Q), size=size, where=where); return cut(weld(join(i, o)), lambda m: sd_line(project(m.V), P) - width / 2, size=size, where=where, reach=width * .4)
 
 
 def chain(edges):
@@ -153,7 +160,7 @@ def blade(path, width, thick, up=(0, 1, 0), taper=True):
     return sweep(P, [(-width / 2, -thick / 2), (width / 2, -thick * .2), (width / 2, thick * .2), (-width / 2, thick / 2)], up=up, scale=s)
 
 
-def mirror(at, size=(205, 118, 150), color=GLOSS, stalk=((-150, -62, -20), (-40, -48, 0))):
+def mirror(at, size=(205, 118, 150), color=GLOSS, stalk=((-150, -62, -20), (-40, -48, 0)), paint=False):
     """Door mirror for x > 0: housing (x wide, y high, z long, rounded nose to the front), glass to the rear, foot."""
     n, m = 16, 9; V, F = [], []; sx, sy, sz = np.asarray(size, float) / 2
     for i in range(m):
@@ -168,6 +175,7 @@ def mirror(at, size=(205, 118, 150), color=GLOSS, stalk=((-150, -62, -20), (-40,
     ring = np.array(V[-n:]); c = ring.mean(0); g = Mesh([c + (0, 0, -8)] + [tuple(c + (p - c) * .9 + (0, 0, -8)) for p in ring], [(0, j + 1, (j + 1) % n + 1) for j in range(n)]); g = g if g.N[0, 2] > 0 else g.flipped()
     lip = Mesh(np.concatenate([ring, c + (ring - c) * .9 + (0, 0, -8)]), [f for j in range(n) for f in ((j, (j + 1) % n, n + (j + 1) % n), (j, n + (j + 1) % n, n + j))]); lip = lip if lip.N[:, 2].mean() > 0 else lip.flipped()
     foot = sweep(spline([(stalk[0]), ((stalk[0][0] + stalk[1][0]) / 2, stalk[0][1] - 6, stalk[1][2] - 5), stalk[1]], 3), [(-32, -9), (32, -9), (32, 9), (-32, 9)])
+    if paint: return join(h, nose).moved(at), join(lip, foot).color(rgb(color)).moved(at), g.color(rgb((120, 134, 150))).moved(at)
     body = join(h, nose, lip, foot).color(rgb(color)); glass = g.color(rgb((120, 134, 150))); return body.moved(at), glass.moved(at)
 
 
@@ -215,6 +223,27 @@ def multi_spoke(rim, width, dish=22, n=5, pair=.17, hub=.2, w0=30, w1=17, twin=T
         a = k * 2 * np.pi / n
         for s in ((-1, 1) if twin else (0,)): P = [pt(hub * R, a + s * pair * .9), pt(.6 * R, a + s * pair), pt(R, a + s * pair * 1.25)]; out += [rib(P[0], P[1], w0, (w0 + w1) / 2, 0, 34), rib(P[1], P[2], (w0 + w1) / 2, w1, 0, 34)]
     out.append(lathe([(-dish - 34, hub * R * 1.45), (-dish - 6, hub * R * 1.42), (-dish, hub * R * 1.2), (-dish + 1, hub * R * .62), (-dish + 6, hub * R * .58), (-dish + 7, 1)], 30)); m = join(*out); m.C = None; return m
+
+
+def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
+    """Pressed steel police wheel: bowl with a ring of slots near the rim, lug nuts and a small bright cap. Returns (rim, cap)."""
+    R = rim - 14; pr = [(-dish - 2, R), (-dish + 6, R * .93), (-dish + 13, R * .84), (-dish + 13, R * .72), (-dish + 2, R * .60), (-dish - 12, R * .50), (-dish - 6, R * .40), (-dish + 8, R * .33), (-dish + 10, R * .1)]
+    p = np.array(pr); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s = np.linspace(0, t[-1], 26); bowl = lathe(np.stack([np.interp(s, t, p[:, 0]), np.interp(s, t, p[:, 1])], 1), 64); bowl = bowl if bowl.N[:, 0].mean() > 0 else bowl.flipped()
+    def f(m):
+        r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * slots / (2 * np.pi); a = (a - np.round(a)) * 2 * np.pi / slots * r; return np.hypot(np.maximum(np.abs(a) - R * .062, 0), np.maximum(np.abs(r - R * .80) - R * .012, 0)) - R * .042
+    _, disc, _, e = cut(bowl, f, size=16); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
+    for i in range(5): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
+    m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
+
+
+def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28)):
+    """Honeycomb grille cut into a surface patch: bars with walls going in."""
+    h = cell * np.sqrt(3) / 2; n = np.array([(1, 0), (.5, np.sqrt(3) / 2), (.5, -np.sqrt(3) / 2)])
+    def f(m):
+        p = m.V[:, list(axes)]; best = np.full(len(p), 1e9)
+        for off in (np.zeros(2), np.array([cell / 2, h])): q = p - off; q = q - np.stack([np.round(q[:, 0] / cell) * cell, np.round(q[:, 1] / (2 * h)) * 2 * h], 1); best = np.minimum(best, np.abs(q @ n.T).max(1))
+        return cell / 2 - bar / 2 - best
+    b, _, e, _ = cut(patch, f, size=size); return join(b, wall(b, e, depth)).color(rgb(color))
 
 
 def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):

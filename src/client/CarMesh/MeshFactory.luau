@@ -107,7 +107,7 @@ type Draft = { set: Set, made: { MeshPart } }
 -- Raised for problems that every other pack would hit too.
 local ENGINE_MARK = "engine: "
 
-local function addPiece(draft: Draft, name: string, role: Role, mesh: Mesh)
+local function addPiece(draft: Draft, name: string, role: Role, mesh: Mesh, redLens: boolean?)
 	for _, part in MeshPack.split(mesh, nil, nil, pace) do
 		local colored = part.colors ~= nil
 		local middle, size = MeshPack.centre(part)
@@ -136,6 +136,11 @@ local function addPiece(draft: Draft, name: string, role: Role, mesh: Mesh)
 		local kind = if role.group == "lamp" then Lamps.kindOf(name) else nil
 		if kind then
 			Lamps.tag(template, kind)
+			if redLens then
+				template:SetAttribute("OnColor", Lamps.looks.brake.on)
+				template:SetAttribute("OffColor", Lamps.looks.brake.off)
+				template.Color = Lamps.looks.brake.off
+			end
 			if kind == "head" or kind == "tail" or kind == "brake" then
 				template:AddTag(WorldConfig.Tags.WetReflect) -- streak on wet roads while lit
 			end
@@ -184,7 +189,7 @@ local function buildCar(pack: Pack, draft: Draft)
 		elseif info.name == "WheelCaliper" or info.name == "RearCaliper" then
 			addPiece(draft, info.name .. "L", found, MeshPack.mirror(mesh))
 		end
-		addPiece(draft, info.name, found, mesh)
+		addPiece(draft, info.name, found, mesh, info.flags % 8 >= MeshPack.FLAG_RED)
 	end
 	MeshFit.collect(draft.set.hits, probes)
 	MeshFit.collect(draft.set.hits, glassProbes)

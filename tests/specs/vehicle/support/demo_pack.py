@@ -112,7 +112,7 @@ def lamps():
         out.append(box("Brake" + side, (x * 0.6, 2.6, 9.3), (0.5, 0.3, 0.2)))
         out.append(box("Reverse" + side, (x * 0.6, 2.2, 9.3), (0.4, 0.2, 0.2)))
         out.append(box("IndicatorF" + side, (x, 2.2, -9.3), (0.4, 0.2, 0.2)))
-        out.append(box("IndicatorR" + side, (x, 2.2, 9.3), (0.4, 0.2, 0.2)))
+        out.append(box("IndicatorR" + side, (x, 2.2, 9.3), (0.4, 0.2, 0.2)) | {"red": True})
     return out
 
 

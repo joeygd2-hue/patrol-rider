@@ -46,6 +46,7 @@ local MeshPack = {}
 MeshPack.VERSION = 1
 MeshPack.FLAG_COLOR = 1
 MeshPack.FLAG_MIRROR = 2
+MeshPack.FLAG_RED = 4 -- turn signal behind a red lens (American rear lamps)
 -- Limits of one engine EditableMesh (class reference): larger parts are split.
 MeshPack.MAX_MESH_VERTICES = 60000
 MeshPack.MAX_MESH_TRIANGLES = 20000

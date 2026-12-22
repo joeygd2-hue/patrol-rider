@@ -8,6 +8,7 @@ from kit import rgb
 from surf import Mesh, box, cut, facet, join, lathe, norm, pchip, rot, rounded, sd_poly, spline, sweep
 
 TOP, LOW, SOFT, SILVER, CARBON, PIANO, RED = (38, 38, 41), (25, 25, 28), (31, 31, 34), (168, 170, 175), (24, 25, 29), (10, 10, 12), (190, 18, 22)
+DARKER = (9, 9, 10)
 
 
 def grid(P, color=None, flip=False, hard=38, toward=None):
@@ -79,10 +80,75 @@ class Cabin:
     cowl = (575, 690)                                                      # z of the windscreen base: centre, corner
     accent, seat_color, seat_mid, trim = (206, 96, 34), (30, 30, 33), (206, 96, 34), CARBON
     lever, style, pillars = 'console', 'modern', 30
+    bright, bolster, wheel_style = SILVER, 1.0, 'sport'                    # colour of the thin trim lines; seat shape; steering wheel
+    layout, upper, lower = 'sport', TOP, LOW                               # 'police': equipment console, computer mount, partition
+    partition = 0                                                          # z of the partition behind the front seats, 0 = none
 
     def __init__(self, **k):
         for a, b in k.items():
             assert hasattr(self, a), a; setattr(self, a, b)
+
+
+def dash_classic(c):
+    """Wide flat saloon dashboard: soft top, hooded dials, radio and climate stack, plain vents, glovebox."""
+    out = []; x = np.array([-1, -.94, -.84, -.74, -.62, -.48, -.34, -.24, -.16, -.06, .08, .24, .42, .62, .82, .94, 1.]) * c.dash_half; hood = np.exp(-((x - c.driver) / 262) ** 6); T, z0, z1 = c.dash_top, c.dash_z0, c.dash_z1
+    end = np.abs(x) / c.dash_half; back = 40 * end ** 6; rows = []; mid = np.exp(-(x / 190) ** 8)
+    prof = [(0, 4, 0), (0, 8, 2), (z0 + 170, 6, 14), (z1 - 80, 2, 34), (z1 - 30, -4, 36), (z1 - 14, -16, 27), (z1 - 26, -34, -2), (z1 - 36, -54, 0), (z1 - 26, -92, 0), (z1 - 14, -128, 0), (z1 - 18, -200, 0), (z1 - 46, -262, 0), (z1 - 120, -340, 0)]
+    for i, (z, y, h) in enumerate(prof): rows.append(np.stack([x, T + y + hood * h, (z - back + (hood * 58 if 3 <= i <= 5 else 0) + (mid * 16 if i >= 6 else 0)) if i > 1 else c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2 + 22 + 80 * i], 1))
+    col = np.array([c.upper] * 8 + [c.lower] * 5, float)[:, None].repeat(len(x), 1); out.append(grid(np.array(rows), col, hard=34, toward=(0, 1500, 1500))); f = facing(6); z = z1 + 4
+    vent = lambda p, a, w, h: [plate(rrect(w, h, 8, 3), 22, p, a, (26, 26, 28), 3), plate(rrect(w - 14, h - 14, 5, 3), 3, np.add(p, a @ (0, 0, 1.5)), a, (5, 5, 6))] + [box((w - 18, 3, 10), np.add(p, a @ (0, r, 3)), 1, a).color(rgb((40, 40, 43))) for r in np.linspace(-h / 2 + 15, h / 2 - 15, 4)] + [box((3, h - 18, 8), np.add(p, a @ (q, 0, 2)), 1, a).color(rgb((40, 40, 43))) for q in (-w * .22, w * .22)]
+    out.append(plate(rrect(318, 262, 14, 3), 26, (0, T - 172, z), f, (30, 31, 34), 4))
+    for sx in (-1, 1): out += vent((sx * 76, T - 78, z + 6), f, 136, 58)
+    out.append(plate(rrect(206, 66, 6, 2), 10, (0, T - 152, z + 7), f, (12, 12, 14), 2)); out.append(plate(rrect(96, 22, 3, 2), 3, (0, T - 138, z + 10), f, (58, 104, 92), 1))
+    knob = lambda p, r, d, cc: (lambda k: k if k.N[:, 2].mean() > 0 else k.flipped())(lathe([(0, r), (d - 3, r * .92), (d, r * .8), (d, .5)], 16).transform(rot('y', -90))).transform(f).moved(p).color(rgb(cc))
+    for sx in (-1, 1): out.append(knob((sx * 80, T - 146, z + 9), 14, 15, (44, 45, 48)))
+    for i in range(6): out.append(box((17, 9, 5), (-52 + 21 * i, T - 170, z + 12), 1.5, f).color(rgb((74, 76, 80))))
+    out.append(plate(rrect(270, 78, 8, 2), 8, (0, T - 240, z + 6), f, (18, 18, 20), 2))
+    for i, r in enumerate((21, 21, 21)): out += [knob((-86 + 86 * i, T - 240, z + 8), r, 16, (38, 39, 42)), box((3, 15, 3), (-86 + 86 * i, T - 232, z + 25), .8, f).color(rgb((214, 214, 218)))]
+    for sx in (-1, 1): out += vent((sx * (c.dash_half - 92), T - 84, z1 - 22), facing(4, -sx * 14), 122, 60)
+    out.append(plate(rrect(520, 46, 6, 2), 12, (430, T - 84 - 58, z1 - 6), facing(3, -4), c.trim, 3)); out.append(plate(rrect(470, 132, 16, 3), 9, (430, T - 246, z1 - 20), facing(-8), (40, 41, 44), 3)); out.append(plate(rrect(74, 20, 6, 2), 8, (430, T - 200, z1 - 12), facing(-8), (18, 18, 20), 2))
+    out.append(knob((c.driver - 236, T - 150, z1 - 14), 17, 20, (24, 24, 26))); out.append(plate(rrect(96, 60, 6, 2), 6, (c.driver - 236, T - 150, z1 - 16), f, (22, 22, 24), 2)); return out
+
+
+def cowl(c):
+    """Dark apron from the front edge of the dash up under the windscreen base, so that the engine bay is never visible."""
+    x = np.linspace(-1, 1, 13) * c.dash_half * 1.02; end = np.abs(x) / c.dash_half; z = c.cowl[0] + (c.cowl[1] - c.cowl[0]) * end ** 2; T = c.dash_top
+    return [grid(np.stack([np.stack([x, np.full(13, T + h), z + d], 1) for h, d in ((16, -70), (6, 10), (-6, 60), (-160, 70))]), DARKER, hard=60, toward=(0, 1600, 1600))]
+
+
+def police_console(c):
+    """Equipment console between the seats: radio, siren control box, microphones, cup holders; the computer stands in front of it."""
+    y, z1, f = c.console_y, c.dash_z1, rot('x', -62); w = c.tunnel_w / 2; out = [box((2 * w + 30, y - 110 - c.floor, 1300), (0, (y - 110 + c.floor) / 2, z1 + 520), 16).color(rgb((22, 22, 24)))]
+    prof = [(z1 + 40, y - 112), (z1 + 44, y - 30), (z1 + 60, y - 14), (z1 + 330, y + 26), (z1 + 520, y + 30), (z1 + 530, y + 16), (z1 + 532, y - 112)]; g = [[(-104, h - 4, z), (-98, h, z), (98, h, z), (104, h - 4, z)] for z, h in prof]; out.append(grid(np.array(g, float), (27, 28, 30), hard=30, toward=(0, 1800, z1 + 200)))
+    for s in (-1, 1): q = Mesh([(s * 104, h - 4, z) for z, h in prof], [(0, i, i + 1) for i in range(1, len(prof) - 1)]); out.append((q if q.N[0, 0] * s > 0 else q.flipped()).color(rgb((24, 24, 26))))
+    tilt = rot('x', -90 + 8.4); at = lambda d, px=0, up=1.5: (px, y - 14 + (d - 60) * .148 + up, z1 + d)
+    out.append(plate(rrect(176, 58, 5, 2), 6, at(104), tilt, (10, 10, 12), 2)); out.append(plate(rrect(82, 20, 2, 2), 2, at(98, -18, 4.6), tilt, (196, 122, 40), 1)); out += [box((13, 6, 10), at(120, -60 + 17 * i, 5), 1.5, tilt @ rot('x', 90)).color(rgb((70, 72, 76))) for i in range(6)]
+    for px in (-70, 66): out.append(lathe([(0, 13), (14, 12), (15, .5)], 14).transform(rot('z', 90)).moved(at(98, px, 4)).color(rgb((40, 41, 44))))
+    out.append(plate(rrect(176, 84, 5, 2), 6, at(190), tilt, (10, 10, 12), 2))   # siren and light control
+    for i, cc in enumerate(((196, 30, 28), (196, 30, 28), (36, 84, 190), (206, 206, 210), (206, 206, 210), (210, 140, 36))): out.append(box((22, 7, 16), at(172, -66 + 26 * i, 5), 1.5, tilt @ rot('x', 90)).color(rgb(cc)))
+    for i in range(6): out.append(box((22, 6, 13), at(196, -66 + 26 * i, 5), 1.5, tilt @ rot('x', 90)).color(rgb((62, 64, 68))))
+    out.append(lathe([(0, 17), (13, 16), (15, .5)], 16).transform(rot('z', 90)).moved(at(216, 60, 4)).color(rgb((46, 47, 50))))
+    for px in (-48, 48): r = lathe([(0, 42), (5, 41), (5, 37), (-2, 36), (-2, .5)], 18).transform(rot('z', 90)).moved(at(330, px, 1)); out.append((r if r.N[:, 1].mean() > 0 else r.flipped()).color(rgb((44, 45, 48))))
+    mic = join(box((44, 24, 66), (0, 0, 0), 9).color(rgb((20, 20, 22))), box((30, 4, 34), (0, 13, -8), 2).color(rgb((52, 53, 56)))); out.append(mic.transform(rot('x', 8)).moved(at(262, 74, 18)))
+    cord = [(74 + 14 * np.sin(t * 2.2) * (t < 9), y + 24 - 4 * t + 9 * np.cos(t * 2.2), z1 + 226 - 16 * t) for t in np.linspace(0, 10, 36)]; out.append(sweep(cord, [(-3.2, -3.2), (3.2, -3.2), (3.2, 3.2), (-3.2, 3.2)]).color(rgb((16, 16, 18))))
+    pad = [(z1 + 540, y + 4), (z1 + 544, y + 34), (z1 + 566, y + 44), (z1 + 790, y + 44), (z1 + 806, y + 34), (z1 + 810, y - 60)]; g = [[(-86, h - 9, z), (-76, h, z), (76, h, z), (86, h - 9, z)] for z, h in pad]; out.append(grid(np.array(g, float), c.seat_color, hard=60, toward=(0, 1800, 1500)))
+    return out
+
+
+def computer(c):
+    """Mobile data terminal on its mount: returns the static parts and the screen quad."""
+    W, H = c.screen; b = facing(17, -24); p = np.array([34., c.console_y + 312, c.dash_z1 + 92]); base = b @ rot('x', -72); k = p + b @ (0, -H / 2 - 20, 6); mid = k + base @ np.array([0, -96, 0.]); out = [plate(rrect(W + 34, H + 34, 10, 3), 18, p, b, (24, 25, 28), 3), plate(rrect(W + 34, 196, 10, 3), 26, mid, base, (30, 31, 34), 4), plate(rrect(W - 6, 96, 4, 2), 3, mid + base @ (0, 28, 2), base, (14, 14, 16), 1), plate(rrect(74, 44, 4, 2), 3, mid + base @ (0, -56, 2), base, (44, 45, 48), 1)]
+    for r in range(4): out.append(box((W - 20, 13, 5), mid + base @ (0, 62 - 21 * r, 4), 1.5, base).color(rgb((52, 53, 57))))
+    foot = np.array([34., c.console_y - 60, c.dash_z1 + 30]); out.append(sweep([foot, foot + (0, 150, 0), mid + base @ (0, 0, -20)], rounded([(-17, -17), (17, -17), (17, 17), (-17, 17)], 8, 2)).color(rgb((20, 20, 22)))); out.append(plate(rrect(150, 130, 6, 2), 8, mid + base @ (0, 0, -15), base, (20, 20, 22), 1)); return out, quad(W, H, p + b @ (0, 0, 2.5), b)
+
+
+def partition(c, z):
+    """Prisoner partition: steel lower panel, tube frame, sliding-window rails and bars over the clear part."""
+    X, y0, y1 = c.door_x - 30, c.floor + 40, c.head + 90; tube = lambda pts, r=13: sweep(pts, rounded([(-r, -r), (r, -r), (r, r), (-r, r)], r * .7, 2)).color(rgb((18, 18, 20))); m = c.belt - 30
+    frame = spline([(-X, y0, z), (-X + 6, m, z + 6), (-X + 70, y1 - 90, z + 30), (-X + 190, y1, z + 40)], 4); out = [tube(np.concatenate([frame, (frame * (-1, 1, 1))[::-1]])), tube([(-X, m, z + 6), (X, m, z + 6)], 11)]
+    out.append(plate(rounded([(-X + 8, y0 - m + 10), (X - 8, y0 - m + 10), (X - 8, -6), (-X + 8, -6)], 10, 2), 12, (0, m, z), facing(-1), (34, 35, 38), 2)); g = plate(rounded([(-X + 8, y0 - m + 10), (X - 8, y0 - m + 10), (X - 8, -6), (-X + 8, -6)], 10, 2), 12, (0, m, z - 6), rot('y', 180), (34, 35, 38), 2); out.append(g)
+    for x in np.linspace(-X + 150, X - 150, 9): out.append(box((9, y1 - m - 14, 9), (x, (y1 + m) / 2, z + 26), 2).color(rgb((24, 24, 27))))
+    out.append(tube([(-X + 40, (y1 + m) / 2 + 20, z + 20), (X - 40, (y1 + m) / 2 + 20, z + 20)], 8)); return out
 
 
 def dashboard(c):
@@ -149,7 +215,7 @@ def seat(c, side):
     u = np.array([-1.0, -.985, -.90, -.76, -.62, -.52, -.28, 0, .28, .52, .62, .76, .90, .985, 1.0]); P = np.zeros((len(path), len(u), 3)); C = np.zeros_like(P); yz = np.array([(a, b) for a, b, _, _ in path]); d = norm(np.gradient(yz, axis=0)); nn = np.stack([d[:, 1], -d[:, 0]], 1)  # towards the sitter
     prof = np.interp(np.abs(u), [0, .28, .52, .62, .76, .90, .985, 1], [0, 0, 4, 26, 74, 78, 40, -40])
     for i, (a, b, wd, bol) in enumerate(path):
-        o = prof * bol; P[i, :, 0] = side * c.seat_x + u * W * wd; P[i, :, 1] = a + nn[i, 0] * o; P[i, :, 2] = b + nn[i, 1] * o
+        o = prof * bol * c.bolster; P[i, :, 0] = side * c.seat_x + u * W * wd; P[i, :, 1] = a + nn[i, 0] * o; P[i, :, 2] = b + nn[i, 1] * o
         C[i] = np.where((np.abs(u) < .56)[:, None], c.seat_mid, c.seat_color)
         if i > 13: C[i] = c.seat_color
     X = side * c.seat_x; out = [grid(P, C, hard=70, toward=(X, 1500, 600))]
@@ -171,8 +237,8 @@ def door_cards(c, z0, z1):
     """Both door panels: upper roll, trim blade with handle, armrest, pocket."""
     out = []; X, B, S = c.door_x, c.belt, c.sill; zs = np.linspace(z0, z1, 9); t = (zs - z0) / (z1 - z0); dip = 14 * np.sin(np.pi * t)
     rows = [(X + 24, B + 6), (X - 4, B), (X - 14, B - 34), (X - 2, B - 92), (X + 4, B - 170), (X - 34, B - 205), (X - 96, B - 222), (X - 100, B - 262), (X - 40, B - 292), (X - 4, B - 330), (X - 10, S + 60), (X - 30, S - 30)]; col = [TOP, TOP, TOP, SOFT, SOFT, SOFT, c.seat_color, LOW, LOW, LOW, LOW, LOW]
-    P = np.array([[(x - (dip[i] if 4 <= r <= 8 else 0) + (40 * (1 - np.sin(np.pi * np.clip(t[i] * 1.15, 0, 1)) ** .5) if 5 <= r <= 7 else 0), y - 26 * (1 - t[i]) * (r > 2), z) for i, z in enumerate(zs)] for r, (x, y) in enumerate(rows)], float); C = np.array(col, float)[:, None].repeat(len(zs), 1); d = [grid(P, C, hard=40, toward=(-600, 1000, 1500))]; ln = spline([(X - 6, B - 78, z0 + 40), (X - 12, B - 88, z0 + 260), (X - 14, B - 104, z0 + 560), (X - 6, B - 122, z1 - 160)], 4); d.append(sweep(ln, [(-6, -15), (6, -12), (6, 12), (-6, 15)]).color(rgb(c.trim))); d.append(sweep(ln + (0, -20, 0), [(-7, -3), (7, -3), (7, 3), (-7, 3)]).color(rgb(SILVER)))
-    d.append(sweep(spline([(X - 16, B - 62, z0 + 200), (X - 44, B - 70, z0 + 230), (X - 46, B - 78, z0 + 330), (X - 18, B - 84, z0 + 370)], 4), [(-6, -9), (6, -9), (6, 9), (-6, 9)]).color(rgb(SILVER))); sp = lathe([(0, 74), (6, 72), (6, .5)], 20).transform(rot('y', 180)); d.append(sp.moved((X - 14, S + 110, z0 + 190)).color(rgb((44, 44, 48))))
+    P = np.array([[(x - (dip[i] if 4 <= r <= 8 else 0) + (40 * (1 - np.sin(np.pi * np.clip(t[i] * 1.15, 0, 1)) ** .5) if 5 <= r <= 7 else 0), y - 26 * (1 - t[i]) * (r > 2), z) for i, z in enumerate(zs)] for r, (x, y) in enumerate(rows)], float); C = np.array(col, float)[:, None].repeat(len(zs), 1); d = [grid(P, C, hard=40, toward=(-600, 1000, 1500))]; ln = spline([(X - 6, B - 78, z0 + 40), (X - 12, B - 88, z0 + 260), (X - 14, B - 104, z0 + 560), (X - 6, B - 122, z1 - 160)], 4); d.append(sweep(ln, [(-6, -15), (6, -12), (6, 12), (-6, 15)]).color(rgb(c.trim))); d.append(sweep(ln + (0, -20, 0), [(-7, -3), (7, -3), (7, 3), (-7, 3)]).color(rgb(c.bright)))
+    d.append(sweep(spline([(X - 16, B - 62, z0 + 200), (X - 44, B - 70, z0 + 230), (X - 46, B - 78, z0 + 330), (X - 18, B - 84, z0 + 370)], 4), [(-6, -9), (6, -9), (6, 9), (-6, 9)]).color(rgb(c.bright))); sp = lathe([(0, 74), (6, 72), (6, .5)], 20).transform(rot('y', 180)); d.append(sp.moved((X - 14, S + 110, z0 + 190)).color(rgb((44, 44, 48))))
     for i in range(4): d.append(box((30, 6, 22), (X - 84, B - 219, z0 + 330 + 30 * i), 2).color(rgb((58, 58, 62))))
     r = join(*d); return [r, r.mirrored()]
 
@@ -218,6 +284,17 @@ def steering_wheel(c, logo=SILVER):
     o.append(plate(rounded([(-13, -52), (13, -52), (10, 40), (-10, 40)], 4, 2), 5, (0, -108, 12), rot('x', -4), CARBON, 1.5)); return join(*o)
 
 
+def wheel_classic(c):
+    """Four-spoke saloon wheel with a large airbag cover."""
+    R = c.wheel_r; o = [torus(R, 15.5, 36, 8, .03, 1.0).color(rgb((27, 27, 30)))]; pad = rounded([(-84, -72), (84, -72), (98, 14), (70, 62), (-70, 62), (-98, 14)], 22, 4)
+    o.append(plate(pad, 34, (0, 0, 24), np.eye(3), (36, 37, 40), 9)); o.append(plate(rounded([(-52, -40), (52, -40), (58, 10), (42, 38), (-42, 38), (-58, 10)], 14, 3), 3, (0, 0, 26), np.eye(3), (41, 42, 45), 2)); em = lathe([(0, 16), (3, 15), (3, .5)], 18).transform(rot('y', -90)); em = em if em.N[:, 2].mean() > 0 else em.transform(np.diag([1., 1, -1])); o.append(em.moved((0, 4, 27)).color(rgb((150, 152, 158))))
+    for s in (-1, 1):
+        for (ax, ay, aw), (bx, by, bw) in (((78, 12, 30), (R - 6, 34, 20)), ((62, -58, 26), (R * .74, -R * .62, 18))):
+            d = norm(np.array([bx - ax, by - ay, 0.])); n = np.array([-d[1], d[0], 0]); L = [[(ax, ay, 14) + n * aw, (ax, ay, 14) - n * aw, (ax, ay, -2) + n * aw, (ax, ay, -2) - n * aw], [(bx, by, 5) + n * bw, (bx, by, 5) - n * bw, (bx, by, -8) + n * bw, (bx, by, -8) - n * bw]]; o.append(hullp([[(s * p[0], p[1], p[2]) for p in r] for r in L], (30, 31, 34)))
+        for i in range(2): o.append(box((22, 15, 5), (s * (112 + 25 * i), 17 + 4 * i, 15 - 2 * i), 2).color(rgb((62, 63, 67))))
+    return join(*o)
+
+
 def hullp(rows, color):
     from surf import hull
     return facet(hull(np.array([p for r in rows for p in r], float)), 32).color(rgb(color))
@@ -225,7 +302,7 @@ def hullp(rows, color):
 
 def shifter(c):
     """Lever around its hinge (origin on the console)."""
-    if c.lever == 'column': return sweep([(0, 0, 0), (90, 26, 4), (190, 60, 14)], rounded([(-9, -9), (9, -9), (9, 9), (-9, 9)], 5, 2)).color(rgb(LOW))
+    if c.lever == 'column': return join(sweep(spline([(0, 0, 0), (60, 30, 6), (130, 62, 10), (196, 84, 26)], 4), rounded([(-6, -6), (6, -6), (6, 6), (-6, 6)], 4, 2)).color(rgb((120, 122, 126))), sweep([(178, 78, 20), (196, 84, 26), (244, 97, 38), (250, 99, 40)], rounded([(-12, -10), (12, -10), (12, 10), (-12, 10)], 7, 2), scale=[.75, 1, 1, .7]).color(rgb((24, 24, 26))))
     n = 14; V = []; lv = [(8, 17, 17), (26, 15, 16), (44, 17, 20), (64, 23, 29), (88, 27, 36), (106, 24, 33), (118, 14, 20), (122, 2, 3)]
     for y, a, b in lv:
         for j in range(n): q = 2 * np.pi * j / n; V.append((a * np.sign(np.cos(q)) * abs(np.cos(q)) ** .8, y, b * np.sign(np.sin(q)) * abs(np.sin(q)) ** .8 - y * .10))
@@ -245,14 +322,18 @@ def pedals():
 
 def build(c, base=None, holes=(), header=(1318, 1235), doors=(700, 1990), end=2700):
     """Returns ({part: full mesh}, {empty: (position, axis)}) in car millimetres."""
-    st = dashboard(c); s, cl, ds = screens(c); st += s + console(c) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
+    police = c.layout == 'police'; s, cl, ds = screens(c); st = dash_classic(c) if c.style == 'classic' else dashboard(c)
+    if police: more, ds = computer(c); s = s[:1] + more
+    st += s + (police_console(c) if police else console(c)) + door_cards(c, *doors) + tub(c, end) + overhead(c, *header)
+    st += cowl(c)
+    if c.partition: st += partition(c, c.partition)
     for side in (-1, 1): st += seat(c, side)
     if c.rear_seat: st += rear_bench(c)
     if base is not None: st += lining(base, holes, c.pillars)
     T = np.radians(c.wheel_tilt); axis = np.array([0, np.sin(T), np.cos(T)]); hub = np.array([c.driver, *c.wheel_at], float); st.append(sweep([hub - axis * 25, hub - axis * 150], rounded([(-44, -40), (44, -40), (44, 40), (-44, 40)], 16, 3)).color(rgb(LOW)))
     for sx in (-1, 1): st.append(sweep(np.array([(sx * 40, -10, -70), (sx * 130, 2, -76), (sx * 190, 16, -78)]) @ rot('x', -c.wheel_tilt).T + hub, [(-8, -6), (8, -6), (8, 6), (-8, 6)]).color(rgb(LOW)))
     t, b = pedals(); lev = np.array([-28., c.console_y + 12, c.dash_z1 + 215]) if c.lever == 'console' else hub - axis * 90 + (30, 10, 0)
-    parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': steering_wheel(c).transform(rot('x', -c.wheel_tilt)), 'Shifter': shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
+    parts = {'Interior': join(*st), 'ClusterScreen': cl, 'DashScreen': ds, 'SteeringWheel': (wheel_classic(c) if c.wheel_style == 'classic' else steering_wheel(c)).transform(rot('x', -c.wheel_tilt)), 'Shifter': shifter(c), 'PedalThrottle': t, 'PedalBrake': b}; z = c.dash_z0 + 235
     head = np.array([c.driver, c.head - 45, c.seat_z + 44 + np.tan(np.radians(c.back)) * (c.head - 45 - c.seat_y) - 150])
     emp = {'SteeringWheel': (hub, axis), 'Shifter': (lev, (1, 0, 0)), 'PedalThrottle': (np.array([c.driver + 132, c.floor + 26, z]), (-1, 0, 0)), 'PedalBrake': (np.array([c.driver + 22, c.floor + 330, z - 40]), (1, 0, 0)), 'EyeDriver': (head, (0, 0, -1)), 'SeatDriver': (np.array([c.driver, c.seat_y, c.seat_z]), (0, 0, -1))}
     return parts, emp

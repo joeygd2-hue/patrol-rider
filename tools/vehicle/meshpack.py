@@ -45,6 +45,7 @@ import numpy as np
 VERSION = 1
 FLAG_COLOR = 1
 FLAG_MIRROR = 2
+FLAG_RED = 4  # a turn signal behind a red lens (American rear lamps): set part["red"] = True
 CHUNK_CHARS = 176_000  # contract: under 180,000; a multiple of 4
 MAX_VERTS = 65_535  # u16 indices
 # One Roblox EditableMesh holds 60,000 vertices / 20,000 triangles. The loader splits larger parts.
@@ -273,7 +274,7 @@ def write_pack(path, parts, empties) -> dict:
         for at in range(0, len(text), CHUNK_CHARS):
             chunks.append(text[at : at + CHUNK_CHARS])
             own.append(f'"D{len(chunks)}"')
-        flags = (FLAG_COLOR if p["colors"] is not None else 0) | (FLAG_MIRROR if p["mirror"] else 0)
+        flags = (FLAG_COLOR if p["colors"] is not None else 0) | (FLAG_MIRROR if p["mirror"] else 0) | (FLAG_RED if p.get("red") else 0)
         triangles += len(p["tris"]) * (2 if p["mirror"] else 1)
         entries.append(
             f'\t\t{{ name = "{p["name"]}", verts = {len(p["verts"])}, tris = {len(p["tris"])}, '

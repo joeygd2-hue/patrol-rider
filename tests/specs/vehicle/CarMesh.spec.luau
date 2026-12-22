@@ -18,6 +18,11 @@ return function(t)
 	t.beforeEach(function()
 		expect(ready).toBe(true)
 		env = t.newEnv({ side = "client" })
+		-- only the packs a test installs, whichever cars already have one
+		local shipped = env.find("ReplicatedStorage/Shared"):FindFirstChild("CarMeshes")
+		if shipped then
+			shipped:ClearAllChildren()
+		end
 		env.addPlayer("Viewer", 1)
 		VehicleBuilder = env.require("ReplicatedStorage/Shared/Vehicle/VehicleBuilder")
 		Customization = env.require("ReplicatedStorage/Shared/Config/Customization")
@@ -173,6 +178,11 @@ return function(t)
 				local lamp = model.Lamps:FindFirstChild(name)
 				expect(lamp:IsA("MeshPart")).toBe(true)
 				expect(type(lamp:GetAttribute("LampKind"))).toBe("string")
+				if lamp.Name == "IndicatorRL" or lamp.Name == "IndicatorRR" then -- flagged red in the demo pack
+					expect(lamp:GetAttribute("OnColor")).toBe(Color3.fromRGB(255, 42, 30))
+				elseif lamp.Name == "IndicatorFL" then
+					expect(lamp:GetAttribute("OnColor")).toBe(Color3.fromRGB(255, 150, 20))
+				end
 			end
 			local kinds, groups = 0, 0
 			for _, d in model:GetDescendants() do

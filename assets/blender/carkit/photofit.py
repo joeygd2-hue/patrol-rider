@@ -70,6 +70,12 @@ def meet(a, pa, b, pb):
     A, d = a.ray(*pa); B, e = b.ray(*pb); t = np.linalg.lstsq(np.stack([d, -e], 1), B - A, rcond=None)[0]; p, q = A + d * t[0], B + e * t[1]; return ((p + q) / 2).round(), round(float(np.linalg.norm(p - q)))
 
 
+def match(a, pa, b, line, step=.5):
+    """A point seen at pixel pa in camera a that lies somewhere on a traced line in camera b: (x, y, z) and the ray gap."""
+    L = np.asarray(line, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; t = np.arange(0, s[-1], step)
+    best = min((meet(a, pa, b, (np.interp(k, s, L[:, 0]), np.interp(k, s, L[:, 1]))) for k in t), key=lambda r: r[1]); return best[0].astype(int).tolist(), best[1]
+
+
 def level(cam, pts, lo=0, hi=1500):
     """A line that runs level across the car (bumper groove, lamp edge, chrome strip): finds the height at which it is
     symmetric about the middle. Returns (y, mismatch in mm, points (x, z) in car space)."""

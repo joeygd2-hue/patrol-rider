@@ -15,7 +15,7 @@ def collect(mod, B):
     out = {}; half = B.finish()
     for n, m in half.items(): out[n] = (m, 'lamp' if n[-1] in 'LR' and n.startswith(PLAIN[2:7]) else 'half')
     extra = {}
-    for n, m in B.whole.items(): extra.setdefault(n.split('_')[0] if n.startswith('Trim_') else n, []).append(m)
+    for n, m in B.whole.items(): extra.setdefault(n.split('_')[0] if n.startswith(('Trim_', 'Metal_')) else n, []).append(m)
     for n, ms in extra.items():
         m = join(*ms)
         if n in out: a = out[n][0]; out[n] = (join(a, a.mirrored(), m), 'whole')
@@ -29,7 +29,8 @@ def _slim(job): n, m, s, e = job; return n, slim(m, e * (.45 if n in ('Interior'
 
 def build(car, error=1.2):
     mod = importlib.import_module(car); B = mod.build(); P = collect(mod, B)
-    with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error) for n, (m, s) in P.items()])}
+    if error > 0:
+        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error) for n, (m, s) in P.items()])}
     E = {k: (np.asarray(p, float), a) for k, (p, a) in B.empties.items()}
     for ax, (x, y, z) in mod.AXLES.items():
         for s, sx in (('L', -1), ('R', 1)): E['Wheel' + ax + s] = (np.array([sx * x, y, z], float), (sx, 0, 0))
@@ -43,15 +44,16 @@ def write(car, mod, P, E, out=None):
         C = None if n.startswith(PLAIN) or m.C is None else m.C; V = m.V / MM if s == 'local' else place(m.V)
         if s == 'half': parts.append(meshpack.right_half(n, V, m.F, m.N, C) if C is not None else meshpack.right_half(n, V, m.F, m.N))
         elif s == 'lamp':
-            q = m.mirrored(); parts += [meshpack.part(n, V, m.F, m.N), meshpack.part(n[:-1] + 'L', place(q.V), q.F, q.N)]
+            q = m.mirrored(); pair = [meshpack.part(n, V, m.F, m.N), meshpack.part(n[:-1] + 'L', place(q.V), q.F, q.N)]; parts += pair
+            if n == 'IndicatorRR' and getattr(mod, 'RED_SIGNALS', False): pair[0]['red'] = pair[1]['red'] = True
         else: parts.append(meshpack.part(n, V, m.F, m.N, C) if C is not None else meshpack.part(n, V, m.F, m.N))
     emp = {k: (*np.round(place(p), 4).tolist(), *map(float, a)) for k, (p, a) in E.items()}
     return meshpack.write_pack(out or os.path.join(ROOT, 'src', 'shared', 'CarMeshes', car), parts, emp)
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('car'); a.add_argument('--error', type=float, default=1.2); a.add_argument('--cache'); a.add_argument('--no-pack', action='store_true'); o = a.parse_args(); t = time.time()
-    mod, P, E = build(o.car, o.error); drawn = {n: len(m) * (2 if s in ('half', 'lamp') or n.startswith(('Wheel', 'Rear')) else 1) for n, (m, s) in P.items()}
+    a = argparse.ArgumentParser(); a.add_argument('car'); a.add_argument('--error', type=float, default=1.2); a.add_argument('--cache'); a.add_argument('--no-pack', action='store_true'); a.add_argument('--raw', action='store_true', help='no triangle reduction, no pack: for looking at shapes'); o = a.parse_args(); t = time.time()
+    mod, P, E = build(o.car, 0 if o.raw else o.error); drawn = {n: len(m) * (2 if s in ('half', 'lamp') or n.startswith(('Wheel', 'Rear')) else 1) for n, (m, s) in P.items()}
     print('built in', round(time.time() - t, 1), 's,', sum(drawn.values()), 'triangles drawn', drawn)
     if o.cache: pickle.dump((P, E, mod.AXLES), open(o.cache, 'wb'))
-    if not o.no_pack: r = write(o.car, mod, P, E); print('pack:', r['triangles'], 'triangles, problems:', r['problems'])
+    if not (o.no_pack or o.raw): r = write(o.car, mod, P, E); print('pack:', r['triangles'], 'triangles, problems:', r['problems'])

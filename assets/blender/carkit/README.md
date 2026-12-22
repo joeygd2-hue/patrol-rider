@@ -4,12 +4,14 @@ Builds a car from **measured photos** and writes the mesh pack the game loads (`
 Needs Python 3 with `numpy`, `scipy`, `pillow`. Only `render.py` / `preview.py` need Blender's Python (`bpy`).
 
 The rule: a car is done when its outline, lamps, grille, windows and shut lines lie **on the photo** in the overlay, and it looks
-right in the render. Never judge by numbers alone. `cars/stratos.py` is the finished example; copy its structure.
+right in the render. Never judge by numbers alone. Two finished examples, copy the structure of the closer one: `cars/stratos.py` (sports coupe,
+digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin with equipment console, computer and partition).
 
 ## Steps for one car
 
 1. **Dimensions.** Published length, width, height, wheelbase, front overhang, tracks, tyre sizes. Tyre radius = rim inch x 12.7 + width x aspect.
-2. **Photos.** Three from Wikimedia Commons of the *same* generation and trim: side, front three-quarter, rear three-quarter; sharp, far away
+2. **Photos.** `python refs.py list "<Commons category>"`, then `python refs.py get <scratch folder> 1280 "<File name.jpg>"` (slow on purpose: the site
+   limits requests; one download at a time). Three from Wikimedia Commons of the *same* generation and trim: side, front three-quarter, rear three-quarter; sharp, far away
    rather than close. Keep them in a scratch folder. **Never commit photos.** Note name and focal length (Commons shows EXIF) in the fit file.
 3. **Points.** `python photofit.py crop photo.jpg x0,y0,x1,y1 3 20 out.jpg` makes an enlarged crop with a pixel grid. Read 25 to 40 points that are
    visible in two photos, or on both sides of one photo (`F` and `F2`): wheel hubs, lamp tips, plate corners, window corners, grille corners,
@@ -25,8 +27,30 @@ right in the render. Never judge by numbers alone. `cars/stratos.py` is the fini
    `opening` (hole with a wall), `recess` (panel pushed in, painted step), `groove` (closed shut line, returns the panel), `seam` (open shut line),
    `cut` + `wall` (raised or inset pieces), `bars` (grille), `blade` (aero), `mirror`, `mesh_wheel` / `multi_spoke`, `tyre`, `brake`.
 7. **Cabin** (`interior.Cabin`): measurements of the car's own cabin; override what differs. Check the `eye` view: the cluster must be visible.
-8. **Export.** `python export.py <id> --cache car.pkl` (about 45 s), then `python preview.py car.pkl out.jpg front` (`rear`, `side`, `nose`, `tail`, `high`,
+8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
+   `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
+9. **Export.** `python export.py <id> --cache car.pkl` (about 45 s), then `python preview.py car.pkl out.jpg front` (`rear`, `side`, `nose`, `tail`, `high`,
    `eye`, `cabin`). Aim for 40,000 to 55,000 triangles in total; raise `--error` before removing details.
+
+## Before a car is called done
+
+Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next to the photos, and go through this list. All of it went wrong once.
+
+- Outline, arches, windows, lamps and grille lie on the photo in the overlay (a few pixels at 1280 px width).
+- Nothing hangs out below the body: wheel housing plates end above the sill, the underbody plane stays inside the bumpers, exhaust pipes sit where the photo has them.
+- No broken lines: narrow lines are cut with `seam`, `strip` or `groove`, never with `cut(B.line(...))` (that one skips places where the mesh is coarse).
+  Pressed lines in body colour: `seam(..., paint=True)`.
+- Reflections are calm: no dents or kinks beside lamps, arches and pillars. If there are, a cage number is off; fix the number, do not smooth it over.
+- Grille pattern is whole to the edge, with a dark plate behind it; lamps have depth and inner detail; plate and handles sit on the surface.
+- Lamp colours: most American cars have a red rear turn signal, then set `RED_SIGNALS = True` in the car file.
+- From the driver's eye: cluster fully visible above the wheel hub, no daylight or engine parts between dash and windscreen, pillars and mirror in place.
+- `python export.py` ends with `problems: []`, 40,000 to 60,000 triangles.
+
+Cabin options for police cars: `layout='police'` (equipment console, computer on a mount), `partition=<z>` (cage behind the front seats), `lever='column'`,
+`style='classic'` (saloon dash with round dials), `wheel_style='classic'`, `bright=`, `bolster=`, `upper=`, `lower=`.
+
+Points that are visible in only one photo: `photofit.hit(mesh, camera, pixels)` puts them on the finished surface, `photofit.match(a, pixel, b, line)` finds
+the place on a line of the second photo that belongs to a pixel of the first.
 
 ## Rules
 

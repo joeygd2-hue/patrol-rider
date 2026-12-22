@@ -124,7 +124,7 @@ def build(levels=2):
     for name, zc, rx, top in (('f', 2, 389, 697), ('r', WB + 8, 387, 691)):
         a = np.linspace(-8, 188, 29); out = np.stack([zc + rx * np.cos(np.radians(a)), 330 + (top - 330) * np.sin(np.radians(a))], 1); f = B.region('side', np.concatenate([out, [(zc - rx, -200), (zc + rx, -200)]]))
         B.opening(f, B.zone(None, box=(480, 2000, -50, 900, zc - 520, zc + 520)), 420, size=50, paint_lip=16, direction=(-1, 0, 0))
-        c = Mesh([(530, 90, zc - 395), (530, 720, zc - 395), (530, 720, zc + 395), (530, 90, zc + 395)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK)
+        c = Mesh([(530, 178, zc - 395), (530, 720, zc - 395), (530, 720, zc + 395), (530, 178, zc + 395)], [(0, 1, 2), (0, 2, 3)]); c = c if c.N[0, 0] > 0 else c.flipped(); B.put('Trim', c, color=DARK)
 
     # side glass: black surround, glass, pillar
     dlo = rounded(np.array(DLO, float), [3] + [16] * 14 + [9, 7] + [14] * 9)
