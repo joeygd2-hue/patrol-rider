@@ -38,6 +38,7 @@ local Odometer = require(Shared.Vehicle.Odometer)
 local Signal = require(Shared.Core.Signal)
 local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
+local Staging = require(Shared.World.Build.Staging)
 local WorldData = require(Shared.World.WorldData)
 local DataService = require(script.Parent.DataService)
 local GarageService = require(script.Parent.GarageService)
@@ -185,7 +186,7 @@ local function clearPose(poses: { CFrame }, ignore: Entry?): CFrame
 	return poses[1]
 end
 
--- Deploy poses for a spawn id; without one, every HQ spawn that faces the
+-- Deploy poses for a spawn id; without one, every staging bay that faces the
 -- same way as the first (so players line up instead of stacking).
 local function deployPoses(spawnId: string?): { CFrame }
 	local first = WorldService.getSpawn(spawnId)
@@ -201,7 +202,7 @@ local function deployPoses(spawnId: string?): { CFrame }
 	return poses
 end
 
--- Pose on the nearest lane to `position` (facing travel), or the HQ spawn.
+-- Pose on the nearest lane to `position` (facing travel), or the first start bay.
 local function nearestRoadPose(position: Vector3, forward: Vector3?): CFrame
 	local graph = WorldData.get().graph
 	local hit = graph:nearest(position, RECOVER_RANGE, forward)
@@ -534,6 +535,12 @@ function VehicleService.Init(_self: any)
 	end)
 	Net.on("RequestDespawn", function(player: Player)
 		VehicleService.despawn(player)
+		-- the menu films the staging area: the player has to be there for it to stream in
+		local home = Staging.home(WorldData.get().plan)
+		local character = player.Character
+		if home and character then
+			character:PivotTo(home * CFrame.new(0, 4, 0))
+		end
 	end)
 	Net.on("RequestRecover", function(player: Player)
 		VehicleService.recover(player)

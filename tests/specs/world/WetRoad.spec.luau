@@ -25,7 +25,7 @@ return function(t)
 			expect(wet.R).toBeLessThan(dry.R)
 			expect(Environment.wetColor(dry, WorldConfig.Wet.roadFactor, 0)).toEqual(dry)
 			local paint = Environment.wetColor(WorldConfig.Colors.Marking, WorldConfig.Wet.markingFactor, 1)
-			expect(math.floor(paint.R * 255 + 0.5)).toBe(200)
+			expect(paint.R).toBeNear(WorldConfig.Colors.Marking.R * WorldConfig.Wet.markingFactor, 1e-6)
 			expect(Environment.streakTransparency(0, 1)).toBe(1)
 			expect(Environment.streakTransparency(0.04, 1)).toBe(1)
 			-- transparency 1 - streakStrength x wetness x strength

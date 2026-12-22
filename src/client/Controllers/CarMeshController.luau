@@ -204,6 +204,12 @@ local function track(instance: Instance)
 	wantKit()
 end
 
+-- True while the modelled body of a car is still on its way.
+function CarMeshController.isPending(model: Model): boolean
+	local entry = entries[model]
+	return entry ~= nil and entry.rig == nil and MeshFactory.get(entry.id) == nil and MeshFactory.has(entry.id)
+end
+
 -- Per-frame work: refreshes, calipers, distance levels. Never yields.
 function CarMeshController.update(dt: number)
 	lodTimer -= dt

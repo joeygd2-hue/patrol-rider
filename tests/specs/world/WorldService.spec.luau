@@ -17,7 +17,9 @@ return function(t)
 			expect(WorldService.isReady()).toBe(false)
 			local world = env.workspace:FindFirstChild("World")
 			expect(world).toBeTruthy()
-			-- the headquarters spawn exists from the first frames
+			-- the character spawn exists from the first frames, and clients can read the progress
+			expect(env.workspace:GetAttribute("WorldReady")).toBe(false)
+			expect(env.workspace:GetAttribute("WorldProgress")).toBeLessThan(0.5)
 			local spawnFound = false
 			for _, descendant in world:GetDescendants() do
 				if descendant:IsA("SpawnLocation") then
@@ -34,6 +36,8 @@ return function(t)
 			print(string.format("world ready after %d frames", frames))
 			expect(WorldService.isReady()).toBe(true)
 			expect(fired).toBe(1)
+			expect(env.workspace:GetAttribute("WorldReady")).toBe(true)
+			expect(env.workspace:GetAttribute("WorldProgress")).toBe(1)
 			expect(frames).toBeGreaterThan(20) -- really chunked
 			local stats = WorldService.getBuildStats()
 			expect(stats.Roads).toBeGreaterThan(0)
@@ -152,11 +156,12 @@ return function(t)
 			expect(late.FrustumStreaming).toBe(Automatic)
 		end)
 
-		t.it("returns spawns by id with the headquarters as default", function()
+		t.it("returns spawns by id with the staging area as default", function()
 			local env = t.newEnv({ side = "server" })
 			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
-			expect(WorldService.getSpawn().kind).toBe("HQ")
-			expect(WorldService.getSpawn("nope").id).toBe("hq")
+			expect(WorldService.getSpawn().kind).toBe("Staging")
+			expect(WorldService.getSpawn("nope").id).toBe("start")
+			expect(WorldService.getSpawn("hq").kind).toBe("HQ")
 			expect(WorldService.getSpawn("proving_grounds").kind).toBe("TestTrack")
 			expect(#WorldService.getSpawns()).toBeGreaterThan(8)
 		end)

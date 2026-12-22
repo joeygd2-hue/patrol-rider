@@ -258,7 +258,14 @@ return function(t)
 
 		t.it("leaves every lane clear of collidable obstacles", function()
 			local w = built()
-			local surfaceNames = { Apron = true, Skidpad = true, Intersection = true, HeadquartersSpawn = true }
+			local surfaceNames = {
+				Apron = true,
+				Skidpad = true,
+				Intersection = true,
+				StagingSpawn = true,
+				StagingPad = true,
+				StagingTaper = true,
+			}
 			local cells = {}
 			for _, category in w.folder:GetChildren() do
 				if category.Name == "Roads" or category.Name == "Ground" then

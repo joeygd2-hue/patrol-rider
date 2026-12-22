@@ -210,22 +210,27 @@ return function(t)
 			expect(violations).toBe(0)
 		end)
 
-		t.it("puts every spawn on a lane, facing its travel direction, headquarters first", function()
+		t.it("puts every spawn on a lane, facing its travel direction, the staging area first", function()
 			local w = world()
 			local plan, graph = w.plan, w.graph
-			expect(plan.spawns[1].kind).toBe("HQ")
+			expect(plan.spawns[1].id).toBe("start")
+			expect(plan.spawns[1].kind).toBe("Staging")
 			local kinds = {}
 			for _, spawn in plan.spawns do
 				kinds[spawn.kind] = (kinds[spawn.kind] or 0) + 1
 				local position = spawn.cframe.Position
 				local look = spawn.cframe.LookVector
-				local hit = graph:nearest(position, 20, look)
+				-- the staging bays lie beside the road, the rest on it
+				local reach = if spawn.kind == "Staging" then 45 else w.WorldConfig.LaneWidth
+				local hit = graph:nearest(position, 60, look)
 				expect(hit).toBeTruthy()
 				local lanePoint, direction = graph:sample(hit.laneId, hit.s)
-				expect(hit.distance).toBeLessOrEqual(w.WorldConfig.LaneWidth)
+				expect(hit.distance).toBeLessOrEqual(reach)
 				expect(direction.X * look.X + direction.Z * look.Z).toBeGreaterThan(0.95)
 				expect(math.abs(lanePoint.Y - position.Y)).toBeLessThan(0.5)
 			end
+			local starts = w.WorldConfig.Staging.starts
+			expect(kinds.Staging).toBe(starts.rows * starts.count)
 			expect(kinds.HQ).toBeGreaterOrEqual(4)
 			expect(kinds.Highway).toBeGreaterOrEqual(4)
 			expect(kinds.TestTrack).toBe(1)
@@ -234,11 +239,11 @@ return function(t)
 	end)
 
 	t.describe("connectivity", function()
-		t.it("reaches every POI and spawn from the headquarters spawn and back", function()
+		t.it("reaches every POI and spawn from the staging area and back", function()
 			local w = world()
 			local plan, graph = w.plan, w.graph
 			local hq = plan.spawns[1].cframe
-			local home = graph:nearest(hq.Position, 20, hq.LookVector).laneId
+			local home = graph:nearest(hq.Position, 60, hq.LookVector).laneId
 			local targets = {}
 			for _, poi in plan.pois do
 				local hit = graph:nearest(poi.cframe.Position, 160)
@@ -246,7 +251,7 @@ return function(t)
 				table.insert(targets, { name = poi.name, lane = hit.laneId })
 			end
 			for _, spawn in plan.spawns do
-				local hit = graph:nearest(spawn.cframe.Position, 20, spawn.cframe.LookVector)
+				local hit = graph:nearest(spawn.cframe.Position, 60, spawn.cframe.LookVector)
 				table.insert(targets, { name = spawn.name, lane = hit.laneId })
 			end
 			local unreachable = {}
@@ -485,6 +490,7 @@ return function(t)
 					"Slalom",
 					"GasStation",
 					"RestStopLot",
+					"Staging",
 				}
 			do
 				expect(blockKinds[kind] ~= nil).toBe(true)

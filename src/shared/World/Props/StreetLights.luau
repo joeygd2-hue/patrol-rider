@@ -75,6 +75,12 @@ local function pole(kit: Kit, foot: Vector3, height: number, thick: number): (Ve
 	return foot + Vector3.new(0, height, 0), part.Parent
 end
 
+-- One lamp on a pole at `foot`, its arm toward `toward` (sites).
+function StreetLights.post(kit: Kit, foot: Vector3, toward: Vector3, kind: string, roadY: number)
+	local top, parent = pole(kit, foot, CITY_HEIGHT, 0.8)
+	lampHead(kit, top, toward * CITY_REACH, kind, roadY, parent)
+end
+
 -- Calls fn(position, direction, index) every `spacing` studs along a polyline.
 local function along(points: { Vector3 }, spacing: number, first: number, fn: (Vector3, Vector3, number) -> ())
 	local travelled, nextAt, index = 0, first, 0

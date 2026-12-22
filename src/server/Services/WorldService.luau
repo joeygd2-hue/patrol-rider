@@ -8,8 +8,9 @@
 	  * Start: plans the build, runs one budgeted step, then builds the rest
 	    in chunks on later Heartbeats (per frame at most WorldConfig.BootBudget.unitsPerFrame work units
 	    or BootBudget.frameBudget seconds, B-013) with progress logging, then
-	    fires Ready. The headquarters SpawnLocation and the ground are built
-	    first.
+	    fires Ready. The staging area with the SpawnLocation is built first.
+	    Workspace attributes WorldProgress (0..1) and WorldReady tell the
+	    clients' loading screen how far it is.
 	  * Every Heartbeat (throttled to 1 Hz): Lighting.ClockTime and the
 	    Workspace attributes ClockTime, Weather and Wetness.
 ]]
@@ -46,7 +47,7 @@ function WorldService.isReady(): boolean
 	return ready
 end
 
--- Spawn point by id; the headquarters (first) spawn when id is nil/unknown.
+-- Spawn point by id; the staging area's front bay (first) when id is nil/unknown.
 function WorldService.getSpawn(id: string?): PlanTypes.SpawnPoint
 	local spawns = WorldData.get().plan.spawns
 	if id then
@@ -221,6 +222,12 @@ local function configurePlayer(player: Player)
 	player.FrustumStreaming = Enum.FrustumStreamingMode.Automatic
 end
 
+-- Build state for the clients' loading screen (src/first/LoadingScreen).
+local function publishBuild(share: number, finished: boolean)
+	workspace:SetAttribute(GameConfig.WorldAttributes.Progress, math.floor(share * 50) / 50)
+	workspace:SetAttribute(GameConfig.WorldAttributes.Ready, finished)
+end
+
 function WorldService.Init(_self: any)
 	registerCollisionGroups()
 	Players.PlayerAdded:Connect(configurePlayer)
@@ -243,6 +250,7 @@ function WorldService.Init(_self: any)
 	configureLighting()
 	weather = Environment.Weather.new(GameConfig.WorldSeed + math.floor(workspace:GetServerTimeNow() / 3600))
 	publish()
+	publishBuild(0, false)
 end
 
 function WorldService.Start(_self: any)
@@ -266,6 +274,7 @@ function WorldService.Start(_self: any)
 			local failure = current.failures[reportedFailures]
 			log.error("world build job %d failed (skipped): %s", failure.index, failure.message)
 		end
+		publishBuild(current:progress(), finished)
 		if current:progress() >= nextReport and not finished then
 			log.info("world build %d%% (%d parts)", math.floor(current:progress() * 100), current.kit.total)
 			nextReport += 0.2

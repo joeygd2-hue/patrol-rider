@@ -17,7 +17,7 @@ return function(t)
 				Monetization.passes[1].id = VIP -- vip
 				Monetization.passes[2].id = PLATES -- custom_plates
 				Monetization.products[1].id = BUNDLE
-				Monetization.products[1].items = { "paint_black", "no_such_item" }
+				Monetization.products[1].items = { "paint_white", "no_such_item" }
 			end,
 		})
 		env = world.env
@@ -107,7 +107,7 @@ return function(t)
 			local player = world.join("Rookie", 501)
 			expect(receipt(501, "P-1")).toBe("PurchaseGranted")
 			local profile = Data.getProfile(player)
-			expect(profile.items.paint_black).toBe(true)
+			expect(profile.items.paint_white).toBe(true)
 			expect(profile.items.no_such_item).toBeNil()
 			expect(profile.products.bundle_night_shift).toBe(1)
 			expect(table.find(world.saved(501).receipts, "P-1")).toBeTruthy() -- saved before acknowledging
@@ -141,7 +141,7 @@ return function(t)
 			env.services.dataStores.failAll({ method = "UpdateAsync", store = world.STORE })
 			expect(receipt(501, "P-3")).toBe("NotProcessedYet")
 			local profile = Data.getProfile(player)
-			expect(profile.items.paint_black).toBeNil()
+			expect(profile.items.paint_white).toBeNil()
 			expect(profile.products.bundle_night_shift).toBeNil()
 			expect(table.find(profile.receipts, "P-3")).toBeNil()
 			env.services.dataStores.clearFailures()

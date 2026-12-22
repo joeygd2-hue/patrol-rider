@@ -643,7 +643,7 @@ DressingConfig.parked = {
 	bodies = { "sedan", "midsize", "charger", "suv", "coupe", "muscle", "compact", "hatchback", "van" }, -- fit a 9 x 19 stall
 	stallWidth = 9.5,
 	stallDepth = 19,
-	occupancy = 0.55,
+	occupancy = 0.54,
 	driveway = 0.45, -- share of houses with a car on a pad beside them
 	collide = true, -- parked cars block the player (their Body part only)
 	stripPlates = true, -- drop the plate SurfaceGui (saves 2 instances per car)
@@ -669,7 +669,7 @@ DressingConfig.roadside = {
 	coneInset = 1.6, -- cone centre beyond the lane edge (on the shoulder)
 	breakdowns = {
 		-- kept 300+ studs from the speed-trap points and away from ramp gores
-		{ at = Vector2.new(-200, -4600), police = true },
+		{ at = Vector2.new(2500, -4640), police = true },
 		{ at = Vector2.new(4800, -4950), police = false },
 		{ at = Vector2.new(6200, 2600), police = false },
 		{ at = Vector2.new(-800, 4600), police = true },

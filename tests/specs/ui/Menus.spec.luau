@@ -59,7 +59,7 @@ return function(t)
 					string.upper(ui.module("Config/VehicleCatalog").get("sentinel").name)
 				)
 				ui.env.advance(1 / 60, 10)
-				-- the menu camera orbits headquarters
+				-- the menu camera films the car
 				local camera = ui.env.workspace.CurrentCamera
 				expect(camera.CameraType).toBe(ui.env.roblox.Enum.CameraType.Scriptable)
 				if device == "gamepad" then
@@ -70,26 +70,20 @@ return function(t)
 			end
 		end)
 
-		t.it("shows the active car at headquarters, frames it with focus, and clears it on deploy", function()
+		t.it("shows the active car on the staging area, frames it with focus, and clears it on deploy", function()
 			local ui, Menu = setup()
 			ui.env.advance(1 / 60, 5)
 			local MenuScene = ui.module("UI/MenuScene")
 			local car = MenuScene.getCar()
 			expect(car).toBeTruthy()
 			expect(car.Name).toBe("sentinel")
-			-- standing on the HQ spawn, client-only and inert
-			local WorldData = ui.module("World/WorldData")
-			local hq
-			for _, spawn in WorldData.get().plan.spawns do
-				if spawn.kind == "HQ" then
-					hq = spawn.cframe
-					break
-				end
-			end
+			-- standing on its spot of the staging area, client-only and inert
+			local plan = ui.module("World/WorldData").get().plan
+			local spot = ui.module("World/Build/Staging").show(plan)
 			local def = ui.module("Config/VehicleCatalog").get("sentinel")
 			local pivot = car:GetPivot()
 			expect(
-				(pivot.Position - (hq * ui.env.roblox.CFrame.new(0, def.chassis.geometry.comHeight, 0)).Position).Magnitude
+				(pivot.Position - (spot * ui.env.roblox.CFrame.new(0, def.chassis.geometry.comHeight, 0)).Position).Magnitude
 			).toBeLessThan(0.01)
 			for _, part in car:GetDescendants() do
 				if part:IsA("BasePart") then
@@ -103,6 +97,12 @@ return function(t)
 			local distance = (camera.CFrame.Position - pivot.Position).Magnitude
 			expect(distance).toBeGreaterThan(MenuScene.RADIUS - 0.5)
 			expect(distance).toBeLessThan(MenuScene.RADIUS + MenuScene.HEIGHT + 0.5)
+			-- it swings in front of the car and never goes round behind it
+			for phase = 0, 6.2, 0.4 do
+				local eye = spot:PointToObjectSpace(MenuScene.view(phase).Position)
+				expect(eye.Z).toBeLessThan(-6)
+				expect(math.abs(eye.X)).toBeLessThan(13)
+			end
 			expect(camera:FindFirstChild("PatrolriderMenuFocus").Enabled).toBe(true)
 			expect(camera:FindFirstChild("PatrolriderMenuBlur").Enabled).toBe(false)
 			-- a full-screen page blurs the scene

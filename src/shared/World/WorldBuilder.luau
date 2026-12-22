@@ -61,11 +61,11 @@ function WorldBuilder.new(plan: Plan, root: Instance, terrain: Terrain?): Builde
 			table.insert(jobs, job :: Job)
 		end
 	end
-	-- headquarters first (character spawn), then ground, roads, the rest
+	-- staging area (character spawn) and headquarters first, then ground, roads, the rest
 	local hqBlocks: { PlanTypes.Block } = {}
 	local otherSites: { PlanTypes.Block } = {}
 	for _, block in plan.blocks do
-		if block.kind == "HQ" or block.kind == "HQFleet" then
+		if block.kind == "Staging" or block.kind == "HQ" or block.kind == "HQFleet" then
 			table.insert(hqBlocks, block)
 		else
 			table.insert(otherSites, block)

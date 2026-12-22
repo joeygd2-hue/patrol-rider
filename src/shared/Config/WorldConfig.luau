@@ -404,7 +404,7 @@ WorldConfig.Decor = {
 	cellSize = 256,
 	radius = 720,
 	lowRadius = 420,
-	nearRadius = 400,
+	nearRadius = 380,
 	lowNearRadius = 240,
 	hysteresis = 160,
 	partsPerFrame = 160,
@@ -493,6 +493,14 @@ local lampKinds: { [string]: LampKind } = {
 		range = 60,
 		brightness = 1.5,
 		angle = 135,
+	},
+	-- white floods over the staging area: the start must read as a lit place
+	yard = {
+		lens = WorldConfig.Colors.LedLamp,
+		light = WorldConfig.Colors.LedLight,
+		range = 86,
+		brightness = 2.2,
+		angle = 150,
 	},
 }
 -- The night wash (NightLook) alone leaves the asphalt nearly black in the
@@ -953,6 +961,37 @@ WorldConfig.Houses = {
 --   * apron too dark at night         -> raise `floodBrightness` / `floodRange`
 --   * glass fronts look opaque        -> raise `glassTransparency`
 --   * interiors too bright by day     -> lower the `interiorLight` value
+-- Patrol staging area: the pull-off beside the Beltway where every player
+-- starts and the menu films their car (World/Build/Staging). It sits just past
+-- Exit 1 because that is the best view on the map: towers on both sides, the
+-- North Viaduct ahead, no ramp in the way. Studs; `along` runs with the
+-- traffic from the middle of the pad, `across` from the paved edge of the road.
+WorldConfig.Staging = {
+	name = "Beltway Staging Area",
+	tag = "StartArea", -- on the pad: the client knows the place has streamed in
+	s = 4150, -- centre, clockwise distance along the loop
+	length = 300,
+	taper = 70, -- at each end
+	depth = 64,
+	-- start bays: `rows` from the road, `count` in each, front one first,
+	-- turned `turn` degrees toward the road so nobody waits for the car ahead
+	starts = { rows = 2, count = 8, front = 90, spacing = 32, across = 13, row = 13, turn = 12 },
+	-- parked cruisers, ahead of the player and behind the menu's car
+	stalls = { count = 9, from = 34, width = 12, depth = 22, parked = { 1, 2, 4, 5, 7, 8 } },
+	-- the menu's car: nose toward oncoming traffic, like a speed trap
+	-- (`turn` = degrees to the left of travel)
+	show = { along = -14, across = 40, turn = 152 },
+	-- where characters appear: behind the last bay, out of the menu's picture
+	home = { along = -136, across = 50 },
+	post = {
+		along = -92,
+		size = Vector3.new(54, 11, 15),
+		wall = Color3.fromRGB(52, 58, 68),
+		roof = Color3.fromRGB(26, 30, 38),
+	},
+	lamps = { -128, -48, 28, 88, 146 },
+}
+
 WorldConfig.Hub = {
 	avenueX = -600, -- Meridian Avenue centre line
 	north = -4170, -- hub extent along the avenue (z)
