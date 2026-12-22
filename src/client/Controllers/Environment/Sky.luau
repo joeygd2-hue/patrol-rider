@@ -12,7 +12,7 @@
 	  * river water colour follows daylight; Sky stars and GlobalWind change
 	    only on change;
 	  * the painted skybox (AssetRegistry.Sky: sunset, noon, night) follows the
-	    clock. A set with a face not uploaded yet is skipped and the engine's own
+	    clock of the sky shown. A set with a face not uploaded yet is skipped and the engine's own
 	    sky stays. (Added by the local session, 2026-12-23, at the owner's word.)
 ]]
 
@@ -47,7 +47,8 @@ roofRay.IgnoreWater = true
 
 -- Painted skybox by clock. The sunset set is painted for a western sun; turned half round it
 -- serves the dawn. Returns the set's name and its turn about Y in degrees.
-local SKY_FACES = { SkyboxFt = "ft", SkyboxBk = "bk", SkyboxLf = "lf", SkyboxRt = "rt", SkyboxUp = "up", SkyboxDn = "dn" }
+local SKY_FACES: { [string]: string } =
+	{ SkyboxFt = "ft", SkyboxBk = "bk", SkyboxLf = "lf", SkyboxRt = "rt", SkyboxUp = "up", SkyboxDn = "dn" }
 local shownSkySet = ""
 
 local function skySetFor(clock: number): (string, number)

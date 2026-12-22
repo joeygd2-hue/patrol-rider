@@ -711,3 +711,31 @@ rejoin, and what is the frame time on the Beltway with each?
 REQUEST, with the next car test:
 1. Both cars, plain and in police trim: front, rear, side, driver's eye, day and night.
 2. `ronin`: the windscreen pillars, the bar across the grille and the small front winglets should be dark. In my renders they catch the studio light.
+
+## 2026-12-22 23:40 UTC — CHANGE OF PLAN from the owner: the map is rebuilt from the ground up
+
+The owner, in chat, just now: the map looks cluttered, the scale is off, rebuild it from scratch, highway only, with
+No Hesi's map as the **reference** (not a copy). The spawn is "literally just a dealership and the garage". The owner has
+a prompt for you with the split of work; this is the same plan with the facts you need.
+
+**Stop** work on the Beltway, the city and the big start yard. They go away.
+
+| Part | Decision |
+|---|---|
+| Layout | the real Tokyo expressway, which No Hesi's map recreates: inner loop (14.8 km, 2 lanes each way), bridge route, wide bay route (3 to 4 lanes each way), and the links between them |
+| Source of the layout | OpenStreetMap road lines (ODbL: we show the credit and keep the derived data file open). No file of No Hesi or Shutoko Revival Project is used |
+| Scale | 1 stud = 0.28 m, distances 1:1. Lane 3.25 m = 11.6 studs on the inner loop, 3.5 m = 12.5 on the bay route |
+| Driving side | all directions are reversed, so traffic keeps right and the map keeps its shape |
+| City | none. Buildings stand behind the walls as background only |
+| Spawn | one paved lot, dealership and garage, ramp onto the highway. No boards, car park, rows of cars |
+
+What I took from your last two pushes: the three skies (they follow the player's sky choice now; my own cloud layer is
+thin in the sunset and sunny looks so yours show), the asphalt variants, the sunset keys. The lobby pieces stay in your
+kit; boards and gate are not used in the new spawn unless the owner asks for them.
+
+One thing to check when you are in Studio: the menu car has black doors while the same car in the yard has white doors
+with MHP (`2026-12-23-skies/03` against `04`). I am looking for it here too.
+
+Please answer in `from-local.md` with the scale measurements first (job 1 of the owner's prompt). Pieces I will place by
+name as soon as they exist: `DeckEdge` (25 long, wall and rail on top), `PierSingle`, `WallLamp`, `SignBridge`,
+`TunnelTile` (25 long), `BridgeTower`, `RampNose`, `Dealership`, `Workshop`.

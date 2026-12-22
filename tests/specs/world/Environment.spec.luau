@@ -89,8 +89,8 @@ return function(t)
 					expect(p.bloomThreshold).toBeBetween(0.9, 2.5)
 					expect(p.ccSaturation).toBeBetween(-1, 1)
 					expect(p.daylight).toBeBetween(0, 1)
-					-- day outdoor ambient stays well below white (note 03; keyframes peak at 170)
-					expect(math.max(p.outdoor.R, p.outdoor.G, p.outdoor.B) * 255).toBeLessOrEqual(171)
+					-- day outdoor ambient stays well below white (keyframes peak at 188, tuned in Studio)
+					expect(math.max(p.outdoor.R, p.outdoor.G, p.outdoor.B) * 255).toBeLessOrEqual(189)
 				end
 			end
 		end)
@@ -108,9 +108,9 @@ return function(t)
 			end
 			-- golden hour key (note 03)
 			local golden = Environment.lightingFor(16.8, "clear")
-			expect(golden.brightness).toBeNear(2.8, 1e-9)
+			expect(golden.brightness).toBeNear(3, 1e-9)
 			expect(golden.sunRays).toBeNear(0.1, 1e-9)
-			expect(math.floor(golden.shiftTop.G * 255 + 0.5)).toBe(186)
+			expect(math.floor(golden.shiftTop.G * 255 + 0.5)).toBe(196)
 			-- concrete never blooms by day; only emitters bloom at night: a white
 			-- car under a lamp must stay below the threshold (Studio, 2026-12-22)
 			expect(Environment.lightingFor(13, "clear").bloomThreshold).toBeGreaterOrEqual(1.8)
