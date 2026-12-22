@@ -69,10 +69,12 @@ class Track:
         return np.interp(cycles, self.cycles, self.t)
 
 
-def track(x, cyl, lo, hi, anchors=(), slew=9000.0, size=6144, hop=441, refine=3, orders=None, half=0.35):
+def track(x, cyl, lo, hi, anchors=(), slew=9000.0, size=6144, hop=441, refine=3, orders=None, half=0.35, guide=None):
     """Track of `x` (mono, SR). `lo`..`hi` rpm; `anchors` [(t, rpm)] pin the path
     (within 4 % at that time, loosening by 70 % per second); `slew` rpm/s;
-    `half` weight of the non-firing multiples of the cycle rate."""
+    `half` weight of the non-firing multiples of the cycle rate; `guide` keeps
+    the path within that share of the anchors' interpolation all along (for
+    recordings whose rpm was read off a spectrogram by hand)."""
     spec, f_bin = _whitened(x, size, hop, 32768)
     grid = np.exp(np.arange(np.log(lo), np.log(hi), 0.004))
     fc = grid / 120.0
@@ -91,7 +93,7 @@ def track(x, cyl, lo, hi, anchors=(), slew=9000.0, size=6144, hop=441, refine=3,
         times = np.arange(len(spec)) * hop / SR
         want = np.interp(times, at, ar)
         dist = np.min(np.abs(times[:, None] - at[None, :]), axis=1)
-        tol = 0.04 + 0.7 * dist  # loose quickly: anchors only pin their own moment
+        tol = np.full(len(times), guide) if guide else 0.04 + 0.7 * dist
         away = np.abs(np.log(grid)[None, :] - want[:, None])
         score = score - 40 * np.clip(away - tol[:, None], 0, None)
     # Viterbi: up to `slew` rpm/s

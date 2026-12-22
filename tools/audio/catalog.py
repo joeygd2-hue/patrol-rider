@@ -5,8 +5,10 @@ base volume, reference RPM (engine loops), file and recipe.
 (research/05 §9.7) that need no upload; they have no file.
 """
 
+import engineloops
 import engines
 import music
+import recorded
 import sounds
 import ui_sounds
 
@@ -21,16 +23,21 @@ CATALOG = {}
 # (sirens and horns); radio; ui.
 BUSES = ("engine", "effects", "siren", "radio", "ambient", "music", "ui")
 
-# Engine profiles that must sound complete with the first upload batch: the
-# two free starters and the V8 pursuit sedan.
-PRIORITY_ENGINES = ("v6_sedan", "i4_compact", "v8_sedan")
+# Engine banks in the first upload batch: with these five every one of the 28
+# cars has a recorded engine (Config/EngineAudio FALLBACK lends them to the
+# cars whose own bank follows in the second batch).
+PRIORITY_ENGINES = ("v8", "v6", "i6", "v10", "v8_turbo")
 
 
-def add(sound_id, bus, loop, volume, folder, recipe, rms=None, ref_rpm=None, priority=2):
+def add(sound_id, bus, loop, volume, folder, recipe, rms=None, ref_rpm=None, priority=2, origin="synthetic", sources=()):
+    """`origin`: "synthetic" (generated), "recording" (the real thing, cut and
+    looped), "stretched" (recording resampled by more than 20 %) or "derived"
+    (made from recordings of something else); `sources`: Freesound ids."""
     assert sound_id not in CATALOG, sound_id
     assert bus in BUSES, (sound_id, bus)
     CATALOG[sound_id] = dict(
-        bus=bus, loop=loop, volume=volume, ref_rpm=ref_rpm, folder=folder, recipe=recipe, rms=rms, priority=priority
+        bus=bus, loop=loop, volume=volume, ref_rpm=ref_rpm, folder=folder, recipe=recipe, rms=rms, priority=priority,
+        origin=origin, sources=list(sources),
     )
 
 
@@ -45,31 +52,41 @@ add("horn_dual", "siren", True, 0.8, "horn", lambda n: sounds.horn(n, (370, 466)
 add("horn_deep", "siren", True, 0.85, "horn", lambda n: sounds.horn(n, (220, 277), 0.3, 1.0), rms=-15)
 add("horn_short", "siren", False, 0.8, "horn", lambda n: sounds.fade_short(sounds.horn(n, (523, 622), 0.6, 0.18)))
 
-# Engines: nine profiles x six layers (tools/audio/engines.py). Every loop is
-# levelled to the same RMS; the runtime sets the layer balance
+# Engines: ten banks x seven loops, cut from recordings (engineloops.py). Every
+# loop is levelled to the same RMS; the runtime sets the layer balance
 # (Config/EngineAudio).
-for profile in engines.PROFILES:
-    for layer in engines.LAYERS:
+for bank in engineloops.BANKS:
+    for layer in engineloops.LAYERS:
         add(
-            f"engine_{profile}_{layer}",
+            f"engine_{bank}_{layer}",
             "engine",
             True,
             0.85,
             "engine",
-            lambda n, p=profile, ly=layer: engines.render(n, p, ly),
+            lambda n, b=bank, ly=layer: engineloops.build(b, ly),
             rms=-16,
-            ref_rpm=round(engines.exact_rpm(profile, layer), 1),
-            priority=1 if profile in PRIORITY_ENGINES else 2,
+            ref_rpm=engineloops.BANKS[bank]["layers"][layer]["ref"],
+            priority=1 if bank in PRIORITY_ENGINES else 2,
+            origin=engineloops.origin(bank, layer),
+            sources=engineloops.sources(bank, layer),
         )
-for i in (1, 2, 3):
-    add(f"exhaust_pop_{i}", "engine", False, 0.7, "engine", engines.exhaust_pop, priority=1)
-add("turbo_whistle", "engine", True, 0.5, "engine", engines.turbo_whistle, rms=-20)
-add("turbo_blowoff", "engine", False, 0.6, "engine", engines.turbo_blowoff)
+# Backfires: single pops for the overrun, volleys for launches and the limiter
+for i, clip, tail in ((1, "backfire_1", 0.05), (2, "backfire_2", 0.05), (3, "backfire_3", 0.05)):
+    add(f"exhaust_pop_{i}", "engine", False, 0.8, "engine", lambda n, c=clip, t=tail: recorded.bang(c, t, 4), priority=1,
+        origin="recording", sources=["457733"])
+for i, clip in ((1, "backfire_4"), (2, "backfire_5")):
+    add(f"exhaust_bang_{i}", "engine", False, 1.0, "engine", lambda n, c=clip: recorded.bang(c, 0.09, 8), priority=1,
+        origin="recording", sources=["457733"])
+add("turbo_whistle", "engine", True, 0.5, "engine", engines.turbo_whistle, rms=-20, priority=1)
+add("turbo_blowoff", "engine", False, 0.6, "engine", engines.turbo_blowoff, priority=1)
 add("supercharger_whine", "engine", True, 0.4, "engine", engines.supercharger_whine, rms=-20, ref_rpm=4000)
 
 # Tyres, road, wind, suspension, impacts
-add("tire_squeal", "effects", True, 0.6, "vehicle", sounds.tire_squeal, rms=-18)
-add("tire_skid", "effects", True, 0.6, "vehicle", sounds.tire_skid, rms=-19)
+add("tire_squeal", "effects", True, 0.6, "vehicle",
+    lambda n: recorded.tyre_loop(n, ("squeal_1", "squeal_2", "squeal_3", "squeal_4"), 4.0, 4), rms=-18,
+    origin="recording", sources=["271337", "438638"])
+add("tire_skid", "effects", True, 0.6, "vehicle",
+    lambda n: recorded.tyre_loop(n, ("skid_1", "skid_2", "skid_3"), 4.0, 5), rms=-19, origin="recording", sources=["438638"])
 add("road_rumble", "effects", True, 0.6, "vehicle", sounds.road, rms=-19)
 add("road_wet", "effects", True, 0.55, "vehicle", sounds.road_wet, rms=-20)
 add("wind", "effects", True, 0.5, "vehicle", sounds.wind, rms=-21)
