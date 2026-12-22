@@ -102,14 +102,23 @@ def horn(name: str, notes, bright: float, length: float) -> np.ndarray:
 
 
 def tire_squeal(name: str) -> np.ndarray:
+    """Tyre squeal: rubber stick-slip. Three partials near 900, 1350 and
+    2100 Hz whose pitch wanders quickly and independently (the contact patch
+    never locks to one mode), each fading in and out, over a hissy scrub
+    band. Runtime pitch follows slip, volume follows slip x grip."""
     r = dsp.rng(name)
     n = int(SR * 3.0)
-    x = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(700, 4200, 3), dsp.peak(1500, 0.25, 14), dsp.peak(2300, 0.2, 10)))
+    scrub = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(600, 5000, 3), dsp.peak(1600, 0.4, 8)))
+    scrub /= np.std(scrub)
     tonal = np.zeros(n)
-    f = 1450 * (1 + 0.05 * dsp.slow_mod(n, r, 4))
-    ph = dsp.periodic_phase(f)
-    tonal = np.sin(ph) + 0.4 * np.sin(2 * ph)
-    return x / np.std(x) + 0.8 * tonal * (0.7 + 0.3 * dsp.slow_mod(n, r, 7))
+    for f0, amp in ((900, 0.8), (1350, 1.0), (2100, 0.55)):
+        wobble = 1 + 0.035 * dsp.slow_mod(n, r, 9) + 0.01 * dsp.slow_mod(n, r, 40)
+        ph = dsp.periodic_phase(f0 * wobble)
+        voice = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.7) + 0.12 * np.sin(3 * ph)
+        gate = np.clip(0.55 + 0.6 * dsp.slow_mod(n, r, 3), 0, 1) ** 1.5
+        tonal += amp * voice * gate
+    tonal /= np.std(tonal) + 1e-12
+    return 0.55 * scrub + tonal
 
 
 def tire_skid(name: str) -> np.ndarray:
@@ -120,13 +129,40 @@ def tire_skid(name: str) -> np.ndarray:
 
 
 def road(name: str) -> np.ndarray:
+    """Tyre roar on dry asphalt: road-texture rumble (40-300 Hz, rough,
+    slowly varying with the surface), the tread's air-pumping band around
+    800-1000 Hz (the "roar" that grows with speed) and a faint hiss.
+    Runtime: volume and pitch follow speed (Config/AudioMix.ROAD)."""
     r = dsp.rng(name)
     n = int(SR * 6.0)
-    rumble = dsp.shape(dsp.brown(n, r), dsp.chain(dsp.highpass(30, 2), dsp.lowpass(320, 2)))
-    hiss = dsp.shape(dsp.noise(n, r), dsp.bandpass(1800, 7000, 2))
+    rumble = dsp.shape(dsp.brown(n, r), dsp.chain(dsp.highpass(38, 2), dsp.lowpass(300, 2), dsp.peak(95, 1.0, 4)))
     rumble /= np.std(rumble)
+    texture = 1 + 0.25 * dsp.slow_mod(n, r, 6) + 0.12 * dsp.slow_mod(n, r, 30)
+    roar = dsp.shape(dsp.pink(n, r), dsp.chain(dsp.bandpass(350, 2400, 2), dsp.peak(900, 0.8, 7), dsp.peak(1900, 0.5, 2)))
+    roar /= np.std(roar)
+    hiss = dsp.shape(dsp.noise(n, r), dsp.bandpass(2500, 8000, 2))
     hiss /= np.std(hiss)
-    return rumble + 0.25 * hiss
+    return rumble * texture + 0.75 * roar * (1 + 0.1 * dsp.slow_mod(n, r, 2)) + 0.12 * hiss
+
+
+def road_wet(name: str) -> np.ndarray:
+    """Wet road: tyres cutting through standing water. A bright spray hiss
+    (1.5-9 kHz), a dense fizz of tiny droplet ticks, and a low swish that
+    surges as the tread clears water. Runtime: volume = speed x Wetness."""
+    r = dsp.rng(name)
+    n = int(SR * 5.0)
+    spray = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(1500, 9000, 2), dsp.peak(4200, 1.0, 4)))
+    spray /= np.std(spray)
+    fizz = np.zeros(n)
+    count = int(5.0 * 900)
+    ticks = r.integers(0, n, count)
+    fizz[ticks] = r.uniform(-1, 1, count)
+    fizz = dsp.shape(fizz, dsp.bandpass(2500, 11000, 2))
+    fizz /= np.std(fizz) + 1e-12
+    swish = dsp.shape(dsp.pink(n, r), dsp.chain(dsp.bandpass(250, 1600, 2), dsp.peak(600, 1.0, 3)))
+    swish /= np.std(swish)
+    surge = 1 + 0.45 * dsp.slow_mod(n, r, 1.5)
+    return spray * (0.9 + 0.15 * dsp.slow_mod(n, r, 4)) + 0.5 * fizz + 0.6 * swish * surge
 
 
 def wind(name: str) -> np.ndarray:

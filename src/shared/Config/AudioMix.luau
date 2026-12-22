@@ -180,6 +180,46 @@ AudioMix.REVERB = {
 -- How fast the send follows a zone change (1/s). "Reverb snaps on" -> lower.
 AudioMix.REVERB_FADE = 3
 
+-- Speed sounds of the player's own car (effects bus). Speeds in studs/s.
+--   wind    level = (speed / refSpeed)^exponent. "Wind too early / too
+--           loud at cruise" -> raise exponent; "no sense of speed" -> lower
+--           refSpeed. In a tunnel it drops by `tunnel` (share, 0..1).
+--   roar    tyre roar on dry road: floor + curve, louder in tunnels by
+--           tunnelBoost, quieter on a wet road by wetCut (spray takes over).
+--   wet     spray from workspace Wetness x speed curve.
+--   squeal  slip between slipStart and slipFull fades the squeal in;
+--           wet tyres squeal less (wetCut). "Squeals in every corner" ->
+--           raise slipStart.
+--   skid    low scrub with the handbrake or heavy slip.
+--   thump   a sudden upward change of vertical speed (bump, kerb, landing)
+--           above minJolt plays a suspension thump, full volume at fullJolt.
+--   impact  VehicleController.Impact speed picks light / medium / heavy.
+AudioMix.ROAD = {
+	wind = { sound = "wind", refSpeed = 240, exponent = 1.6, pitchLow = 0.75, pitchHigh = 1.3, tunnel = 0.5 },
+	roar = {
+		sound = "road_rumble",
+		refSpeed = 200,
+		exponent = 1.1,
+		floor = 0.1,
+		pitchLow = 0.7,
+		pitchHigh = 1.3,
+		wetCut = 0.4,
+		tunnelBoost = 0.5,
+	},
+	wet = { sound = "road_wet", refSpeed = 150, exponent = 1, pitchLow = 0.85, pitchHigh = 1.2 },
+	squeal = {
+		sound = "tire_squeal",
+		slipStart = 0.25,
+		slipFull = 0.75,
+		wetCut = 0.6,
+		pitchLow = 0.9,
+		pitchHigh = 1.15,
+	},
+	skid = { sound = "tire_skid", slipStart = 0.5, slipFull = 0.9, handbrake = 0.7, maxSpeed = 120 },
+	thump = { sounds = { "susp_thump_1", "susp_thump_2" }, minJolt = 9, fullJolt = 40, cooldown = 0.18 },
+	impact = { light = "impact_light", medium = "impact_medium", heavy = "impact_heavy", mediumAt = 35, heavyAt = 70 },
+}
+
 -- Music slots. `creatorStoreId`: a Roblox Creator Store track licensed for
 -- use in experiences, chosen by the local session (0 = none yet); otherwise
 -- the original fallback loop from assets/audio plays (silent until uploaded).

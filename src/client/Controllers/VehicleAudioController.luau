@@ -14,8 +14,8 @@
 		         cars' sirens get Doppler and air absorption (Config/AudioMix)
 		horn     the Horn attribute: the air horn at Code 3 (ducks that car's
 		         siren), the car's HornSound otherwise
-		tyres    local car: squeal from DriveState.slip while grounded
-		wind     local car: wind and road rumble from speed
+		speed    local car (Audio/CarEffects): wind, tyre roar, wet-road spray,
+		         squeal and skid from slip, suspension thumps, impacts
 
 	Remote cars get sound within CREATE_RADIUS of the camera (SIREN_RADIUS
 	while their siren sounds) and lose it beyond the drop radius, so instances
@@ -38,6 +38,7 @@ local Sirens = require(Shared.Config.Sirens)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 
 local AudioController = require(script.Parent.AudioController)
+local CarEffects = require(script.Parent.Audio.CarEffects)
 local EngineVoice = require(script.Parent.Audio.EngineVoice)
 local VehicleController = require(script.Parent.VehicleController)
 
@@ -68,7 +69,7 @@ type Voice = {
 	horn: Handle?,
 	hornKey: string,
 	sounding: boolean,
-	extras: { [string]: Handle },
+	effects: CarEffects.Effects?,
 	doppler: number,
 	distance: number,
 }
@@ -166,8 +167,9 @@ local function destroyVoice(voice: Voice)
 	if voice.sirenGroup then
 		voice.sirenGroup.destroy()
 	end
-	for _, handle in voice.extras do
-		handle.destroy()
+	if voice.effects then
+		CarEffects.destroy(voice.effects)
+		voice.effects = nil
 	end
 	if voice.isLocal then
 		AudioController.setDuck("siren", false)
@@ -198,7 +200,7 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 		horn = nil,
 		hornKey = "",
 		sounding = false,
-		extras = {},
+		effects = nil,
 		doppler = 1,
 		distance = 0,
 	}
@@ -207,14 +209,7 @@ local function createVoice(model: Model, isLocal: boolean): Voice?
 		voice.engine = EngineVoice.new(id, def.audio, idle, redline, top, if isLocal then nil else root)
 	end
 	if isLocal then
-		for _, extra in { "tire_squeal", "wind", "road_rumble" } do
-			local handle = AudioController.play2D(extra, "effects")
-			if not handle.isNull then
-				handle.setVolume(0)
-				handle.play()
-				voice.extras[extra] = handle
-			end
-		end
+		voice.effects = CarEffects.new()
 	end
 	voices[model] = voice
 	return voice
@@ -326,30 +321,13 @@ local function updateLocalEngine(voice: Voice, dt: number)
 	EngineVoice.step(engine, dt, 1)
 end
 
-local function updateLocalExtras(voice: Voice)
+local function updateLocalEffects(voice: Voice, dt: number)
+	local effects = voice.effects
 	local state = VehicleController.getState()
-	if not state then
+	if not effects or not state then
 		return
 	end
-	local speed = math.abs(state.speed)
-	local squeal = voice.extras.tire_squeal
-	if squeal then
-		local amount = if state.grounded then math.clamp((state.slip - 0.25) / 0.5, 0, 1) else 0
-		squeal.setVolume(amount)
-		squeal.setPitch(0.9 + 0.25 * state.slip)
-	end
-	local wind = voice.extras.wind
-	if wind then
-		local fraction = math.clamp(speed / 260, 0, 1)
-		wind.setVolume(fraction ^ 1.5)
-		wind.setPitch(0.8 + 0.45 * fraction)
-	end
-	local rumble = voice.extras.road_rumble
-	if rumble then
-		local fraction = math.clamp(speed / 200, 0, 1)
-		rumble.setVolume(if state.grounded then 0.25 + 0.6 * fraction else 0)
-		rumble.setPitch(0.85 + 0.3 * fraction)
-	end
+	CarEffects.step(effects, state, velocityOf(voice.root).Y, dt)
 end
 
 local function updateListener(dt: number)
@@ -419,6 +397,7 @@ function VehicleAudioController.step(dt: number)
 	for _, voice in voices do
 		if voice.isLocal then
 			updateLocalEngine(voice, dt)
+			updateLocalEffects(voice, dt)
 		end
 	end
 	accumulator += dt
@@ -430,9 +409,7 @@ function VehicleAudioController.step(dt: number)
 	updateListener(elapsed)
 	VehicleAudioController.refresh()
 	for _, voice in voices do
-		if voice.isLocal then
-			updateLocalExtras(voice)
-		else
+		if not voice.isLocal then
 			updateRemote(voice, elapsed)
 		end
 		updateSiren(voice)
@@ -454,6 +431,12 @@ function VehicleAudioController.Start(_self: any)
 	VehicleController.Exited:Connect(function()
 		VehicleAudioController.refresh()
 		AudioController.setScene("hub")
+	end)
+	VehicleController.Impact:Connect(function(speed: number)
+		local model = VehicleController.getModel()
+		if model and voices[model] then
+			CarEffects.impact(speed)
+		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(GameConfig.Tags.PlayerVehicle):Connect(function(instance: Instance)
 		local voice = voices[instance :: Model]

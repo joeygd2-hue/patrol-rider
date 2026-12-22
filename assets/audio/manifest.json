@@ -875,7 +875,7 @@
    "rms_target": -18,
    "priority": 2,
    "samples": 132300,
-   "sha256": "51d391b0b98b9625d958f6208a8afd4f4dd95bfdefdff7a3c5fbbc896fafa65c"
+   "sha256": "f8ea5e168d3387f227ef9eec1525495b78b39baf59c4e713ae27fc27d7f0a509"
   },
   {
    "id": "tire_skid",
@@ -893,13 +893,25 @@
    "id": "road_rumble",
    "bus": "effects",
    "loop": true,
-   "volume": 0.5,
+   "volume": 0.6,
    "ref_rpm": null,
    "file": "vehicle/road_rumble.ogg",
-   "rms_target": -20,
+   "rms_target": -19,
    "priority": 2,
    "samples": 264600,
-   "sha256": "828358858a6370ad9ba4b3df137f2c308c2c4380d3f1acaeb438a813e98ec79c"
+   "sha256": "4b6b40e38203a4fdde57b7bfba041260d03ecd63a071e03a495c4771a4050405"
+  },
+  {
+   "id": "road_wet",
+   "bus": "effects",
+   "loop": true,
+   "volume": 0.55,
+   "ref_rpm": null,
+   "file": "vehicle/road_wet.ogg",
+   "rms_target": -20,
+   "priority": 2,
+   "samples": 220500,
+   "sha256": "ac95d916d2ec24eaa519a126469dec6746372af4239237b2cb1b859e16b5bdc0"
   },
   {
    "id": "wind",

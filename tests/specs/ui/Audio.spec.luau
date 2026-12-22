@@ -303,6 +303,71 @@ return function(t)
 			expect(Audio.getScene()).toBe("drive")
 		end)
 
+		t.it("grows wind and tyre roar with speed, sprays on wet roads, squeals on slip, thumps on landing", function()
+			local ui, Audio = setup()
+			local manifest = {}
+			for _, id in
+				{ "wind", "road_rumble", "road_wet", "tire_squeal", "tire_skid", "susp_thump_1", "susp_thump_2" }
+			do
+				manifest[id] = { asset = 70, bus = "effects", loop = string.sub(id, 1, 4) ~= "susp", baseVolume = 1 }
+			end
+			manifest.impact_heavy = { asset = 71, bus = "effects", loop = false, baseVolume = 1 }
+			Audio.setManifest(manifest)
+			local CarEffects = ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/Audio/CarEffects")
+			local fx = CarEffects.new()
+			local function drive(speed, slip, grounded, vertical, handbrake)
+				local state = {
+					speed = speed,
+					slip = slip,
+					grounded = grounded,
+					handbrake = handbrake == true,
+				}
+				CarEffects.step(fx, state, vertical, 1 / 60)
+				return table.clone(fx.levels)
+			end
+			local slow = drive(40, 0, true, 0)
+			local fast = drive(220, 0, true, 0)
+			expect(fast.wind).toBeGreaterThan(slow.wind * 4)
+			expect(fast.roar).toBeGreaterThan(slow.roar)
+			expect(fast.wet).toBe(0)
+			expect(fast.squeal).toBe(0)
+			expect(fx.loops.wind.player.Volume).toBeNear(fast.wind, 1e-6)
+			ui.env.workspace:SetAttribute("Wetness", 1)
+			local wet = drive(220, 0, true, 0)
+			expect(wet.wet).toBeGreaterThan(0.5)
+			expect(wet.roar).toBeLessThan(fast.roar)
+			ui.env.workspace:SetAttribute("Wetness", 0)
+			local sliding = drive(120, 0.8, true, 0)
+			expect(sliding.squeal).toBeGreaterThan(0.9)
+			expect(drive(120, 0.8, false, 0).squeal).toBe(0) -- airborne tyres are silent
+			-- a landing at 35 studs/s plays a thump
+			drive(120, 0, false, -35)
+			drive(120, 0, true, 0)
+			local root = audioRoot(ui)
+			expect(root:FindFirstChild("Shot_susp_thump_1")).toBeTruthy()
+			CarEffects.impact(90)
+			expect(root:FindFirstChild("Shot_impact_heavy")).toBeTruthy()
+			-- tunnels: less wind, more roar
+			Audio.setZone("tunnel")
+			ui.env.advance(1 / 60, 240)
+			local tunnel = drive(220, 0, true, 0)
+			expect(tunnel.wind).toBeLessThan(fast.wind)
+			expect(tunnel.roar).toBeGreaterThan(fast.roar)
+			print(
+				string.format(
+					"[measure] speed sounds at 40 / 220 studs/s: wind %.2f / %.2f, roar %.2f / %.2f; wet spray %.2f; tunnel wind %.2f roar %.2f",
+					slow.wind,
+					fast.wind,
+					slow.roar,
+					fast.roar,
+					wet.wet,
+					tunnel.wind,
+					tunnel.roar
+				)
+			)
+			CarEffects.destroy(fx)
+		end)
+
 		t.it("prefers AssetRegistry ids over the manifest", function()
 			local ui, Audio = setup()
 			Audio.setManifest({ radio_alert = { asset = 0, bus = "radio", loop = false, baseVolume = 1 } })

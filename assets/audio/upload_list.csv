@@ -71,9 +71,10 @@ engine_v8_hyper_off_high,engine/engine_v8_hyper_off_high.ogg,engine,True,3.004,3
 turbo_whistle,engine/turbo_whistle.ogg,engine,True,2.0,23131,2,upload,e0b6990afe1469819f03c4e606953f2e1a49eb1f82c9793a9bb9a37f60cffabc
 turbo_blowoff,engine/turbo_blowoff.ogg,engine,False,0.68,9744,2,upload,1abc68640e0268f6bc9bd3341c3a159d19fbfa2b0930843911a98cbc37edff50
 supercharger_whine,engine/supercharger_whine.ogg,engine,True,2.0,22660,2,upload,830c1e30d1fe34d62378b03cde96de0d82da1734278292ccf3ea808d8b5c49f3
-tire_squeal,vehicle/tire_squeal.ogg,effects,True,3.0,29938,2,upload,51d391b0b98b9625d958f6208a8afd4f4dd95bfdefdff7a3c5fbbc896fafa65c
+tire_squeal,vehicle/tire_squeal.ogg,effects,True,3.0,30788,2,upload,f8ea5e168d3387f227ef9eec1525495b78b39baf59c4e713ae27fc27d7f0a509
 tire_skid,vehicle/tire_skid.ogg,effects,True,3.0,29830,2,upload,ebd0d461d818f710e00360dcfaaf29586f61891225bc0756b9f411e64773f788
-road_rumble,vehicle/road_rumble.ogg,effects,True,6.0,57947,2,upload,828358858a6370ad9ba4b3df137f2c308c2c4380d3f1acaeb438a813e98ec79c
+road_rumble,vehicle/road_rumble.ogg,effects,True,6.0,57034,2,upload,4b6b40e38203a4fdde57b7bfba041260d03ecd63a071e03a495c4771a4050405
+road_wet,vehicle/road_wet.ogg,effects,True,5.0,48477,2,upload,ac95d916d2ec24eaa519a126469dec6746372af4239237b2cb1b859e16b5bdc0
 wind,vehicle/wind.ogg,effects,True,8.0,72221,2,upload,c1fe4325a7e325b3c441f2c8cfe38b8f1d32e5b1ae74b6abdfe6ed6774e561fd
 susp_thump_1,vehicle/susp_thump_1.ogg,effects,False,0.43,5719,2,upload,618d6777cf45542979738f9af8ca5002b6f6590d7d3943c4cdac1b6a2cc64f32
 susp_thump_2,vehicle/susp_thump_2.ogg,effects,False,0.43,5751,2,upload,9544b9471d6eb2c2c1bb85ed3d931a6d202fd5ee59621a1a6d696d56ed9ada58

@@ -69,7 +69,8 @@ add("supercharger_whine", "engine", True, 0.4, "engine", engines.supercharger_wh
 # Tyres, road, wind, suspension, impacts
 add("tire_squeal", "effects", True, 0.6, "vehicle", sounds.tire_squeal, rms=-18)
 add("tire_skid", "effects", True, 0.6, "vehicle", sounds.tire_skid, rms=-19)
-add("road_rumble", "effects", True, 0.5, "vehicle", sounds.road, rms=-20)
+add("road_rumble", "effects", True, 0.6, "vehicle", sounds.road, rms=-19)
+add("road_wet", "effects", True, 0.55, "vehicle", sounds.road_wet, rms=-20)
 add("wind", "effects", True, 0.5, "vehicle", sounds.wind, rms=-21)
 add("susp_thump_1", "effects", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 70))
 add("susp_thump_2", "effects", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 95))
