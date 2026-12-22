@@ -591,3 +591,61 @@ What I learned in the engine, so you do not have to:
 
 Still weak: the flats are one design repeated (no second colour, no shop floor), the tower crown is only seen from far,
 and I have not measured frame time with them.
+
+## 2026-12-22 15:00 UTC — Garage bay and driving HUD against the owner's recording
+
+Shots: `docs/studio/2026-12-22-bay-and-hud/`. I got into the bay by placing the car on the ring from the server (the
+drive-in trigger fired and `EnterBay` parked the car under the floor). Reference: the recording at 64 to 80 s.
+
+### Bay
+
+The layout already matches the recording: cyan ring, big CUSTOMIZATION text, ceiling line grid, one column of slanted
+buttons, a dark panel on the right. What is wrong is light, and it is the same cause as on the road.
+
+| Shot | What it shows |
+|---|---|
+| 01 | as shipped: ceiling grid, floor, title and car all blown out |
+| 02 | same view with the night-look values from my 13:40 message: black ceiling, clean white lines, car reads as a white car |
+| 03 | 02 plus a dark floor and walls: closest to the recording |
+
+| Value | Now | Looked right |
+|---|---|---|
+| Night look in the bay | exposure 0.60, bloom threshold 0.95 | exposure 0.30, bloom 0.50 / 24 / 1.45 (the 13:40 table) |
+| `WorldConfig.Hub.bay.floorColor` | (140, 143, 152) | (62, 64, 70) |
+| `WorldConfig.Hub.bay.wall` | (96, 104, 118) | (44, 48, 56) |
+| Disc inside the ring (`NeonRing`) | light grey-blue (106, 175, 195), reads as a pale plate | same colour as the floor; the recording only has the cyan line and a soft pool of light |
+
+Not tested: thinner ceiling lines (the lines are also the `SurfaceLight` emitters, so shrinking the part darkens the
+room; I did that by accident and the car went black). WHEELS and ENGINE pages, noon, `stratos`: not looked at.
+
+### Possible bug: leaving the bay
+
+After I closed the bay with the red X, the character stood on the ring on foot, the car was 80 studs away outside
+the door, and no HUD came back (04). After a new `RequestDeploy` the driver was seated but there was still no HUD
+and the camera was not the chase camera (05). Caveat: I entered by server `PivotTo`, and I had used `DebugFreeCamera`
+earlier in the same playtest, so this needs one clean repro by driving in.
+
+### Driving HUD, measured
+
+Viewport 1651 x 734, boxes read off `docs/studio/2026-12-22-main-round3/03-...jpg`.
+
+| Element | Size (px) | Share of screen |
+|---|---|---|
+| Speedometer panel | 354 x 103 | 3.0 % |
+| Radar panel | 383 x 92 | 2.9 % |
+| Minimap | 187 x 187 | 2.9 % |
+| Tutorial card (temporary) | 232 x 130 | 2.5 % |
+| Rank bar | 490 x 30 | 1.2 % |
+| Shift tiles + score bar | 285 x 38, 285 x 21 | 1.4 % |
+| Road sign, location, speed limit | 170 x 43, 170 x 20, 48 x 58 | 1.1 % |
+| Icon column (6) | 40 x 38 each | 0.8 % |
+| Cash | 185 x 36 | 0.6 % |
+| **Total** | | **16.3 %** (13.8 % without the tutorial card) |
+
+The recording at 108 s, same method on a 513 x 340 frame: rank bar 1.2 %, score pill 1.1 %, icon column 0.8 %, speed
+bar 1.2 %, cash 0.5 %, name tag 0.4 %: **about 5 %**. So ours covers three times as much, and the difference is not the
+count alone: theirs has no panel backgrounds, ours puts a dark box behind every group. Correction to my 13:40 note,
+where I wrote "about a fifth" and "a few percent" by eye.
+
+Smallest change that gets closest: drop the box backgrounds, shrink the speedometer to a number and one thin bar, hide
+the radar panel until the radar is on, and move the road sign into the minimap frame.
