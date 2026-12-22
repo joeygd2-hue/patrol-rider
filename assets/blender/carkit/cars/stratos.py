@@ -195,6 +195,14 @@ def build(levels=2):
     mb, mg = mirror((968, 1000, 925)); B.put('Trim', mb); B.put('Metal', mg)
     fin = sweep(spline([(0, 1352, 2380), (0, 1376, 2450), (0, 1402, 2530), (0, 1396, 2572)], 3), [(-26, -34), (26, -34), (5, 6), (-5, 6)]).keep(slice(None)); B.put('Trim', fin, color=GLOSS)
     for x, y, z in ((0, 724, -815),): d = lathe([(0, 41), (6, 40), (9, 34), (9, 1)], 28).transform(rot('y', 90)); d = d if d.N[:, 2].mean() < 0 else d.transform(np.diag([1., 1, -1])); B.put('Metal', d.transform(rot('x', 24)).moved((x, y + 6, z - 12)), color=(150, 156, 168))
+    # plates, cabin
+    from interior import Cabin, build as cabin, facing, quad, plate, rrect
+    for name, at, M, k in (('PlateFront', (0, 462, -874), facing(4) @ rot('y', 180), .9), ('PlateRear', (0, 806, 3884), facing(8), 1.0)):
+        M = rot('x', 4) @ rot('y', 180) if name == 'PlateFront' else rot('x', -8); n = M @ np.array([0, 0, 1.]); B.whole[name] = quad(300 * k, 150 * k, np.add(at, n * 1.5), M); B.whole['Trim_' + name] = plate(rrect(312 * k, 162 * k, 6, 2), 12, at, M, (22, 22, 24), 2)
+    glassy = [(B.region('S', dlo, 4), B.zone((1, 0, 0), .0)), (B.region('F', rounded(np.array(SCREEN, float), 5), 3), B.zone((0, 1, 0), .1, (-1, 790, 930, 1400, 480, 1420))), (B.region('R', rounded(np.array(REARW, float), 6), 3), B.zone((0, 1, 0), .1, (-1, 700, 1000, 1400, 2480, 3560)))]
+    c = Cabin(); parts, B.empties = cabin(c, base, glassy, header=(1300, 1240), doors=(720, 2010), end=2720); B.whole.update(parts); B.cabin = c
+    under = Mesh([(-520, 172, -640), (520, 172, -640), (520, 172, 440), (780, 172, 440), (780, 180, 2420), (520, 190, 2420), (520, 215, 3700), (-520, 215, 3700), (-520, 190, 2420), (-780, 180, 2420), (-780, 172, 440), (-520, 172, 440)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); under = under if under.N[0, 1] < 0 else under.flipped(); B.whole['Trim_under'] = under.color(rgb(DARK))
+    B.empties.update({'LightbarMount': ((0, 1394, 1700), (0, 1, 0)), 'ExhaustL': ((-327, 316, 3900), (0, 0, 1)), 'ExhaustR': ((327, 316, 3900), (0, 0, 1)), 'SpoilerMount': ((0, 1030, 3770), (0, 1, 0)), 'PushbarMount': ((0, 430, -865), (0, 0, -1))})
     B.wheels = wheels(); return B
 
 

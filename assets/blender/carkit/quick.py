@@ -3,7 +3,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from surf import join, norm
 
-TINT = {'Body': (.80, .81, .83), 'Glass': (.10, .12, .15), 'Trim': None, 'Metal': None, 'HeadL': (1, 1, 1), 'HeadR': (1, 1, 1), 'ReverseR': (.9, .9, .9), 'IndicatorFR': (1, .6, .15), 'IndicatorRR': (1, .6, .15),
+TINT = {'Body': (.80, .81, .83), 'Glass': (.10, .12, .15), 'Trim': None, 'Metal': None, 'HeadL': (1, 1, 1), 'HeadR': (1, 1, 1), 'ReverseR': (.9, .9, .9), 'IndicatorFR': (1, .6, .15), 'IndicatorRR': (1, .6, .15), 'Interior': None,
         'BrakeR': (1, .12, .1), 'TailR': (.9, .08, .06)}
 
 

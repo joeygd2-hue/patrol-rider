@@ -1,0 +1,34 @@
+"""Cycles pictures of a built car: python preview.py <cache.pkl> <out.jpg> <view> [--paint r,g,b] [--samples n] [--size w,h] (needs bpy)."""
+import argparse, os, pickle, sys
+import numpy as np
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+import bpy, render  # noqa: E402
+from surf import join  # noqa: E402
+
+VIEWS = {'front': ((3700, 1250, -5200), (0, 560, 700), 60), 'rear': ((-4200, 1500, 8200), (0, 600, 2300), 60), 'side': ((-9500, 1000, 1450), (0, 650, 1450), 62), 'nose': ((1750, 850, -2700), (520, 480, -560), 50), 'tail': ((-2300, 1150, 5700), (-450, 640, 3500), 50), 'high': ((3400, 3100, -3300), (0, 500, 1300), 48)}
+p = argparse.ArgumentParser(); p.add_argument('cache'); p.add_argument('out'); p.add_argument('view'); p.add_argument('--paint', default='.55,.56,.58'); p.add_argument('--samples', type=int, default=16); p.add_argument('--size', default='1100,620'); p.add_argument('--threads', type=int, default=2); p.add_argument('--night', action='store_true'); a = p.parse_args()
+P, E, AX = pickle.load(open(a.cache, 'rb')); s = render.reset(); s.render.threads_mode = 'FIXED'; s.render.threads = a.threads; L = render.LOOK; s.cycles.max_bounces = 7; s.cycles.transparent_max_bounces = 10
+M = {k: render.material(k, L[k]) for k in ('glass', 'amber', 'tyre', 'rim')}; M['paint'] = render.material('paint', (tuple(map(float, a.paint.split(','))), .25, .1, 1, 0)); M['lamp'] = render.material('lamp', ((.9, .92, .95), .2, 0, 0, 3.0 if a.night else 1.5)); M['red'] = render.material('red', ((.8, .01, .01), .2, 0, 1, 3.0 if a.night else .5))
+M['trim'] = render.material('trim', ((0, 0, 0), .3, 0, .6, 0), True); M['cabin'] = render.material('cabin', ((0, 0, 0), .55, 0, .1, 0), True); M['metal'] = render.material('metal', ((0, 0, 0), .22, 1, 0, 0), True); M['screen'] = render.material('screen', ((.03, .10, .22), .2, 0, 0, 1.2)); M['plate'] = render.material('plate', ((.75, .76, .78), .4, 0, 0, 0))
+g = M['glass']; t = g.node_tree; tr = t.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.42, .45, .48, 1); mix = t.nodes.new('ShaderNodeMixShader'); fr = t.nodes.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.45; gl = t.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02
+geo = t.nodes.new('ShaderNodeNewGeometry'); mul = t.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; inv = t.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1; t.links.new(geo.outputs['Backfacing'], inv.inputs[1]); t.links.new(fr.outputs[0], mul.inputs[0]); t.links.new(inv.outputs[0], mul.inputs[1]); t.links.new(mul.outputs[0], mix.inputs[0]); t.links.new(tr.outputs[0], mix.inputs[1]); t.links.new(gl.outputs[0], mix.inputs[2]); t.links.new(mix.outputs[0], t.nodes['Material Output'].inputs[0])
+
+
+def look(n):
+    for k, v in (('Body', 'paint'), ('Glass', 'glass'), ('Trim', 'trim'), ('Metal', 'metal'), ('Head', 'lamp'), ('Reverse', 'lamp'), ('Tail', 'red'), ('Brake', 'red'), ('Indicator', 'amber'), ('Plate', 'plate'), ('Cluster', 'screen'), ('Dash', 'screen')):
+        if n.startswith(k): return v
+    if n.startswith(('Wheel', 'Rear')): return 'tyre' if 'Tire' in n else 'rim' if 'Rim' in n else 'metal' if 'Disc' in n else 'trim'
+    return 'cabin'
+
+
+for n, (m, sp) in P.items():
+    if n.startswith(('Wheel', 'Rear')) or sp == 'local' and n not in E:
+        ax = 'F' if n.startswith('Wheel') else 'R'; q = m.moved(AX[ax]); render.add(n, join(q, q.mirrored()), M[look(n)])
+        if ax == 'F' and 'Rear' + n[5:] not in P: q = m.moved(AX['R']); render.add(n + 'r', join(q, q.mirrored()), M[look(n)])
+    elif sp == 'local': render.add(n, m.moved(E[n][0]), M[look(n)])
+    else: render.add(n, join(m, m.mirrored()) if sp in ('half', 'lamp') else m, M[look(n)])
+render.studio(night=a.night)
+if a.view in ('eye', 'cabin'):
+    e = np.asarray(E['EyeDriver'][0]); c = render.camera(e, e + (30, -150, -760), 20) if a.view == 'eye' else render.camera((0, 1180, 1960), (-10, 830, 900), 20); c.data.clip_start = .02; l = bpy.data.lights.new('i', 'POINT'); l.energy = 9; l.shadow_soft_size = .3; o = bpy.data.objects.new('i', l); o.location = (0, -1.5, 1.2); bpy.context.collection.objects.link(o); s.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+else: render.camera(*VIEWS[a.view])
+render.shoot(os.path.abspath(a.out), tuple(map(int, a.size.split(','))), a.samples)

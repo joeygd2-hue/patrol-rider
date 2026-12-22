@@ -42,7 +42,7 @@ AXES = {'side': (2, 1), 'top': (0, 2), 'front': (0, 1), 'rear': (0, 1)}
 
 class Builder:
     def __init__(self, shell):
-        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.cam = {}; self.notes = {}
+        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.whole = {}; self.empties = {}; self.wheels = {}; self.cam = {}; self.notes = {}
 
     # ---- outlines
     def project(self, view):
@@ -127,7 +127,7 @@ def chain(edges):
     nxt = {a: b for a, b in edges}; starts = [a for a in nxt if a not in set(nxt.values())] or ([next(iter(nxt))] if nxt else []); out = []
     for s in starts:
         c = [s]
-        while c[-1] in nxt and len(c) <= len(nxt): c.append(nxt.pop(c[-1]))
+        while c[-1] in nxt: c.append(nxt.pop(c[-1]))
         out.append(c)
     return out
 

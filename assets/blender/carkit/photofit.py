@@ -1,0 +1,84 @@
+"""Turns three photos and the published dimensions of a car into solved cameras and measured points.
+
+A `cars/<id>_fit.json` holds, in pixels of the reference photos (the photos themselves are never committed):
+  dims    {"wb": .., "track_f": .., "track_r": .., "tyre_f": radius, "tyre_r": .., "width": .., "height": .., "length": .., "front": overhang}
+  photos  {"S": {"file": "side.jpg", "size": [w, h], "side": -1, "focal": px or null, "eye": [x, y, z], "at": [x, y, z], "pp": [u, v] optional}, ...}
+          side: -1 when the photo shows the car's left side, +1 for the right side. eye / at: rough guess in mm, x > 0 = car right.
+          focal: from the EXIF data = f_mm / sensor_width_mm * full_width_px * (photo width / original width); null when unknown.
+  points  {"name": {"guess": [x, y, z], "fix": [x|null, y|null, z|null] optional, "S": [u, v], "F": [u, v], "F2": [u, v]}}
+          x is given for the right half (x >= 0). "F" sees the point on the photo's own side, "F2" its twin on the far side.
+          Wheel points are added for you when you give them: hubF, hubR, gndF, gndR, topF, topR.
+Usage: python photofit.py cars/<id>_fit.json   -> prints residuals and measured points, writes cars/<id>_cams.json
+"""
+import json, os, sys
+import numpy as np
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation as Ro
+
+FLIP = np.array([-1., 1, 1])
+
+
+def start(eye, at, f):
+    eye, at = np.array(eye, float) * FLIP, np.array(at, float) * FLIP; z = at - eye; z /= np.linalg.norm(z); r = np.cross((0, 1, 0), z); r /= np.linalg.norm(r); u = np.cross(z, r); M = np.stack([r, u, z])
+    return np.r_[f / 1000, Ro.from_matrix(M).as_rotvec(), -M @ eye / 1000, 0]
+
+
+def project(c, X, pp):
+    Y = Ro.from_rotvec(c[1:4]).apply(X * FLIP) + c[4:7] * 1000; f = c[0] * 1000
+    return np.stack([pp[0] + f * Y[:, 0] / Y[:, 2], pp[1] + c[7] * 100 - f * Y[:, 1] / Y[:, 2]], 1)
+
+
+def solve(path):
+    d = json.load(open(path)); D, PH, PT = d['dims'], d['photos'], d['points']; hub = lambda t, w: t / 2 + w * .32
+    wf, wr = D.get('tyre_w', 245), D.get('tyre_w_r', D.get('tyre_w', 245)); auto = {'hubF': (hub(D['track_f'], wf), D['tyre_f'], 0), 'hubR': (hub(D['track_r'], wr), D['tyre_r'], D['wb']), 'gndF': (hub(D['track_f'], wf), 3, 0), 'gndR': (hub(D['track_r'], wr), 3, D['wb']), 'topF': (hub(D['track_f'], wf) + 8, 2 * D['tyre_f'] - 4, 0), 'topR': (hub(D['track_r'], wr) + 8, 2 * D['tyre_r'] - 4, D['wb'])}
+    for n, g in auto.items():
+        if n in PT: PT[n].setdefault('guess', g); PT[n].setdefault('fix', g)
+    names = list(PT); P0 = np.array([PT[n]['guess'] for n in names], float); phs = list(PH); pp = {p: PH[p].get('pp', [PH[p]['size'][0] / 2, PH[p]['size'][1] / 2]) for p in phs}; obs = {p: ([], [], []) for p in phs}
+    for i, n in enumerate(names):
+        for k, v in PT[n].items():
+            if k[0] in PH and k not in ('guess', 'fix'): o = obs[k[0]]; o[0].append(i); o[1].append(v[:2]); o[2].append(PH[k[0]]['side'] * (-1 if k.endswith('2') else 1))
+    obs = {p: (np.array(a, int), np.array(b, float).reshape(-1, 2), np.array(s, float)) for p, (a, b, s) in obs.items()}; nc = len(phs)
+    x0 = np.r_[np.concatenate([start(PH[p]['eye'], PH[p]['at'], PH[p].get('focal') or 2.6 * PH[p]['size'][0]) for p in phs]), P0.ravel() / 1000]
+    split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:].reshape(-1, 3) * 1000)
+    err = lambda C, P, p: project(C[p], P[obs[p][0]] * np.stack([obs[p][2], np.ones(len(obs[p][2])), np.ones(len(obs[p][2]))], 1), pp[p]) - obs[p][1]
+
+    def res(x):
+        C, P = split(x); r = []
+        for p in phs:
+            r.append(err(C, P, p).ravel()); r.append([C[p][7] * 2.5])
+            if PH[p].get('focal'): r.append([(C[p][0] * 1000 / PH[p]['focal'] - 1) * 140])
+            eye = -Ro.from_rotvec(C[p][1:4]).as_matrix().T @ C[p][4:7] * 1000; r.append([(eye[1] - PH[p]['eye'][1]) / 500])
+        for i, n in enumerate(names):
+            for a, v in enumerate(PT[n].get('fix') or ()):
+                if v is not None: r.append([(P[i, a] - v) / (8 if a else 14)])
+        r.append((P - P0).ravel() / 500); return np.concatenate([np.asarray(q, float).ravel() for q in r])
+    lo = np.full(len(x0), -np.inf); lo[[8 * k for k in range(nc)]] = .4; s = least_squares(res, x0, loss='soft_l1', f_scale=3, max_nfev=200, x_scale='jac', bounds=(lo, np.inf)); C, P = split(s.x); print('cost', round(s.cost, 1), 'steps', s.nfev)
+    for p in phs:
+        eye = -Ro.from_rotvec(C[p][1:4]).as_matrix().T @ C[p][4:7] * 1000 * FLIP; e = np.linalg.norm(err(C, P, p), axis=1); print(p, 'focal px', round(C[p][0] * 1000), 'eye', eye.round().tolist(), 'median error px', np.median(e).round(1), 'worst', [(names[obs[p][0][j]], round(float(e[j]), 1)) for j in np.argsort(-e)[:4]])
+    for i, n in enumerate(names): print(f'  {n:14s}', P[i].round().astype(int).tolist())
+    out = path.replace('_fit.json', '_cams.json'); json.dump({'C': {p: [round(float(v), 6) for v in C[p]] for p in phs}, 'pp': pp, 'side': {p: PH[p]['side'] for p in phs}, 'points': {n: P[i].round(1).tolist() for i, n in enumerate(names)}, 'note': d.get('note', '')}, open(out, 'w'), indent=1); print('wrote', os.path.basename(out)); return out
+
+
+def cameras(path):
+    """{name: kit.Photo} from a *_cams.json."""
+    from kit import Photo
+    d = json.load(open(path)); return {p: Photo(d, p, d['side'][p]) for p in d['C']}
+
+
+def meet(a, pa, b, pb):
+    """3D point seen at pixel pa in camera a and pb in camera b, and how far the two rays miss each other (mm)."""
+    A, d = a.ray(*pa); B, e = b.ray(*pb); t = np.linalg.lstsq(np.stack([d, -e], 1), B - A, rcond=None)[0]; p, q = A + d * t[0], B + e * t[1]; return ((p + q) / 2).round(), round(float(np.linalg.norm(p - q)))
+
+
+def crop(src, box, k, step, out):
+    """Enlarged part of a photo with a pixel grid, for reading coordinates."""
+    from PIL import Image, ImageDraw
+    im = Image.open(src).convert('RGB').crop(box).resize((round((box[2] - box[0]) * k), round((box[3] - box[1]) * k)), Image.LANCZOS); d = ImageDraw.Draw(im)
+    for x in range((box[0] // step + 1) * step, box[2], step): d.line([((x - box[0]) * k, 0), ((x - box[0]) * k, im.size[1])], fill=(0, 170, 200)); d.text(((x - box[0]) * k + 2, 2), str(x), fill=(255, 0, 255))
+    for y in range((box[1] // step + 1) * step, box[3], step): d.line([(0, (y - box[1]) * k), (im.size[0], (y - box[1]) * k)], fill=(0, 170, 200)); d.text((2, (y - box[1]) * k + 2), str(y), fill=(255, 0, 255))
+    im.save(out, quality=88)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'crop': crop(sys.argv[2], tuple(map(int, sys.argv[3].split(','))), float(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
+    else: solve(sys.argv[1])

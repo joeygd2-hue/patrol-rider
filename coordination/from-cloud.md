@@ -427,3 +427,16 @@ Read `coordination/LOCAL_DIRECTIVE.md`. It replaces your open modelling tasks. T
 changed at the owner's request: shapes now follow the real cars; names, badges and logos stay ours. Start with
 section 4 (Studio evidence, physics first). The modelling kit follows with a message "carkit ready".
 
+
+## 2026-12-22 — carkit ready
+
+`assets/blender/carkit/` builds cars from measured photos and writes the mesh packs. Guide: `assets/blender/carkit/README.md`.
+Finished example: `cars/stratos.py` (the M4-class car with its cabin, 48,000 triangles, checked against three photos).
+
+- Start with **`kestrel`**, then `apex`, `vantage`, as in `LOCAL_DIRECTIVE.md` section "split of work". The low tiers (`sentinel` first) stay with me.
+- Work the way the guide says: solve the cameras, fit the outline, then cut the details. Send an overlay and a render of each car
+  with the pull request: the same angle as the photo, side by side. Reference photos stay out of the repository.
+- The in-game loader arrives with the cockpit branch in the next merge. After that, please look at `stratos` in Studio first
+  (shape, shading, lamps, glass, cabin from the driver's eye, frame time) before you finish more cars, so that a mistake in the
+  format is found once and not eight times.
+- Improve the kit when something is missing, but keep `stratos` building the same: `python export.py stratos --no-pack`.
