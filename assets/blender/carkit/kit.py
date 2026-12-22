@@ -133,6 +133,22 @@ class Builder:
             h = y if np.ndim(y) == 0 else y[i]; d = np.hypot(V[:, 1] - h, V[:, 2] - z) + 1e6 * ~ok; j = np.argsort(d)[:4]; w = 1 / (d[j] + 1); x = (V[j, 0] * w).sum() / w.sum(); P.append((x + (out if np.ndim(out) == 0 else out[i]), h, z))
         return np.array(P)
 
+    @staticmethod
+    def rim(patch):
+        """Directed border edges of a patch (for `wall`): the outer border as well as the holes."""
+        at = np.unique(np.round(patch.V, 2), axis=0, return_inverse=True)[1].reshape(-1); E = np.concatenate([patch.F[:, [0, 1]], patch.F[:, [1, 2]], patch.F[:, [2, 0]]]); have = set(map(tuple, at[E].tolist()))
+        return np.array([e for e, (a, b) in zip(E.tolist(), at[E].tolist()) if (b, a) not in have])
+
+    def clean(self, area=400.0, parts=('Body_hood', 'Body_door', 'Body_trunk')):
+        """Drops loose slivers of paint (mm2) that are left where two outlines nearly touch."""
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        def f(m):
+            at = np.unique(np.round(m.V, 1), axis=0, return_inverse=True)[1].reshape(-1); n = at.max() + 1; T = at[m.F]; k = connected_components(coo_matrix((np.ones(2 * len(T)), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (n, n)), False)[1][T[:, 0]]; return m.keep(np.bincount(k, m.area(), k.max() + 1)[k] > area)
+        self.shell = f(self.shell)
+        for p in parts:
+            if p in self.parts: self.parts[p] = [f(join(*self.parts[p]))]
+
     def finish(self):
         self.put('Body', self.shell); return {k: join(*v) for k, v in self.parts.items()}
 
@@ -249,6 +265,25 @@ def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26, hole=(.062, 
     _, disc, _, e = cut(bowl, f, size=fine); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
     for i in range(5 * nuts): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
+
+
+def police_wheel(rim, width, holes=15, hole=18.0, at=.735, dish=40, cap=(196, 198, 203), hub=45, nuts=57.5):
+    """Plain steel patrol wheel: flat disc with a ring of small round holes, raised ring, small cap in the middle with the bare nuts around it. Returns (rim, cap)."""
+    R = rim - 12; pr = np.array([(-dish - 26, R), (-dish - 22, R * .95), (-dish - 4, R * .915), (-dish + 1, R * .88), (-dish + 2, R * .64), (-dish + 8, R * .58), (-dish + 20, R * .515), (-dish + 21, R * .485), (-dish + 14, R * .45), (-dish - 6, R * .415), (-dish - 8, R * .1)]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pr, axis=0), axis=1))]; s = np.unique(np.r_[np.linspace(0, t[-1], 18), t])
+    face = lathe(np.stack([np.interp(s, t, pr[:, 0]), np.interp(s, t, pr[:, 1])], 1), 60); face = face if face.N[:, 0].mean() > 0 else face.flipped()
+    def f(m): r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * holes / (2 * np.pi); return np.hypot((a - np.round(a)) * 2 * np.pi / holes * r, r - R * at) - hole
+    _, disc, _, e = cut(face, f, size=9); m = join(rim_barrel(rim, width), disc, wall(disc, e, 10)); m.C = None; from surf import facet
+    out = [lathe([(-dish - 6, hub + 26), (-dish - 2, hub + 24), (-dish, hub + 4), (-dish + 22, hub), (-dish + 28, hub * .86), (-dish + 30, hub * .5), (-dish + 30, .5)], 26)]
+    for i in range(5): a = 2 * np.pi * (i + .5) / 5; out.append(lathe([(-dish - 4, 11.5), (-dish + 14, 11), (-dish + 19, 7), (-dish + 20, .5)], 8).moved((0, (nuts + 3) * np.cos(a), (nuts + 3) * np.sin(a))))
+    return m, facet(join(*[q if q.N[:, 0].mean() > 0 else q.flipped() for q in out]), 34).color(rgb(cap))
+
+
+def lattice(patch, cell=(54.0, 36.0), bar=4.6, depth=12.0, axes=(0, 1), color=(40, 41, 44), step=70):
+    """Diamond mesh of crossing bars lying on a surface patch: `cell` = width and height of one diamond."""
+    w, h = cell; u, v = patch.V[:, axes[0]], patch.V[:, axes[1]]; k = h / w; b = bar / 2 * np.hypot(1, k); out = []
+    for s in (-1, 1):
+        q = v - s * k * u; rows = np.arange(np.floor(q.min() / h), np.ceil(q.max() / h) + 1) * h; out.append(bars(patch, axes[1], rows + h * .25, [(-depth, -b), (0, -b * .8), (0, b * .8), (-depth, b)], slope=s * k, along=axes[0], step=step))
+    return join(*[m for m in out if m is not None and len(m.F)]).color(rgb(color))
 
 
 def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28), flat=1.0):
