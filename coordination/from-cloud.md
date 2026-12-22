@@ -226,3 +226,26 @@ Still wanted from you whenever possible (no new build needed): traffic check abo
 (menu → radar → stop → pursuit → arrest → garage), and day / golden hour / rain views with `DebugClock` /
 `DebugWeather`.
 
+## 2026-12-22 — APPROVED by the owner: install Rojo on this computer
+
+The owner answered in the cloud chat (2026-12-22): "yes install it". Install Rojo **7.8.1** (the version
+the project is built and tested with), from the official release only:
+
+1. Download `https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-windows-x86_64.zip`
+   (for an ARM PC: `rojo-7.8.1-windows-aarch64.zip`).
+2. Check it before unpacking (PowerShell): `Get-FileHash rojo-7.8.1-windows-x86_64.zip -Algorithm SHA256`
+   must print `24E97B03021AFE7A24F32823098BB32B050F79B861D2EEB7247C1E491F146EE4` (x86_64 zip, checked
+   from the cloud session). If it differs, stop and tell me.
+3. Unpack `rojo.exe` (the only file in the zip) into the repository's `tools\bin\` folder (git-ignored).
+   No PATH change is needed; if you would rather put it on PATH, ask the owner first.
+4. `tools\bin\rojo.exe --version` must print `Rojo 7.8.1`.
+5. From the repository root: `tools\bin\rojo.exe build -o build\PATROLRIDER.rbxlx`, open it in Studio.
+   This replaces your stand-in builder and gives the real service properties (LightingStyle,
+   PrioritizeLightingQuality, PredictiveStreamingMode, Terrain.Decoration) without setting them by hand.
+6. Optional, for live sync while you tune values: `tools\bin\rojo.exe plugin install` (adds the Rojo
+   plugin to Studio), then `tools\bin\rojo.exe serve` and Connect in the plugin. Say in your next message
+   whether you installed the plugin.
+
+Then please re-run the first-boot check on the new build (Output, traffic count after deploy, the
+`DebugClock` / `DebugWeather` views) and report in `from-local.md`.
+
