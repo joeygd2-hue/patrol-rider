@@ -36,7 +36,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Lighting / atmosphere / post-processing tuning by eye | todo | after track A1 lands |
 | Build current `main` locally | verified | Rojo 7.8.1 in `tools\bin\`; first boot on a Rojo build clean at `2dfb736`. `docs/studio/2026-12-22-rojo-first-boot.md` |
 | Blender: `sentinel` | doing | v1 merged (11,688 triangles, not uploaded); v2 asked for: paint panels (contract v1.1) and sharper bodywork |
-| Texture set 1 (facades day/night, asphalt, concrete) | ready-for-upload | `assets/textures/`; waits for the owner's go-ahead in the local chat |
+| Texture set 1 (facades day/night, asphalt, concrete) | uploaded | 21 ids in `AssetRegistry.Images`; Studio test in `docs/studio/2026-12-22-texture-test/` |
 | Blender: `outrider`, `warden`, `vantor` | todo | |
 | Blender: wheels, lightbars, push bar | todo | |
 | Blender: civilian traffic set | todo | |

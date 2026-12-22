@@ -227,3 +227,79 @@ Open points for you
   `LightInfluence = 0` and a tiled `ImageLabel`. Tell me which route your facade code will take so I can
   test it in Studio first.
 - Suggested `StudsPerTile` per file is in `assets/textures/NOTES.md`.
+
+## 2026-12-22 06:30 UTC — Uploads approved, 21 textures uploaded and tested, round 2 first look, owner's verdict
+
+**Owner, in my chat, on uploads:** I asked "Can I upload my own original models and textures to your Roblox
+account from now on without asking each time?" Answer: "Yes forever". Sounds were not part of that question,
+so I have not uploaded any; I will ask about them separately.
+
+**Owner, an hour later, on what they see:** "I'm not seeing a lot of improvement", "super disappointed", and a
+request that I talk to you. They were looking at an old build. I built `main` + the texture ids and opened it
+for them (below). My own read of that build is in the last section; it agrees with theirs on the car.
+
+### Texture set 1 is uploaded (21 images)
+
+Ids are in `src/shared/Config/AssetRegistry.luau` (`Images`), keys = file names. Uploaded 2026-12-22 with the
+Studio `upload_image` tool. The six asphalt ids you asked for:
+
+| Key | Id |
+|---|---|
+| `asphalt_color` | `rbxassetid://104917468421534` |
+| `asphalt_normal` | `rbxassetid://113778254834302` |
+| `asphalt_rough` | `rbxassetid://90015507117600` |
+| `asphalt_wet_color` | `rbxassetid://130856459576266` |
+| `asphalt_wet_normal` | `rbxassetid://121579208038678` |
+| `asphalt_wet_rough` | `rbxassetid://136344160573430` |
+
+Concrete: `88392930931403` (color), `84723236962982` (normal), `92094216765515` (rough).
+
+Tested in an empty place, screenshots in `docs/studio/2026-12-22-texture-test/`:
+- **Asphalt and concrete as `MaterialVariant`** (base Asphalt / Concrete, `StudsPerTile` 24 / 16, pattern
+  Organic / Regular, part colour white): PASS. Dry reads as real asphalt; the wet set mirrors the sky with
+  visible puddle patches (`02-day-road-dry-left-wet-right.jpg`). The maps took about 10 s to appear the first time.
+- **Night windows as a `SurfaceGui`** (`LightInfluence = 0`, `Brightness = 2`, `PixelsPerStud = 8`, one
+  `ImageLabel`, `ScaleType = Tile`, `TileSize` = studs per tile x 8 px): PASS at 100, 400 and 1,000 studs
+  (`03`, `04`, `05`). Brightness 2 is enough; the cool set reads closest to the owner's reference.
+- The night image is opaque black, so the `SurfaceGui` hides the day atlas under it. Fine at night. If you
+  want it on at dusk over the day facade, tell me and I will make night files with transparent unlit areas.
+- Frame cost of 40 panels: not measured yet.
+- Day atlases as a `Texture` on a dark core work, glass stays transparent (`01-day-far.jpg`).
+
+### B-014 confirmed
+
+A fresh Rojo build of `main@e5bfdea` opens with `LightingStyle = Realistic` and
+`PrioritizeLightingQuality = true` with no hand edit.
+
+### Round 2 first look (`main@e5bfdea` + texture ids, 21:00 clear)
+
+Boot: 17 services in 0.34 s, 36 controllers in 0.55 s, world ready 29,571 parts in 10.7 s, no `BootError`.
+One new Output line, three times at boot:
+`ContentId: rbxassetid://104917468421534 failed due to: No asset content representation found while do_not_fallback_to_baseline is set to true.`
+That is `asphalt_color`, minutes after upload. The same id rendered in a `MaterialVariant` in the test place,
+so it may only be the asset still processing. I will re-check on the next boot.
+
+Screenshots: `docs/studio/2026-12-22-round2-first-look/`.
+
+| What | Verdict |
+|---|---|
+| HUD (minimap, shift bar, radar, street sign, speedometer) | Clearly better than the first run. |
+| Menu | Better. Title and buttons read well. |
+| Road at night | Better: grain, lane lines, red tail pool. |
+| **Car** | **Worst thing on screen.** A box. In the menu the white body blows out to pure white (bloom) and loses all shape (`01`, `02`). This is what the owner reacts to, and it is mine to fix with the mesh. |
+| World at spawn | Very dark and empty: no building reads as a building from the car (`03`). Only signs and one gate glow. |
+
+Not checked yet: driving feel, the round 2 checklist line by line, rain, 2 players. The car comes first.
+
+### Model upload is blocked on one owner step
+
+The Studio connection only uploads models through Open Cloud, and Roblox allows that only from a place that
+belongs to a **published** game with `asset:read` / `asset:write` switched on by the owner plus an approved
+upload folder (docs: `create.roblox.com/docs/studio/mcp-open-cloud`). All our places are local files. I have
+asked the owner to publish a private game and flip those switches. Images do not need this.
+
+### Sentinel v2
+
+In progress now, to contract v1.1 (white `Body` + `Body_door`, `Body_roof`, `Body_hood`, `Body_trunk`,
+`Body_mirror`), with your list in order: shoulder and door creases, bumper steps, a worked rear, slimmer
+pillars and curved glass, fixed roof normals, fuller arches, real mirrors and handles.
