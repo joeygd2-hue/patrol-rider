@@ -6,8 +6,8 @@ from cage import Cage
 WB, LENGTH, WIDTH, HEIGHT = 3043, 5110, 1958, 1801
 TYRE, TW = 383, 295
 RED_SIGNALS = True   # the rear turn signals sit behind the red lens
-# the reduction adds up its error over every triangle it removes: with these factors 99 % of the paintwork still moves less than 1 mm
-SLIM = {'Body': 3, 'Trim': 3.4, 'Interior': 3.2, 'Body_hood': 2.6, 'Body_door': 1.8, 'Body_trunk': 2, 'WheelRim': 3, 'WheelTire': 2, 'WheelDisc': 2, 'Glass': 2.4, 'SteeringWheel': 2, 'Shifter': 2, 'Metal': 2, 'HeadR': 2, 'TailR': 1.6}
+# the reduction adds up its error over every triangle it removes: with these values 99 % of the paintwork still moves less than 1.5 mm; `bend` keeps highlights straight
+SLIM = {'Body': dict(error=5, bend=6), 'Body_hood': dict(error=3.4, bend=8), 'Body_door': dict(error=2.2, bend=5), 'Body_trunk': 2, 'Trim': dict(error=4.1, angle=28), 'Interior': dict(error=3.8, angle=28), 'WheelRim': 3, 'WheelTire': 2, 'WheelDisc': 2, 'Glass': 2.4, 'SteeringWheel': 2, 'Shifter': 2, 'Metal': 2, 'HeadR': 2, 'TailR': 1.6}
 
 STA = [-600, -520, -440, -300, 0, 300, 480, 660, 900, 1300, 1750, 2200, 2560, 2800, 3043, 3300, 3520, 3700, 3850, 3960]
 ROWS = [
@@ -222,7 +222,7 @@ def sides(B):
         B.opening(B.region('side', spl(poly)), B.zone(None, box=(480, 2000, -50, 960, zc - 640, zc + 640)), 400, size=50, direction=(-1, 0, 0))
         c = Mesh([(560, 330, zc - 480), (560, 845, zc - 480), (560, 845, zc + 480), (560, 330, zc + 480)], [(0, 1, 2), (0, 2, 3)]); B.put('Trim', c if c.N[0, 0] > 0 else c.flipped(), color=DARK)
     B.flares = flat
-    D = B.groove(B.region('side', ref(DOORS, 12)), B.zone((1, 0, 0), .05, (500, 2000, 200, 1700, 560, 2960)), 5, 14, 64); D = B.seam('side', GAP, 5, side, 14, 64, target=D); shell, B.shell = B.shell, D; glassy = [(B.region('side', ref(FRAME, 12), 4), B.zone((1, 0, 0), .0, (300, 2000, 1130, 1690, 600, 2900)))]
+    D = B.groove(B.region('side', ref(DOORS, 12)), B.zone((1, 0, 0), .05, (500, 2000, 200, 1700, 560, 2960)), 5, 14, 64); D = refine(D, lambda m: np.where(np.abs(m.V[:, 2] - 1765) < 70, 0, 400.), 48); D = B.seam('side', GAP, 5, side, 14, 64, target=D); shell, B.shell = B.shell, D; glassy = [(B.region('side', ref(FRAME, 12), 4), B.zone((1, 0, 0), .0, (300, 2000, 1130, 1690, 600, 2900)))]
     a, _ = B.opening(B.region('side', ref(FRAME, 14)), B.zone((1, 0, 0), .05, (500, 2000, 1100, 1700, 700, 2900)), 9, size=56, wall_color=GLOSS); a = a.inset(3)
     for p in (GLASS_F, GLASS_R): g, a, _, ea = cut(a, B.region('side', ref(p, 16)), size=50); B.put('Trim', wall(a, ea, 8), color=GLOSS); g = g.inset(6); clear, seal, _, _ = cut(g, B.region('side', ref(p, 16), -8), size=50); B.put('Trim', seal, color=GLOSS); B.put('Glass', clear.inset(1))
     B.put('Trim', a, color=GLOSS)
@@ -250,7 +250,7 @@ def bonnet(B, base):
     q = ref(SCREEN, 16); z0 = B.zone((0, 1, -.2), .1, (-1, 860, 1120, 1720, 380, 1240)); a, _ = B.opening(B.region('top', q), z0, 10, size=70, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(4), B.region('top', q, -24), size=70); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
     c, _, _, _ = B.take(B.region('top', ref(COWL, 12)), B.zone((0, 1, 0), .1, (-1, 770, 1120, 1300, 320, 700)), 50); B.put('Trim', c.inset(7), color=(30, 30, 32))
     for i, (x0, l, zz) in enumerate(((60, 600, 452), (-640, 560, 560))): B.whole['Trim_w%d' % i] = sweep([lookup(base, x0 + l * t, zz + (96 if i == 0 else -84) * t ** 1.5 + 20 * np.sin(np.pi * t)) + (0, 13, 0) for t in np.linspace(0, 1, 8)], [(-7, -4), (7, -4), (3, 8), (-3, 8)], up=(0, 1, 0)).color(rgb(DARK))
-    p = lookup(base, 250, 180); B.put('Trim', box((30, 12, 20), p + (0, 4, 0), 4), color=(22, 22, 24)); return [(B.region('top', q, 6), z0)]
+    p = lookup(base, 250, 180); B.put('Trim', box((30, 12, 20), p + (0, 4, 0), 4), color=(22, 22, 24)); return [(B.region('top', q, -8), z0)]
 
 
 LIPTOP = [160, 260, 330, 417, 528, 625, 693, 752, 790, 815, 841], [289, 283, 270, 262, 256, 252, 256, 264, 271, 284, 309]   # upper edge of the splitter blade: x, y (F and L agree within 5 mm)
@@ -334,8 +334,15 @@ def fittings(B, base):
     w = [face(base, x, y, 1) + (0, 0, o) for x, y, o in ((-70, 1352, 20), (-10, 1354, 26), (120, 1352, 22), (300, 1348, 10))]; B.whole['Trim_rw'] = join(sweep(w, [(-9, -11), (9, -11), (6, 12), (-6, 12)], up=(0, 0, 1), scale=[1.9, 2.0, 1.7, .8]), box((90, 54, 34), np.add(w[0], (0, -8, -4)), 10)).color(rgb((20, 20, 22)))
 
 
+def roofline(m, fine):
+    """Roof edge and screen pillar: the tight bend gets shorter triangles and the normals of a finer surface, so that its highlight runs straight."""
+    from scipy.spatial import cKDTree
+    on = lambda q: (q.V[:, 1] > 1280) & (q.V[:, 2] > 620) & (q.V[:, 2] < 3560) & (q.V[:, 0] > 430) & (q.N[:, 0] > .28) & (q.N[:, 0] < .93)
+    m = refine(m, lambda q: np.where(on(q), 0, 400.), 32); k = np.nonzero(on(m))[0]; d, j = cKDTree(fine.V).query(m.V[k], 4); m.N[k] = norm((fine.N[j] / (d[..., None] + 2)).sum(1)); return m
+
+
 def build(levels=2):
-    B = Builder(cage().surface(levels, shape=shape)); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outrider_hp_cams.json')); base = B.shell.copy()
+    B = Builder(roofline(cage().surface(levels, shape=shape), cage().surface(levels + 1, shape=shape))); B.cam = cameras(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outrider_hp_cams.json')); base = B.shell.copy()
     glassy = sides(B); glassy += bonnet(B, base); front(B, base); rear(B, base); spoiler(B, base); fittings(B, base); glassy.append((B.region('R', ref(REARGLASS, 5), 2), B.zone((0, .2, 1), .0, (-1, 900, 1240, 1690, 3600, 4300)))); inside(B, base, glassy); B.wheels = wheels(); return B
 
 
@@ -348,7 +355,7 @@ def inside(B, base, glassy):
     for z, half, y in ((2370, 806, 800), (3150, 700, 860)): q = copy.copy(c); q.rear_z, q.door_x, q.seat_y = z, half, y; rows += rear_bench(q)
     rows.append(grid([[(-770, 590, 2225), (770, 590, 2225)], [(-770, 590, 3400), (770, 590, 3400)]], (17, 17, 19), toward=(0, 1800, 2800))); rows.append(grid([[(-785, 300, 600), (785, 300, 600)], [(-785, 1120, 560), (785, 1120, 560)]], (12, 12, 13), toward=(0, 800, 2000))); parts['Interior'] = join(parts['Interior'], *rows)
     from scipy.spatial import cKDTree
-    m = parts['Interior']; g = np.sign(m.V[:, :1] + 1e-9) * (1, 0, 0) + (0, 1, 1); d, j = cKDTree(base.V).query(m.V * g); o = ((m.V * g - base.V[j]) * base.N[j]).sum(1); k = (d < 60) & (o > -6); m.V[k] -= (base.N[j[k]] * g[k]) * (o[k] + 9)[:, None]   # nothing of the cabin reaches the skin
+    m = parts['Interior']; g = np.sign(m.V[:, :1] + 1e-9) * (1, 0, 0) + (0, 1, 1); d, j = cKDTree(base.V).query(m.V * g); o = ((m.V * g - base.V[j]) * base.N[j]).sum(1); k = (d < 60) & (o > -6) & (m.V[:, 1] < 1230) & (m.V[:, 2] < 830); m.V[k] -= (base.N[j[k]] * g[k]) * (o[k] + 9)[:, None]   # the dash corners stay below the skin
     B.whole.update(parts); B.cabin = c
     u = Mesh([(-560, 300, -640), (560, 300, -640), (560, 262, 480), (800, 266, 480), (800, 266, 2540), (560, 262, 2540), (560, 380, 3960), (-560, 380, 3960), (-560, 262, 2540), (-800, 266, 2540), (-800, 266, 480), (-560, 262, 480)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); B.whole['Trim_under'] = (u if u.N[0, 1] < 0 else u.flipped()).color(rgb(DARK))
     tail = Mesh([(-560, 380, 3950), (560, 380, 3950), (625, 374, 4030), (400, 374, 4095), (-400, 374, 4095), (-625, 374, 4030)], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5)]); B.whole['Trim_tail'] = (tail if tail.N[0, 1] < 0 else tail.flipped()).color(rgb(DARK)); B.whole['Trim_axles'] = join(box((1230, 90, 120), (0, 345, 0), 0), box((1230, 120, 150), (0, 385, WB), 0), *(q if q.N[0, 0] * k < 0 else q.flipped() for k in (-1, 1) for q in [Mesh([(k * 664, 387 + 256 * np.cos(t), WB + 256 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 14, endpoint=False)], [(0, i, i + 1) for i in range(1, 13)])])).color(rgb((12, 12, 13)))
