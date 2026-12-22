@@ -42,7 +42,7 @@ AXES = {'side': (2, 1), 'top': (0, 2), 'front': (0, 1), 'rear': (0, 1)}
 
 class Builder:
     def __init__(self, shell):
-        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.whole = {}; self.empties = {}; self.wheels = {}; self.cam = {}; self.notes = {}
+        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.whole = {}; self.empties = {}; self.wheels = {}; self.cam = {}; self.notes = {}; self.fixed = {}
 
     # ---- outlines
     def project(self, view):
@@ -74,6 +74,10 @@ class Builder:
             if m is not None and len(m.F):
                 if color is not None: m = m.copy().color(rgb(color))
                 self.parts.setdefault(name, []).append(m)
+
+    def keep(self, name, *meshes, color=None):
+        """Like put, for small regular pieces that are already as light as they can be: export.py leaves them out of the reduction."""
+        for m in meshes: self.fixed.setdefault(name, []).append(m if color is None else m.copy().color(rgb(color)))
 
     def take(self, field, where=None, size=40, target=None, reach=0.0):
         """Removes a region from the shell (or a part list) and returns (patch, patch edges, rest, rest edges)."""
@@ -238,19 +242,36 @@ def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
 
 
-def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28), squash=1.0):
-    """Honeycomb grille cut into a surface patch: bars with walls going in. squash < 1: wide flat cells (height factor), bars keep their width."""
+def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=(26, 26, 28)):
+    """Honeycomb grille cut into a surface patch: bars with walls going in."""
     h = cell * np.sqrt(3) / 2; n = np.array([(1, 0), (.5, np.sqrt(3) / 2), (.5, -np.sqrt(3) / 2)])
-    def flat(m):
-        p = m.V[:, list(axes)] / (1, squash); q = np.stack([p - off - np.stack([np.round((p - off)[:, 0] / cell) * cell, np.round((p - off)[:, 1] / (2 * h)) * 2 * h], 1) for off in (np.zeros(2), np.array([cell / 2, h]))])
-        a = np.abs(q @ n.T); j = a.max(2).argmin(0); return ((cell / 2 - a[j, np.arange(len(p))]) / np.hypot(n[:, 0], n[:, 1] / squash)).min(1) - bar / 2
     def f(m):
-        if squash != 1: return flat(m)
         p = m.V[:, list(axes)]; best = np.full(len(p), 1e9)
         for off in (np.zeros(2), np.array([cell / 2, h])): q = p - off; q = q - np.stack([np.round(q[:, 0] / cell) * cell, np.round(q[:, 1] / (2 * h)) * 2 * h], 1); best = np.minimum(best, np.abs(q @ n.T).max(1))
         return cell / 2 - bar / 2 - best
-    fine = refine(patch, lambda m: np.zeros(len(m.V)), bar * 2); b, _, e, _ = cut(fine, f, size=size); return join(b, wall(b, e, depth)).color(rgb(color))
+    fine = refine(patch, lambda m: np.zeros(len(m.V)), bar * 2); b, _, e, _ = cut(fine, f, size=size); return (join(b, wall(b, e, depth)) if depth else b).color(rgb(color))
 
+
+def comb(patch, cell=60.0, bar=6.0, depth=18.0, axes=(0, 1), squash=.31, color=(26, 26, 28), where=None):
+    """Light honeycomb of flat cells laid over a surface patch, corner by corner (20 triangles a cell): for B.keep, since bars this thin do not survive the reduction.
+    axes = plane of the pattern, squash = height factor of a cell, where(points) = more limits. Cells that cross the edge of the patch keep the bars inside it."""
+    k = 3 - sum(axes); W = cell / np.sqrt(3); sc = np.array([1, squash]); t = np.radians(np.arange(6) * 60); n = np.stack([np.cos(t), np.sin(t)], 1); lim = cell / 2 - bar / 2 * np.hypot(n[:, 0], n[:, 1] / squash)
+    out = W * np.stack([np.cos(t + np.pi / 6), np.sin(t + np.pi / 6)], 1) * sc; inn = np.array([np.linalg.solve(np.stack([n[i], n[(i + 1) % 6]]), [lim[i], lim[(i + 1) % 6]]) for i in range(6)]) * sc
+    P = patch.V[:, list(axes)]; T = P[patch.F]; e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; det = np.where(np.abs(det) < 1e-9, 1e-9, det)
+    def inside(q): d = q[:, None] - T[:, 0]; a = (d[..., 0] * e2[:, 1] - d[..., 1] * e2[:, 0]) / det; b = (e1[:, 0] * d[..., 1] - e1[:, 1] * d[..., 0]) / det; return ((a > -1e-6) & (b > -1e-6) & (a + b < 1 + 1e-6)).any(1)
+    def lift(q):
+        j = np.argmin(((q[:, None] - P) ** 2).sum(2), 1); N = patch.N[j]; X = np.zeros((len(q), 3)); X[:, list(axes)] = q; nk = np.where(np.abs(N[:, k]) < .15, .15 * np.sign(N[:, k] + 1e-9), N[:, k]); X[:, k] = patch.V[j, k] - ((q - P[j]) * N[:, list(axes)]).sum(1) / nk; return X, N
+    lo, hi = P.min(0) - cell, P.max(0) + cell; h = cell * np.sqrt(3) / 2 * squash; C = np.array([(i * cell + o * cell / 2, (2 * j + o) * h) for o in (0, 1) for i in range(int(lo[0] / cell) - 1, int(hi[0] / cell) + 2) for j in range(int(lo[1] / h / 2) - 1, int(hi[1] / h / 2) + 2)]); C = C[((C > lo) & (C < hi)).all(1)]
+    Vs, Fs, Ns, c = [], [], [], 0
+    for i in range(6):
+        i2 = (i + 1) % 6; mid = C + (out[i] + out[i2] + inn[i] + inn[i2]) / 4; ok = inside(mid); q = C[ok]
+        if where is not None and len(q): q = q[where(lift(mid[ok])[0])]
+        if not len(q): continue
+        m = len(q); g = np.arange(m); (a, na), (b, nb), (d, nd), (e, ne) = (lift(q + v) for v in (out[i], out[i2], inn[i2], inn[i])); s = np.sign(np.cross(b - a, d - a)[0] @ na[0]); Vs += [a, b, d, e]; Ns += [na, nb, nd, ne]; f = np.concatenate([np.stack([g, g + m, g + 2 * m], 1), np.stack([g, g + 2 * m, g + 3 * m], 1)]); Fs.append((f if s > 0 else f[:, ::-1]) + c); c += 4 * m
+        w = np.zeros(3); w[list(axes)] = -n[i2] * (1, 1 / squash); w = norm(w)
+        if w[1] < -.3: continue     # the roof of a cell is only seen from the ground
+        lo_d, lo_e = d - nd * depth, e - ne * depth; s = np.sign(np.cross(lo_e - e, d - e)[0] @ w); Vs += [e, d, lo_d, lo_e]; Ns += [np.tile(w, (m, 1))] * 4; f = np.concatenate([np.stack([g, g + 3 * m, g + m], 1), np.stack([g + m, g + 3 * m, g + 2 * m], 1)]); Fs.append((f if s > 0 else f[:, ::-1]) + c); c += 4 * m
+    return Mesh(np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Ns)).color(rgb(color))
 
 def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
     """Drilled-look disc and a caliper behind it (angle in degrees, 0 = rear of the wheel)."""

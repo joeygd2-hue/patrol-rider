@@ -30,14 +30,14 @@ cv = lambda L, u: np.interp(u, *np.array(L, float).T)
 def vent(at, M, w, h):
     """Upright air vent with a thin bright frame, slats, slider and thumb wheel."""
     at = np.asarray(at, float); q = lambda x, y, z: at + M @ np.array([x, y, z], float)
-    o = [plate(rrect(w, h, 13, 3), 26, q(0, 0, 3), M, LINE, 2), plate(rrect(w - 7, h - 7, 11, 3), 4, q(0, 0, 4), M, (12, 12, 13), 1), plate(rrect(w - 16, 13, 4, 2), 3, q(0, -h / 2 + 14, 6), M, (34, 34, 36), 1), box((w * .4, 7, 7), q(0, -h / 2 + 14, 8), 2, M).color(rgb((66, 66, 69)))]
-    for y in np.linspace(-h / 2 + 30, h / 2 - 14, 7): o.append(box((w - 13, 2.8, 9), q(0, y, 6), 1, M @ rot('x', -18)).color(rgb((44, 44, 47))))
+    o = [plate(rrect(w, h, 13, 2), 26, q(0, 0, 3), M, LINE, 2), plate(rrect(w - 7, h - 7, 11, 2), 4, q(0, 0, 4), M, (12, 12, 13), 0), box((w - 16, 13, 3), q(0, -h / 2 + 14, 5), 0, M).color(rgb((34, 34, 36))), box((w * .4, 7, 7), q(0, -h / 2 + 14, 8), 2, M).color(rgb((66, 66, 69)))]
+    for y in np.linspace(-h / 2 + 30, h / 2 - 14, 7): o.append(box((w - 13, 2.8, 9), q(0, y, 6), 0, M @ rot('x', -18)).color(rgb((44, 44, 47))))
     o.append(box((w * .34, 8, 8), q(0, h * .08, 12), 2, M).color(rgb((112, 110, 110)))); return o
 
 
 def knob(at, M, r, h, color=(40, 40, 43), ring=LINE):
-    k = lambda p: (lambda m: m if m.N[:, 2].mean() > 0 else m.flipped())(lathe(p, 22).transform(rot('y', -90))).transform(M).moved(at)
-    return [k([(0, r + 2.5), (3, r + 2), (3.5, r - .5)]).color(rgb(ring)), k([(0, r - .5), (h - 3, r - 1.5), (h, r - 4), (h - 1.5, r - 7), (h - 1.5, .5)]).color(rgb(color))]
+    k = lambda p: (lambda m: m if m.N[:, 2].mean() > 0 else m.flipped())(lathe(p, 16).transform(rot('y', -90))).transform(M).moved(at)
+    return [k([(0, r + 2.5), (3, r + 2), (3.5, r - .5)]).color(rgb(ring)), k([(0, r - .5), (h - 3, r - 1.5), (h, r - 4), (h - 1, .5)]).color(rgb(color))]
 
 
 def dashboard(c):
@@ -67,16 +67,16 @@ def dashboard(c):
     up_ = np.array([(-69, 30), (-48, 45), (45, 45), (66, 30), (90, 9), (68, -7), (39, 0), (-39, 0), (-68, -7), (-90, 9)], float); lo_ = np.array([(-95, -19), (-30, -15), (24, -15), (89, -21), (80, -58), (-86, -58)], float)
     for P in (up_, lo_): c0 = P.mean(0); o.append(plate(rounded(P, 6, 2), 5, m(0, 0, 3), N, LINE, 1)); o.append(plate(rounded(c0 + (P - c0) * (1 - 3.4 / np.abs(P - c0).max(0)), 5, 2), 4, m(0, 0, 4), N, (22, 22, 24), .5))
     for x, y, r in ((-80, 11, 20), (75, 9, 20), (-3, -35, 24)): o += knob(m(x, y, 4), N, r, 17)
-    for x in (-36, 0, 36): o.append(box((30, 11, 3), m(x, 36, 4.5), 1.2, N).color(rgb(KEY if x else (150, 30, 24))))
-    for x, y in ((-40, 14), (36, 14), (-62, -28), (-62, -47), (50, -28), (50, -47)): o.append(box((26, 11, 3), m(x, y, 4.5), 1.2, N).color(rgb(KEY)))
-    o += [box((86, 1.6, 3), m(0, 24, 4.6), .5, N).color(rgb(LINE)), box((28, 1.6, 3), m(-44, -38, 4.6), .5, N).color(rgb(LINE)), box((28, 1.6, 3), m(38, -38, 4.6), .5, N).color(rgb(LINE))]
+    for x in (-36, 0, 36): o.append(box((30, 11, 3), m(x, 36, 4.5), 0, N).color(rgb(KEY if x else (150, 30, 24))))
+    for x, y in ((-40, 14), (36, 14), (-62, -28), (-62, -47), (50, -28), (50, -47)): o.append(box((26, 11, 3), m(x, y, 4.5), 0, N).color(rgb(KEY)))
+    o += [box((86, 1.6, 3), m(0, 24, 4.6), 0, N).color(rgb(LINE)), box((28, 1.6, 3), m(-44, -38, 4.6), 0, N).color(rgb(LINE)), box((28, 1.6, 3), m(38, -38, 4.6), 0, N).color(rgb(LINE))]
     # glove box: seam, latch
     g = i2([(620, 470), (650, 400), (690, 350), (760, 318), (900, 302), (1200, 292), (1530, 290)]); o.append(sweep(px(*np.array(g).T, 882) + (0, -4, 0), [(-3, -2), (3, -2), (3, 2), (-3, 2)], up=(0, .3, 1)).color(rgb((12, 12, 13)))); o.append(plate(rounded([(-62, -13), (58, -13), (64, 10), (50, 15), (-40, 13), (-60, 0)], 6, 2), 8, px(907, 406, 878), facing(4, -3), (20, 20, 22), 2)); return o
 
 
 def screens(c):
     """Digital dials in the binnacle, screen between the two middle vents."""
-    M = facing(UP); w, h = c.cluster; W, H = c.screen; return [box((60, 30, 20), px(661, 300, 860), 4).color(rgb(LOW))], quad(w, h, px(322, 247, lambda x, y: face(x, y) + 4) + M @ (0, 0, 2.2), M), quad(W, H, px(661, 288, lambda x, y: face(x, y) + 5) + M @ (0, 0, 2.2), M)
+    M = facing(UP); w, h = c.cluster; W, H = c.screen; return [box((60, 30, 20), px(661, 300, 860), 4).color(rgb(LOW))], quad(w, h, px(322, 247, lambda x, y: face(x, y) + 7) + M @ (0, 0, 2.6), M), quad(W, H, px(661, 288, lambda x, y: face(x, y) + 5) + M @ (0, 0, 2.2), M)
 
 
 def console(c):
@@ -106,15 +106,15 @@ def shifter(c):
 
 def steering_wheel(c):
     """Thick rim, large pad with a bright ring, metal-framed key fields, split lower spoke with a bright edge."""
-    R = c.wheel_r - 17; I = np.eye(3); sy = lambda P: P + [(-x, y) for x, y in P[::-1] if x]; o = [torus(R, 17, 40, 9, 0, 1.05).color(rgb((23, 23, 25)))]
+    R = c.wheel_r - 17; I = np.eye(3); sy = lambda P: P + [(-x, y) for x, y in P[::-1] if x]; o = [torus(R, 17, 36, 8, 0, 1.05).color(rgb((23, 23, 25)))]
     pad = sy([(0, 66), (62, 62), (89, 44), (90, -5), (81, -58), (60, -90), (0, -105)]); ring = sy([(0, 38), (32, 38), (54, 32), (62, 12), (59, -11), (47, -43), (27, -63), (0, -68)]); P = np.array(ring, float)
     o += [plate(rounded(pad, 14, 3), 44, (0, 0, 32), I, (33, 33, 35), 11), plate(rounded(ring, 8, 3), 4, (0, 0, 34), I, (206, 206, 210), 1.5), plate(rounded(P * .93 + (0, -1), 7, 3), 4, (0, 0, 35.2), I, (30, 30, 32), 1), plate(rounded([(-30, -58), (30, -58), (20, -50), (-20, -50)], 3, 2), 3, (0, 0, 36.5), I, (206, 206, 210), 1)]
     for s in (-1, 1):
         f = lambda L: [(s * x, y) for x, y in L]; B = rot('y', s * 7); at = lambda z: (0, 0, z)
         o.append(hullp([[(s * 70, 45, 20), (s * 70, 45, 0), (s * 70, -48, 20), (s * 70, -48, 0)], [(s * 140, 44, 12), (s * 140, 44, -6), (s * 140, -38, 12), (s * 140, -38, -6)], [(s * (R - 3), 22, 8), (s * (R - 3), 22, -8), (s * (R - 3), -16, 8), (s * (R - 3), -16, -8)]], (26, 26, 28)))
         for L, z, cc, b in (([(74, 35), (130, 35), (158, 15), (163, -6), (149, -29), (74, -46)], 24.5, (134, 128, 126), 1.5), ([(74, 31), (128, 31), (152, 12), (152, 0), (74, -10)], 26, (24, 24, 26), 1), ([(92, -17), (154, -7), (146, -25), (92, -37)], 26, (24, 24, 26), 1)): L = np.array(f(L), float); c0 = L.mean(0); o.append(plate(rounded(L - c0, 4, 2), 8, (c0[0], c0[1], z - .05 * abs(c0[0])), rot('y', s * 5), cc, b))
-        for x, y in ((92, 14), (113, 14), (133, 10), (103, 0), (124, 0)): o.append(box((17, 9, 3), (s * x, y + 4, 27 - .07 * x), 1, B).color(rgb((56, 56, 59))))
-        for x in (103, 121, 138): o.append(box((14, 12, 3), (s * x, -23 + (x - 103) * .12, 27 - .07 * x), 1, B).color(rgb((56, 56, 59))))
+        for x, y in ((92, 14), (113, 14), (133, 10), (103, 0), (124, 0)): o.append(box((17, 9, 3), (s * x, y + 4, 27 - .07 * x), 0, B).color(rgb((56, 56, 59))))
+        for x in (103, 121, 138): o.append(box((14, 12, 3), (s * x, -23 + (x - 103) * .12, 27 - .07 * x), 0, B).color(rgb((56, 56, 59))))
         o.append(hullp([[(s * 28, -84, 18), (s * 56, -84, 18), (s * 28, -84, 0), (s * 56, -84, 0)], [(s * 22, -R + 4, 10), (s * 48, -R + 4, 10), (s * 22, -R + 4, -6), (s * 48, -R + 4, -6)]], (34, 34, 36)))
     o.append(hullp([[(-46, -144, 13), (46, -144, 13), (-46, -144, -4), (46, -144, -4)], [(-40, -R + 2, 10), (40, -R + 2, 10), (-40, -R + 2, -6), (40, -R + 2, -6)]], (34, 34, 36)))
     U = spline([(-55, -92, 19), (-50, -140, 15.5), (-38, -160, 13), (0, -164, 13), (38, -160, 13), (50, -140, 15.5), (55, -92, 19)], 4); o.append(sweep(U, [(-2, -2), (2, -2), (2, 2), (-2, 2)], up=(0, 0, 1)).color(rgb(LINE))); return join(*o)

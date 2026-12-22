@@ -28,9 +28,11 @@ def _slim(job): n, m, s, e = job; return n, slim(m, e * (.45 if n in ('Interior'
 
 
 def build(car, error=1.2):
+    """A car module may set SLIM = {part: factor} on the allowed error; pieces from B.keep are added after the reduction."""
     mod = importlib.import_module(car); B = mod.build(); P = collect(mod, B)
     if error > 0:
-        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error) for n, (m, s) in P.items()])}
+        with ProcessPoolExecutor(3) as ex: P = {n: (m, s) for n, m, s in ex.map(_slim, [(n, m, s, error * getattr(mod, 'SLIM', {}).get(n, 1)) for n, (m, s) in P.items()])}
+    for n, ms in B.fixed.items(): a, s = P[n]; k = join(*ms); P[n] = (join(a, k, k.mirrored()) if s == 'whole' else join(a, k), s)
     E = {k: (np.asarray(p, float), a) for k, (p, a) in B.empties.items()}
     for ax, (x, y, z) in mod.AXLES.items():
         for s, sx in (('L', -1), ('R', 1)): E['Wheel' + ax + s] = (np.array([sx * x, y, z], float), (sx, 0, 0))
