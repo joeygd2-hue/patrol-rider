@@ -5,6 +5,7 @@ from warden_body import cage as body_cage, shape
 from warden import CORNER, FRONT as SCAT, bonnet_scoop, rear, scoop
 from kit import brake, cast_wheel, tyre
 
+SLIM = dict(SLIM, Body=1.6, Trim=1.7, Interior=2.1, Body_hood=1.4, Body_door=1.05)
 PHOTOS = 'warden'   # shared photos and cameras: X front left, W rear left
 AXLES = {'F': (833, 361, 0), 'R': (833, 361, WB)}
 FRONT = [list(r) for r in SCAT]
@@ -34,8 +35,9 @@ def arches(B):
     """Wide arches: a crisp step on the body, a sloping face, a crease and an upright band at the lip."""
     for edge, (lip, zc) in zip(EDGES, LIPS):
         o, l = ref(edge, 16), ref(lip, 16); a, ea, _, _ = B.take(B.region('side', o), B.zone((1, 0, 0), -.2, (640, 1200, 130, 960, zc - 700, zc + 760)), 22); a = refine(a, lambda m: np.zeros(len(m.V)), 24)
-        p = a.V[:, [2, 1]]; d, e = np.maximum(-sd_poly(p, o), 0), np.maximum(sd_poly(p, l), 0); t = d / (d + e + 1e-6); V = a.V.copy(); low = step((p[:, 1] - 140) / 130)
-        V[:, 0] += low * (13 + np.maximum(WIDE - 13 - V[:, 0], 0) * (1 - (1 - np.minimum(t / .62, 1)) ** 1.35)); a = Mesh(V, a.F); w = wall(a, ea, 15, direction=(-1, 0, 0)); B.put('Body', w); B.shell = join(B.shell, a)
+        def rise(V): p = V[:, [2, 1]]; d, e = np.maximum(-sd_poly(p, o), 0), np.maximum(sd_poly(p, l), 0); return d / (d + e + 1e-6)
+        def push(m): V = m.V.copy(); V[:, 0] += step((V[:, 1] - 140) / 130) * (13 + np.maximum(WIDE - 13 - V[:, 0], 0) * (1 - (1 - np.minimum(rise(V) / .62, 1)) ** 1.35)); return Mesh(V, m.F)
+        w = wall(push(a), ea, 15, direction=(-1, 0, 0)); B.put('Body', w); band, face, _, _ = cut(a, lambda m: 60 * (.62 - rise(m.V)), size=24); B.shell = join(B.shell, push(face), push(band))     # cut along the crease keeps it crisp
 
 
 def front(B):
@@ -43,7 +45,7 @@ def front(B):
     fz = B.zone((.3, 0, -1), .0, (-1, 960, 530, 830, -1000, -330)); a, _ = B.opening(B.region('X', ref(MASK, 3)), fz, 30, size=26, wall_color=GLOSS); lamp, mesh, _, em = cut(a.inset(4), B.region('B', ref(LAMP, 3)), size=26, where=B.zone(None, box=(330, 1000, 500, 900, -1000, -300))); headlamp(B, lamp); B.put('Trim', wall(mesh, em, 30), color=GLOSS)
     B.keep('Trim', shaded(comb(mesh.inset(14), 60, 5.5, 18, color=(20, 20, 22), where=lambda X: X[:, 0] < 560))); B.put('Trim', shaded(mesh.inset(44)), color=(4, 4, 5))
     a, _ = B.opening(B.region('X', ref(SLOT, 2)), B.zone((0, .3, -1), .0, (-1, 520, 540, 680, -1000, -760)), 55, size=18, wall_color=DARK); B.put('Trim', shaded(a.inset(54)), color=(4, 4, 5))
-    a, _ = B.opening(B.region('X', ref(LOW, 3)), B.zone((0, 0, -1), .0, (-1, 620, 200, 470, -1000, -700)), 85, size=26, wall_color=GLOSS); net, sill, _, es = cut(a, B.region('X', ref(MESH, 3)), size=24); B.keep('Trim', comb(net.inset(40), 60, 5.5, 18, color=(26, 26, 28))); B.put('Trim', net.inset(66), color=(5, 5, 6)); B.put('Trim', sill.inset(20), wall(sill.inset(20), es, 40), color=GLOSS)
+    a, _ = B.opening(B.region('X', ref(LOW, 3)), B.zone((0, 0, -1), .0, (-1, 620, 200, 470, -1000, -700)), 85, size=26, wall_color=GLOSS); net, sill, _, es = cut(a, B.region('X', ref(MESH, 3)), size=24); B.keep('Trim', comb(net.inset(40), 70, 6, 18, color=(26, 26, 28))); B.put('Trim', net.inset(66), color=(5, 5, 6)); B.put('Trim', sill.inset(20), wall(sill.inset(20), es, 40), color=GLOSS)
     side = B.zone((.3, 0, -1), -.3, (470, 940, 200, 640, -900, -480)); X = B.cam['X']; q = ref(WING, 4)
     def lid(V): p = X(V); d = np.maximum(-sd_poly(p, q), 0); y = np.interp(p[:, 0], [375, 440, 480], [560, 569, 572]) - p[:, 1]; return 34 * np.clip(y / 9, 0, 1) * step(d / 9) * step((p[:, 0] - 372) / 60) * step((484 - p[:, 0]) / 48)
     B.recess(B.region('X', q), side, lid, size=18, fine=12)
@@ -61,7 +63,7 @@ def splitter(B, base):
 
 def skirts(B):
     """Blades on the sills that widen towards the wheels."""
-    for z0, z1, out, top, low in ((1540, 2470, (916, 978), (262, 284), (252, 244)), (780, 455, (916, 976), (252, 236), (240, 216))):
+    for z0, z1, out, top, low in ((1540, 2475, (912, 992), (258, 264), (250, 246)), (790, 440, (912, 990), (248, 230), (240, 214))):
         t = np.linspace(0, 1, 9); mix = lambda p, k=1: p[0] + (p[1] - p[0]) * t ** k; x, a, b, z = mix(out, 1.3), mix(top), mix(low), z0 + (z1 - z0) * t; q = np.full(9, 880.)
         B.put('Body', grid(np.stack([np.stack([u, v, z], 1) for u, v in ((q, a + 8), (x - 8, a + 1), (x, a - 6), (x - 3, b), (q, b - 6))], 1), hard=30, toward=(3000, 260, 1500)))
 
