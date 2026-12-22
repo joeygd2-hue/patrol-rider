@@ -174,9 +174,24 @@ def dish(base, cam, at, r, squash, depth, rings=5, n=28, core=3, lift=3, tone=(2
 
 
 def strip(mesh, project, pts, width, size=40, where=None):
-    """Cuts a band along an open line, however narrow: first splits along the middle. Returns what `cut` returns."""
-    P = np.asarray(pts, float); t = norm(np.gradient(P, axis=0)); n = np.stack([-t[:, 1], t[:, 0]], 1) * width * 12; Q = np.concatenate([P, (P + n)[::-1]])
-    i, o, _, _ = cut(mesh, lambda m: sd_poly(project(m.V), Q), size=size, where=where); return cut(weld(join(i, o)), lambda m: sd_line(project(m.V), P) - width / 2, size=size, where=where, reach=width * .4)
+    """Cuts a band along an open line, however narrow: first splits along the middle. Triangles that reach right across the helper band
+    beside the line (12 widths) are made shorter first, or the line would break there. Returns what `cut` returns."""
+    P = np.asarray(pts, float); t = norm(np.gradient(P, axis=0)); n = np.stack([-t[:, 1], t[:, 0]], 1) * width * 12; Q = np.concatenate([P, (P + n)[::-1]]); half = lambda m: sd_poly(project(m.V), Q)
+    m = refine(mesh, half, size, where=where) if size else mesh
+    for _ in range(12):
+        long = _missed(m, project(m.V), half(m), P, width * 11) & (True if where is None else where(m))
+        if not long.any(): break
+        L = np.linalg.norm(m.V[m.F] - m.V[np.roll(m.F, -1, 1)], axis=2); mesh = m = refine(m, lambda q: np.zeros(len(q.V)), L[long].max(1).min() * .51, rounds=1, where=lambda q: long)
+    i, o, _, _ = cut(mesh, half, size=size, where=where); return cut(weld(join(i, o)), lambda m: sd_line(project(m.V), P) - width / 2, size=size, where=where, reach=width * .4)
+
+
+def _missed(m, p, f, P, far):
+    """Triangles that the line P runs through, but with a crossed edge that a cut at f = 0 would leave whole because its end lies `far` from the line."""
+    a, b = p[m.F], p[np.roll(m.F, -1, 1)]; lo, hi = P.min(0), P.max(0); k = np.nonzero(((np.minimum(a, b).min(1) < hi) & (np.maximum(a, b).max(1) > lo)).all(1))[0]; out = np.zeros(len(m.F), bool); X = np.zeros((len(k), 3), int); a, b = a[k], b[k]
+    turn = lambda u, v, w: (v[..., 0] - u[..., 0]) * (w[..., 1] - u[..., 1]) - (v[..., 1] - u[..., 1]) * (w[..., 0] - u[..., 0])
+    for u, v in zip(P[:-1], P[1:]): X += (turn(u, v, a) * turn(u, v, b) < 0) & (turn(a, b, u) * turn(a, b, v) < 0)
+    s = f[m.F[k]] < 0; d = sd_line(p[m.F[k]].reshape(-1, 2), P).reshape(-1, 3) > far; odd = X % 2 == 1
+    out[k] = (odd.sum(1) == 2) & (odd & (s == np.roll(s, -1, 1)) & (d | np.roll(d, -1, 1))).any(1); return out
 
 
 def chain(edges):

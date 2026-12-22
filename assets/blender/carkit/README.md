@@ -72,6 +72,7 @@ Look at `front`, `rear`, `eye` and `cabin` renders **and** both overlays, next t
 - Nothing hangs out below the body: wheel housing plates end above the sill, the underbody plane stays inside the bumpers, exhaust pipes sit where the photo has them.
 - No broken lines: narrow lines are cut with `seam`, `strip` or `groove`, never with `cut(B.line(...))` (that one skips places where the mesh is coarse).
   Pressed lines in body colour: `seam(..., paint=True)`.
+  `strip` (and `seam`, which uses it) makes long triangles beside the line shorter by itself, so a line also stays whole where the mesh is coarse; no `refine` before it is needed.
 - No splinters: `cut` returns one edge list per piece, and a piece that is cut again gets new vertex numbers. `wall(piece, edges, ...)` with the list of another piece, or of an earlier cut, weaves triangles across the opening. Make the wall before the next cut.
 - Outlines traced in a slanted photo also hit the far side of the car. Limit them with a tight `B.zone(box=...)`, then look at the rear window and the roof.
 - Small shapes (under about 30 mm) need `size=` near a quarter of their width, long ones do not: fine cuts in a lamp cost several hundred triangles.
