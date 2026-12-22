@@ -93,6 +93,62 @@ return function(t)
 		return hit.s - s0
 	end
 
+	t.describe("mesh traffic (synthetic civ_ pack)", function()
+		local Packs = t.load("specs/vehicle/support/PackFixture")
+		local ready = Packs.load()
+
+		t.it("near cars swap to the mesh, far ones keep the simple car, lamps and collider keep working", function()
+			expect(ready).toBe(true)
+			setup()
+			local roblox = require("@lune/roblox")
+			local Civilian = env.require("ReplicatedStorage/Shared/Config/CivilianVehicles")
+			local sedan = Civilian.indexOf("sedan")
+			Packs.install(env, "civ_sedan")
+			localCar(100, 12)
+			env.receive("TrafficInit", { info(1, sedan, 6), info(2, sedan, 2) })
+			send({ record(1, 160, 0, { flags = 1 }), record(2, 800, 0) })
+			env.advance(1 / 60, 90)
+			send({ record(1, 160, 0, { flags = 1 }), record(2, 800, 0) })
+			env.advance(1 / 60, 60)
+			local near, far = TrafficController.getCar(1), TrafficController.getCar(2)
+			local function meshes(model)
+				local out = {}
+				for _, d in model:GetDescendants() do
+					if d:IsA("MeshPart") then
+						out[d.Name] = d
+						table.insert(out, d)
+					end
+				end
+				return out
+			end
+			local parts = meshes(near.model)
+			expect(#meshes(far.model)).toBe(0)
+			expect(#parts).toBeGreaterThan(6)
+			expect(#parts).toBeLessOrEqual(10)
+			print(string.format("[measure] traffic mesh car: %d mesh parts + collider + plate", #parts))
+			-- collider kept, invisible, still the primary part
+			expect(near.model.PrimaryPart.CanCollide).toBe(true)
+			expect(near.model.PrimaryPart.LocalTransparencyModifier).toBe(1)
+			expect(parts.Body.Color).toEqual(Civilian.colors[6].color)
+			expect(parts.Body.Anchored).toBe(true)
+			-- brake flag lights the mesh lamp
+			local Codec = TrafficCodec.flagsToTable(1)
+			expect(parts.BrakeL.Material == roblox.Enum.Material.Neon).toBe(Codec.braking == true)
+			-- the mesh moves with the car
+			local rel = near.cframe:PointToObjectSpace(parts.BrakeR.CFrame.Position)
+			expect(rel.Z).toBeNear(9.3, 0.1)
+			expect(rel.X).toBeGreaterThan(0.5)
+			-- driving away brings the simple car back
+			VehicleController.getModel().PrimaryPart.CFrame = graph:sampleCFrame(laneId, 1100, 12)
+			env.advance(1 / 60, 60)
+			local model = TrafficController.getCar(1).model
+			if model then
+				expect(#meshes(model)).toBe(0)
+				expect(model.PrimaryPart.LocalTransparencyModifier).toBe(0)
+			end
+		end)
+	end)
+
 	t.describe("views", function()
 		t.it("tracks init, spawn, despawn and reliable flags", function()
 			setup()

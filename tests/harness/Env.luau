@@ -67,6 +67,7 @@ local state = {
 	raycast = nil :: any,
 	localPlayer = nil :: any,
 	extraGlobals = {} :: { [string]: any },
+	tagSignals = {} :: { [string]: any },
 	verbose = process.env.VERBOSE == "1",
 }
 
@@ -926,13 +927,13 @@ local function installShims()
 	})
 
 	-- CollectionService -------------------------------------------------
-	local tagSignals: { [string]: any } = {}
 	local function tagSignal(kind: string, tag: string): any
 		local key = kind .. ":" .. tag
-		local signal = tagSignals[key]
+		-- per environment: controllers of an earlier test must not hear this one
+		local signal = state.tagSignals[key]
 		if not signal then
 			signal = newSignal()
-			tagSignals[key] = signal
+			state.tagSignals[key] = signal
 		end
 		return signal
 	end
@@ -1474,6 +1475,7 @@ function Env.new(options: Options?): any
 	state.timers = {}
 	state.deferred = {}
 	state.signals = {}
+	state.tagSignals = {}
 	state.modules = {}
 	state.callbacks = {}
 	state.renderSteps = {}
