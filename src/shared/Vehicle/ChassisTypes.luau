@@ -51,7 +51,12 @@ export type ChassisSpec = {
 		frontWeight: number, -- static weight fraction on the front axle
 		cgHeight: number, -- effective centre-of-gravity height above the road, studs
 	},
-	suspension: { front: AxleSuspension, rear: AxleSuspension },
+	suspension: {
+		front: AxleSuspension,
+		rear: AxleSuspension,
+		damperKnee: number, -- wheel speed (studs/s) at which the dampers blow off
+		damperBlowOff: number, -- damping left above the knee, fraction
+	},
 	tires: { front: AxleTires, rear: AxleTires },
 	steering: {
 		lock: number, -- maximum road-wheel angle, degrees
@@ -60,6 +65,12 @@ export type ChassisSpec = {
 		returnRate: number, -- degrees/second moving back to centre
 		ackermann: number, -- 0 parallel steer .. 1 full Ackermann
 		counterSteer: number, -- steering-assist gain (0 = off)
+		-- highway law (ChassisSteer): the stick commands front tyre slip
+		blendFrom: number, -- studs/s below which only the town law acts
+		blendTo: number, -- studs/s above which only the highway law acts
+		follow: number, -- how far the wheels follow the front axle's travel, 0..1
+		gripAtSpeed: number, -- share of peak grip full stick uses at blendTo
+		gripFlatOut: number, -- share of peak grip full stick uses at 420 studs/s
 	},
 	engine: {
 		curve: { { number } }, -- { rpm, N·m } points, ascending rpm, wide-open throttle
@@ -94,6 +105,7 @@ export type ChassisSpec = {
 		stability: boolean,
 		stabilityAngle: number, -- rear slip angle (degrees) at which stability assist starts
 		stabilityRange: number, -- degrees over which it reaches full effect
+		yawDamping: number, -- damping ratio the yaw aid holds at any speed (0 = off)
 	},
 	aero: {
 		dragArea: number, -- Cd·A, m²
@@ -148,6 +160,7 @@ export type ChassisState = {
 	boost: number, -- boost charge 0..1
 	boosting: boolean,
 	boostLockout: boolean, -- boost ran empty; locked until the button is released
+	slide: number, -- 1 while the handbrake is pulled, fades to 0 after it (yaw aids stand back)
 	throttle: number, -- throttle actually applied to the engine after assists, 0..1
 	wheelOmega: { number }, -- rad/s, positive = rolling forward
 	wheelAngle: { number }, -- accumulated spin angle, radians (visual)
@@ -203,9 +216,11 @@ export type BodyState = {
 	inertiaZ: number,
 }
 
--- Result of the wheel cast for one wheel. The cast is a sphere of the tyre
--- radius that starts `geometry.castUp` above the ride-height hub position
--- and travels along the body's down axis for `geometry.castLength`.
+-- The road under one wheel for one frame (ChassisProbe). The cast is a sphere
+-- of the tyre radius that starts `geometry.castUp` above the ride-height hub
+-- position and travels along the body's down axis; the normal is that of the
+-- plane through the tyre's position now and at the end of the look-ahead, not
+-- the raw contact normal of the cast.
 export type WheelContact = {
 	hit: boolean,
 	distance: number, -- how far the sphere travelled before touching, studs

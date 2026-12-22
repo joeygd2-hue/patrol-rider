@@ -32,6 +32,7 @@
 	with its centre of gravity there.
 ]]
 
+local ChassisSteer = require(script.Parent.ChassisSteer)
 local ChassisTypes = require(script.Parent.ChassisTypes)
 local Drivetrain = require(script.Parent.Drivetrain)
 local Tires = require(script.Parent.Tires)
@@ -50,7 +51,6 @@ local sqrt = math.sqrt
 local min = math.min
 local max = math.max
 local clamp = math.clamp
-local atan = math.atan
 local atan2 = math.atan2
 local sin = math.sin
 local cos = math.cos
@@ -72,6 +72,11 @@ local STABILITY_MIN_SPEED = 25
 local STABILITY_BRAKE = 0.35 -- g on the outer front wheel at full intervention
 local STABILITY_CUT = 0.7 -- throttle removed at full intervention
 local GOVERNOR_BAND = 0.024 -- fraction of top speed over which the governor closes the throttle
+local SLIDE_MEMORY = 0.8 -- seconds after the handbrake until the yaw aids are fully back
+local YAW_AID_IN_SLIDE = 0.1 -- share of the yaw damping left in a handbrake slide
+local YAW_AID_MAX_RATE = 30 -- 1/s, strongest damping (sub-step stability)
+local YAW_AID_LIMIT = 0.45 -- strongest yaw torque, share of the grip × half the wheelbase
+local REAL_GRAVITY = 9.81 / ChassisTypes.METERS_PER_STUD -- studs/s²
 local PRELOAD = 0.004 -- differential preload, g × radius per unit mass
 
 -- Per-wheel scratch (the step is not re-entrant).
@@ -132,6 +137,7 @@ function ChassisSim.newState(spec: ChassisSpec): ChassisState
 		boost = 1,
 		boosting = false,
 		boostLockout = false,
+		slide = 0,
 		throttle = 0,
 		wheelOmega = { 0, 0, 0, 0 },
 		wheelAngle = { 0, 0, 0, 0 },
@@ -140,70 +146,6 @@ function ChassisSim.newState(spec: ChassisSpec): ChassisState
 		capacity = { 0, 0, 0, 0 },
 		out = out,
 	}
-end
-
--- Road-wheel angles for this frame: speed-sensitive lock, steering assist,
--- rate limit and Ackermann. Writes steerAngle/steerSin/steerCos.
-local function updateSteering(
-	spec: ChassisSpec,
-	state: ChassisState,
-	input: ChassisInput,
-	forward: number,
-	sideFront: number,
-	sideRear: number,
-	gravity: number,
-	dt: number
-)
-	local d = spec.derived
-	local geometry = spec.geometry
-	local speed = abs(forward)
-	local lock: number = d.lock
-	local available = lock
-	if speed > 5 then
-		-- Angle that holds the tightest turn the tyres can make at this
-		-- speed, plus a margin past the peak slip angle.
-		available = min(lock, atan(geometry.wheelbase * d.frontGrip * gravity / (speed * speed)) + d.speedSlip)
-	end
-	local request = input.steer
-	if request ~= request then
-		request = 0
-	end
-	local target = clamp(request, -1, 1) * available
-
-	local assist = if input.steerAssist == nil then true else input.steerAssist
-	if assist and d.counterSteer > 0 and forward > 12 then
-		-- Lean the front wheels into a slide, the way caster does.
-		local rearSlip = abs(atan2(sideRear, speed))
-		local fade = clamp((rearSlip - 0.05) / 0.1, 0, 1)
-		if fade > 0 then
-			target = clamp(target + d.counterSteer * fade * atan2(sideFront, speed), -lock, lock)
-		end
-	end
-
-	local current = state.steer
-	local returning = abs(target) < abs(current) or target * current < 0
-	local step = (if returning then d.returnRate else d.steerRate) * dt
-	current += clamp(target - current, -step, step)
-	state.steer = current
-
-	local left, right = current, current
-	if abs(current) > 1e-4 then
-		local magnitude = abs(current)
-		local radius = geometry.wheelbase / math.tan(magnitude)
-		local half = geometry.trackFront / 2
-		local inner = atan(geometry.wheelbase / max(radius - half, 0.5))
-		local outer = atan(geometry.wheelbase / (radius + half))
-		local blend: number = d.ackermann
-		inner = magnitude + (inner - magnitude) * blend
-		outer = magnitude + (outer - magnitude) * blend
-		if current > 0 then
-			left, right = outer, inner
-		else
-			left, right = -inner, -outer
-		end
-	end
-	steerAngle[1], steerSin[1], steerCos[1] = left, sin(left), cos(left)
-	steerAngle[2], steerSin[2], steerCos[2] = right, sin(right), cos(right)
 end
 
 -- Advances a vehicle by one rendered frame of `dt` seconds. `contacts` holds
@@ -244,6 +186,7 @@ function ChassisSim.step(
 	local castUp = geometry.castUp
 	local share: { number } = d.share
 	local cgY: number, cgZ: number = d.cgY, d.cgZ
+	local knee: number, blowOff: number = d.damperKnee, d.damperBlowOff
 
 	-- Frame-level driver logic -------------------------------------------
 	local forward = -(r02 * vx + r12 * vy + r22 * vz)
@@ -261,15 +204,36 @@ function ChassisSim.step(
 	local tcsOn = if input.tcs == nil then spec.assists.tcs else input.tcs
 	local stabilityOn = if input.stability == nil then spec.assists.stability else input.stability
 
-	updateSteering(spec, state, input, forward, sideFront, sideRear, gravity, frame)
+	local steerLeft, steerRight = ChassisSteer.update(spec, state, input, forward, sideFront, sideRear, gravity, frame)
+	steerAngle[1], steerSin[1], steerCos[1] = steerLeft, sin(steerLeft), cos(steerLeft)
+	steerAngle[2], steerSin[2], steerCos[2] = steerRight, sin(steerRight), cos(steerRight)
+
+	-- A slide the driver asked for (handbrake) keeps the yaw aids out of the way.
+	state.slide = if handbrake then 1 else max(0, state.slide - frame / SLIDE_MEMORY)
 
 	local stability, stabilityWheel = 0, 0
 	if stabilityOn and not handbrake and forward > STABILITY_MIN_SPEED then
 		local rearSlip = atan2(sideRear, forward)
-		stability = clamp((abs(rearSlip) - d.stabilityStart) / d.stabilityRange, 0, 1)
+		stability = clamp((abs(rearSlip) - d.stabilityStart) / d.stabilityRange, 0, 1) * (1 - state.slide)
 		stabilityWheel = if rearSlip > 0 then 2 else 1
 		throttle *= 1 - STABILITY_CUT * stability
 	end
+
+	local yawAid = 0
+	if forward > 1 then
+		-- natural frequency and damping of the linear bicycle model at this speed
+		local lever = invIy * gravity
+		local follow = d.steerFollow * ChassisSteer.highway(d, forward)
+		local stiffFront: number, stiffRear: number = d.cornerFront * (1 - follow), d.cornerRear
+		local armFront, armRear = abs(wheelZ[1] - cgZ), abs(wheelZ[3] - cgZ)
+		local natural = lever * (stiffFront * armFront * armFront + stiffRear * armRear * armRear) / forward
+			+ gravity * (stiffFront + stiffRear) / forward
+		local square = lever * max(stiffRear * armRear - stiffFront * armFront, 0)
+			+ lever * gravity * stiffFront * stiffRear * (armFront + armRear) ^ 2 / (forward * forward)
+		yawAid = clamp(2 * d.yawDamping * sqrt(square) - natural, 0, YAW_AID_MAX_RATE)
+		yawAid *= 1 - (1 - YAW_AID_IN_SLIDE) * state.slide
+	end
+	local liftScale = max(1, gravity / REAL_GRAVITY)
 
 	local boostGain = 1
 	if not input.boost then
@@ -382,6 +346,12 @@ function ChassisSim.step(
 					force *= max(fade, 0)
 				end
 				local rate = compRate[index]
+				-- blow-off: above the knee speed a damper stops getting stiffer
+				if rate > knee then
+					rate = knee + (rate - knee) * blowOff
+				elseif rate < -knee then
+					rate = -knee + (rate + knee) * blowOff
+				end
 				force += (if rate > 0 then d.cBump[index] else d.cRebound[index]) * rate
 				local other = if index % 2 == 1 then index + 1 else index - 1
 				force += d.kArb[index] * (compression - comp[other])
@@ -576,7 +546,8 @@ function ChassisSim.step(
 		fbx -= dragK * vbx
 		fby -= dragK * vby
 		fbz -= dragK * vbz
-		local lift: number = d.kLift * vbz * vbz
+		-- downforce keeps its real share of the car's weight in the world's gravity
+		local lift: number = d.kLift * liftScale * vbz * vbz
 		if lift > 0 then
 			fby -= lift
 			local arm = d.liftFront * wheelZ[1] + (1 - d.liftFront) * wheelZ[3] - cgZ
@@ -596,6 +567,16 @@ function ChassisSim.step(
 			fbx -= k * (gx - nx * along)
 			fby -= k * (gy - ny * along)
 			fbz -= k * (gz - nz * along)
+		end
+
+		-- Yaw damping ------------------------------------------------------------
+		-- Tyre damping of the yaw oscillation falls with 1/speed. The aid adds
+		-- what is missing to `yawDamping` critical, on the slip rate (path
+		-- curvature minus yaw rate): it never fights a steady turn.
+		if yawAid > 0 and grounded >= 2 and vbz < -1 then
+			local pathRate = (fbx - gravity * r10) / vbz -- turning right = negative
+			local limit = YAW_AID_LIMIT * d.frontGrip * gravity * geometry.wheelbase * 0.5 * grounded * 0.25
+			tby += clamp(yawAid * (pathRate - wby) / invIy, -limit, limit)
 		end
 
 		-- To world space; accumulate; integrate the predicted body --------------

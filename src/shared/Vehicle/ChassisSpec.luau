@@ -26,6 +26,7 @@ local ChassisSpec = {}
 local METERS_PER_STUD = ChassisTypes.METERS_PER_STUD
 local AIR_DENSITY = 1.225 -- kg/m³
 local TAU = 2 * math.pi
+local FLAT_OUT = 420 -- studs/s (263 mph) at which steering.gripFlatOut applies
 
 -- Baseline: full-size rear-drive patrol sedan.
 local DEFAULT: { [string]: any } = {
@@ -51,6 +52,8 @@ local DEFAULT: { [string]: any } = {
 			bumpStopRate = 5,
 			antiRoll = 0.3,
 		},
+		damperKnee = 7,
+		damperBlowOff = 0.35,
 	},
 	tires = {
 		front = {
@@ -72,7 +75,19 @@ local DEFAULT: { [string]: any } = {
 			relaxation = 1.6,
 		},
 	},
-	steering = { lock = 35, speedSlip = 1.3, rate = 150, returnRate = 260, ackermann = 0.6, counterSteer = 0.5 },
+	steering = {
+		lock = 35,
+		speedSlip = 1.3,
+		rate = 150,
+		returnRate = 260,
+		ackermann = 0.6,
+		counterSteer = 0.5,
+		blendFrom = 65, -- 41 mph
+		blendTo = 150, -- 94 mph
+		follow = 0.85,
+		gripAtSpeed = 0.88,
+		gripFlatOut = 0.72,
+	},
 	engine = {
 		shape = { torque = 400, torqueRpm = 4000, powerRpm = 5400, low = 0.72 },
 		idle = 800,
@@ -91,7 +106,7 @@ local DEFAULT: { [string]: any } = {
 	},
 	drivetrain = { layout = "RWD", frontSplit = 0.4, diffLock = 0.2, centreLock = 0.35 },
 	brakes = { force = 0.62, frontBias = 0.64, handbrake = 0.5 },
-	assists = { abs = true, tcs = true, stability = true, stabilityAngle = 6, stabilityRange = 9 },
+	assists = { abs = true, tcs = true, stability = true, stabilityAngle = 6, stabilityRange = 9, yawDamping = 0.9 },
 	aero = { dragArea = 0.74, liftArea = 0, balance = 0.45, rolling = 0.006 },
 	wheels = { inertia = 1.4 },
 	limits = { topSpeed = 220, reverseSpeed = 60 },
@@ -359,6 +374,31 @@ function ChassisSpec.derive(spec: ChassisSpec)
 	d.ackermann = spec.steering.ackermann
 	d.counterSteer = spec.steering.counterSteer
 	d.frontGrip = spec.tires.front.grip
+
+	-- Highway steering law and yaw aid (ChassisSteer, ChassisSim).
+	-- rise(rho) = rho (2 - rho) = share  ->  rho = 1 - sqrt(1 - share)
+	local steering = spec.steering
+	local peakFront = math.tan(math.rad(spec.tires.front.peakSlipAngle))
+	local peakRear = math.tan(math.rad(spec.tires.rear.peakSlipAngle))
+	local usable = math.min(spec.tires.front.grip, spec.tires.rear.grip)
+	local function slipFor(share: number): number
+		local ofFront = math.clamp(share * usable / spec.tires.front.grip, 0, 0.99)
+		return math.atan((1 - math.sqrt(1 - ofFront)) * peakFront)
+	end
+	d.steerFrom = steering.blendFrom
+	d.steerRange = math.max(steering.blendTo - steering.blendFrom, 1)
+	d.steerFastRange = math.max(FLAT_OUT - steering.blendTo, 1)
+	d.steerFollow = math.clamp(steering.follow, 0, 1)
+	d.steerSlip = slipFor(steering.gripAtSpeed)
+	d.steerSlipFast = slipFor(steering.gripFlatOut)
+	d.steerAccel = steering.gripAtSpeed * usable
+	d.steerAccelFast = steering.gripFlatOut * usable
+	-- cornering stiffness of each axle at small slip, per unit of weight and radian
+	d.cornerFront = 2 * spec.tires.front.grip * frontWeight / peakFront
+	d.cornerRear = 2 * spec.tires.rear.grip * (1 - frontWeight) / peakRear
+	d.yawDamping = spec.assists.yawDamping
+	d.damperKnee = spec.suspension.damperKnee
+	d.damperBlowOff = spec.suspension.damperBlowOff
 
 	d.stabilityStart = math.rad(spec.assists.stabilityAngle)
 	d.stabilityRange = math.rad(math.max(spec.assists.stabilityRange, 1))

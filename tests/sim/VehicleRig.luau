@@ -158,61 +158,50 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 		maxSubsteps = 0,
 	}, VehicleRig)
 	self.out = self.state.out
+	self.probe = env.require("ReplicatedStorage/Shared/Vehicle/ChassisProbe")
+	self.castFunction = function(...)
+		return self:castSphere(...)
+	end
 	return self
 end
 
--- Sphere casts for the four wheels from the current body pose.
-function VehicleRig:cast()
-	local body = self.body
-	local geometry = self.spec.geometry
-	local ground = self.ground
-	local castUp, castLength = geometry.castUp, geometry.castLength
+-- One sphere cast from (ox, oy, oz) along (dx, dy, dz), as ChassisProbe asks
+-- for: the scene's boxes, or the analytic ground's tangent plane.
+function VehicleRig:castSphere(ox, oy, oz, dx, dy, dz, radius): (boolean, number, number, number, number, number)
 	local scene = self.scene
-	-- cast direction: body down
-	local ux, uy, uz = -body.r01, -body.r11, -body.r21
-	for index = 1, 4 do
-		local lx, ly, lz = geometry.wheelX[index], geometry.wheelY[index] + castUp, geometry.wheelZ[index]
-		local ox = body.px + body.r00 * lx + body.r01 * ly + body.r02 * lz
-		local oy = body.py + body.r10 * lx + body.r11 * ly + body.r12 * lz
-		local oz = body.pz + body.r20 * lx + body.r21 * ly + body.r22 * lz
-		local radius = geometry.radius[index]
-		local contact = self.contacts[index]
-		contact.hit = false
-		if scene then
-			local hit, distance, nx, ny, nz =
-				scene:cast(ox, oy, oz, ux * castLength, uy * castLength, uz * castLength, radius)
-			contact.hit = hit
-			contact.distance = distance
-			contact.nx, contact.ny, contact.nz = nx, ny, nz
-			contact.grip = scene.grip
-			continue
-		end
-		-- two passes: refine the tangent plane at the predicted contact
-		local sx, sz = ox, oz
-		for _ = 1, 2 do
-			local height, nx, ny, nz = ground(sx, sz)
-			local approach = nx * ux + ny * uy + nz * uz
-			if approach < -1e-3 then
-				-- plane through (sx, height, sz) with normal n; sphere centre o + u·s
-				local clearance = nx * (ox - sx) + ny * (oy - height) + nz * (oz - sz)
-				local s = (radius - clearance) / approach
-				if s <= castLength then
-					contact.hit = true
-					contact.distance = math.max(s, 0)
-					contact.nx, contact.ny, contact.nz = nx, ny, nz
-					contact.grip = self.grip
-					sx = ox + ux * s - nx * radius
-					sz = oz + uz * s - nz * radius
-				else
-					contact.hit = false
-					break
-				end
-			else
-				contact.hit = false
-				break
-			end
-		end
+	if scene then
+		local hit, distance, nx, ny, nz = scene:cast(ox, oy, oz, dx, dy, dz, radius)
+		return hit, distance, nx, ny, nz, scene.grip
 	end
+	local range = math.sqrt(dx * dx + dy * dy + dz * dz)
+	local ux, uy, uz = dx / range, dy / range, dz / range
+	local ground = self.ground
+	local sx, sz = ox, oz
+	local distance, nx, ny, nz = 0, 0, 1, 0
+	-- three passes: refine the tangent plane at the predicted contact
+	for _ = 1, 3 do
+		local height, gx, gy, gz = ground(sx, sz)
+		nx, ny, nz = gx, gy, gz
+		local approach = nx * ux + ny * uy + nz * uz
+		if approach >= -1e-3 then
+			return false, 0, 0, 1, 0, 1
+		end
+		-- plane through (sx, height, sz) with normal n; sphere centre o + u·s
+		local clearance = nx * (ox - sx) + ny * (oy - height) + nz * (oz - sz)
+		local s = (radius - clearance) / approach
+		if s > range then
+			return false, 0, 0, 1, 0, 1
+		end
+		distance = math.max(s, 0)
+		sx = ox + ux * s - nx * radius
+		sz = oz + uz * s - nz * radius
+	end
+	return true, distance, nx, ny, nz, self.grip
+end
+
+-- Wheel contacts for the coming frame, the way VehicleController gets them.
+function VehicleRig:cast()
+	self.probe.update(self.spec, self.body, self.contacts, 1 / self.fps, self.castFunction)
 end
 
 -- One rendered frame: cast, step the chassis, hold its output while the body
