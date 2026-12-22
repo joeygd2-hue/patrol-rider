@@ -16,6 +16,14 @@
 
 	One SurfaceGui (Front face, LightInfluence 1, so the grid is lit like the
 	building) per drawn panel. Nothing here is replicated.
+
+	Image route (assets/textures/NOTES.md): when AssetRegistry.Images has an
+	id for the panel style's atlas (WorldConfig.Facades.textures), the panel
+	gets one tiled ImageLabel in place of the frames: the day atlas (glass
+	transparent, LightInfluence 1) by day; at night the `_night_cool` atlas
+	for cool looks (else `_night`), unlit (LightInfluence 0, Brightness
+	`nightBrightness`). No id for the current time of day = the drawn grid.
+	Overlays are rebuilt when day turns to night and back.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -23,10 +31,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetRegistry = require(Shared.Config.AssetRegistry)
 local Facades = require(Shared.World.Build.Facades)
 local Trove = require(Shared.Core.Trove)
 local WorldConfig = require(Shared.Config.WorldConfig)
 
+local EnvironmentController = require(script.Parent.EnvironmentController)
 local ProfileController = require(script.Parent.ProfileController)
 
 local FacadeController = {
@@ -42,7 +52,10 @@ type Overlay = {
 	pending: { Facades.Rect },
 	frame: Color3,
 	dark: Color3,
+	route: string, -- "grid", or "day|<id>" / "night|<id>" for the image route
+	image: ImageLabel?,
 }
+type Texture = { atlas: string, studs: Vector2, cells: Vector2 }
 
 local trove = Trove.new()
 local panels: { [BasePart]: boolean } = {}
@@ -50,6 +63,9 @@ local overlays: { [BasePart]: Overlay } = {}
 local building: { BasePart } = {} -- panels with frames still to create, nearest last
 local framePool: { Frame } = {}
 local guiPool: { SurfaceGui } = {}
+local imagePool: { ImageLabel } = {}
+local nightSource: () -> boolean = EnvironmentController.isNight
+local wasNight: boolean? = nil
 local timer = math.huge
 local created = 0
 
@@ -89,6 +105,20 @@ local function newFrame(): Frame
 	return fresh
 end
 
+local function newImage(): ImageLabel
+	local image = table.remove(imagePool)
+	if image then
+		return image
+	end
+	local fresh = Instance.new("ImageLabel")
+	fresh.Name = "FacadeImage"
+	fresh.BorderSizePixel = 0
+	fresh.BackgroundTransparency = 1
+	fresh.Size = UDim2.fromScale(1, 1)
+	fresh.ScaleType = Enum.ScaleType.Tile
+	return fresh
+end
+
 local function release(panel: BasePart)
 	local overlay = overlays[panel]
 	if not overlay then
@@ -99,8 +129,50 @@ local function release(panel: BasePart)
 		frame.Parent = nil
 		table.insert(framePool, frame)
 	end
+	local image = overlay.image
+	if image then
+		image.Parent = nil
+		table.insert(imagePool, image)
+	end
 	overlay.gui.Parent = nil
 	table.insert(guiPool, overlay.gui)
+end
+
+-- The uploaded atlas for `panel` at this time of day, or nil (drawn grid).
+local function textureFor(panel: BasePart, night: boolean): (string?, Texture?)
+	local style = panel:GetAttribute("Style")
+	local texture: Texture? = F.textures[if type(style) == "string" then style else "office"]
+	if not texture then
+		return nil, nil
+	end
+	if not night then
+		return AssetRegistry.get("Images", texture.atlas), texture
+	end
+	local look = panel:GetAttribute("CatsEye")
+	if type(look) == "string" and F.coolLooks[look] then
+		local cool = AssetRegistry.get("Images", texture.atlas .. "_night_cool")
+		if cool then
+			return cool, texture
+		end
+	end
+	return AssetRegistry.get("Images", texture.atlas .. "_night"), texture
+end
+
+local function routeFor(panel: BasePart, night: boolean): string
+	local id = textureFor(panel, night)
+	if id then
+		return (if night then "night|" else "day|") .. id
+	end
+	return "grid"
+end
+
+-- Studs per atlas tile: StudsPerTile, fitted to the panel's bay and floor.
+local function tileStuds(panel: BasePart, texture: Texture): Vector2
+	local cols, rows = panel:GetAttribute("Cols"), panel:GetAttribute("Rows")
+	if type(cols) == "number" and type(rows) == "number" and cols > 0 and rows > 0 then
+		return Vector2.new(texture.cells.X * panel.Size.X / cols, texture.cells.Y * panel.Size.Y / rows)
+	end
+	return texture.studs
 end
 
 local function rectsFor(panel: BasePart, level: Level): ({ Facades.Rect }, WorldConfig.FacadeStyle)
@@ -114,10 +186,35 @@ local function rectsFor(panel: BasePart, level: Level): ({ Facades.Rect }, World
 	return Facades.overlay(cols, rows, seed, style), style
 end
 
-local function attach(panel: BasePart, level: Level)
-	local rects, style = rectsFor(panel, level)
+local function attach(panel: BasePart, level: Level, night: boolean)
 	local gui = newGui()
 	gui.MaxDistance = (if level == "far" then F.farRadius else F.overlayRadius) + F.hysteresis * 2
+	local id, texture = textureFor(panel, night)
+	if id and texture then
+		-- image route: one tiled label, nothing to build frame by frame
+		local studs = tileStuds(panel, texture)
+		local image = newImage()
+		image.Image = id
+		image.TileSize = UDim2.fromOffset(studs.X * F.pixelsPerStud, studs.Y * F.pixelsPerStud)
+		image.Parent = gui
+		gui.LightInfluence = if night then 0 else 1
+		gui.Brightness = if night then F.nightBrightness else 1
+		gui.Parent = panel
+		overlays[panel] = {
+			gui = gui,
+			frames = {},
+			level = level,
+			pending = {},
+			frame = WorldConfig.Buildings.trimDark,
+			dark = WorldConfig.Buildings.trimDark,
+			route = routeFor(panel, night),
+			image = image,
+		}
+		return
+	end
+	local rects, style = rectsFor(panel, level)
+	gui.LightInfluence = 1
+	gui.Brightness = 1
 	gui.Parent = panel
 	overlays[panel] = {
 		gui = gui,
@@ -126,6 +223,8 @@ local function attach(panel: BasePart, level: Level)
 		pending = rects,
 		frame = (panel:GetAttribute("Frame") :: Color3?) or WorldConfig.Buildings.trimDark,
 		dark = style.darkColor,
+		route = "grid",
+		image = nil,
 	}
 	table.insert(building, panel)
 end
@@ -167,8 +266,9 @@ local function refresh(origin: Vector3)
 			wanted[entry.panel] = "far"
 		end
 	end
+	local night = nightSource()
 	for panel, overlay in overlays do
-		if wanted[panel] ~= overlay.level then
+		if wanted[panel] ~= overlay.level or overlay.route ~= routeFor(panel, night) then
 			release(panel)
 		end
 	end
@@ -180,7 +280,7 @@ local function refresh(origin: Vector3)
 		if level then
 			local overlay = overlays[panel]
 			if not overlay then
-				attach(panel, level)
+				attach(panel, level, night)
 			elseif #overlay.pending > 0 then
 				table.insert(building, panel)
 			end
@@ -218,6 +318,11 @@ end
 -- One frame of overlay work; driven by Heartbeat, exposed for tests. Does not yield.
 function FacadeController.update(dt: number)
 	timer += dt
+	local night = nightSource()
+	if night ~= wasNight then
+		wasNight = night
+		timer = math.max(timer, F.interval) -- day <-> night: switch routes now
+	end
 	if timer >= F.interval then
 		timer = 0
 		refresh(cameraPosition())
@@ -225,9 +330,22 @@ function FacadeController.update(dt: number)
 	buildSome(F.framesPerStep)
 end
 
+-- Replaces where the time of day comes from (EnvironmentController.isNight
+-- by default; tests and a debug clock). nil restores the default.
+function FacadeController.setNightSource(source: (() -> boolean)?)
+	nightSource = source or EnvironmentController.isNight
+end
+
 -- Counts for tests and the debug overlay.
-function FacadeController.getStats(): { panels: number, full: number, far: number, frames: number, created: number }
-	local count, full, far, frames = 0, 0, 0, 0
+function FacadeController.getStats(): {
+	panels: number,
+	full: number,
+	far: number,
+	frames: number,
+	created: number,
+	images: number,
+}
+	local count, full, far, frames, images = 0, 0, 0, 0, 0
 	for _ in panels do
 		count += 1
 	end
@@ -238,8 +356,11 @@ function FacadeController.getStats(): { panels: number, full: number, far: numbe
 			far += 1
 		end
 		frames += #overlay.frames
+		if overlay.image then
+			images += 1
+		end
 	end
-	return { panels = count, full = full, far = far, frames = frames, created = created }
+	return { panels = count, full = full, far = far, frames = frames, created = created, images = images }
 end
 
 function FacadeController.Init(_self: any) end

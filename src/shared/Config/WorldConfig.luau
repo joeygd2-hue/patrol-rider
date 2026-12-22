@@ -572,6 +572,24 @@ WorldConfig.Facades = {
 	interval = 0.5, -- seconds between overlay selection passes
 	pixelsPerStud = 4,
 	maxFrames = 60, -- per panel (spec-checked)
+	-- Image route (assets/textures/NOTES.md): once AssetRegistry.Images has an
+	-- id for a style's atlas, FacadeController draws one tiled ImageLabel in
+	-- place of the grid: the day atlas (lit by the scene) by day, the
+	-- `_night_cool` (cool looks) or `_night` atlas (unlit, `nightBrightness`)
+	-- at night. No id = the drawn grid. `studs` = StudsPerTile (U x V).
+	--   * night windows too dim / too blown out -> `nightBrightness`
+	--   * texture grid too coarse               -> lower a style's `studs`
+	-- `cells` = the atlas grid per tile; on a panel with Cols / Rows the tile
+	-- is fitted to the panel's own bay and floor (office: exactly 64 x 144) so
+	-- the image cells line up with fins and belts.
+	textures = {
+		office = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
+		ribbon = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
+		curtain = { atlas = "facade_a", studs = Vector2.new(32, 72), cells = Vector2.new(8, 12) },
+		house = { atlas = "facade_b", studs = Vector2.new(48, 96), cells = Vector2.new(6, 8) },
+	} :: { [string]: { atlas: string, studs: Vector2, cells: Vector2 } },
+	coolLooks = { facadeCool = true, facadeWhite = true } :: { [string]: boolean },
+	nightBrightness = 1.6,
 }
 
 -- Houses (first-run problem 3): plaster body, a gable roof of two wedges

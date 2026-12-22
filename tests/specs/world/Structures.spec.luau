@@ -244,6 +244,134 @@ return function(t)
 		)
 	end)
 
+	t.describe("facade textures", function()
+		t.it(
+			"uses the uploaded atlases once AssetRegistry has ids (day lit, night unlit, cool looks); no id keeps the grid",
+			function()
+				local env = t.newEnv({ side = "client" })
+				env.addPlayer("Driver", 903)
+				local Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/FacadeController")
+				local AssetRegistry = env.require("ReplicatedStorage/Shared/Config/AssetRegistry")
+				local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
+				local F = WorldConfig.Facades
+				local roblox = env.roblox
+				local folder = roblox.Instance.new("Folder")
+				folder.Parent = env.workspace
+				-- office warm, office cool, curtain cool, house (no CatsEye look)
+				local specs = {
+					{ style = "office", look = "facadeWarm", cols = 16, rows = 12, width = 128 },
+					{ style = "office", look = "facadeCool", cols = 16, rows = 12, width = 128 },
+					{ style = "curtain", look = "facadeWhite", cols = 20, rows = 10, width = 120 },
+					{ style = "house", look = nil, cols = 4, rows = 1, width = 28 },
+				}
+				local panels = {}
+				for index, spec in specs do
+					local panel = roblox.Instance.new("Part")
+					panel.Name = "Facade"
+					panel.Anchored = true
+					panel.Size = roblox.Vector3.new(spec.width, spec.rows * WorldConfig.Buildings.floor, 0.3)
+					panel.CFrame = roblox.CFrame.new(index * 40, 60, 0)
+					panel:SetAttribute("Cols", spec.cols)
+					panel:SetAttribute("Rows", spec.rows)
+					panel:SetAttribute("Seed", index)
+					panel:SetAttribute("Style", spec.style)
+					if spec.look then
+						panel:SetAttribute("CatsEye", spec.look)
+					end
+					panel:AddTag(F.tag)
+					panel.Parent = folder
+					panels[index] = panel
+				end
+				local night = false
+				Controller:Init()
+				Controller:Start()
+				Controller.setNightSource(function()
+					return night
+				end)
+				env.workspace.CurrentCamera.CFrame = roblox.CFrame.new(0, 60, -50)
+				local function settle()
+					Controller.update(F.interval)
+					for _ = 1, 20 do
+						Controller.update(1 / 60)
+					end
+				end
+				local function gui(index)
+					return panels[index]:FindFirstChild("FacadeGrid")
+				end
+				local function image(index)
+					local g = gui(index)
+					return g and g:FindFirstChild("FacadeImage")
+				end
+				local function cells(index)
+					local count = 0
+					for _, child in gui(index):GetChildren() do
+						if child.Name == "Cell" then
+							count += 1
+						end
+					end
+					return count
+				end
+
+				-- no ids: the drawn grid, day and night
+				settle()
+				expect(Controller.getStats().images).toBe(0)
+				for index = 1, 4 do
+					expect(cells(index)).toBeGreaterThan(0)
+					expect(image(index)).toBeNil()
+				end
+
+				-- day atlas uploaded: office / curtain panels switch to one tiled image, lit by the scene
+				AssetRegistry.Images.facade_a = "rbxassetid://101"
+				settle()
+				expect(Controller.getStats().images).toBe(3)
+				for index = 1, 3 do
+					local label = image(index)
+					expect(label).toBeTruthy()
+					expect(label.Image).toBe("rbxassetid://101")
+					expect(label.ScaleType).toBe(roblox.Enum.ScaleType.Tile)
+					expect(cells(index)).toBe(0)
+					expect(gui(index).LightInfluence).toBe(1)
+				end
+				-- StudsPerTile 64 x 144 on an office panel (8-stud bays, 12-stud floors)
+				local tile = image(1).TileSize
+				expect(tile.X.Offset).toBe(64 * F.pixelsPerStud)
+				expect(tile.Y.Offset).toBe(144 * F.pixelsPerStud)
+				-- the curtain tile is fitted to its own 6-stud bays: 8 bays x 12 floors
+				expect(image(3).TileSize.X.Offset).toBe(8 * 6 * F.pixelsPerStud)
+				-- facade_b has no id: the house panel keeps its grid
+				expect(image(4)).toBeNil()
+				expect(cells(4)).toBeGreaterThan(0)
+
+				-- night without night atlases: back to the grid (a day atlas is never shown at night)
+				night = true
+				settle()
+				expect(Controller.getStats().images).toBe(0)
+				expect(cells(1)).toBeGreaterThan(0)
+
+				-- night atlases: unlit, warm looks get _night, cool looks _night_cool
+				AssetRegistry.Images.facade_a_night = "rbxassetid://102"
+				AssetRegistry.Images.facade_a_night_cool = "rbxassetid://103"
+				settle()
+				expect(image(1).Image).toBe("rbxassetid://102")
+				expect(image(2).Image).toBe("rbxassetid://103")
+				expect(image(3).Image).toBe("rbxassetid://103")
+				for index = 1, 3 do
+					expect(gui(index).LightInfluence).toBe(0)
+					expect(math.abs(gui(index).Brightness - F.nightBrightness)).toBeLessThan(1e-3) -- float32
+				end
+				expect(image(4)).toBeNil()
+
+				-- morning: the day atlas again, lit by the scene
+				night = false
+				settle()
+				expect(image(2).Image).toBe("rbxassetid://101")
+				expect(gui(2).LightInfluence).toBe(1)
+				expect(gui(2).Brightness).toBe(1)
+				expect(env.errors()).toEqual({})
+			end
+		)
+	end)
+
 	t.describe("tunnel earth and portals", function()
 		t.it("covers every tunnel with earth that keeps clear of the bore and of every other lane", function()
 			local w = built()
