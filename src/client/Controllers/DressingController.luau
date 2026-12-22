@@ -35,6 +35,7 @@ local Signage = require(Shared.World.Dressing.Signage)
 local Trove = require(Shared.Core.Trove)
 local WorldData = require(Shared.World.WorldData)
 
+local DecorController = require(script.Parent.DecorController)
 local ProfileController = require(script.Parent.ProfileController)
 
 type Item = Pieces.Item
@@ -71,6 +72,7 @@ local units: { [string]: Unit } = {}
 local landmarkUnits: { Unit } = {}
 local live: { [string]: Live } = {}
 local queue: { Unit } = {}
+local started = false
 local refreshTimer = math.huge
 local lightTimer = math.huge
 local animTimer = 0
@@ -491,6 +493,11 @@ end
 
 -- One frame of dressing work; driven by Heartbeat, exposed for tests. Does not yield.
 function DressingController.update(dt: number)
+	if started and not builder and not set then
+		-- first frame after every Start: read the decor trees (read-only) so
+		-- nothing of ours grows through a trunk
+		builder = DressingAll.builder(WorldData.get().plan, DressingController.decorTrees())
+	end
 	local current = builder
 	if current and not set then
 		if current:step() then
@@ -574,6 +581,22 @@ function DressingController.getStats(): Stats
 	}
 end
 
+-- Trunk positions of DecorController's trees (empty before it has a set).
+function DressingController.decorTrees(): { Vector3 }
+	local trees: { Vector3 } = {}
+	local decor = DecorController.getSet()
+	if decor then
+		for _, cell in decor.cells do
+			for _, item in cell.items do
+				if item.kind == "TreeTrunk" then
+					table.insert(trees, item.cframe.Position)
+				end
+			end
+		end
+	end
+	return trees
+end
+
 -- The generated dressing set (nil until the builder finishes).
 function DressingController.getSet(): Dressing.DressingSet?
 	return set
@@ -588,7 +611,7 @@ end
 function DressingController.Init(_self: any) end
 
 function DressingController.Start(_self: any)
-	builder = DressingAll.builder(WorldData.get().plan)
+	started = true
 	local localFolder = Instance.new("Folder")
 	localFolder.Name = "LocalDressing"
 	localFolder.Parent = workspace

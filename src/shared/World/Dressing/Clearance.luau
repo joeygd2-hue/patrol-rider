@@ -53,8 +53,9 @@ Clearance.EDGE = 128
 Clearance.PROVING = 256
 Clearance.DRESSING = 512 -- claimed by an earlier dressing generator
 Clearance.POI = 1024 -- around plan landmarks and speed traps (other streams build there)
+Clearance.TREE = 2048 -- client decor trees (DecorController's set), when given
 -- Everything a land item must avoid.
-Clearance.LAND = 1 + 2 + 4 + 8 + 16 + 32 + 64 + 128 + 256 + 512 + 1024
+Clearance.LAND = 1 + 2 + 4 + 8 + 16 + 32 + 64 + 128 + 256 + 512 + 1024 + 2048
 -- A landmark in the river avoids everything but the river.
 Clearance.WATER = Clearance.LAND - Clearance.RIVER
 
@@ -72,7 +73,7 @@ local function bucketKey(bx: number, bz: number): number
 end
 
 -- Builds the grid for `plan`. Pure; does not yield (~1 M table writes).
-function Clearance.new(plan: Plan): Clearance
+function Clearance.new(plan: Plan, trees: { Vector3 }?): Clearance
 	local cell = CFG.cell
 	local bits: { [number]: number } = {}
 	local function markBox(minX: number, maxX: number, minZ: number, maxZ: number, bit: number)
@@ -173,6 +174,10 @@ function Clearance.new(plan: Plan): Clearance
 			hqRect = { minX = c.X - hx - m, maxX = c.X + hx + m, minZ = c.Z - hz - m, maxZ = c.Z + hz + m }
 			markBox(hqRect.minX, hqRect.maxX, hqRect.minZ, hqRect.maxZ, Clearance.HQ)
 		end
+	end
+
+	for _, p in trees or {} do
+		markBox(p.X - CFG.treePad, p.X + CFG.treePad, p.Z - CFG.treePad, p.Z + CFG.treePad, Clearance.TREE)
 	end
 
 	for _, poi in plan.pois do

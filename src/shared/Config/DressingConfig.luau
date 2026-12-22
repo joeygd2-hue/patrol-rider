@@ -74,14 +74,18 @@ DressingConfig.lowLandmarkNear = 0 -- graphicsLow: silhouettes only
 DressingConfig.animRadius = 2200 -- wheels, rotors and searchlights move within this distance
 DressingConfig.animHz = 30 -- animation updates per second (cost: one PivotTo per moving part)
 
--- Budgets (held by tests/specs/world/Dressing.spec.luau at every lane point
--- of the plan, counted with the radii above):
+-- Budgets (held by tests/specs/world/Dressing.spec.luau at every second
+-- lane point of the plan, counted with the radii above). Phones first: the
+-- dressing adds at most this on top of the decor (ARCHITECTURE §9: ~800).
+-- Measured offline (default seed): worst 496 cell + 180 landmark instances,
+-- 12 SurfaceGuis, 10 light carriers in reach; graphicsLow 167 + 85.
+--   "spec fails: too many instances near X" -> lower kits.chance / parked.occupancy
 DressingConfig.budget = {
-	cellInstances = 1500, -- small + medium + large items around any camera on a road
-	landmarkInstances = 650, -- far + near pieces of every landmark in range
-	lights = 16, -- lights alive at once (the pool size)
+	cellInstances = 800, -- small + medium + large items around any camera on a road
+	landmarkInstances = 320, -- far + near pieces of every landmark in range
+	lights = 16, -- lights alive at once (the pool size; nearest carriers win)
 	lowLights = 4,
-	guis = 40, -- SurfaceGuis around any camera
+	guis = 24, -- SurfaceGuis around any camera
 }
 
 -- Lights: a pool of `budget.lights` light instances is moved, every
@@ -118,6 +122,7 @@ DressingConfig.clearance = {
 	-- Plan points other streams build at (S: Meridian Tower, City Hall, the
 	-- port; speed-trap units on the shoulder): half size of the square kept free.
 	poiPad = { Landmark = 260, SpeedTrap = 160 },
+	treePad = 4, -- around each client decor tree trunk (trees never grow through dressing)
 }
 
 -- Kit selection by district kind (PlanTypes.District.kind).

@@ -22,7 +22,17 @@ return function(t)
 		local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
 		local Dressing = env.require("ReplicatedStorage/Shared/World/Dressing/All")
 		local plan = WorldData.get().plan
-		local builder = Dressing.builder(plan)
+		-- the client passes DecorController's tree trunks; do the same
+		local Decor = env.require("ReplicatedStorage/Shared/World/Build/Decor")
+		local trees = {}
+		for _, cell in Decor.build(plan).cells do
+			for _, item in cell.items do
+				if item.kind == "TreeTrunk" then
+					table.insert(trees, item.cframe.Position)
+				end
+			end
+		end
+		local builder = Dressing.builder(plan, trees)
 		local times = {}
 		repeat
 			local started = os.clock()
@@ -32,6 +42,7 @@ return function(t)
 		cache = {
 			env = env,
 			plan = plan,
+			trees = trees,
 			set = builder.set,
 			times = times,
 			Config = env.require("ReplicatedStorage/Shared/Config/DressingConfig"),
@@ -97,7 +108,7 @@ return function(t)
 	t.describe("Dressing set", function()
 		t.it("is deterministic and reports its build time per phase", function()
 			local g = generated()
-			local again = g.Dressing.build(g.plan)
+			local again = g.Dressing.build(g.plan, g.trees)
 			expect(again.total).toBe(g.set.total)
 			expect(#again.landmarks).toBe(#g.set.landmarks)
 			for index, landmark in g.set.landmarks do
@@ -149,8 +160,8 @@ return function(t)
 		t.it("places the roadside scenes (work zones, breakdowns, call boxes, weigh stations)", function()
 			local g = generated()
 			local Roadside = g.env.require("ReplicatedStorage/Shared/World/Dressing/Roadside")
-			-- the set was built above; placed counts belong to that build
-			g.Dressing.build(g.plan)
+			-- placed counts belong to the latest build
+			g.Dressing.build(g.plan, g.trees)
 			local placed = Roadside.placed
 			print(
 				string.format(
@@ -170,7 +181,7 @@ return function(t)
 		t.it("dresses the lot across Patrol Drive from the hub, outside the hub footprint", function()
 			local g = generated()
 			local HubYard = g.env.require("ReplicatedStorage/Shared/World/Dressing/HubYard")
-			g.Dressing.build(g.plan)
+			g.Dressing.build(g.plan, g.trees)
 			local frame = HubYard.placedAt
 			expect(frame ~= nil).toBe(true)
 			local hq = g.set.clearance.hqRect
@@ -291,6 +302,49 @@ return function(t)
 			expect(#inBlock).toBe(0)
 		end)
 
+		t.it("never lets a decor tree trunk grow through a dressing piece", function()
+			local g = generated()
+			local grid = {}
+			for _, p in g.trees do
+				local k = math.floor(p.X / 32) * 100000 + math.floor(p.Z / 32)
+				grid[k] = grid[k] or {}
+				table.insert(grid[k], p)
+			end
+			local Enum = roblox.Enum
+			-- a trunk is a vertical segment of radius ~1 from the ground to twice its centre height
+			local function inside(item, point)
+				local lp = item.cframe:PointToObjectSpace(point)
+				local half = item.size / 2
+				if item.shape == Enum.PartType.Ball then
+					return lp.Magnitude < half.X + 1
+				elseif item.shape == Enum.PartType.Cylinder then
+					return math.abs(lp.X) < half.X + 1 and Vector3.new(0, lp.Y, lp.Z).Magnitude < half.Y + 1
+				end
+				return math.abs(lp.X) < half.X + 1 and math.abs(lp.Y) < half.Y + 1 and math.abs(lp.Z) < half.Z + 1
+			end
+			local through = {}
+			for _, item in allItems(g.set) do
+				local p = item.cframe.Position
+				local r = item.size.Magnitude / 2 + 2
+				for gx = math.floor((p.X - r) / 32), math.floor((p.X + r) / 32) do
+					for gz = math.floor((p.Z - r) / 32), math.floor((p.Z + r) / 32) do
+						for _, trunk in grid[gx * 100000 + gz] or {} do
+							for y = 0.5, trunk.Y * 2, 1 do
+								if inside(item, Vector3.new(trunk.X, y, trunk.Z)) then
+									table.insert(through, string.format("%s at (%.0f, %.0f)", item.look, p.X, p.Z))
+									break
+								end
+							end
+						end
+					end
+				end
+			end
+			if #through > 0 then
+				print(table.concat(through, "\n", 1, math.min(#through, 10)))
+			end
+			expect(#through).toBe(0)
+		end)
+
 		t.it("holds the instance, gui and landmark budgets at every sampled lane point", function()
 			local g = generated()
 			local Config, Instancer, set = g.Config, g.Instancer, g.set
@@ -409,14 +463,21 @@ return function(t)
 			return Controller.getSet()
 		end
 
+		local worstUpdate = 0
+		local function timed(dt)
+			local started = os.clock()
+			Controller.update(dt)
+			worstUpdate = math.max(worstUpdate, os.clock() - started)
+		end
+
 		local function settle(frames)
-			Controller.update(Config.refreshInterval)
+			timed(Config.refreshInterval)
 			for _ = 1, frames or 400 do
-				Controller.update(1 / 60)
+				timed(1 / 60)
 			end
-			Controller.update(Config.refreshInterval)
+			timed(Config.refreshInterval)
 			for _ = 1, frames or 400 do
-				Controller.update(1 / 60)
+				timed(1 / 60)
 			end
 		end
 
@@ -490,6 +551,13 @@ return function(t)
 			)
 			expect(night.instances).toBeLessOrEqual(Config.budget.cellInstances + Config.budget.landmarkInstances)
 			expect(night.guis).toBeLessOrEqual(Config.budget.guis)
+
+			print(
+				string.format(
+					"controller: worst update() after the set is ready %.1f ms (offline, emulated instances)",
+					worstUpdate * 1000
+				)
+			)
 
 			-- drive to the far side of the map: things go back to the pools and are reused
 			camera.CFrame = CFrame.new(Vector3.new(-6400, 8, -2000))

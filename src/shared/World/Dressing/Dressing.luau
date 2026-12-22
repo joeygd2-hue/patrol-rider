@@ -161,7 +161,7 @@ function BuilderMethods.step(self: any): boolean
 		return true
 	end
 	if self.phase == 0 then
-		self.set.clearance = Clearance.new(self.plan)
+		self.set.clearance = Clearance.new(self.plan, self.trees)
 		self.ctx = newCtx(self.plan, self.set)
 	else
 		phases[self.phase](self.ctx)
@@ -170,8 +170,9 @@ function BuilderMethods.step(self: any): boolean
 	return self.phase > #phases
 end
 
--- An incremental builder for `plan`: one phase per step() call.
-function Dressing.builder(plan: Plan): Builder
+-- An incremental builder for `plan`: one phase per step() call. `trees`
+-- (client decor trunk positions) keeps dressing off them.
+function Dressing.builder(plan: Plan, trees: { Vector3 }?): Builder
 	local set: DressingSet = {
 		cellSize = DressingConfig.cellSize,
 		cells = {},
@@ -180,13 +181,13 @@ function Dressing.builder(plan: Plan): Builder
 		total = 0,
 		clearance = (nil :: any) :: Clearance.Clearance, -- filled by the first step
 	}
-	local self = setmetatable({ plan = plan, set = set, phase = 0, ctx = nil }, BuilderMethods)
+	local self = setmetatable({ plan = plan, trees = trees, set = set, phase = 0, ctx = nil }, BuilderMethods)
 	return (self :: any) :: Builder
 end
 
 -- The complete dressing set for `plan`. Pure; does not yield.
-function Dressing.build(plan: Plan): DressingSet
-	local builder = Dressing.builder(plan)
+function Dressing.build(plan: Plan, trees: { Vector3 }?): DressingSet
+	local builder = Dressing.builder(plan, trees)
 	while not builder:step() do
 	end
 	return builder.set
