@@ -25,6 +25,7 @@ local Log = require(Shared.Core.Log)
 local VehicleBuilder = require(Shared.Vehicle.VehicleBuilder)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local CarRig = require(script.Parent.Parent.CarMesh.CarRig)
+local Equipment = require(script.Parent.Parent.CarMesh.Equipment)
 local MeshFactory = require(script.Parent.Parent.CarMesh.MeshFactory)
 local VehicleController = require(script.Parent.VehicleController)
 
@@ -35,7 +36,7 @@ CarMeshController.FAR = 900 -- studs: beyond this the part-built car is drawn
 CarMeshController.MARGIN = 0.1 -- share of a distance a car must pass before it switches back
 CarMeshController.LOD_INTERVAL = 0.25 -- seconds
 -- Build order of packs: deployed cars, the big garage/menu car, thumbnails.
-CarMeshController.PRIORITY = { own = 4, deployed = 3, display = 2, thumbnail = 1 }
+CarMeshController.PRIORITY = { own = 4, equipment = 3.5, deployed = 3, display = 2, thumbnail = 1 }
 CarMeshController.THUMBNAIL_HEIGHT = 260 -- pixels: smaller viewports are thumbnails
 
 local log = Log.scope("CarMeshes")
@@ -51,6 +52,8 @@ type Entry = {
 
 local entries: { [Model]: Entry } = {}
 local lodTimer = 0
+local kit: MeshFactory.Set? = nil -- police equipment, shared by all cars
+local kitAsked = false
 
 local function priorityOf(model: Model): number
 	local order = CarMeshController.PRIORITY
@@ -95,6 +98,24 @@ local function guarded(entry: Entry, what: string, action: () -> ())
 	end
 end
 
+-- Asks for the equipment pack once; cars dressed before it arrives change over.
+local function wantKit()
+	if kitAsked then
+		return
+	end
+	kitAsked = true
+	MeshFactory.request(Equipment.PACK, CarMeshController.PRIORITY.equipment, function(set: MeshFactory.Set)
+		kit = set
+		for _, entry in entries do
+			guarded(entry, "equipment", function()
+				if entry.rig then
+					entry.rig:setKit(set)
+				end
+			end)
+		end
+	end)
+end
+
 local function dress(entry: Entry, set: MeshFactory.Set)
 	if entries[entry.model] ~= entry or entry.rig then
 		return
@@ -107,6 +128,9 @@ local function dress(entry: Entry, set: MeshFactory.Set)
 		local rig = CarRig.new(entry.model, set, def)
 		if rig then
 			entry.rig = rig
+			if kit then
+				rig:setKit(kit)
+			end
 			rig:setLevel(levelFor(entry, eyePosition()))
 		end
 	end)
@@ -173,6 +197,7 @@ local function track(instance: Instance)
 	MeshFactory.request(id, priorityOf(instance), function(set: MeshFactory.Set)
 		dress(entry, set)
 	end)
+	wantKit()
 end
 
 -- Per-frame work: refreshes, calipers, distance levels. Never yields.

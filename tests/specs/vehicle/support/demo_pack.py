@@ -242,6 +242,29 @@ def lua(value):
     return f"{float(value):.6g}"
 
 
+def equipment():
+    """Stand-in for the police equipment pack: boxes with the real part names."""
+    grey = np.tile([0.1, 0.1, 0.1], (24, 1))
+    out = []
+    for name, centre, size in (
+        ("led.Base", (0, 0.2, 0), (4.4, 0.3, 1)),
+        ("led.Lens", (0, 0.25, 0), (4.42, 0.2, 1.02)),
+        ("led.L1", (-1.8, 0.25, 0), (0.8, 0.14, 1)),
+        ("led.L2", (-0.9, 0.25, 0), (0.8, 0.14, 1)),
+        ("led.R2", (0.9, 0.25, 0), (0.8, 0.14, 1)),
+        ("led.R1", (1.8, 0.25, 0), (0.8, 0.14, 1)),
+        ("led.W1", (0, 0.25, 0), (0.8, 0.14, 1)),
+        ("lamp.Base", (0, 0, 0.05), (0.45, 0.13, 0.1)),
+        ("lamp.Lamp", (0, 0, -0.02), (0.4, 0.1, 0.02)),
+        ("guard.Base", (0, 2, -0.1), (5.6, 2, 0.3)),
+        ("wing.Paint", (0, 0.8, 0), (5.2, 0.1, 0.9)),
+        ("wing.Base", (0, 0.3, 0), (2.4, 0.6, 0.2)),
+    ):
+        colored = name.endswith("Base")
+        out.append(box(name, centre, size, grey if colored else None))
+    return out, {"Origin": (0, 0, 0)}
+
+
 def expected(parts):
     out = {}
     for p in parts:
@@ -271,6 +294,7 @@ def main():
         "civ_sedan": meshpack.write_pack(out / "civ_sedan", *civilian()),
         "big": meshpack.write_pack(out / "big", [big], {}),
         "detailed": meshpack.write_pack(out / "detailed", *detailed()),
+        "equipment": meshpack.write_pack(out / "equipment", *equipment()),
     }
     text = "return { parts = " + lua(expected(parts)) + ", empties = "
     text += lua({k: list(v) + [0] * (6 - len(v)) for k, v in empties.items()})

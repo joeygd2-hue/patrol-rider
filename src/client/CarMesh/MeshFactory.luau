@@ -10,12 +10,14 @@
 	highest priority first, and gives the frame back after BUDGET seconds of
 	work (`pace`).
 
-	Two recipes, chosen by the id:
+	Three recipes, chosen by the id:
 	  player cars    one MeshPart per pack part, grouped by Mesh/PartRoles;
 	                 a mirrored brake caliper for the left side; probe rays
 	                 for the accessories (MeshFit)
 	  civ_<bodyId>   traffic: everything merged into at most ten parts that
 	                 carry the lamp names TrafficController drives
+	  kit_<name>     equipment for every car (Equipment.luau): one MeshPart per
+	                 pack part, called "<item>.<piece>"
 
 	Failures: a damaged pack loses only itself. When the engine refuses to
 	make meshes at all (setting off, memory budget used up) the factory stops
@@ -62,6 +64,7 @@ local MeshFactory = {}
 
 MeshFactory.BUDGET = 0.003 -- seconds of work per frame; higher: cars appear sooner, more hitching
 MeshFactory.TRAFFIC_PREFIX = "civ_"
+MeshFactory.KIT_PREFIX = "kit_"
 MeshFactory.stopped = nil :: string? -- why no more meshes are built
 
 local log = Log.scope("CarMeshes")
@@ -295,6 +298,14 @@ local function buildTraffic(pack: Pack, draft: Draft)
 	end
 end
 
+local function buildKit(pack: Pack, draft: Draft)
+	for _, info in pack.data.parts do
+		local piece = string.match(info.name, "%.(.+)$") or info.name
+		local mesh = MeshPack.read(pack, info.name, pace) :: Mesh
+		addPiece(draft, info.name, PartRoles.equipment(piece), mesh)
+	end
+end
+
 --------------------------------------------------------------------------
 -- Worker
 --------------------------------------------------------------------------
@@ -317,8 +328,14 @@ local function buildSet(pack: Pack): (Set?, string?)
 		triangles = pack.data.triangles,
 	}
 	local draft: Draft = { set = set, made = {} }
-	local traffic = string.sub(pack.id, 1, #MeshFactory.TRAFFIC_PREFIX) == MeshFactory.TRAFFIC_PREFIX
-	local ok, problem = pcall(if traffic then buildTraffic else buildCar, pack, draft)
+	local function starts(prefix: string): boolean
+		return string.sub(pack.id, 1, #prefix) == prefix
+	end
+	local recipe = if starts(MeshFactory.TRAFFIC_PREFIX)
+		then buildTraffic
+		elseif starts(MeshFactory.KIT_PREFIX) then buildKit
+		else buildCar
+	local ok, problem = pcall(recipe, pack, draft)
 	if ok then
 		return set, nil
 	end
