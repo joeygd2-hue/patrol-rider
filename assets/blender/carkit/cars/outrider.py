@@ -109,10 +109,11 @@ r13 = lambda L: [(680 + x / 2.2, 320 + y / 2.2) for x, y in L]
 HOODLINE = f1([(-200, 40), (100, 57), (240, 66), (400, 74), (550, 78), (633, 80), (720, 79), (900, 75), (1000, 71), (1080, 64), (1300, 40), (1300, -900), (-200, -900)])
 LAMP = f1([(43, 58), (60, 52), (150, 60), (250, 65), (400, 72), (550, 75), (634, 80), (612, 140), (592, 190), (577, 213), (545, 223), (450, 209), (350, 198), (250, 183), (140, 166), (95, 151), (68, 130), (50, 100)])
 AMBER = f1([(72, 112), (100, 108), (172, 112), (180, 128), (172, 160), (140, 158), (98, 144), (76, 126)])
+MODULES = [([(790, 339.5), (841, 342.5), (837.5, 361), (827.5, 365.5), (795, 362.5)], [(794, 344), (811, 345), (810, 351), (794, 350)]), ([(865, 345), (912.5, 347.5), (909, 363), (900, 367), (869, 365.5)], [(868.5, 348.5), (886, 349.5), (885.5, 356), (869, 355)])]
 GUIDE = f1([(58, 58), (150, 66), (250, 71), (400, 78), (550, 81), (628, 86), (618, 112), (540, 101), (400, 96), (250, 89), (150, 83), (74, 74)])
 SHELF = f1([(250, 176), (350, 190), (450, 201), (545, 214), (575, 204), (590, 176), (450, 186), (350, 178), (250, 166)])
 GRILLE = [(960, 321), (1000, 324), (1050, 322), (1100, 320), (1150, 316), (1162, 315), (1174, 322), (1184, 342), (1194, 364), (1196, 378), (1193, 402), (1185, 416), (1160, 421), (1120, 426), (1060, 431), (1010, 435), (990, 434), (968, 425), (940, 406), (915, 391), (897, 380.5), (918, 380), (934, 382), (944, 372), (953, 350)]
-SLOT = [(1003, 456), (1050, 452), (1100, 447.5), (1140, 443), (1190, 436), (1190, 452), (1130, 461.5), (1080, 467), (1040, 470), (1012, 470), (1006, 464)]
+SLOT = [(1007, 454.5), (1050, 451.5), (1100, 447.5), (1140, 443), (1190, 436), (1190, 452), (1130, 461.5), (1080, 467), (1040, 470), (1013, 470), (1008.5, 463)]
 FOG = [(850, 442), (857, 440), (880, 440.5), (915, 444), (940, 449), (958, 456), (970, 462), (972, 476), (955, 480), (944, 482), (936, 492), (926, 500), (915, 503), (850, 502.5), (848, 500), (847.5, 446)]
 FOGBAR = [(880, 456), (958, 460), (972, 463), (974.5, 467), (974.5, 478), (962, 479.5), (880, 472)]
 CLAD_F = [(740, 553), (773, 560), (805, 566), (900, 566), (938, 560), (960, 540), (985, 517), (1000, 512), (1050, 508), (1110, 500), (1185, 490), (1195, 500), (1205, 522), (1232, 512), (1320, 500), (1320, 800), (740, 800)]
@@ -125,6 +126,8 @@ SIGNAL = r12([(135, 548), (245, 536)]) + r13([(248, 40), (250, 140), (205, 122),
 HATCH = r12([(118, 115), (133, 148), (160, 205), (215, 300), (265, 395), (280, 400), (305, 425), (322, 450), (332, 465), (354, 474), (365, 490), (368, 540)]) + r13([(366, 60), (363, 126), (347, 166), (333, 184), (344, 228), (374, 288), (408, 328), (440, 342), (520, 336), (640, 320), (780, 299), (900, 277), (1000, 260), (1100, 242)])
 GRIP = r12([(555, 508), (572, 480), (590, 455), (620, 445), (800, 430), (960, 415), (960, 473), (840, 487), (720, 500), (610, 509), (580, 512)])
 REFLECT = r13([(415, 437), (432, 410), (590, 390), (612, 408), (600, 414), (440, 434)])
+DENT_F = [[(988, 592), (1012, 589), (1018, 598), (994, 601)], [(1053, 580), (1077, 577), (1082, 586), (1059, 589)]]
+DENT_R = [[(872, 568), (900, 564), (905, 570), (897, 581), (870, 584)], [(922, 562), (962, 558), (966, 563), (957, 576), (918, 581)]]
 SKID = r13([(350, 600), (368, 552), (385, 533), (440, 520), (560, 503), (640, 482), (682, 474), (690, 485), (700, 535), (900, 520), (1100, 480), (1100, 900), (300, 900)])
 HITCH = r13([(690, 485), (720, 465), (830, 447), (960, 430), (960, 500), (880, 505), (800, 517), (700, 527)])
 
@@ -170,27 +173,29 @@ def build(levels=2):
     # black cladding: arch rings, sills and both bumpers, standing proud of the paint
     ring = lambda m, a=B.region('side', arc(RING_F)), b=B.region('side', arc(RING_R)): np.minimum(a(m), b(m)); fz, bz = here(B.region('F', CLAD_F), -430, 1, fs), here(B.region('R', CLAD_R), 3480, -1, rs); clad = lambda m: np.minimum.reduce([fz(m), B.region('side', SILL)(m), bz(m)]); left = []
     for body in (B.shell, D):
-        a, body, ea, _ = cut(body, ring, size=36, where=B.zone((1, 0, 0), .0, (500, 2000, 100, 1000, -900, 3700))); a = a.inset(-11); B.put('Trim', a, wall(a, ea, 20), color=PLASTIC)
+        a, body, ea, _ = cut(body, ring, size=36, where=B.zone((1, 0, 0), .0, (500, 2000, 100, 1000, -900, 3700))); rim, flat, _, _ = cut(a, lambda m: -15 - ring(m), size=30); lift = lambda m: Mesh(m.V + m.N * (4 + 8 * np.clip(-ring(m) / 15, 0, 1))[:, None], m.F); B.put('Trim', flat.inset(-12), lift(rim), wall(a.inset(-4), ea, 13), color=PLASTIC)
         a, body, ea, _ = cut(body, clad, size=44, where=B.zone(None, box=(-1, 2000, -50, 1000, -2000, 5000))); a = a.inset(-5); B.put('Trim', wall(a, ea, 14), color=PLASTIC); left += [body, a]
     B.shell, front, D, sill = left; sr, sill, _, eo = cut(sill, B.region('side', ref(STRIP, 5)), size=30, where=side); B.put('Trim', wall(sill, eo, 9), color=PLASTIC); mid, rim, em, _ = cut(sr, B.region('side', ref(STRIP, 5), -9), size=30); B.put('Trim', rim.inset(9), color=DARK); mid = mid.inset(1); B.put('Trim', mid, wall(mid, em, 8), sill, color=PLASTIC); B.put('Body_door', D)
 
     # grille: dark surround, crossed bars, two small lights, black plate behind
-    nz = B.zone((0, 0, -1), .1, (-1, 1000, 280, 1100, -1100, -430)); gr = ref(GRILLE, 3); a, _ = B.opening(B.region('F', gr), nz, 60, size=30, wall_color=GLOSS); rim, mid, er, _ = cut(a, lambda m, f=B.region('F', gr, -3.6): -f(m), size=30); q = rim.inset(-5); B.put('Trim', q, wall(q, er, 36), color=(46, 47, 50))
-    for sl in (.6, -.6): B.put('Trim', bars(mid.inset(10), 1, np.arange(520, 1290, 27.0) if sl < 0 else np.arange(380, 1040, 27.0), [(-8, -2.1), (8, -2.1), (8, 2.1), (-8, 2.1)], slope=sl, step=150), color=(78, 80, 84))
-    hi, lo, eh, _ = cut(mid, lambda m: 884 - m.V[:, 1], size=60); hi = hi.inset(24); B.put('Trim', hi, wall(hi, eh, 26), color=(56, 57, 60)); B.put('Trim', lo.inset(46), color=(6, 6, 7)); B.put('Trim', box((62, 24, 20), (236, 951, -742), 4), color=(20, 20, 22)); B.put('Metal', box((50, 14, 8), (236, 951, -754), 2), color=LENS)
+    nz = B.zone((0, 0, -1), .1, (-1, 1000, 280, 1100, -1100, -430)); gr = ref(GRILLE, 3); a, _ = B.opening(B.region('F', gr), nz, 60, size=30, wall_color=GLOSS); rim, mid, er, _ = cut(a, lambda m, f=B.region('F', gr, -3.6): -f(m), size=30); q = rim.inset(-5); B.put('Trim', q, wall(q, er, 36), color=(26, 26, 28))
+    for sl in (.6, -.6): B.put('Trim', bars(mid.inset(10), 1, np.arange(520, 1290, 27.0) if sl < 0 else np.arange(380, 1040, 27.0), [(-7, -1.2), (7, -3), (7, 3), (-7, 1.2)], slope=sl, step=150), color=(98, 100, 104))
+    lo, hi, eh, eo = cut(mid, lambda m: np.maximum(m.V[:, 1] - 893 + .02 * m.V[:, 0], m.V[:, 0] - 330 + .12 * (893 - m.V[:, 1])), size=60); hi = hi.inset(15); B.put('Trim', hi, wall(hi, eo, 32), color=(62, 63, 66)); B.put('Trim', lo.inset(46), color=(6, 6, 7)); B.put('Trim', box((76, 34, 22), (212, 947, -742), 6), color=(14, 14, 15)); B.put('Metal', box((50, 15, 8), (212, 947, -755), 2), color=LENS)
 
     # headlamps: dark bucket, light guide along the top, two projectors, amber marker at the outer end
-    lamp = ref(LAMP, 3); a, _ = B.opening(B.region('F', lamp), B.zone((.5, .2, -.8), -.1, (330, 1000, 820, 1100, -980, -80)), 46, size=30, wall_color=GLOSS); core, rim, _, _ = cut(a.inset(2), B.region('F', lamp, -1.4), size=30); B.put('Trim', rim, color=GLOSS); B.put('Metal', a.inset(44), color=(86, 90, 98))
-    for name, poly, dep, col in (('IndicatorFR', AMBER, 9, None), ('Metal', GUIDE, 7, LENS), ('Trim', SHELF, 12, (24, 25, 28))): p, core, ep, _ = cut(core, B.region('F', ref(poly, 2)), size=24); p = p.inset(dep); B.put(name, p, wall(p, ep, 26), color=col)
-    for uv, k in (((799, 343), .78), ((886, 350), 1.1)):
-        at = hit(base, F, [uv])[0] + (-14, 0, 50); M = np.eye(3) * k @ rot('y', 78); fwd = lambda m: m if m.N[:, 2].mean() < 0 else m.transform(np.diag([1., 1, -1])); B.put('Metal', fwd(lathe([(-6, 40), (8, 38), (11, 34), (2, 27)], 20).transform(M)).moved(at), color=(96, 100, 108)); B.put('HeadR', fwd(lathe([(0, 26), (8, 20), (12, 11), (13, .5)], 20).transform(M)).moved(at)); B.put('Metal', box((92 * k, 72 * k, 8), at + (0, 0, 12), 6, rot('y', -12)), color=(64, 67, 74))
+    lamp = ref(LAMP, 3); a, _ = B.opening(B.region('F', lamp), B.zone((.5, .2, -.8), -.1, (330, 1000, 820, 1100, -980, -80)), 46, size=30, wall_color=GLOSS); core, rim, _, _ = cut(a.inset(2), B.region('F', lamp, -1.4), size=30); B.put('Trim', rim, color=GLOSS); B.put('Trim', a.inset(44), color=(84, 92, 106))
+    for name, poly, dep, col in (('IndicatorFR', AMBER, 9, None), ('Metal', GUIDE, 9, (150, 156, 166)), ('Trim', SHELF, 14, (52, 56, 64))): p, core, ep, _ = cut(core, B.region('F', ref(poly, 2)), size=24); p = p.inset(dep); B.put(name, p, wall(p, ep, 26), color=col)
+    for fr, li in MODULES:   # clear modules deep in the housing, cut from the lamp surface: bright rim, dark bowl, small light source
+        p, core, ep, _ = cut(core, B.region('F', ref(fr, 2)), size=16); B.put('Trim', wall(p.inset(20), ep, 24), color=(70, 77, 90)); hd, p, eh, _ = cut(p, B.region('F', ref(li, 1.5)), size=12); bowl, edge, _, eb = cut(p, B.region('F', ref(fr, 2), -1.3), size=12); B.put('Metal', edge.inset(20), color=(150, 157, 168)); B.put('Trim', wall(edge.inset(20), eb, 12), bowl.inset(32), color=(74, 81, 95)); hd = hd.inset(24); B.put('HeadR', hd, wall(hd, eh, 10))
     s01 = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1)); B.recess(B.region('F', ref([(841, 428), (841, 520), (950, 527), (985, 505), (1000, 470), (985, 446), (930, 436)], 4)), nz, lambda V: 9 * s01(560, 700, V[:, 0]) * s01(735, 690, V[:, 1]), 36)
     # bumper: slot below the grille, side recess with its bright-edged blade, lower intake in the cladding, seam to the wing
     a, _ = B.opening(B.region('F', ref(SLOT, 2)), nz, 46, size=30, wall_color=DARK); B.put('Trim', a.inset(42), color=(6, 6, 7)); B.put('Trim', bars(a.inset(22), 1, [625, 645], [(-9, -3), (9, -3), (9, 3), (-9, 3)]), color=(26, 26, 28))
     a, _ = B.opening(B.region('F', ref(FOG, 3)), B.zone((.5, 0, -1), .0, (400, 1000, 500, 800, -1000, -480)), 62, size=30, wall_color=DARK); B.put('Trim', a.inset(58), color=(12, 12, 13)); B.put('Trim', bars(a.inset(34), 1, [566, 584, 602, 676, 692], [(-14, -4), (10, -4), (10, 4), (-14, 4)]), color=(24, 24, 26))
-    p, _, ep, _ = cut(base, B.region('F', ref(FOGBAR, 2)), size=24, where=nz); p = p.inset(4); B.put('Trim', p, wall(p, ep, 40), color=(22, 22, 24)); B.put('Metal', bars(p.inset(-2), 1, [604, 618, 632], [(-3, -2), (3, -2), (3, 2), (-3, 2)], shrink=6), color=(150, 152, 157))
+    p, _, ep, _ = cut(base, B.region('F', ref(FOGBAR, 2)), size=24, where=nz); p = p.inset(4); B.put('Trim', p, wall(p, ep, 40), color=(16, 16, 17)); k = np.polyfit(p.V[:, 0], p.V[:, 1], 1); B.put('Metal', bars(p.inset(-1.5), 1, k[1] + np.array([-11., 0, 11]), [(-3, -1.6), (3, -1.6), (3, 1.6), (-3, 1.6)], slope=k[0], shrink=8), color=(150, 152, 157))
     a, front, _, eo = cut(front, here(B.region('F', ref(INTAKE, 3)), -430, 1, fs), size=36, where=nz); B.put('Trim', wall(front, eo, 60), a.inset(58), color=(10, 10, 11)); B.put('Trim', bars(a.inset(26), 1, [398, 410, 440, 452], [(-20, -3.5), (10, -3.5), (10, 3.5), (-20, 3.5)]), color=(30, 30, 33))
-    a, front, ea, _ = cut(front, here(B.region('F', ref(LIP, 2)), -430, 1, fs), size=36, where=nz); a = a.inset(-9); B.put('Trim', a, wall(a, ea, 14), color=PLASTIC); B.put('Trim', box((230, 74, 10), (780, 226, -452), 3, rot('x', 12) @ rot('y', -14)), color=(12, 12, 13))
+    a, front, ea, _ = cut(front, here(B.region('F', ref(LIP, 2)), -430, 1, fs), size=36, where=nz); a = a.inset(-9); B.put('Trim', a, wall(a, ea, 14), color=PLASTIC); 
+    for q in DENT_F: a, front, _, eo = cut(front, here(B.region('F', ref(q, 2)), -430, 1, fs), size=30, where=nz); B.put('Trim', wall(front, eo, 16), a.inset(16), color=(26, 26, 28))
+    B.put('Trim', box((230, 74, 10), (780, 226, -452), 3, rot('x', 12) @ rot('y', -14)), color=(12, 12, 13))
     B.seam('side', [(-298, 962), (-280, 929), (-260, 905), (-240, 880)], 4, side, 8, 30)
 
     # tail lamps: red with clear reversing part, dark lines between the sections
@@ -207,7 +212,10 @@ def build(levels=2):
     # tailgate details: black grip strip with the camera, plate; rear bumper: reflectors, hitch
     a, gate, ea, _ = cut(gate, B.region('R', ref(GRIP, 3)), size=30); a = a.inset(-12); B.put('Trim', a, wall(a, ea, 18), color=(24, 24, 26)); B.put('Body_trunk', gate); B.put('Trim', box((38, 34, 30), (19, 1082, 4092), 6), color=(18, 18, 20))
     a, front, ea, _ = cut(front, here(B.region('R', ref(REFLECT, 2)), 3480, -1, rs), size=30); a = a.inset(-3); B.put('Trim', a, wall(a, ea, 8), color=(150, 16, 20))
-    a, front, _, eo = cut(front, here(B.region('R', ref(HITCH, 3)), 3480, -1, rs), size=30, where=B.zone((0, 0, 1), .3)); B.put('Trim', wall(front, eo, 70), a.inset(66), color=(9, 9, 10)); a, front, ea, eo = cut(front, here(B.region('R', ref(SKID, 4)), 3480, -1, rs), size=36); a = Mesh(a.V - a.N * (10 * s01(600, 420, a.V[:, 0]))[:, None], a.F, a.N); B.put('Trim', wall(front, eo, 10), a, front, color=PLASTIC); B.whole['Trim_hitch'] = join(*[box(s, p, 3) for s, p in (((76, 9, 90), (0, 502, 4170)), ((76, 9, 90), (0, 434, 4170)), ((9, 76, 90), (-34, 468, 4170)), ((9, 76, 90), (34, 468, 4170)), ((64, 64, 6), (0, 468, 4130)), ((112, 52, 40), (-240, 470, 4160)))]).color(rgb((40, 40, 43)))
+    a, front, _, eo = cut(front, here(B.region('R', ref(HITCH, 3)), 3480, -1, rs), size=30, where=B.zone((0, 0, 1), .3)); B.put('Trim', wall(front, eo, 70), a.inset(66), color=(9, 9, 10)); a, front, ea, eo = cut(front, here(B.region('R', ref(SKID, 4)), 3480, -1, rs), size=36); 
+    a = Mesh(a.V - a.N * (10 * s01(600, 420, a.V[:, 0]) * 1.7)[:, None], a.F, a.N)
+    for q in DENT_R: d, a, _, ed = cut(a, here(B.region('R', ref(q, 2)), 3480, -1, rs), size=30); B.put('Trim', wall(a, ed, 14), d.inset(14), color=(28, 28, 30))
+    B.put('Trim', wall(front, eo, 10), a, front, color=PLASTIC); B.whole['Trim_hitch'] = join(*[box(s, p, 3) for s, p in (((76, 9, 90), (0, 502, 4170)), ((76, 9, 90), (0, 434, 4170)), ((9, 76, 90), (-34, 468, 4170)), ((9, 76, 90), (34, 468, 4170)), ((64, 64, 6), (0, 468, 4130)), ((112, 52, 40), (-240, 470, 4160)))]).color(rgb((40, 40, 43)))
     B.seam('side', [(3398, 845), (3465, 850), (3532, 860), (3653, 944), (3770, 1024)], 4, side, 8, 40)
 
     # spoiler: gloss black wing from the roof edge to a lip above the glass, with side pieces down the pillars
