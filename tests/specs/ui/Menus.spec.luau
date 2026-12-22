@@ -126,7 +126,7 @@ return function(t)
 			expect(ui.env.workspace:FindFirstChild("PatrolriderMenuScene")).toBeNil()
 		end)
 
-		t.it("lays out four big buttons along the bottom with the lime PATROL last, links top right", function()
+		t.it("lays out the big buttons along the bottom with the lime PATROL last, links top right", function()
 			local ui = setup()
 			local Theme = ui.module("UI/Theme")
 			local main = ui.find(ui.gui("Menu"), "Main")
@@ -145,7 +145,7 @@ return function(t)
 				table.insert(names, button.Name)
 				expect(button.Size.Y.Offset).toBeGreaterOrEqual(44)
 			end
-			expect(names).toEqual({ "Settings", "Career", "Garage", "Patrol" })
+			expect(names).toEqual({ "Settings", "Controls", "Career", "Garage", "Patrol" })
 			local patrol = ui.find(main, "Patrol")
 			expect(patrol.BackgroundColor3).toEqual(Theme.Color.Go)
 			expect(patrol.Label.TextColor3).toEqual(Theme.Color.TextOnLight)
@@ -156,7 +156,7 @@ return function(t)
 					width += child.Size.X.Offset
 				end
 			end
-			width += 4 * 16
+			width += 5 * 16
 			expect(width).toBeLessThan(1612 - 2 * 64)
 			for _, id in { "Daily", "Modes", "Squad" } do
 				expect(ui.find(ui.find(main, "Links"), id)).toBeTruthy()
@@ -242,6 +242,47 @@ return function(t)
 			ui.env.clearFired()
 			ui.click(ui.find(main, "Station"))
 			expect(#ui.env.fired("RequestDespawn")).toBe(1)
+		end)
+
+		t.it("lists every key and gamepad button on the controls page", function()
+			local ui, Menu = setup()
+			local Input = ui.controller("InputController")
+			local View = ui.module("UI/ControlsView")
+			ui.click(ui.find(ui.gui("Menu"), "Controls"))
+			expect(Menu.getState()).toBe("controls")
+			local page = ui.find(ui.gui("Menu"), "ControlsPage")
+			expect(page.Visible).toBe(true)
+			expect(ui.find(ui.gui("Menu"), "Main").Visible).toBe(false)
+			-- no action missing, none listed that does not exist
+			local listed = {}
+			for _, group in View.GROUPS do
+				for _, entry in group.rows do
+					expect(listed[entry[1]]).toBeNil()
+					listed[entry[1]] = true
+					expect(Input.describe(entry[1], "keyboard") ~= "").toBe(true)
+				end
+			end
+			for action in Input.BINDINGS do
+				expect(listed[action]).toBe(true)
+			end
+			local left = ui.find(page, "SignalLeft")
+			expect(left.Keyboard:FindFirstChild("Text").Text).toBe("1")
+			expect(left.Gamepad:FindFirstChild("Text").Text).toBe("-")
+			expect(ui.find(page, "DriveBrake").Gamepad:FindFirstChild("Text").Text).toBe("LT")
+			-- both columns end above the line about phones (page 1080 - 96 - 48 - 60 high)
+			for index = 1, 2 do
+				local height = 0
+				for _, group in View.GROUPS do
+					if group.column == index then
+						height += View.HEADING_HEIGHT + View.GAP
+						height += #group.rows * (View.ROW_HEIGHT + View.GAP)
+					end
+				end
+				expect(height).toBeLessThan(1080 - 96 - 48 - 60 - 34)
+			end
+			ui.click(ui.find(page, "Back"))
+			expect(Menu.getState()).toBe("main")
+			expect(page.Visible).toBe(false)
 		end)
 
 		t.it("shows the career file with the rank ladder and claims a finished daily challenge", function()

@@ -521,3 +521,5 @@ the owner's video at 0:67. Then:
 2. Do the ceiling lines flicker or shimmer? Make them thicker in `Workshop.roof` and `Hub` ("BayCeilingLight").
 3. Does the camera ever sit inside a column, the ceiling or the lift while dragging? Limits: `BayCamera.ROOM`.
 4. Does the car on the lift look right, wheels hanging in the air over the arms, and how long until its mesh appears?
+5. Main menu: new CONTROLS page (every key and gamepad button). Does the bottom row with five buttons fit, also in the phone
+   emulator?

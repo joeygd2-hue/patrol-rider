@@ -324,20 +324,35 @@ function InputController.getDevice(): Device
 	return device
 end
 
--- Human-readable binding for the current device: "Q", "RB", "" on touch or when unbound.
-function InputController.getBindingText(actionId: string): string
-	local pair = InputController.BINDINGS[actionId]
-	if not pair or device == "touch" then
+-- The driving axes for the CONTROLS page: { keyboard, gamepad }.
+local AXES: { [string]: { string } } = {
+	DriveThrottle = { "W", "RT" },
+	DriveBrake = { "S", "LT" },
+	DriveSteer = { "A / D", "Left stick" },
+	DriveHandbrake = { "Space", "A" },
+}
+
+-- Human-readable binding of an action or a Drive* axis on a device: "Q",
+-- "RB", "" on touch or when unbound.
+function InputController.describe(actionId: string, on: string): string
+	if on == "touch" then
 		return ""
 	end
-	local key = if device == "gamepad" then pair[2] else pair[1]
+	local slot = if on == "gamepad" then 2 else 1
+	if AXES[actionId] then
+		return AXES[actionId][slot]
+	end
+	local pair = InputController.BINDINGS[actionId]
+	local key = if pair then pair[slot] else nil
 	if not key then
 		return ""
 	end
-	if device == "gamepad" then
-		return GAMEPAD_TEXT[key.Name] or key.Name
-	end
-	return KEY_TEXT[key.Name] or key.Name
+	return (if on == "gamepad" then GAMEPAD_TEXT else KEY_TEXT)[key.Name] or key.Name
+end
+
+-- The same for the current device.
+function InputController.getBindingText(actionId: string): string
+	return if AXES[actionId] then "" else InputController.describe(actionId, device)
 end
 
 -- VehicleController: hides the default touch movement controls while driving
