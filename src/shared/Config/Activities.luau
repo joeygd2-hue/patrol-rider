@@ -34,8 +34,8 @@ export type VariantDef = {
 	reward: Pay?, -- overrides the mode's base reward
 	-- Time Attack: route generation (Activity/Routes)
 	route: {
-		walk: "beltway" | "tunnel" | "ramp" | "targets",
-		length: number, -- studs along the road
+		walk: "beltway" | "tunnel" | "targets",
+		length: number, -- studs along the road (beltway / tunnel; a cap for target walks)
 		gates: number, -- checkpoints including the finish
 		targets: { Vector3 }?, -- "targets" walks: points visited in order
 		parSpeed: number, -- studs/s average that earns an S
@@ -192,7 +192,8 @@ local modes: { ModeDef } = {
 				title = "Interchange Run",
 				description = "Off the Beltway, down the ramp and into the city.",
 				spawn = "beltway_west",
-				route = { walk = "ramp", length = 4200, gates = 5, parSpeed = 120 },
+				-- off at the Central Boulevard West exit and into Harborside
+				route = { walk = "targets", targets = { Vector3.new(-5000, 0, 0) }, length = 6000, gates = 5, parSpeed = 120 },
 			},
 			{
 				id = "downtown_circuit",
@@ -200,7 +201,19 @@ local modes: { ModeDef } = {
 				description = "Signals, corners and the Downtown grid.",
 				spawn = "hq",
 				reward = { credits = 300, xp = 65 },
-				route = { walk = "targets", length = 4200, gates = 6, parSpeed = 70 },
+				-- Meridian Ave -> North St -> Grand Ave -> Union St -> Federal Ave
+				route = {
+					walk = "targets",
+					targets = {
+						Vector3.new(0, 0, -1393),
+						Vector3.new(479, 0, -1000),
+						Vector3.new(1000, 0, -700),
+						Vector3.new(1593, 0, -300),
+					},
+					length = 9000,
+					gates = 6,
+					parSpeed = 70,
+				},
 			},
 		},
 	},
@@ -301,10 +314,6 @@ local modes: { ModeDef } = {
 		},
 	},
 }
-
--- "targets" walk for the Downtown Circuit: corners of the Downtown grid,
--- filled in by Activity/Routes from the plan's district bounds.
-Activities.DowntownInset = 120
 
 local byId: { [string]: ModeDef } = {}
 for _, mode in modes do
