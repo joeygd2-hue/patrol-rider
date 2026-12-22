@@ -68,6 +68,13 @@ Cabin options for police cars: `layout='police'` (equipment console, computer on
 Points that are visible in only one photo: `photofit.hit(mesh, camera, pixels)` puts them on the finished surface, `photofit.match(a, pixel, b, line)` finds
 the place on a line of the second photo that belongs to a pixel of the first.
 
+An edge seen in two photos gives real 3D points (`match`, then `meet`). Put them into `TRACE` as `(None, ('near',), [[x, y, z], ...], weight)`: the surface is pulled
+through them, also where no row or station of the cage runs (bonnet vents, fender crests).
+
+**A sister car** (same body, other nose or wing) starts from the finished one: `cars/fury_interceptor.py` takes the fitted cage, cameras and functions of `cars/mustero.py`
+(`sides(B, lamp=...)`, `tail(B, own=...)`, `diffuser`) and only models what is different. Lamp parts on a patch that folds over an edge come out ragged when they are cut
+from the body mesh; its `sheet()` lays an even, smooth grid through the patch first.
+
 A photo cropped to a wide strip (side views often are) has its optical centre off the middle: give it `"centre": 1` in the fit file, else the camera height comes out wrong.
 
 ## Rules

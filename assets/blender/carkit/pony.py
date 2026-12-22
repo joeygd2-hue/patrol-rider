@@ -35,14 +35,16 @@ def dashboard(c):
     col = np.array([TOP] * 8 + [LOW] * 6, float)[:, None].repeat(len(x), 1); o.append(grid(np.array(rows), col, hard=30, toward=(0, 1500, 1500)))
     # metal wings from the centre stack to both doors: thicker at the stack, pointed at the door, dark spun pattern on the passenger's
     for sx in (-1, 1):
-        a = np.linspace(152, H - 120, 9); k = (a - a[0]) / (a[-1] - a[0]); zz = z1 - 30 - 46 * (a / H) ** 5; up, lo = T - 72 - 6 * k ** 2, T - 138 + 26 * k ** 2
-        P = np.array([[(sx * q, u + 0 * u, z + 1), (sx * q, u - 1, z + 7), (sx * q, l + 1, z + 9), (sx * q, l, z + 3)] for q, u, l, z in zip(a, up, lo, zz)]); C = np.array([SPUN2, SPUN, SPUN, SPUN2], float)[None].repeat(9, 0); o.append(grid(P, C, hard=50, toward=(0, 1000, 2500)))
+        a = np.r_[np.linspace(146, 330, 9), np.linspace(400, H - 120, 5)]; k = (a - a[0]) / (a[-1] - a[0]); zz = z1 - 30 - 46 * (a / H) ** 5; t = np.clip((a - 160) / 150, 0, 1); up, lo = T - 72 - 6 * k ** 2 + 78 * (1 - t * t * (3 - 2 * t)), T - 138 + 26 * k ** 2
+        P = np.array([[(sx * q, u + 0 * u, z + 1), (sx * q, u - 1, z + 7), (sx * q, l + 1, z + 9), (sx * q, l, z + 3)] for q, u, l, z in zip(a, up, lo, zz)]); C = np.array([SPUN2, SPUN, SPUN, SPUN2], float)[None].repeat(len(a), 0); o.append(grid(P, C, hard=50, toward=(0, 1000, 2500)))
         o.append(sweep(np.stack([sx * a, lo - 4, zz + 8], 1), [(-5, -3), (5, -3), (5, 3), (-5, 3)]).color(rgb(SILVER)))
-        o += vent((sx * (H - 66), T - 98, z1 - 58), facing(6, -sx * 14), 44)
+        v = facing(8, -sx * 12); q = np.array([sx * (H - 74), T - 52, z1 - 52.]); o.append(plate(rrect(112, 50, 7, 2), 10, q, v, (24, 24, 27), 2)); o.append(plate(rrect(100, 38, 4, 2), 3, q + v @ (0, 0, 1), v, (7, 7, 8), 1))
+        for i in range(4): o.append(box((98, 2.4, 9), q + v @ (0, -13.5 + 9 * i, 1), .8, v @ rot('x', 18)).color(rgb((38, 38, 42))))
+        o.append(box((26, 5, 8), q + v @ (sx * 14, 0, 5), 1.5, v).color(rgb(SILVER)))
     o.append(plate(rrect(92, 20, 4, 2), 5, (368, T - 108, z1 - 22), facing(4), (176, 178, 184), 1.5)); o.append(plate(rrect(82, 12, 2, 2), 2, (368, T - 108, z1 - 20.5), facing(4), (30, 30, 33), .8))
     # centre stack: three round vents, screen in a bright frame (screens), radio and climate keys, toggles
-    f = facing(10); o.append(plate(rounded([(-152, 46), (152, 46), (146, -46), (-146, -46)], 14, 3), 30, (0, T - 40, z1 - 6), f, PIANO, 4))
-    for px in (-98, 0, 98): o += vent((px, T - 38, z1 - 1), f, 39)
+    f = facing(10); o.append(plate(rounded([(-160, 50), (160, 50), (160, -84), (-160, -84)], [14, 14, 3, 3], 4), 34, (0, T - 42, z1 - 20), f, SPUN, 3))
+    for px in (-98, 0, 98): o += vent((px, T - 40, z1 - 7), f, 40)
     g = facing(15); q = np.array([0., T - 268, z1 + 16]); o.append(plate(rounded([(-146, 56), (146, 56), (134, -56), (-134, -56)], 9, 3), 34, q, g, (118, 120, 126), 3)); o.append(plate(rounded([(-139, 50), (139, 50), (128, -50), (-128, -50)], 7, 3), 4, q + g @ (0, 0, 3), g, PIANO, 1.5))
     for px in (-104, 104): o += [turned([(0, 21), (15, 20), (18, 16), (18.5, .5)], g, q + g @ (px, 14, 3), (150, 152, 158), 22), turned([(0, 13), (1, .5)], g, q + g @ (px, 14, 21), (24, 24, 27), 16)]
     for i in range(6):
@@ -57,6 +59,7 @@ def dashboard(c):
 def screens(c):
     """Wide instrument panel deep under the driver's brow; touch screen in a bright frame on the stack."""
     w, h = c.cluster; W, H = c.screen; T, z1 = c.dash_top, c.dash_z1; o = []; a = facing(14); p = np.array([c.driver, T - 42, z1 + 2.])
+    o.append(plate(rounded([(-w / 2 - 39, 10), (-w / 2 - 14, h / 2 + 19), (w / 2 + 14, h / 2 + 19), (w / 2 + 39, 10), (w / 2 + 17, -h / 2 - 16), (-w / 2 - 17, -h / 2 - 16)], 28, 4), 40, p - a @ (0, 0, 3), a, SILVER, 3))
     o.append(plate(rounded([(-w / 2 - 34, 10), (-w / 2 - 12, h / 2 + 14), (w / 2 + 12, h / 2 + 14), (w / 2 + 34, 10), (w / 2 + 14, -h / 2 - 12), (-w / 2 - 14, -h / 2 - 12)], 26, 4), 44, p, a, PIANO, 4))
     b = facing(11); q = np.array([0., T - 152, z1 + 8]); o.append(plate(rounded([(-W / 2 - 34, H / 2 + 13), (W / 2 + 34, H / 2 + 13), (W / 2 + 30, -H / 2 - 13), (-W / 2 - 30, -H / 2 - 13)], 10, 3), 30, q, b, (150, 152, 158), 3)); o.append(plate(rounded([(-W / 2 - 27, H / 2 + 7), (W / 2 + 27, H / 2 + 7), (W / 2 + 24, -H / 2 - 7), (-W / 2 - 24, -H / 2 - 7)], 7, 3), 4, q + b @ (0, 0, 3), b, PIANO, 1.5))
     return o, quad(w, h, p + a @ (0, 0, 2.5), a), quad(W, H, q + b @ (0, 0, 5.5), b)

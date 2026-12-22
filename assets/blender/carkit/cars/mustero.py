@@ -215,8 +215,8 @@ def glasshouse(B):
     """Side glass with the bright-black frame, the post between door and quarter window, the windscreen with its frit."""
     S, F = B.cam['S'], B.cam['F']; P = soft(DLO, 12, (0, 18)); wz = B.zone((1, .3, 0), .0, (500, 1000, 900, 1400, 650, 2800)); a, _ = B.opening(B.region('S', P), wz, 12, size=60, wall_color=GLOSS)
     glass, frame, _, ef = cut(a.inset(5), B.region('S', P, -px(S, (820, 1100, 1700), 17)), size=60); B.put('Trim', frame, wall(frame, ef, 8), color=GLOSS)
-    for q in ([(461, 100), (469, 100), (494, 195), (484, 195)], [(752, 130), (757, 132), (775, 200), (767, 200)]):
-        p, glass, ep, _ = cut(glass, B.region('S', q), size=80); t = p.inset(-2); B.put('Trim', t, wall(t, ep, 6), color=GLOSS)
+    for q, w in (([(464, 96), (471, 122), (480, 156), (490, 199)], 9), ([(754, 126), (760, 152), (766, 178), (772, 204)], 6.5)):
+        p, glass, ep, _ = strip(glass, S, q, w, 60); t = p.inset(-2); B.put('Trim', t, wall(t, ep, 6), color=GLOSS)
     B.put('Glass', glass.inset(3)); scr = soft(SCREEN, 8, (0, 11)); sz = B.zone((0, 1, 0), .1, (-1, 800, 900, 1390, 380, 1420)); a, _ = B.opening(B.region('F', scr), sz, 12, size=70, wall_color=GLOSS)
     g, frit, _, _ = cut(a.inset(5), B.region('F', scr, -5), size=70); B.put('Trim', frit, color=GLOSS); B.put('Glass', g); return [(B.region('S', P, 3), B.zone((1, 0, 0), .0)), (B.region('F', scr, 2), sz)]
 
@@ -268,10 +268,10 @@ def bonnet(B):
     H = soft(HOOD, 9, (0, 10, 13, 14, 20, 21, 22, 23)); B.put('Body_hood', B.groove(B.region('F', H), B.zone((0, 1, -.1), .2, (-1, 900, 560, 1010, -960, 700)), 5.5 * F.scale((300, 760, -500)), 14, 90))
 
 
-def sides(B):
+def sides(B, lamp=('F', [(640, 440.5), (625, 446.5), (606, 454)])):
     """Doors, handles, lamp seam, sill skirt, side marker."""
-    S, F = B.cam['S'], B.cam['F']; side = B.zone((1, 0, 0), .2); k = px(S, (900, 600, 1200), 1); D = soft(DOOR, 8, (0, 1, 2, 26, 27, 28)); B.put('Body_door', B.groove(B.region('S', D), side, 6 * k, 14, 90))
-    B.seam('F', [(640, 440.5), (625, 446.5), (606, 454)], px(F, (900, 620, -400), 5), B.zone((.8, .3, 0), .2, (760, 1000, 520, 740, -480, -200)), size=40)
+    S = B.cam['S']; side = B.zone((1, 0, 0), .2); k = px(S, (900, 600, 1200), 1); D = soft(DOOR, 8, (0, 1, 2, 26, 27, 28)); B.put('Body_door', B.groove(B.region('S', D), side, 6 * k, 14, 90))
+    B.seam(*lamp, px(B.cam[lamp[0]], (900, 620, -400), 5), B.zone((.8, .3, 0), .2, (760, 1000, 520, 780, -480, -200)), size=40)
     cup, d, _, ec = cut(join(*B.parts['Body_door']), B.region('S', soft(HANDLE, 3)), size=26); B.parts['Body_door'] = [d, wall(d, ec, 26), Mesh(cup.V - cup.N * 26, cup.F, cup.N)]
     l, _, el, _ = cut(cup, B.region('S', rounded([(493.5, 240), (496, 236), (500, 233), (508, 231.8), (516.5, 231.5), (519, 236), (524, 237.4), (538, 237.4), (545, 235.5), (548, 232.5), (560, 234.8), (563.5, 237), (565.5, 240), (556, 243.8), (503, 243.8)], 1.5)), size=26); l = l.inset(-3); B.put('Body_door', l, wall(l, el, 16))
     a, ea, b, eb = B.take(B.region('S', soft(SKIRT, 6, (0, 1, 7, 8, 9))), B.zone(None, box=(500, 1000, 0, 340, 330, 2420)), size=50); t = a.inset(-6); B.put('Trim', t, wall(t, ea, 20), color=(20, 20, 22)); B.put('Trim', blade(B.on(188, [410, 700, 1400, 2290], [2, 8, 8, 2]), 26, 12), color=GLOSS)
@@ -293,15 +293,9 @@ def tail_band(B):
     r = np.hypot(disc.centers()[:, 0], disc.centers()[:, 1]); B.put('Metal', disc.keep(r > 53).transform(tilt).moved(c), color=(168, 170, 176)); B.put('Trim', disc.keep(r <= 53).transform(tilt).moved(c), color=(16, 16, 18)); B.put('Metal', star.transform(tilt).moved(c), color=(168, 170, 176))
 
 
-def tail(B):
-    """Rear glass, shut lines, plate recess, diffuser with four pipes, markers."""
-    R = B.cam['R']; rz = B.zone((.3, 0, 1), -.05, (-1, 960, 100, 760, 3100, 3900)); G = soft(REAR_GLASS, 6, (0, 14)); gz = B.zone((0, 1, .1), .1, (-1, 800, 940, 1390, 2180, 3420)); a, _ = B.opening(B.region('R', G), gz, 12, size=70, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(4), B.region('R', G, -6), size=60); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
-    l, _, el, _ = cut(a.inset(-3), B.region('R', [(530, 102.5), (616, 110.5), (616, 114), (530, 106)]), size=26); B.put('BrakeR', l, wall(l, el, 6))
-    tail_band(B); k = px(R, (600, 800, 3600), 1)
-    for q in (TRUNK[:4], TRUNK[3:8], TRUNK[7:]): B.seam('R', q, 6 * k, B.zone(None, box=(-1, 960, 860, 1120, 2900, 3800)), size=40)
-    B.seam('R', BUMPER, 5 * k, B.zone((.8, 0, .4), .2, (700, 1000, 500, 860, 2950, 3700)), size=40)
-    B.recess(B.region('R', soft([(150, 357), (272, 386), (288, 408), (305, 431), (298, 442), (284, 452.5), (150, 429)], 3, (0, 6))), rz, lambda V: np.interp(V[:, 1], [470, 540, 660, 690], [8, 22, 42, 40]), size=30)
-    a, ea, b, eb = B.take(B.region('R', soft(DIFFUSER, 6, (0, 1, 16, 17, 18))), B.zone(None, box=(-1, 990, 60, 480, 3090, 3900)), size=40); B.put('Trim', wall(b, eb, 16), color=GLOSS); t = a.inset(-3)
+def diffuser(B, t):
+    """Two-tone insert with reflectors, fog and reversing lamp and two pairs of round pipes; `t` = its surface."""
+    R = B.cam['R']
     hole, t, eh, et = cut(t, B.region('R', soft([(318, 510), (345, 503.5), (392, 508), (424, 519), (456, 548), (470, 640), (330, 640)], 5)), size=30); B.put('Trim', wall(t, et, 150), color=DARK); B.put('Trim', hole.inset(148), color=(4, 4, 5))
     for q, c in (([(311, 488.5), (355, 493.5), (400, 500.5), (414, 506), (404, 507.5), (360, 500), (319, 495.5)], (150, 12, 16)),):
         m, t, em, _ = cut(t, B.region('R', soft(q, 1.5)), size=20); B.put('Trim', m.inset(-2), wall(m.inset(-2), em, 5), color=c)
@@ -310,6 +304,17 @@ def tail(B):
     split = lambda m: 398 - m.V[:, 1] + np.interp(m.V[:, 0], [0, 520, 700, 760, 1000], [0, 0, 40, 200, 300]); lo, up, _, _ = cut(t, lambda m: -split(m), size=40); B.put('Trim', up, color=(52, 53, 57)); B.put('Trim', lo, color=(24, 24, 26))
     for x in (150, 300): B.put('Trim', box((9, 80, 200), (x, 262, 3640), 2, rot('x', -10)), color=GLOSS)
     for u, v, zc in ((359, 538, 3742), (400.5, 545, 3706)): m, d = tip(R.at(u, v, 2, zc)); B.put('Metal', m, color=(150, 150, 154)); B.put('Trim', d, color=(5, 5, 6))
+
+
+def tail(B, own=None):
+    """Rear glass, shut lines, plate recess, diffuser (`own` = another car's function for it), markers."""
+    R = B.cam['R']; rz = B.zone((.3, 0, 1), -.05, (-1, 960, 100, 760, 3100, 3900)); G = soft(REAR_GLASS, 6, (0, 14)); gz = B.zone((0, 1, .1), .1, (-1, 800, 940, 1390, 2180, 3420)); a, _ = B.opening(B.region('R', G), gz, 12, size=70, wall_color=GLOSS); g, frit, _, _ = cut(a.inset(4), B.region('R', G, -6), size=60); B.put('Trim', frit, color=GLOSS); B.put('Glass', g)
+    l, _, el, _ = cut(a.inset(-3), B.region('R', [(530, 102.5), (616, 110.5), (616, 114), (530, 106)]), size=26); B.put('BrakeR', l, wall(l, el, 6))
+    tail_band(B); k = px(R, (600, 800, 3600), 1)
+    for q in (TRUNK[:4], TRUNK[3:8], TRUNK[7:]): B.seam('R', q, 6 * k, B.zone(None, box=(-1, 960, 860, 1120, 2900, 3800)), size=40)
+    B.seam('R', BUMPER, 5 * k, B.zone((.8, 0, .4), .2, (700, 1000, 500, 860, 2950, 3700)), size=40)
+    B.recess(B.region('R', soft([(150, 357), (272, 386), (288, 408), (305, 431), (298, 442), (284, 452.5), (150, 429)], 3, (0, 6))), rz, lambda V: np.interp(V[:, 1], [470, 540, 660, 690], [8, 22, 42, 40]), size=30)
+    a, ea, b, eb = B.take(B.region('R', soft(DIFFUSER, 6, (0, 1, 16, 17, 18))), B.zone(None, box=(-1, 990, 60, 480, 3090, 3900)), size=40); B.put('Trim', wall(b, eb, 16), color=GLOSS); (own or diffuser)(B, a.inset(-3))
     a, _ = B.opening(B.region('R', soft(MARKER, 1.2)), B.zone((1, 0, .3), .1, (700, 1000, 380, 500, 3150, 3560)), 6, size=22, wall_color=DARK); B.put('Trim', a.inset(1), color=(150, 22, 18)); return (B.region('R', G, 3), gz)
 
 
