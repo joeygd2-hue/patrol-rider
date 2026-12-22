@@ -40,6 +40,7 @@ local Activities = require(Shared.Config.Activities)
 local ActivityCore = require(Shared.Activity.ActivityCore)
 local Drivers = require(Shared.Activity.Drivers)
 local Enforcement = require(Shared.Activity.Enforcement)
+local PursuitScenario = require(Shared.Activity.PursuitScenario)
 local TimeAttack = require(Shared.Activity.TimeAttack)
 local Leaderboards = require(Shared.Progression.Leaderboards)
 local Log = require(Shared.Core.Log)
@@ -147,6 +148,7 @@ local deps: Drivers.Deps = {
 	getActiveIncident = IncidentService.getActiveFor,
 	getIncidentRecord = IncidentService.getRecord,
 	createScripted = IncidentService.createScripted,
+	cancelScripted = IncidentService.cancelScripted,
 	complete = function(player: Player, outcome: ActivityCore.Outcome)
 		ActivityService.complete(player, outcome)
 	end,
@@ -432,6 +434,8 @@ end
 function ActivityService.Init(_self: any)
 	drivers.enforcement = Enforcement.driver()
 	drivers.timeattack = TimeAttack.driver()
+	drivers.challenge = PursuitScenario.driver()
+	drivers.elite = PursuitScenario.driver()
 	Net.handle("StartActivity", function(player: Player, modeId: string, variantId: string?)
 		return ActivityService.start(player, modeId, variantId)
 	end)

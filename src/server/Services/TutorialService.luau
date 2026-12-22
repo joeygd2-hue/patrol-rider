@@ -248,7 +248,7 @@ local driver: Drivers.Driver = {
 		end
 		refresh(run, data)
 	end,
-	stop = function(player: Player, run: ActivityCore.Run, reason: string, _deps: Drivers.Deps)
+	stop = function(player: Player, run: ActivityCore.Run, reason: string, deps: Drivers.Deps)
 		local data = run.machine :: Data?
 		if not data then
 			return
@@ -256,6 +256,9 @@ local driver: Drivers.Driver = {
 		local machine = data.script
 		if machine.speederId and data.record == nil then
 			TrafficService.release(machine.speederId :: number)
+		end
+		if reason ~= "completed" and machine.incidentId then
+			deps.cancelScripted(machine.incidentId :: number) -- left mid-shift: no outcome, no pay
 		end
 		if reason == "abandoned" and not data.replay and player.Parent ~= nil then
 			DataService.update(player, function(profile: any)

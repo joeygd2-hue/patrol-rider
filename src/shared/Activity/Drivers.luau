@@ -31,6 +31,7 @@ export type Deps = {
 	getActiveIncident: (player: Player) -> Types.IncidentPublic?,
 	getIncidentRecord: (id: number) -> any,
 	createScripted: (params: any) -> number?,
+	cancelScripted: (id: number) -> (),
 	complete: (player: Player, outcome: ActivityCore.Outcome) -> (),
 }
 

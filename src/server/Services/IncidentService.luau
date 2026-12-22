@@ -22,6 +22,7 @@
 		IncidentService.getIncident(id): Types.IncidentPublic?
 		IncidentService.getActiveFor(player): Types.IncidentPublic?    -- the incident the player is attached to
 		IncidentService.createScripted(params): number?                 -- modes / tutorial; returns the incident id
+		IncidentService.cancelScripted(id)                              -- (modes) end an activity incident, no outcome
 		IncidentService.Closed: Signal<number, Types.IncidentOutcome, { Player }>   -- id, outcome, participants
 		IncidentService.step(dt)                                        -- driven from Heartbeat; does not yield
 ]]
@@ -1009,6 +1010,15 @@ function IncidentService.createScripted(params: ScriptedParams): number?
 	end
 	publish(incident, true)
 	return incident.id
+end
+
+-- (added by modes) Ends an activity incident without an outcome for anyone
+-- (the mode was left, failed or timed out). No-op for other incidents.
+function IncidentService.cancelScripted(id: number)
+	local incident = incidents[id]
+	if incident and incident.scripted and not incident.closed then
+		cancel(incident)
+	end
 end
 
 -- Advances every incident; driven from Heartbeat. Does not yield.
