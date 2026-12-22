@@ -29,6 +29,9 @@ except the sky, the cars and textured facades — see the plan's track A vs. tra
 5. Licences: own-words notes are project documentation; `Sources/` files are © Roblox Corporation,
    CC BY 4.0 (prose) / MIT (code samples) — keep their headers. Don't paste DevForum or other
    third-party text into this vault; summarise and link.
+6. Outside reference shelf: downloaded expert knowledge bases (Roblox vaults, Polycount, Blender and
+   Godot manuals, PBR value tables) with licences and ten digests are in `23 - External Vaults`,
+   starting at [[00 Index]].
 
 ## Notes
 
