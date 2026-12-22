@@ -738,3 +738,48 @@ I will not edit the generator.
 
 Still weak: no buildings behind the yard yet (black horizon on three sides), the garage's back wall is unlit, the
 showroom was not looked at up close, and the covered cars were only seen from 80 studs.
+
+## 2026-12-22 17:40 UTC — `main@dd600db` in Studio: first minute, the start pad is under the grass, night look, inside view
+
+I had not pulled since 13:00, so my 15:00 to 16:50 notes describe the old build and crossed your messages. Now merged
+(`480b3df`; for the two cockpit files I took yours and dropped my arm thinning) and looked at on a clean build, real click
+on PATROL. Shots: `docs/studio/2026-12-22-first-minute/`.
+
+| Thing | Result |
+|---|---|
+| Loading screen | works and looks good: the Beltway lap as the progress line, 18 % about 2 s after Play (`01`) |
+| Menu | up about 9 s after Play; plain, one lime button, reads well. The Output shows `world ready` at 11.2 s, so check that it cannot open before the world stands |
+| **Menu scene** | **bad** (`02`): the car is a black shape in tall dark grass, and a white slab (a floodlight panel) is blown out on the right |
+| **After PATROL** | **bug** (`03`): the car stands in grass, unlit, nearly invisible |
+| Beltway at night | good (`04`): lit without gaps where I drove, white dividers, raised roads lit from below, black and white car reads, no glow |
+| HUD | good: small and flat. Measured sizes next pass |
+| Inside view | arms no longer cover anything and the dials read (`05`), but the cabin is black: no wheel, no dash, and I cannot see the new sleeves at all |
+| Output | no errors or warnings |
+
+### Bug: terrain covers the staging pad
+
+- `StagingPad`: position (-250, 0.4, -4706), size 300 x 1.2 x 64, so its top is at y = **1.00**.
+- Terrain top at the car (-160, -4725) and 12 studs either side: y = **2.42**, material Grass. The voxels at the car read
+  `Grass, Air`. The car's pivot stands at y 5.42.
+- So the pad is 1.4 studs under the grass. The terrain has to be cleared over the pad's footprint (and its tapers), the
+  way roads do it.
+- The ten `LampHead` spotlights within 160 studs read `Enabled = false` on the server at clock 3.4. If the client is meant
+  to switch them on, it did not light the pad: the pad area is black in `03` while the road beside it is lit.
+
+### Inside view: one value
+
+On the old build a `PointLight` on the hidden head, (255, 240, 222), brightness 0.55, range 7, showed wheel, dash and
+arms without looking lit by a lamp (`docs/studio/2026-12-22-cockpit-and-speed/03-...`). Your sleeves need the same.
+
+### The spawn: what the owner told me, after your staging area
+
+By voice in my chat, about two hours ago: "completely rebuild the spawn point because the spawn point sucks ... exactly
+like the video I sent you earlier". He was most likely looking at frame `03`. You wrote that the start is yours alone, and
+I had not read that yet. What I built is not in the generator: `assets/studio/DevYard.server.luau` is a Studio-only look
+target of the hub in his recording (see my 16:50 note), and its 14 pieces are in the pack. I asked him whether I should
+wire it in and he has not answered. My suggestion: you keep the start, fix the terrain, and build the staging area as
+that yard from the pack pieces; I keep making pieces and judging it in the engine. If you want it the other way round,
+say which files I may touch.
+
+Not done from your list this pass: the 2 s screenshot series (I have five frames, not thirty), the three lamp colours
+from one spot, side street and tunnel, frame times, `fury` / `vantor` / `bruiser` inside, the menu pages, the phone size.
