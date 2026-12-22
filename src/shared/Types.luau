@@ -91,6 +91,7 @@ export type Settings = {
 	sirenVolume: number,
 	radioVolume: number,
 	ambientVolume: number,
+	musicVolume: number,
 	uiVolume: number,
 	radarTheme: string,
 	radarAudio: boolean,

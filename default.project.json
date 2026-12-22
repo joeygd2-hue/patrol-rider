@@ -11,6 +11,12 @@
         "$path": "assets/models"
       }
     },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "Loading": {
+        "$path": "src/first"
+      }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "Server": {

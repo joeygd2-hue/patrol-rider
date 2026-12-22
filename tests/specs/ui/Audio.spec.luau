@@ -94,7 +94,8 @@ return function(t)
 			Audio.setDuck("radio", true)
 			ui.env.advance(1 / 60, 120)
 			expect(root:FindFirstChild("Bus_engine").Volume).toBeNear(AudioMix.DUCK.radio.engine, 1e-3)
-			local music = 10 ^ (AudioMix.LEVEL_DB.music / 20) * AudioMix.DUCK.radio.music
+			local user = ui.module("Progression/SettingsSchema").defaults().musicVolume
+			local music = 10 ^ (AudioMix.LEVEL_DB.music / 20) * AudioMix.DUCK.radio.music * user
 			expect(root:FindFirstChild("Bus_music").Volume).toBeNear(music, 1e-3)
 			Audio.setDuck("radio", false)
 			ui.env.advance(1 / 60, 240)

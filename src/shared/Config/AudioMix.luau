@@ -44,12 +44,12 @@ AudioMix.LEVEL_DB = {
 	siren = -7,
 	radio = -2,
 	ambient = -7,
-	music = -5,
+	music = -3, -- with the default 0.8 musicVolume
 	ui = -6,
 } :: { [string]: number }
 
 -- Which profile setting holds the user's volume for each bus. A missing
--- setting (musicVolume is not in the profile yet) uses DEFAULT_USER_VOLUME.
+-- setting uses DEFAULT_USER_VOLUME.
 AudioMix.SETTING_FOR_BUS = {
 	master = "masterVolume",
 	engine = "engineVolume",

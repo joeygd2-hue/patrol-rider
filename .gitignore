@@ -19,3 +19,4 @@ research/media/
 research/vaults/
 # Polycount images: the wiki notice is CC BY-SA, but many are credited to individual artists (text is committed)
 vault/PATROLRIDER/23 - External Vaults/Polycount Wiki/images/
+__pycache__/

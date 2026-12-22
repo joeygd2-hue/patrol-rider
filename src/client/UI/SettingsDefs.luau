@@ -73,6 +73,7 @@ SettingsDefs.DEFS = {
 		"The dispatcher and radio chatter. Turn it up if you miss calls in the middle of a pursuit."
 	),
 	volume("ambientVolume", "Ambient", "Traffic, wind, weather and the city around you."),
+	volume("musicVolume", "Music", "Music in the menus. It turns down by itself while dispatch talks."),
 	volume("uiVolume", "Interface", "Menu clicks, rewards and HUD alerts."),
 	{
 		key = "transmission",

@@ -44,6 +44,7 @@ SettingsSchema.specs = {
 	sirenVolume = volume(0.7),
 	radioVolume = volume(0.9),
 	ambientVolume = volume(0.6),
+	musicVolume = volume(0.8),
 	uiVolume = volume(0.8),
 	radarTheme = { kind = "id", default = "amber", maxLength = 24 },
 	radarAudio = { kind = "boolean", default = true },

@@ -57,7 +57,14 @@ return function(t)
 		-- jump offsets grow section by section and land on headings
 		local Rows = ui.module("UI/SettingsRows")
 		expect(Settings.sectionOffset(1)).toBe(0)
-		expect(Settings.sectionOffset(2)).toBe(Rows.HEADING_HEIGHT + Rows.GAP + 6 * (Rows.ROW_HEIGHT + Rows.GAP))
+		local audioRows = 0
+		for _, def in Settings.DEFS do
+			audioRows += if def.section == 1 then 1 else 0
+		end
+		expect(audioRows).toBe(7)
+		expect(Settings.sectionOffset(2)).toBe(
+			Rows.HEADING_HEIGHT + Rows.GAP + audioRows * (Rows.ROW_HEIGHT + Rows.GAP)
+		)
 		for section = 2, #Settings.SECTIONS do
 			expect(Settings.sectionOffset(section) > Settings.sectionOffset(section - 1)).toBe(true)
 		end

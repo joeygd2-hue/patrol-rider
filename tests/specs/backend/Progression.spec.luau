@@ -518,6 +518,7 @@ return function(t)
 				"sirenVolume",
 				"radioVolume",
 				"ambientVolume",
+				"musicVolume",
 				"uiVolume",
 				"radarTheme",
 				"radarAudio",
