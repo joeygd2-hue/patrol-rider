@@ -349,6 +349,8 @@ return function(t)
 		t.beforeEach(function()
 			env = t.newEnv({ side = "client" })
 			env.addPlayer("Driver", 901)
+			-- the plain version: the road kit's meshes never arrive (RoadKit.spec has them)
+			env.require("StarterPlayer/StarterPlayerScripts/Client/CarMesh/MeshFactory").request = function() end
 			Controller = env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/DecorController")
 			WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
 			CFrame = env.roblox.CFrame

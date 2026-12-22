@@ -78,11 +78,13 @@ class Builder:
         return f
 
     # ---- shape
-    def arch_lip(self, poly, width, turn, crest=3.0, box=None, size=24):
-        """Ridge at `width` mm around a wheel arch (z, y outline); from there the body turns in by `turn` mm down to the opening."""
+    def arch_lip(self, poly, width, turn, crest=3.0, box=None, size=24, sharp=False):
+        """Ridge at `width` mm around a wheel arch (z, y outline); from there the body turns in by `turn` mm down to the opening. sharp: a clear edge at `width`, the body outside of it stays as it is."""
         f = self.region('side', poly); m = refine(self.shell, lambda m: f(m) - width, size, reach=width * .9, where=self.zone((1, 0, 0), .2, box)); m = m.copy(); d = f(m); on = (m.N[:, 0] > .2) & (d < width * 2.2)
         if box is not None:
             for a in range(3): on &= (m.V[:, a] > box[2 * a]) & (m.V[:, a] < box[2 * a + 1])
+        if sharp:
+            a, b, _, _ = cut(m, lambda m: f(m) - width, where=self.zone((1, 0, 0), .2, box)); a = a.copy(); a.V[:, 0] -= turn * np.clip(1 - np.maximum(f(a), 0) / width, 0, 1); a.N = Mesh(a.V, a.F).N; self.shell = join(a, b); self.base = self.shell.copy(); return
         m.V[:, 0] += on * np.where(d < width, crest - (turn + crest) * (1 - np.maximum(d, 0) / width), crest * np.clip(1 - (d - width) / (width * 1.2), 0, 1) ** 2); g = Mesh(m.V, m.F); m.N[on] = g.N[on]; self.shell = m; self.base = m.copy()
 
     # ---- parts
@@ -111,17 +113,18 @@ class Builder:
         else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
         return a, ea
 
-    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False, lines=()):
+    def recess(self, field, where, depth, size=40, smooth=True, fine=0, raised=False, lines=(), sharp=False):
         """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains.
         fine > 0: triangles inside are split to that size first, for depths with sharp folds; lines = fields whose zero lines
         become edges of the mesh, so that the folds of the depth run along them (crisper, and with far fewer triangles than fine).
-        raised: the depth is negative, the region comes out and its step faces outwards."""
+        raised: the depth is negative, the region comes out and its step faces outwards.
+        sharp: the outline is a clear edge in the paint instead of a soft bend."""
         for f in lines: p, q, _, _ = cut(self.shell, f, where=where); self.shell = weld(join(p, q)) if len(p.F) else q
         a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
         if fine: a = refine(a, lambda m: np.zeros(len(m.V)), fine)
         if w is not None:
             k = len(w.V) // 2; d = depth(w.V[:k]); w = Mesh(np.concatenate([w.V[:k], w.V[:k] + (w.V[k:] - w.V[:k]) * d[:, None]]), w.F, -w.N if raised else w.N); w = w.keep(w.area() > .05)
-        p = Mesh(a.V - a.N * depth(a.V)[:, None], a.F); fresh = np.unique(ea); ok = depth(a.V) < .5; p.N[ok & np.isin(np.arange(len(a.V)), fresh)] = a.N[ok & np.isin(np.arange(len(a.V)), fresh)]
+        p = Mesh(a.V - a.N * depth(a.V)[:, None], a.F); fresh = np.unique(ea); ok = (depth(a.V) < .5) & (not sharp); p.N[ok & np.isin(np.arange(len(a.V)), fresh)] = a.N[ok & np.isin(np.arange(len(a.V)), fresh)]
         self.shell = join(self.shell, p); self.put('Body', w)
 
     def groove(self, field, where, width=7.0, depth=16.0, size=60):

@@ -48,6 +48,11 @@ local function dress(head: BasePart, arm: Vector3)
 	piece("LightArm", Vector3.new(0.5, 0.5, (tip - top).Magnitude), CFrame.lookAt((tip + top) / 2, tip), colors.Metal)
 end
 
+-- Poles whose housing and arms come with the modelled pole (World/Build/
+-- RoadKit): the lamp kind of the Beltway median.
+local MODELLED = "highway"
+local modelled = false
+
 -- A street-light lens; `position` is cached (anchored), `mark` = last cull
 -- pass that selected it.
 export type Lamp = {
@@ -131,12 +136,29 @@ function Lamps.track(head: Instance)
 	end
 	applyLightSettings(lamp)
 	local arm = head:GetAttribute("Arm")
-	if typeof(arm) == "Vector3" and not head:FindFirstChild("LampHousing") then
+	local covered = modelled and lamp.kind == MODELLED
+	if typeof(arm) == "Vector3" and not covered and not head:FindFirstChild("LampHousing") then
 		dress(head, arm)
 	end
 	table.insert(lamps, lamp)
 	lampOf[head] = lamp
 	applyLampLook(lamp)
+end
+
+-- The modelled median poles are up: drops the plain housings and arms there,
+-- also for lamps that stream in later.
+function Lamps.useModelledPoles()
+	modelled = true
+	for _, lamp in lamps do
+		if lamp.kind == MODELLED then
+			for _, name in { "LampHousing", "LightArm" } do
+				local part = lamp.head:FindFirstChild(name)
+				if part then
+					part:Destroy()
+				end
+			end
+		end
+	end
 end
 
 function Lamps.untrack(head: Instance)

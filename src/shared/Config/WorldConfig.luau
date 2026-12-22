@@ -243,24 +243,31 @@ local markerLooks: { [string]: MarkerLook } = {
 WorldConfig.CatsEyes = markerLooks
 
 -- Highway furniture (graphics note 12). Median barrier: F-shape
--- approximation built per carriageway half (a sloped base + stem); W-beam
--- guardrail: rail + darker lower lip on the server, posts as client decor
--- every `postSpacing`; median double-arm lamp poles; gantry panels with a
+-- approximation (base + stem) built by the inner carriageway; W-beam
+-- guardrail: a plain rail on the server, posts as client decor every
+-- `postSpacing`. These blocks are slimmer than the modelled pieces that
+-- cover them near the camera (RoadKitConfig); median double-arm lamp poles; gantry panels with a
 -- white border and an exit tab; chevrons on the outside of the sweepers.
 WorldConfig.Furniture = {
-	barrierHeight = 2.9,
-	barrierBaseHalf = 1.1, -- half of the 2.2-stud foot
-	barrierBaseHeight = 1.15,
-	barrierStemHalf = 0.3,
+	barrierHeight = 3.5,
+	barrierBaseHalf = 0.8, -- half of the foot
+	barrierBaseHeight = 0.75,
+	barrierStemHalf = 0.33,
 	barrierBase = Color3.fromRGB(128, 126, 122), -- grime-darkened foot
-	railHeight = 1.1,
-	railTop = 3.0,
+	railHeight = 0.95,
+	railTop = 2.6,
+	railThick = 0.2,
+	railOffset = 0.15, -- its centre, outward from the paved edge
+	noiseWallOut = 6, -- from the paved edge to the noise wall
+	noiseWallThick = 0.2,
 	railColor = Color3.fromRGB(150, 156, 162),
 	lipColor = Color3.fromRGB(110, 114, 118),
 	postSpacing = 13.6,
 	postSize = Vector3.new(0.5, 2.6, 0.5),
 	medianPoleHeight = 33.5,
-	medianArmReach = 11,
+	medianPoleThick = 0.44,
+	medianArmReach = 10.95,
+	medianLens = Vector3.new(0.96, 0.3, 2.9),
 	gantryPanel = Vector3.new(25, 13, 0.5),
 	gantryBorder = 0.4,
 	signGreen = Color3.fromRGB(0, 105, 62),
@@ -374,7 +381,7 @@ WorldConfig.Vegetation = {
 	vergeWidth = 60, -- Terrain grass band beside the Beltway (animated grass)
 	grassColor = Color3.fromRGB(70, 96, 56),
 	grassLength = 0.7, -- set in default.project.json (Terrain.GrassLength); scripts cannot write it
-	noiseWallHeight = 14,
+	noiseWallHeight = 10.45, -- up into the cap rail of the modelled wall
 	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
 }
 
@@ -706,6 +713,7 @@ WorldConfig.RoadGrain = {
 -- layer). rhythm too busy / strobing -> raise `glareEvery`; median looks bare
 -- -> lower it; panels float above the wall -> check Furniture.barrierHeight.
 WorldConfig.Roadside = {
+	-- (blocks: only where the modelled screens are not available)
 	glareEvery = 9, -- studs between median glare-screen panels
 	glareSize = Vector3.new(1.7, 2.2, 0.22), -- width, height, thickness
 	glareYaw = 35, -- degrees the panel is turned from the road axis
