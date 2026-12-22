@@ -22,7 +22,7 @@ CIVS = {
     'fullsize': dict(car='bastion', wheel='warden', drop=[((-600, -500), (1750, 1900), (-300, 0)), ((-900, -780), (1370, 1500), (-1060, -900)), ((780, 900), (1370, 1500), (-1060, -900))]),
     'midsize': dict(car='dart', wheel='stratos', drop=[((-960, -820), (1060, 1250), (-830, -720)), ((-200, -160), (1080, 1600), (2100, 2220))]),
     'classic': dict(car='sentinel', fine=.6, drop=[((-20, 20), (1200, 1400), (1900, 2020)), ((-1000, -820), (1030, 1300), (-850, -640)), ((-340, 340), (1020, 1250), (2080, 2130))]),
-    'charger': dict(car='patrolman', wheel='warden', body=.3, drop=[((-860, -650), (1080, 1300), (-860, -690))]),
+    'charger': dict(car='patrolman', wheel='warden', body=.5, drop=[((-860, -650), (1080, 1300), (-860, -690))]),
     'muscle': dict(car='mustero'),
     'coupe': dict(car='stratos'),
     'police': dict(car='patrolman', police=True, body=.3),
