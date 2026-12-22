@@ -8,6 +8,8 @@ A `cars/<id>_fit.json` holds, in pixels of the reference photos (the photos them
   points  {"name": {"guess": [x, y, z], "fix": [x|null, y|null, z|null] optional, "S": [u, v], "F": [u, v], "F2": [u, v]}}
           x is given for the right half (x >= 0). "F" sees the point on the photo's own side, "F2" its twin on the far side.
           Wheel points are added for you when you give them: hubF, hubR, gndF, gndR, topF, topR.
+  circles optional {"name": {"at": [x, y, z], "r": radius, "F": [[u, v], ...]}}: pixels along the edge of a wheel rim (not of a steered wheel). The
+          centre x and the radius are solved with a weak hold; this settles the viewing direction when most points lie on one side of the car.
 Usage: python photofit.py cars/<id>_fit.json   -> prints residuals and measured points, writes cars/<id>_cams.json
 """
 import json, os, sys
@@ -39,7 +41,16 @@ def solve(path):
             if k[0] in PH and k not in ('guess', 'fix'): o = obs[k[0]]; o[0].append(i); o[1].append(v[:2]); o[2].append(PH[k[0]]['side'] * (-1 if k.endswith('2') else 1))
     obs = {p: (np.array(a, int), np.array(b, float).reshape(-1, 2), np.array(s, float)) for p, (a, b, s) in obs.items()}; nc = len(phs)
     x0 = np.r_[np.concatenate([start(PH[p]['eye'], PH[p]['at'], PH[p].get('focal') or 2.6 * PH[p]['size'][0]) for p in phs]), P0.ravel() / 1000]
-    split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:].reshape(-1, 3) * 1000)
+    CI = [(np.array(c['at'], float), float(c['r']), {k: np.array(v, float) for k, v in c.items() if k in PH}) for c in d.get('circles', {}).values()]; m = len(CI); x0 = np.r_[x0, np.zeros(2 * m)]; end = len(x0) - 2 * m
+    split = lambda x: ({p: x[8 * k:8 * k + 8] for k, p in enumerate(phs)}, x[8 * nc:end].reshape(-1, 3) * 1000)
+
+    def rings(x, C):
+        r = []; a = np.linspace(0, 2 * np.pi, 91)
+        for i, (at, rad, see) in enumerate(CI):
+            dx, dr = x[end + 2 * i:end + 2 * i + 2] * 100; r.append([dx / 15, dr / 15])
+            for p, uv in see.items():
+                q = project(C[p], np.stack([np.full(91, at[0] + dx), at[1] + (rad + dr) * np.cos(a), at[2] + (rad + dr) * np.sin(a)], 1) * (PH[p]['side'], 1, 1), pp[p]); e = q[1:] - q[:-1]; w = uv[:, None] - q[None, :-1]; t = np.clip((w * e).sum(2) / (e * e).sum(1), 0, 1); v = w - t[..., None] * e; j = np.linalg.norm(v, axis=2).argmin(1); k = np.arange(len(uv)); n = np.stack([e[j, 1], -e[j, 0]], 1); r.append((v[k, j] * n).sum(1) / np.linalg.norm(n, axis=1) * .6)
+        return r
     err = lambda C, P, p: project(C[p], P[obs[p][0]] * np.stack([obs[p][2], np.ones(len(obs[p][2])), np.ones(len(obs[p][2]))], 1), pp[p]) - obs[p][1]
 
     def res(x):
@@ -51,10 +62,11 @@ def solve(path):
         for i, n in enumerate(names):
             for a, v in enumerate(PT[n].get('fix') or ()):
                 if v is not None: r.append([(P[i, a] - v) / (8 if a else 14)])
-        r.append((P - P0).ravel() / 500); return np.concatenate([np.asarray(q, float).ravel() for q in r])
+        r.append((P - P0).ravel() / 500); r += rings(x, C); return np.concatenate([np.asarray(q, float).ravel() for q in r])
     lo = np.full(len(x0), -np.inf); lo[[8 * k for k in range(nc)]] = .4; s = least_squares(res, x0, loss='soft_l1', f_scale=3, max_nfev=200, x_scale='jac', bounds=(lo, np.inf)); C, P = split(s.x); print('cost', round(s.cost, 1), 'steps', s.nfev)
     for p in phs:
         eye = -Ro.from_rotvec(C[p][1:4]).as_matrix().T @ C[p][4:7] * 1000 * FLIP; e = np.linalg.norm(err(C, P, p), axis=1); print(p, 'focal px', round(C[p][0] * 1000), 'eye', eye.round().tolist(), 'median error px', np.median(e).round(1), 'worst', [(names[obs[p][0][j]], round(float(e[j]), 1)) for j in np.argsort(-e)[:4]])
+    if m: q = rings(s.x, C); print('circles: dx, dr, rms px per photo', [np.round(v if len(v) == 2 else np.sqrt((np.asarray(v) ** 2).mean()) / .6, 2).tolist() if len(v) != 2 else np.round(np.multiply(v, 15), 1).tolist() for v in q])
     for i, n in enumerate(names): print(f'  {n:14s}', P[i].round().astype(int).tolist())
     out = path.replace('_fit.json', '_cams.json'); json.dump({'C': {p: [round(float(v), 6) for v in C[p]] for p in phs}, 'pp': pp, 'side': {p: PH[p]['side'] for p in phs}, 'points': {n: P[i].round(1).tolist() for i, n in enumerate(names)}, 'note': d.get('note', '')}, open(out, 'w'), indent=1); print('wrote', os.path.basename(out)); return out
 

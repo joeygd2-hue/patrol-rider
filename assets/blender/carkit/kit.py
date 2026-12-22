@@ -250,3 +250,19 @@ def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
     """Drilled-look disc and a caliper behind it (angle in degrees, 0 = rear of the wheel)."""
     r = rim * disc; d = lathe([(-inset - 30, r), (-inset, r), (-inset, r * .56), (-inset + 16, r * .52), (-inset + 18, 1)], 36); from surf import facet; d = facet(d, 40).color(rgb((150, 151, 155)))
     q = np.radians(np.linspace(-34, 34, 7)); P = [(-inset - 14, r * .86 * np.sin(t), r * .86 * np.cos(t)) for t in q]; c = sweep(P, [(-r * .20, -34), (r * .17, -34), (r * .17, 30), (r * .10, 40), (-r * .16, 40), (-r * .20, 30)], up=(1, 0, 0)).transform(rot('x', angle)).color(rgb(color)); return d, c
+
+
+def cast_wheel(rim, width, windows, n=5, profile=None, thick=34, bevel=(.022, 7), size=11, turn=0.0, lug=0.0, cap=.17, lip=9):
+    """Cast wheel: a dished disc with window outlines cut through it, every window repeated n times and edged with a bevel.
+    windows: polygons of (r / R, angle in degrees, 0 = top); profile: (r / R, depth behind the rim face in mm) from the rim to the hub;
+    bevel: (width / R, depth in mm). Returns (rim, centre cap with lug nuts): the cap goes into a part with vertex colours."""
+    R = rim - 12; pr = np.array(profile or [(1, 6), (.9, 8), (.6, 20), (.35, 34), (.2, 38), (.01, 38)], float); r = np.linspace(pr[0, 0], pr[-1, 0], 22); d = np.interp(-r, -pr[:, 0], pr[:, 1])
+    disc = lathe(np.stack([-d, r * R], 1), 60); disc = disc if disc.N[:, 0].mean() > 0 else disc.flipped(); polys = []
+    for k in range(n):
+        for w in windows: a = np.radians(np.array([q[1] for q in w]) + turn + 360 / n * k); s = np.array([q[0] for q in w]) * R; polys.append(np.stack([s * np.cos(a), s * np.sin(a)], 1))
+    f = lambda m: np.min([sd_poly(m.V[:, 1:], p) for p in polys], 0); b = bevel[0] * R; _, face, _, _ = cut(disc, lambda m: f(m) - b, size=size); ring, _, _, _ = cut(disc, lambda m: f(m) - b, size=size); _, ring, _, e = cut(ring, f, size=size)
+    V = ring.V.copy(); V[:, 0] -= np.clip(1 - f(ring) / b, 0, 1) * bevel[1]; edge = Mesh(V, ring.F); m = join(rim_barrel(rim, width, lip=lip), face, edge, wall(edge, e, thick, direction=(-1, 0, 0))); m.C = None; x = -np.interp(-cap, -pr[:, 0], pr[:, 1]); out = []
+    out.append(lathe([(x - 4, cap * R), (x + 9, cap * R), (x + 13, cap * R * .88), (x + 13, .5)], 24).color(rgb((34, 35, 38))))
+    if lug:
+        for k in range(n): a = np.radians(turn + 360 / n * k); x1 = -np.interp(-lug, -pr[:, 0], pr[:, 1]); out.append(lathe([(x1 - 6, 13), (x1 + 13, 11), (x1 + 17, 7), (x1 + 17, .5)], 8).moved((0, R * lug * np.cos(a), R * lug * np.sin(a))).color(rgb((172, 174, 180))))
+    return m, join(*out)
