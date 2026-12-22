@@ -23,9 +23,9 @@ NOSE = [
     [(0, 812, -833), (302, 795, -820), (505, 768, -805), (760, 736, -636)],
 ]
 SIDE = [   # x of the rows 1 to 7 at the stations 0 to 5
-    [905, 915, 925, 928, 932, 866, 786], [925, 932, 940, 945, 946, 876, 793], [932, 940, 956, 964, 957, 880, 803], [932, 942, 958, 970, 961, 882, 813], [930, 938, 952, 966, 957, 880, 827], [935, 942, 950, 950, 936, 868, 836]]
-HIGH = [(700, 836), (770, 878), (812, 906), (836, 921), (846, 932), (828, 926)]   # y of the rows 5 and 6 there: the fender crest stands above the bonnet line
-CREST = [10, 8, 6, 5, 4, 4]
+    [905, 915, 925, 928, 932, 866, 786], [925, 932, 940, 945, 946, 876, 793], [932, 940, 956, 964, 957, 880, 803], [932, 942, 958, 970, 961, 882, 813], [904, 911, 928, 941, 940, 884, 830], [872, 877, 902, 905, 916, 879, 831]]   # wide over the wheel, back to the door's width behind it
+HIGH = [(700, 836), (770, 878), (812, 906), (836, 921), (840, 928), (816, 902)]   # y of the rows 5 and 6 there: the fender crest stands above the bonnet line
+CREST = [10, 8, 6, 5, 4, 2]
 HOOD = [   # y and z at x 700, 480, 250 and 0 for the stations -300 .. 400
     None,
     [(700, 843, -412), (520, 866, -536), (270, 912, -580), (0, 912, -620)],
@@ -101,6 +101,20 @@ def sheet(m, size=20, deg=3, grow=.12):
     g = np.stack(np.meshgrid(a, b, indexing='ij'), -1); w = g.shape[1]; q = g.reshape(-1, 2); V = np.c_[q, T(q) @ k] @ M + c; F = [f for i in range(len(a) - 1) for j in range(w - 1) for f in ((i * w + j, (i + 1) * w + j, (i + 1) * w + j + 1), (i * w + j, (i + 1) * w + j + 1, i * w + j + 1))]; f = Mesh(V, F); return f if (f.N @ n).mean() > 0 else f.flipped()
 
 
+# front wheel arch and the valley behind its flare (z, y): photo A at the half width `flank`(y) of the arch edge
+ARCH_F = [(-388, -200)] + spline([(-387, 213), (-385, 382), (-361, 495), (-282, 630), (-200, 672), (-136, 698), (-68, 718), (3, 727), (66, 727), (132, 716), (216, 688), (277, 648), (328, 584), (360, 508), (384, 430), (394, 352), (396, 282)], 2).tolist() + [(396, -200)]
+VALLEY = [(462, -200), (475, 272), (501, 332), (542, 417), (552, 481), (545, 546), (522, 606), (483, 672), (430, 737), (364, 789), (280, 822), (160, 838), (0, 842)]
+flank = lambda y: np.interp(y, [180, 270, 355, 440, 510, 600, 735, 850], [929, 936, 952, 966, 974, 977, 976, 966])
+
+
+def flare(B):
+    """The fender keeps its width to the edge of the wheel arch and folds into a valley ahead of the door."""
+    v = np.array(spline(VALLEY[1:], 4).tolist() + [(0, -200), (462, -200)]); a = np.array(ARCH_F, float); zone = B.zone((1, 0, 0), .2, (700, 2000, 150, 900, -60, 640))
+    m = refine(B.shell, lambda m: sd_poly(m.V[:, [2, 1]], v), 24, reach=150, where=zone); m = refine(m, lambda m: sd_poly(m.V[:, [2, 1]], v), 13, reach=22, where=zone).copy(); q = m.V[:, [2, 1]]; di, da = -sd_poly(q, v), np.maximum(sd_poly(q, a), 0)
+    on = (di > 0) & (m.V[:, 0] > 700) & (m.N[:, 0] > .2) & (q[:, 0] > -50); u = da / np.maximum(da + di, 1); ease = lambda v, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); k = (1 - u ** 2.6) * (1 - .3 * u) * ease(q[:, 0], -50, 260) * ease(q[:, 1], 170, 215) * ease(q[:, 1], 850, 640); w = flank(q[:, 1]) - m.V[:, 0]; w = (w + np.hypot(w, 9)) / 2
+    m.V[:, 0] += on * k * w; g = Mesh(m.V, m.F).N; near = (sd_poly(q, v) < 26) & (m.V[:, 0] > 700) & (m.N[:, 0] > .2) & (q[:, 0] > -60); m.N[near] = g[near]; B.shell = m; B.base = m.copy()
+
+
 def cheek(B, depth=24):
     """Fold in the panel under the lamp: the face above the line leans out towards it, below it the panel falls back (photo C)."""
     C = B.cam['C']; line = spline([(340, 594), (362, 608), (383, 621), (420, 633), (460, 642), (500, 648.5), (540, 654), (580, 658), (620, 660.5), (650, 662)], 4); up = np.array([(340, 570), (370, 585), (403, 594), (437, 606), (483, 613), (523, 619), (563, 620), (578, 620), (650, 662)], float)
@@ -174,10 +188,17 @@ def bonnet(B):
 
 def skirts(B):
     """Black sill: slopes out from the paint edge to a sharp lower edge; a fin with its own lower blade at the front end."""
-    z = np.array([446, 470, 520, 600, 720, 860, 1020, 1200, 1380, 1560, 1740, 1900, 2060, 2160, 2230, 2286]); e = np.interp(z, [446, 520, 1100, 1560, 2286], [214, 200, 197, 207, 216]); x = np.interp(z, [446, 500, 1200, 2000, 2286], [930, 946, 946, 938, 918]); t = np.interp(z, [446, 1100, 1900, 2060, 2286], [240, 249, 250, 232, 206]) + 6; top = np.array([B.on(h, [w], [6])[0] for h, w in zip(t, z)])
+    z = np.array([400, 446, 470, 520, 600, 720, 860, 1020, 1200, 1380, 1560, 1740, 1900, 2060, 2160, 2230, 2286]); e = np.interp(z, [400, 520, 1100, 1560, 2286], [206, 200, 197, 207, 216]); x = np.interp(z, [400, 500, 1200, 2000, 2286], [948, 948, 946, 938, 918]); t = np.interp(z, [400, 1100, 1900, 2060, 2286], [252, 249, 250, 232, 206]) + 6; top = np.array([B.on(h, [w], [6])[0] for h, w in zip(t, z)])
     R = [top, np.c_[x - 3, e + 4, z], np.c_[x, e, z], np.c_[x - 3, e - 5, z], np.c_[np.full(len(z), 860.), e - 10, z]]; n = len(z); m = Mesh(np.concatenate(R), [f for r in range(4) for i in range(n - 1) for f in ((r * n + i, r * n + i + 1, (r + 1) * n + i + 1), (r * n + i, (r + 1) * n + i + 1, (r + 1) * n + i))]); m = m if m.N[:n, 0].mean() > 0 else m.flipped(); B.put('Trim', facet(m, 24), color=(40, 41, 44))
-    P = np.array([(926, 236, 440), (946, 214, 505), (950, 190, 560), (950, 193, 1080), (950, 146, 1090), (952, 140, 600), (952, 134, 446)], float); Q = P - (14, 0, 0); k = len(P); f = [(0, 1, 6), (1, 5, 6), (1, 2, 5), (2, 3, 5), (3, 4, 5)]; m = Mesh(np.r_[P, Q], f + [(c + k, b + k, a + k) for a, b, c in f] + [q for i in range(k) for q in ((i, (i + 1) % k, (i + 1) % k + k), (i, (i + 1) % k + k, i + k))]); m = m if m.N[1, 0] > 0 else m.flipped(); B.put('Trim', facet(m, 24), color=(34, 35, 38))
-    B.put('Trim', sweep([(962, 134, 442), (960, 140, 600), (957, 146, 1092)], [(-20, -3), (12, -3), (12, 3), (-20, 3)], up=(0, 1, 0)), color=(40, 41, 44))
+    P = np.array([(950, 236, 404), (950, 214, 470), (950, 190, 540), (950, 193, 1080), (950, 146, 1090), (952, 140, 600), (952, 134, 410)], float); Q = P - (14, 0, 0); k = len(P); f = [(0, 1, 6), (1, 5, 6), (1, 2, 5), (2, 3, 5), (3, 4, 5)]; m = Mesh(np.r_[P, Q], f + [(c + k, b + k, a + k) for a, b, c in f] + [q for i in range(k) for q in ((i, (i + 1) % k, (i + 1) % k + k), (i, (i + 1) % k + k, i + k))]); m = m if m.N[1, 0] > 0 else m.flipped(); B.put('Trim', facet(m, 24), color=(34, 35, 38))
+    B.put('Trim', sweep([(962, 134, 406), (960, 140, 600), (957, 146, 1092)], [(-20, -3), (12, -3), (12, 3), (-20, 3)], up=(0, 1, 0)), color=(40, 41, 44))
+
+
+def black_foot(B):
+    """What is left of the painted arch lip below the sill belongs to the black skirt."""
+    foot = lambda m: (lambda c: (c[:, 1] < 246) & (c[:, 0] > 640) & (c[:, 2] > 340) & (c[:, 2] < 470))(m.centers())
+    for m in [B.shell] + B.parts['Body']: B.put('Trim', m.keep(foot(m)), color=(40, 41, 44))
+    B.shell = B.shell.keep(~foot(B.shell)); B.parts['Body'] = [m.keep(~foot(m)) for m in B.parts['Body']]
 
 
 def wing(B):
@@ -227,7 +248,7 @@ def wheels():
 
 def build(levels=2):
     B = Builder(cage().surface(levels, shape=shape)); D = os.path.dirname(os.path.abspath(__file__)); B.cam = {**cameras(D + '/mustero_cams.json'), **cameras(D + '/fury_interceptor_cams.json')}
-    base.undercut(B); base.door_line(B); base.arches(B); glassy = base.glasshouse(B); cheek(B); nose(B); bonnet(B); base.sides(B, ('A', LAMP_SEAM)); skirts(B); glassy.append(base.tail(B, diffuser)); wing(B); base.plates(B, (0, 482, -952), rot('x', 2) @ rot('y', 180), (0, 604, 3772), rot('x', 11))
+    base.undercut(B); base.door_line(B); flare(B); base.arches(B, ((ARCH_F, 5, 392, 532), (base.ARCH_R, 2712, 400, 520))); glassy = base.glasshouse(B); cheek(B); nose(B); bonnet(B); base.sides(B, ('A', LAMP_SEAM)); skirts(B); black_foot(B); glassy.append(base.tail(B, diffuser)); wing(B); base.plates(B, (0, 482, -952), rot('x', 2) @ rot('y', 180), (0, 604, 3772), rot('x', 11))
     h, low, g = base.wing_mirror(); B.put('Trim', join(h, low), color=GLOSS); B.put('Metal', g); base.cabin(B, glassy)
     under = Mesh([(-520, 180, -760), (520, 180, -760), (560, 190, 440), (800, 190, 440), (800, 200, 2290), (560, 210, 2290), (560, 250, 3620), (-560, 250, 3620), (-560, 210, 2290), (-800, 200, 2290), (-800, 190, 440), (-560, 190, 440)], [(0, 1, 2), (0, 2, 11), (10, 3, 4), (10, 4, 9), (8, 5, 6), (8, 6, 7)]); under = under if under.N[0, 1] < 0 else under.flipped(); B.whole['Trim_under'] = under.color(rgb(DARK))
     B.empties.update({'LightbarMount': ((0, 1384, 1700), (0, 1, 0)), 'ExhaustL': ((-652, 300, 3720), (0, 0, 1)), 'ExhaustR': ((652, 300, 3720), (0, 0, 1)), 'SpoilerMount': ((0, 1036, 3560), (0, 1, 0)), 'PushbarMount': ((0, 420, -955), (0, 0, -1))})
