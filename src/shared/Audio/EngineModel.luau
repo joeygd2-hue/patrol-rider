@@ -3,9 +3,10 @@
 	EngineModel — what one car's engine sounds like this frame (pure).
 
 	Input: drivetrain rpm, throttle, gear (and the shifting flag for the local
-	car). Output: a gain and a pitch for every loop of the profile, plus a
-	master level, the limiter state, turbo / supercharger layers and one-shot
-	events ("bark", "pop", "blowoff", "blip").
+	car). Output: a gain and a pitch for every loop of the bank, plus a master
+	level, the limiter state, turbo / supercharger layers and one-shot events
+	("bark", "pop", "bang", "blowoff", "blip"). `tune` (EngineAudio.tune) is
+	what the exhaust and the garage stages make of it.
 
 	  audio rpm    follows the drivetrain rpm (RPM_TAU); during a shift it
 	               glides to rpm x shiftDrop (upshift) or blips to
@@ -16,8 +17,11 @@
 	               the rest split on/off by load^ON_CURVE, and within each
 	               group by rpm (AudioMath.bandWeights)
 	  gains        sqrt(weight) x layer-group level (equal power)
-	  pitch        audio rpm / loop refRpm (clamped)
-	  level        rpm curve (idle..redline dB) + shift cut + re-engage bump
+	  pitch        audio rpm x profile tone / loop refRpm (clamped)
+	  level        rpm curve (idle..redline dB) + tune + shift cut + re-engage
+	               bump
+	  shots        overrun crackle after a lift, a volley at a launch, shots on
+	               the limiter; never closer together than POP_GAP
 
 	State lives in a table per car; `step` reuses its output tables (no
 	allocation per frame).
@@ -65,6 +69,9 @@ export type State = {
 	boost: number,
 	lastThrottle: number,
 	crackleTime: number,
+	shotGap: number, -- seconds until the next shot may sound
+	launchShots: number, -- volleys still to come
+	launchTime: number, -- seconds until the next one
 	random: Random,
 	-- scratch
 	refs: { [string]: { number } },
@@ -85,6 +92,9 @@ function EngineModel.new(idleRpm: number, seed: number?): State
 		boost = 0,
 		lastThrottle = 0,
 		crackleTime = 0,
+		shotGap = 0,
+		launchShots = 0,
+		launchTime = 0,
 		random = if seed then Random.new(seed) else Random.new(),
 		refs = { on = {}, off = {} },
 		weights = { on = {}, off = {} },
@@ -180,11 +190,19 @@ local function startShift(state: State, profile: EngineAudio.Profile, kind: stri
 	end
 end
 
+-- A backfire, unless the last one is too recent.
+local function shoot(state: State, event: string)
+	if state.shotGap <= 0 then
+		state.shotGap = EngineAudio.POP_GAP
+		table.insert(state.mix.events, event)
+	end
+end
+
 --[[
 	Advances one car's engine by `dt` seconds and returns its mix (the state's
 	reused table). `layers` in the caller's order; `induction` nil, "turbo" or
 	"supercharger" with `inductionLevel` 0..1. Pure (randomness from the
-	state's Random).
+	state's Random). `tune` nil = the profile as it comes (EngineAudio.tune).
 ]]
 function EngineModel.step(
 	state: State,
@@ -193,7 +211,8 @@ function EngineModel.step(
 	input: Input,
 	dt: number,
 	induction: string?,
-	inductionLevel: number?
+	inductionLevel: number?,
+	tune: EngineAudio.Tune?
 ): Mix
 	local mix = state.mix
 	local events = mix.events
@@ -202,6 +221,10 @@ function EngineModel.step(
 	local idle = math.max(input.idle, 300)
 	local redline = math.max(input.redline, idle + 500)
 	local throttle = math.clamp(input.throttle, 0, 1)
+	local bark = if tune then tune.bark else profile.bark
+	local crackle = if tune then tune.crackle else profile.crackle
+	local crackleTime = if tune then tune.crackleTime else 0.9
+	state.shotGap = math.max(0, state.shotGap - dt)
 
 	-- gear changes start a shift in the sound
 	local gear = input.gear
@@ -219,7 +242,7 @@ function EngineModel.step(
 	local targetRpm = input.rpm
 	local rpmTau = EngineAudio.RPM_TAU
 	local targetLoad = throttle
-	local levelDb = 0
+	local levelDb = if tune then tune.levelDb else 0
 	if state.shiftKind ~= "" then
 		state.shiftTime += dt
 		targetRpm = state.shiftTarget
@@ -242,11 +265,11 @@ function EngineModel.step(
 		if done then
 			if state.shiftKind == "up" then
 				state.bump = shift.bumpDb
-				if profile.bark > 0 and throttle >= shift.barkMinThrottle then
+				if bark > 0 and throttle >= shift.barkMinThrottle then
 					table.insert(events, "bark")
 				end
-			elseif throttle < 0.1 and profile.crackle > 0 then
-				state.crackleTime = EngineAudio.CRACKLE_TIME
+			elseif throttle < 0.1 and crackle > 0 then
+				state.crackleTime = crackleTime
 			end
 			state.shiftKind = ""
 		end
@@ -259,15 +282,39 @@ function EngineModel.step(
 
 	-- overrun crackle after a lift at high rpm
 	local lifted = state.lastThrottle > 0.5 and throttle < 0.1
-	if lifted and state.rpm >= redline * EngineAudio.CRACKLE_RPM_SHARE and profile.crackle > 0 then
-		state.crackleTime = EngineAudio.CRACKLE_TIME
+	if lifted and state.rpm >= redline * EngineAudio.CRACKLE_RPM_SHARE and crackle > 0 then
+		state.crackleTime = crackleTime
 	end
 	if state.crackleTime > 0 then
 		state.crackleTime -= dt
 		if throttle >= 0.1 then
 			state.crackleTime = 0
-		elseif state.random:NextNumber() < profile.crackle * dt then
-			table.insert(events, "pop")
+		elseif state.random:NextNumber() < crackle * dt then
+			shoot(state, "pop")
+		end
+	end
+
+	-- launch: a volley when the throttle is floored in first gear at low rpm
+	local launch = EngineAudio.LAUNCH
+	if
+		tune
+		and tune.launch > 0
+		and gear == 1
+		and throttle >= launch.minThrottle
+		and state.lastThrottle < launch.fromThrottle
+		and state.rpm < idle + (redline - idle) * launch.rpmShare
+	then
+		state.launchShots = tune.launch
+		state.launchTime = launch.first
+	end
+	if state.launchShots > 0 then
+		state.launchTime -= dt
+		if throttle < 0.5 then
+			state.launchShots = 0
+		elseif state.launchTime <= 0 then
+			state.launchShots -= 1
+			state.launchTime = launch.gap * (0.8 + 0.4 * state.random:NextNumber())
+			shoot(state, "bang")
 		end
 	end
 
@@ -282,7 +329,9 @@ function EngineModel.step(
 			state.boost *= 0.4
 		end
 	end
-	local boostTau = if boostTarget > state.boost then EngineAudio.TURBO.tauUp else EngineAudio.TURBO.tauDown
+	local boostTau = if boostTarget > state.boost
+		then (if tune then tune.spoolTau else EngineAudio.TURBO.tauUp)
+		else EngineAudio.TURBO.tauDown
 	state.boost += (boostTarget - state.boost) * AudioMath.approach(boostTau, dt)
 	state.lastThrottle = throttle
 
@@ -300,7 +349,8 @@ function EngineModel.step(
 	end
 
 	-- layer gains and pitches
-	local weights = EngineModel.weights(state, layers, state.rpm, state.load, idle, mix.gains)
+	local weights =
+		EngineModel.weights(state, layers, state.rpm * profile.tone, state.load, idle * profile.tone, mix.gains)
 	local idleGain = AudioMath.dbToGain(profile.idleDb)
 	local offGain = AudioMath.dbToGain(profile.offDb)
 	for index, layer in layers do
@@ -312,7 +362,7 @@ function EngineModel.step(
 		end
 		mix.gains[index] = w
 		mix.pitches[index] =
-			math.clamp(state.rpm / math.max(layer.ref, 1), EngineAudio.PITCH_MIN, EngineAudio.PITCH_MAX)
+			math.clamp(state.rpm * profile.tone / math.max(layer.ref, 1), EngineAudio.PITCH_MIN, EngineAudio.PITCH_MAX)
 	end
 	for index = #layers + 1, #mix.pitches do
 		mix.pitches[index] = nil
@@ -326,6 +376,9 @@ function EngineModel.step(
 	mix.limiter = state.shiftKind == ""
 		and input.rpm >= redline * EngineAudio.LIMITER.rpmShare
 		and throttle >= EngineAudio.LIMITER.minThrottle
+	if mix.limiter and tune and state.random:NextNumber() < tune.limiterShots * dt then
+		shoot(state, if state.random:NextNumber() < 0.3 then "bang" else "pop")
+	end
 	return mix
 end
 
