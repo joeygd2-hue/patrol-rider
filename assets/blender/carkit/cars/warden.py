@@ -59,20 +59,20 @@ def scoop(x, z, fade):
 mouth = lambda x: -446 - 24 * (x / 228) ** 2
 
 
-def bonnet_scoop(B):
-    m, d = bonnet(B, scoop); ramp = [(-20, -446)] + [(x, mouth(x)) for x in np.linspace(0, 226, 14)] + [(170, -560), (120, -690), (-20, -700)]; lo, hi, _, eh = cut(m, B.region('top', ramp), size=17)
-    top = press(hi, lambda V: d(np.where(np.abs(V[:, :1]) < 226, V + (0, 0, .5), V))); low = press(lo, lambda V: d(V - (0, 0, .5))); B.put('Body_hood', top, low)
+def bonnet_scoop(B, sculpt=scoop, finish=lambda m: m):
+    m, d = bonnet(B, sculpt); ramp = [(-20, -446)] + [(x, mouth(x)) for x in np.linspace(0, 226, 14)] + [(170, -560), (120, -690), (-20, -700)]; lo, hi, _, eh = cut(m, B.region('top', ramp), size=17)
+    top = press(hi, lambda V: d(np.where(np.abs(V[:, :1]) < 226, V + (0, 0, .5), V))); low = press(lo, lambda V: d(V - (0, 0, .5))); B.put('Body_hood', finish(top), low)
     from scipy.interpolate import LinearNDInterpolator as I
     X = np.linspace(0, 224, 15); at = lambda M, dz: I(M.V[:, [0, 2]], M.V[:, 1])(X, mouth(X) + dz); y1, y0 = at(top, 6), at(low, -6); Z = mouth(X); L = lambda *q: np.stack([np.stack([X, y, Z + dz], 1) for y, dz in q], 1)
     B.put('Body_hood', grid(L((y1, 0), (y1 - 5, -2), (np.maximum(y1 - 9, y0), 1)), toward=(0, 950, -900))); B.put('Trim', grid(L((np.maximum(y1 - 9, y0), 1), (np.maximum(y1 - 12, y0), 60)), DARK, toward=(0, 900, -430)), grid(L((y0, 0), (y0 - 4, 60)), DARK, toward=(0, 1100, -430)), grid(L((y0 - 4, 48), (y1, 48)), (5, 5, 6), toward=(0, 950, -900)))
     B.keep('Trim', comb(grid(L((y0 - 3, 20), (y1 - 6, 20)), toward=(0, 950, -900)), 32, 4, 8, squash=.5))
 
 
-def rear(B):
+def rear(B, finish=lambda m: m):
     """Bumper with plate hollow and side slots, dark valance with two round tips, boot spoiler."""
     q = ref(PLATE, 10); f = lambda V: hollow(V[:, 0], V[:, 1]); B.recess(B.region('rear', q), B.zone((0, 0, 1), .3, (-1, 500, 430, 720, 3900, 4300)), f, size=20, fine=11)
     sz = B.zone((.8, 0, .6), .1, (560, 1000, 400, 720, 3700, 4110)); R = B.cam['R']; B.recess(B.region('R', ref(SLOT, 2)), sz, lambda V: 42 * step((R(V)[:, 0] - 337) / 108) ** .8, size=18, fine=13); a, _ = B.opening(B.region('R', ref(VENT, 1.5)), sz, 16, size=16, wall_color=DARK); B.keep('Trim', comb(a.inset(8), 28, 4, 8, axes=(2, 1), squash=.6)); B.put('Trim', a.inset(15), color=(5, 5, 6))
-    c = (531, 322); valance(B, 'R', VALANCE, c)
+    c = (531, 322); valance(B, 'R', VALANCE, c, finish=finish)
     M = rot('y', -90); tip = lathe([(230, 44), (10, 44), (2, 46), (0, 49), (3, 52), (12, 52), (230, 51)], 26); tip = facet(tip, 40).transform(rot('y', 90)); hol = lathe([(0, 45), (0, .5)], 26).transform(M); hol = hol if hol.N[:, 2].mean() > 0 else hol.flipped(); B.put('Metal', tip.moved((c[0], 316, 4050 - tip.V[:, 2].max())), color=(186, 188, 193)); B.put('Trim', hol.moved((c[0], 316, 3990 - hol.V[:, 2].max())), color=(4, 4, 4))
     x = np.array(DECK)[:, 0]; ducktail(B, DECK, np.interp(x, [0, 337, 410, 440, 540, 625, 669, 700, 714, 724, 731], [1154, 1149, 1151, 1158, 1146, 1130, 1118, 1105, 1094, 1081, 1066]), np.interp(x, [0, 230, 440, 540, 625, 669, 700, 714, 724, 731], [1112, 1110, 1102, 1093, 1081, 1068, 1061, 1059, 1060, 1063]))
 
