@@ -183,17 +183,14 @@ local function carLamps(model: Model, spec: Pieces.CarSpec): { Lamp }?
 		for _, name in { "IndicatorL", "IndicatorR" } do
 			local p = model:FindFirstChild(name)
 			if p and p:IsA("BasePart") then
-				table.insert(
-					lamps,
-					{
-						part = p,
-						on = AMBER,
-						onMaterial = Enum.Material.Neon,
-						off = p.Color,
-						offMaterial = p.Material,
-						phase = 0,
-					}
-				)
+				table.insert(lamps, {
+					part = p,
+					on = AMBER,
+					onMaterial = Enum.Material.Neon,
+					off = p.Color,
+					offMaterial = p.Material,
+					phase = 0,
+				})
 			end
 		end
 	end

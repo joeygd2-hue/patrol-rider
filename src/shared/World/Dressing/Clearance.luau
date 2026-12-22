@@ -82,13 +82,26 @@ function Clearance.new(plan: Plan): Clearance
 			end
 		end
 	end
+	-- Every cell whose centre lies within radius + half a cell diagonal of a
+	-- segment (conservative: a cell touched by the band is always marked).
+	local slack = cell * 0.7072
 	local function markLine(points: { Vector3 }, radius: number, bit: number)
+		local reach = radius + slack
 		for index = 2, #points do
 			local a, b = points[index - 1], points[index]
-			local steps = math.max(1, math.ceil((b - a).Magnitude / (cell * 0.5)))
-			for step = 0, steps do
-				local p = a + (b - a) * (step / steps)
-				markBox(p.X - radius, p.X + radius, p.Z - radius, p.Z + radius, bit)
+			local ax, az, dx, dz = a.X, a.Z, b.X - a.X, b.Z - a.Z
+			local lengthSq = dx * dx + dz * dz
+			for cx = math.floor((math.min(a.X, b.X) - radius) / cell), math.floor((math.max(a.X, b.X) + radius) / cell) do
+				local px = (cx + 0.5) * cell
+				for cz = math.floor((math.min(a.Z, b.Z) - radius) / cell), math.floor((math.max(a.Z, b.Z) + radius) / cell) do
+					local pz = (cz + 0.5) * cell
+					local u = if lengthSq > 0 then math.clamp(((px - ax) * dx + (pz - az) * dz) / lengthSq, 0, 1) else 0
+					local ex, ez = px - (ax + dx * u), pz - (az + dz * u)
+					if ex * ex + ez * ez <= reach * reach then
+						local k = key(cx, cz)
+						bits[k] = bit32.bor(bits[k] or 0, bit)
+					end
+				end
 			end
 		end
 	end
