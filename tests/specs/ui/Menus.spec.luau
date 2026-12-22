@@ -20,6 +20,7 @@ return function(t)
 		"MinimapController",
 		"GarageUiController",
 		"SettingsUiController",
+		"DailyUiController",
 		"MenuController",
 	}
 

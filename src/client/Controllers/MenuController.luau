@@ -54,6 +54,7 @@ local Theme = require(UI.Theme)
 local ActivityUiController = require(script.Parent.ActivityUiController)
 local AudioController = require(script.Parent.AudioController)
 local DispatchUiController = require(script.Parent.DispatchUiController)
+local DailyUiController = require(script.Parent.DailyUiController)
 local GarageUiController = require(script.Parent.GarageUiController)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
@@ -287,7 +288,7 @@ local function apply()
 	end
 	local visible = state ~= "hidden"
 	screen.Enabled = visible
-	backdrop.Enabled = state == "main" or state == "pause" or state == "career"
+	backdrop.Enabled = state == "main" or state == "pause" or state == "career" or state == "daily"
 	view.frame.Visible = state == "main" or state == "pause"
 	local page = career
 	if page then
@@ -341,6 +342,12 @@ local function openCareer()
 	end
 	local page = career
 	selectButton(if page then page.back else nil)
+end
+
+local function openDaily()
+	state = "daily"
+	apply()
+	DailyUiController.open(backToMenu)
 end
 
 local function openGarage()
@@ -458,7 +465,7 @@ function MenuController.Start(_self: any)
 	view.buttons.Resume.Activated:Connect(MenuController.close)
 	view.buttons.Garage.Activated:Connect(openGarage)
 	view.buttons.Career.Activated:Connect(openCareer)
-	view.buttons.Daily.Activated:Connect(openCareer)
+	view.buttons.Daily.Activated:Connect(openDaily)
 	view.buttons.Settings.Activated:Connect(openSettings)
 	view.buttons.Modes.Activated:Connect(openModes)
 	view.buttons.Squad.Activated:Connect(openSquad)
@@ -496,7 +503,9 @@ function MenuController.Start(_self: any)
 			or state == "settings"
 			or state == "modes"
 			or state == "squad"
+			or state == "daily"
 		then
+			DailyUiController.close()
 			GarageUiController.close()
 			SettingsUiController.close()
 			ActivityUiController.closeModes()

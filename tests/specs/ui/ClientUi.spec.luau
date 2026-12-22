@@ -16,6 +16,8 @@ return function(t)
 		"MenuBackdrop",
 		"Garage",
 		"Settings",
+		"Daily",
+		"Map",
 		"TouchControls",
 	}
 
