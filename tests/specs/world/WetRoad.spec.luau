@@ -28,8 +28,10 @@ return function(t)
 			expect(math.floor(paint.R * 255 + 0.5)).toBe(200)
 			expect(Environment.streakTransparency(0, 1)).toBe(1)
 			expect(Environment.streakTransparency(0.04, 1)).toBe(1)
-			expect(Environment.streakTransparency(1, 1)).toBeNear(0.55, 1e-9)
-			expect(Environment.streakTransparency(0.5, 1)).toBeNear(1 - 0.225, 1e-9)
+			-- transparency 1 - streakStrength x wetness x strength
+			local strength = WorldConfig.Wet.streakStrength
+			expect(Environment.streakTransparency(1, 1)).toBeNear(1 - strength, 1e-9)
+			expect(Environment.streakTransparency(0.5, 1)).toBeNear(1 - strength / 2, 1e-9)
 			expect(Color3).toBeTruthy()
 		end)
 	end)
@@ -157,7 +159,7 @@ return function(t)
 				expect(streak.CanQuery).toBe(false)
 				expect(streak.Parent).toBe(camera)
 				if streak.Transparency < 1 then
-					expect(streak.Transparency).toBeNear(0.55, 1e-3)
+					expect(streak.Transparency).toBeNear(1 - WorldConfig.Wet.streakStrength, 1e-3)
 					local p = streak.CFrame.Position
 					expect(p.Y).toBeNear(1.03, 1e-3) -- lies on the road
 					-- points at the camera: its long axis runs from the lamp's foot toward (0, 0)

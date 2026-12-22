@@ -113,8 +113,11 @@ WorldConfig.Tags = {
 -- time; a pool of `streaks` reflection streaks (fewer on graphicsLow) under
 -- the nearest lit lamps / WetReflect parts ahead of the camera within
 -- `streakRange`, transparency 1 - strength x wetness.
+-- Studio 2026-12-22 (shot 04): the road did not read wet at night ->
+-- `streakStrength` 0.45 -> 0.65 (streak transparency 0.35 at full wetness).
+-- Streaks too bright / glowing bars -> lower it; no reflections -> raise.
 WorldConfig.Wet = {
-	roadFactor = 0.58, -- (52,54,58) -> (30,31,34)
+	roadFactor = 0.58, -- dry Colors.Asphalt x 0.58 (wet asphalt is darker)
 	markingFactor = 0.9, -- (222,222,214) -> (200,200,193)
 	steps = 4,
 	restylePerFrame = 400,
@@ -123,7 +126,7 @@ WorldConfig.Wet = {
 	streakHz = 20,
 	lowStreakHz = 10,
 	streakRange = 250,
-	streakStrength = 0.45,
+	streakStrength = 0.65,
 	minWetness = 0.05,
 	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
 }
@@ -584,9 +587,12 @@ WorldConfig.NightLook = {
 	gradeTint = Color3.fromRGB(255, 238, 205),
 	-- Ground off the road at night (grass tiles and Terrain grass, client
 	-- only): darker than the washed road so the carriageway leads the eye,
-	-- never black. ground glows olive / brighter than the road -> darken;
-	-- ground pure black -> lighten.
-	groundNight = Color3.fromRGB(40, 54, 36),
+	-- never black. Kept in the albedo midtones (>= ~50 sRGB, darker than
+	-- charcoal is not a real surface: Physically Based / Filament digests;
+	-- the Level Design Book: let light make the dark, not dark textures).
+	-- ground glows olive / brighter than the road -> darken a little;
+	-- ground pure black or murky in the headlights -> lighten.
+	groundNight = Color3.fromRGB(56, 68, 44),
 }
 
 -- Asphalt grain (owner target 6; reference: high-contrast speckle visible at
@@ -594,6 +600,14 @@ WorldConfig.NightLook = {
 -- face of the RoadSurface parts nearest the camera (client only).
 -- `texture` is a built-in file (look UNVERIFIED in the engine); the local
 -- session may swap in an uploaded asphalt texture id (owner approved uploads).
+-- Uploaded asphalt (assets/textures/road, AssetRegistry.Images keys in
+-- `asphalt`): once `asphalt.dry` has an id, one overlay of that texture
+-- replaces the noise layers (`asphalt.wet` from `wetFrom` wetness, the dry
+-- id when no wet id exists); once the MaterialVariants of RoadMaterial exist
+-- no overlay is drawn (the variant carries colour, normal and roughness).
+-- Wet road, noise layers: the light speckle fades to `wetSpeckle` (water
+-- fills the grain). Uploaded texture too strong / tiled -> raise
+-- `asphalt.transparency` / `asphalt.studsPerTile`.
 -- Studio symptoms -> values:
 --   no grain visible from the chase camera -> lower layer `transparency`,
 --     or raise the light layer's `color` toward white;
@@ -615,6 +629,15 @@ WorldConfig.RoadGrain = {
 	maxSurfaces = 40,
 	lowMaxSurfaces = 12, -- graphicsLow, first layer only
 	interval = 0.5, -- seconds between re-evaluations
+	asphalt = {
+		dry = "asphalt_color", -- AssetRegistry.Images key (file name without .png)
+		wet = "asphalt_wet_color",
+		studsPerTile = 24, -- assets/textures/NOTES.md (16 for a coarser grain)
+		transparency = 0.2,
+		color = Color3.fromRGB(255, 255, 255), -- Texture.Color3 multiplies
+	},
+	wetFrom = 0.35, -- Workspace Wetness at which the wet look starts
+	wetSpeckle = 0.85, -- light speckle layer transparency on a wet road
 }
 
 -- Roadside rhythm (owner target 5: a tree, post, barrier panel or structure
@@ -631,6 +654,68 @@ WorldConfig.Roadside = {
 	noiseWallPostEvery = 20, -- studs between noise-wall posts (urban stretches)
 	noiseWallPostSize = Vector3.new(0.7, 0, 0.7), -- height = wall height + 0.6
 	noiseWallPostColor = Color3.fromRGB(62, 68, 66),
+}
+
+-- Rain where the light is (Studio 2026-12-22 shot 04: rain could not be
+-- seen from the chase camera at night). The engine's lighting of particles
+-- is not relied on: self-lit streak emitters (LightInfluence 0, Brightness)
+-- sit where light falls at night, one box in the local car's headlight pool
+-- (VehicleLooks.Lights.head, ~5 to ~45 studs ahead of the nose) and one
+-- under each of the `lamp.count` nearest street lamps ahead of the camera,
+-- sized so the streaks end at the road. Night + rain only; rates scale with
+-- the rain amount, like the camera rain. Symptoms -> values:
+--   no rain in the headlight pool -> raise `head.brightness` or `head.rate`,
+--     lower `head.transparency`; rain patch behind / beyond the pool ->
+--     `head.ahead` (studs from the car centre to the box centre);
+--   pool rain looks like snow or glitter -> lower `head.brightness`, make
+--     `squash` more negative (longer, thinner streaks);
+--   no rain cone under the lamps -> raise `lamp.brightness` or `lamp.count`;
+--   lamp rain too orange / too white -> it takes the lamp kind's light colour
+--     (Lights.kinds), scaled by `lamp.brightness`.
+WorldConfig.LitRain = {
+	head = {
+		ahead = 32, -- car centre to box centre (nose ~9 + half the ~45-stud pool)
+		lead = 0.08, -- seconds of car velocity added (streaks live ~0.15 s)
+		box = Vector3.new(16, 1, 36), -- width x length of the emitting box
+		height = 9, -- studs above the car pivot where the streaks start
+		speed = NumberRange.new(60, 70),
+		rate = 400, -- per second at full rain (engine cap 400)
+		lowRate = 120, -- graphicsLow
+		brightness = 2.2,
+		color = Color3.fromRGB(255, 244, 226), -- VehicleLooks.Lights.head.color
+	},
+	lamp = {
+		count = 4,
+		lowCount = 1, -- graphicsLow
+		range = 220, -- studs from the camera
+		box = Vector3.new(18, 1, 18),
+		speed = NumberRange.new(55, 65),
+		rate = 160,
+		brightness = 1.8,
+		interval = 0.25, -- seconds between choosing the lamps
+	},
+	size = 0.12, -- streak width (studs)
+	squash = -3, -- negative = longer along the velocity (VelocityParallel)
+	transparency = 0.3,
+	lightEmission = 0.7,
+}
+
+-- Uploaded PBR asphalt (assets/textures/road: asphalt_* and asphalt_wet_*).
+-- MaterialVariant map properties cannot be written by game scripts, so the
+-- two variants are authored in default.project.json under MaterialService
+-- (BaseMaterial Asphalt, StudsPerTile 24, MaterialPattern Organic, maps from
+-- AssetRegistry.Images) once the textures are uploaded. When the `dry`
+-- variant exists, the client overrides the Asphalt material with it
+-- (MaterialService:SetBaseMaterialOverride) and switches to `wet` (glossy,
+-- puddles) from `wetFrom` Workspace Wetness. Without them nothing changes
+-- (plain Asphalt + RoadGrain overlays). Road not glossy when wet -> lower
+-- `wetFrom` (or the wet roughness map); wet look flickers on and off at the
+-- end of rain -> lower `dryBelow` (hysteresis).
+WorldConfig.RoadMaterial = {
+	dry = "PatrolAsphalt",
+	wet = "PatrolAsphaltWet",
+	wetFrom = 0.35,
+	dryBelow = 0.25,
 }
 
 return WorldConfig

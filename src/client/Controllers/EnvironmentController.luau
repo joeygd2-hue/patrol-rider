@@ -13,7 +13,12 @@
 	    (the night key is the warm sodium wash, WorldConfig.NightLook), with
 	    tunnel eye adaptation, water colour, stars and wind;
 	  * Rain: streak emitters led ahead of the camera, splashes by wetness;
-	  * RoadGrain: asphalt grain overlays on the nearest road surfaces.
+	  * LitRain: at night, self-lit rain in the car's headlight pool and
+	    under the nearest street lamps;
+	  * RoadGrain: asphalt grain overlays on the nearest road surfaces
+	    (uploaded asphalt texture when its id exists, wet variant when wet);
+	  * RoadMaterial: the uploaded asphalt MaterialVariants (dry / wet) when
+	    the project provides them.
 
 	Honours the `graphicsLow` setting. Tolerates streaming: tagged instances
 	are tracked through CollectionService signals and may appear or vanish
@@ -33,11 +38,14 @@ local Trove = require(Shared.Core.Trove)
 local WorldConfig = require(Shared.Config.WorldConfig)
 
 local ProfileController = require(script.Parent.ProfileController)
+local VehicleController = require(script.Parent.VehicleController)
 local Modules = script.Parent:WaitForChild("Environment")
 local Lamps = require(Modules:WaitForChild("Lamps"))
+local LitRain = require(Modules:WaitForChild("LitRain"))
 local NightDressing = require(Modules:WaitForChild("NightDressing"))
 local Rain = require(Modules:WaitForChild("Rain"))
 local RoadGrain = require(Modules:WaitForChild("RoadGrain"))
+local RoadMaterial = require(Modules:WaitForChild("RoadMaterial"))
 local Signals = require(Modules:WaitForChild("Signals"))
 local Sky = require(Modules:WaitForChild("Sky"))
 
@@ -98,12 +106,25 @@ function EnvironmentController.update(now: number, dt: number)
 		Lamps.cull(cameraPosition(), lowGraphics)
 	end
 
+	local wetValue = workspace:GetAttribute("Wetness")
+	local wetness = if typeof(wetValue) == "number" then wetValue else 0
 	NightDressing.update(now, dt)
-	RoadGrain.update(cameraPosition(), dt, lowGraphics)
+	RoadGrain.update(cameraPosition(), dt, lowGraphics, wetness, RoadMaterial.active())
 
 	if weatherTimer >= 0.1 then
 		local look = Sky.update(now, weatherTimer)
 		Rain.update(look, weatherTimer, lowGraphics, trove)
+		LitRain.update(
+			look.rain,
+			look.wind,
+			weatherTimer,
+			lowGraphics,
+			night == true,
+			Lamps.all() :: any,
+			VehicleController.getModel(),
+			trove
+		)
+		RoadMaterial.update(wetness)
 		weatherTimer = 0
 	end
 end

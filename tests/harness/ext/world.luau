@@ -73,6 +73,28 @@ return {
 					return list
 				end,
 			})
+			-- MaterialService base-material overrides (name per material),
+			-- recorded so specs can assert them.
+			local overrides = setmetatable({}, { __mode = "k" })
+			local function overridesOf(service: any): { [string]: string }
+				local found = overrides[service]
+				if not found then
+					found = {}
+					overrides[service] = found
+				end
+				return found
+			end
+			ctx.defineMethods("MaterialService", {
+				SetBaseMaterialOverride = function(service: any, material: any, name: string)
+					if typeof(material) ~= "EnumItem" or type(name) ~= "string" then
+						error("SetBaseMaterialOverride expects (Enum.Material, string)", 2)
+					end
+					overridesOf(service)[material.Name] = name
+				end,
+				GetBaseMaterialOverride = function(service: any, material: any): string
+					return overridesOf(service)[material.Name] or material.Name
+				end,
+			})
 		end)
 	end,
 }

@@ -315,4 +315,271 @@ return function(t)
 			expect(lighting.Ambient.G).toBeNear(Controller.getLighting().ambient.G, 0.01)
 		end)
 	end)
+
+	t.describe("light hierarchy", function()
+		local function linear(c)
+			return if c <= 0.04045 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+		end
+
+		t.it("keeps the car's own lights the strongest light on the road (offline model)", function()
+			local VehicleLooks = env.require("ReplicatedStorage/Shared/Config/VehicleLooks")
+			local L = VehicleLooks.Lights
+			local wash = WorldConfig.NightLook.outdoorAmbient
+			-- the wash's strongest channel, linear (same exposure for every light)
+			local washLevel = math.max(linear(wash.R), linear(wash.G), linear(wash.B))
+			-- a SpotLight halfway along its range, falloff modelled as (1 - d/r)^2
+			local headLevel = L.head.low.brightness * 0.25
+			local strongestLamp = 0
+			for _, kind in WorldConfig.Lights.kinds do
+				strongestLamp = math.max(strongestLamp, kind.brightness)
+			end
+			print(
+				string.format(
+					"light hierarchy (offline model): wash %.2f, low beam at half range %.2f, lamp (full) %.2f, tail %.1f",
+					washLevel,
+					headLevel,
+					strongestLamp,
+					L.tail.brightness
+				)
+			)
+			expect(headLevel).toBeGreaterOrEqual(2 * washLevel)
+			expect(L.head.low.brightness).toBeGreaterOrEqual(3 * strongestLamp)
+			expect(L.tail.brightness).toBeGreaterOrEqual(3 * strongestLamp)
+		end)
+
+		t.it("never sets Ambient above OutdoorAmbient in any lighting key", function()
+			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+			for _, key in Environment.KEYS do
+				local p = key.p
+				for _, channel in { "R", "G", "B" } do
+					if p.ambient[channel] > p.outdoor[channel] + 1e-6 then
+						error(`key {key.name} at {key.t}: Ambient.{channel} above OutdoorAmbient`)
+					end
+				end
+			end
+			local NL = WorldConfig.NightLook
+			expect(NL.tunnelAmbient.G).toBeLessOrEqual(NL.outdoorAmbient.G)
+		end)
+
+		t.it("keeps night ground and road albedo in the midtones (>= 50 sRGB on the brightest channel)", function()
+			local function brightest(c)
+				return math.max(c.R, c.G, c.B) * 255
+			end
+			expect(brightest(WorldConfig.NightLook.groundNight)).toBeGreaterOrEqual(50)
+			expect(brightest(WorldConfig.Colors.Asphalt)).toBeGreaterOrEqual(50)
+		end)
+	end)
+
+	t.describe("rain in the light", function()
+		local LitRain, owner, lamps
+
+		local function setup()
+			LitRain = env.require(CONTROLLERS .. "Environment/LitRain")
+			owner = {
+				Add = function(_self, item)
+					return item
+				end,
+			}
+			-- camera at the origin looking down -Z
+			env.workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(0, 10, 0), Vector3.new(0, 10, -100))
+			lamps = {}
+			for index, z in { -40, -90, -140, -190, -260, 30, -60 } do
+				local x = if index == 7 then 30 else 0
+				table.insert(lamps, { position = Vector3.new(x, 26, z), roadY = 0, kind = "sodium" })
+			end
+		end
+
+		local function car(position, look)
+			local model = Instance.new("Model")
+			local root = Instance.new("Part")
+			root.Size = Vector3.new(6, 4, 18)
+			root.CFrame = CFrame.lookAt(position, position + look)
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.Parent = model
+			model.PrimaryPart = root
+			model.Parent = env.workspace
+			return model
+		end
+
+		local function emitter(name)
+			local part = env.workspace:FindFirstChild(name)
+			return part and part:FindFirstChildWhichIsA("ParticleEmitter")
+		end
+
+		t.it("puts self-lit streaks in the headlight pool, ending at the road", function()
+			setup()
+			local H = WorldConfig.LitRain.head
+			local model = car(Vector3.new(0, 2, 0), Vector3.new(0, 0, -1))
+			LitRain.update(1, Vector3.zero, 0.1, false, true, lamps, model, owner)
+			local e = emitter("LocalRainLit")
+			expect(e).toBeTruthy()
+			expect(e.Rate).toBe(H.rate)
+			expect(e.LightInfluence).toBe(0)
+			expect(e.Brightness).toBeNear(H.brightness, 1e-4)
+			local part = env.workspace:FindFirstChild("LocalRainLit")
+			-- ahead of the nose, inside the headlight pool (VehicleLooks low beam range)
+			local VehicleLooks = env.require("ReplicatedStorage/Shared/Config/VehicleLooks")
+			local ahead = -part.CFrame.Position.Z
+			expect(ahead - H.box.Z / 2).toBeGreaterOrEqual(VehicleLooks.Camera.reference.length / 2 - 2)
+			expect(ahead + H.box.Z / 2).toBeLessOrEqual(
+				VehicleLooks.Camera.reference.length / 2 + VehicleLooks.Lights.head.low.range + 2
+			)
+			-- streaks fall from the box to about the road (car pivot - ~1)
+			local fall = part.CFrame.Position.Y - 1
+			expect(e.Lifetime.Max * e.Speed.Min).toBeNear(fall, 0.5)
+			expect(e.Squash.Keypoints[1].Value).toBeLessThan(0)
+			print(
+				string.format(
+					"lit rain: headlight box %.0f-%.0f studs ahead of the car centre, %d streaks/s, ~%.0f live",
+					ahead - H.box.Z / 2,
+					ahead + H.box.Z / 2,
+					e.Rate,
+					e.Rate * (e.Lifetime.Min + e.Lifetime.Max) / 2
+				)
+			)
+		end)
+
+		t.it("rains under the nearest lamps ahead, in the lamp colour, sized from the lamp height", function()
+			setup()
+			local P = WorldConfig.LitRain.lamp
+			LitRain.update(0.5, Vector3.new(3, 0, 0), 1, false, true, lamps, nil, owner)
+			local head, lampCount = LitRain.active()
+			expect(head).toBe(false) -- no car, no headlight pool
+			expect(lampCount).toBe(P.count)
+			local zs = {}
+			for _, part in env.workspace:GetChildren() do
+				if part.Name == "LampRain" then
+					local e = part:FindFirstChildWhichIsA("ParticleEmitter")
+					if e.Rate > 0 then
+						table.insert(zs, part.CFrame.Position.Z)
+						expect(e.Rate).toBe(math.floor(0.5 * P.rate))
+						expect(e.LightInfluence).toBe(0)
+						expect(e.Color.Keypoints[1].Value).toEqual(WorldConfig.Lights.kinds.sodium.light)
+						-- from just under the lens to the road
+						expect(e.Lifetime.Max * e.Speed.Min).toBeNear(part.CFrame.Position.Y - 0, 0.5)
+					end
+				end
+			end
+			table.sort(zs, function(a, b)
+				return a > b
+			end)
+			-- nearest four not behind the camera: -40, -60 (off to the side), -90, -140
+			expect(zs).toEqual({ -40, -60, -90, -140 })
+		end)
+
+		t.it("stays off by day, follows graphicsLow, and stops when the rain stops", function()
+			setup()
+			local model = car(Vector3.new(0, 2, 0), Vector3.new(0, 0, -1))
+			LitRain.update(1, Vector3.zero, 1, false, false, lamps, model, owner)
+			local head, lampCount = LitRain.active()
+			expect(head).toBe(false)
+			expect(lampCount).toBe(0)
+			LitRain.update(1, Vector3.zero, 1, true, true, lamps, model, owner)
+			head, lampCount = LitRain.active()
+			expect(head).toBe(true)
+			expect(lampCount).toBe(WorldConfig.LitRain.lamp.lowCount)
+			expect(emitter("LocalRainLit").Rate).toBe(WorldConfig.LitRain.head.lowRate)
+			LitRain.update(0, Vector3.zero, 0.1, false, true, lamps, model, owner)
+			head, lampCount = LitRain.active()
+			expect(head).toBe(false)
+			expect(lampCount).toBe(0)
+		end)
+
+		t.it("runs from the controller at night in rain without errors", function()
+			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+			env.workspace:SetAttribute("Weather", "rain")
+			env.workspace:SetAttribute("Wetness", 1)
+			Controller:Init()
+			Controller:Start()
+			for step = 1, 30 do
+				Controller.update(Environment.serverTimeFor(23) + step * 0.1, 0.5)
+			end
+			expect(env.workspace:FindFirstChild("LocalRain")).toBeTruthy()
+			expect(env.errors()).toEqual({})
+		end)
+	end)
+
+	t.describe("uploaded asphalt", function()
+		local AssetRegistry, RoadGrain, RoadMaterial, MaterialService
+
+		local function setup()
+			AssetRegistry = env.require("ReplicatedStorage/Shared/Config/AssetRegistry")
+			RoadGrain = env.require(CONTROLLERS .. "Environment/RoadGrain")
+			RoadMaterial = env.require(CONTROLLERS .. "Environment/RoadMaterial")
+			MaterialService = env.game:GetService("MaterialService")
+		end
+
+		t.it("falls back to the noise layers without ids, and fades the speckle when wet", function()
+			setup()
+			local G = WorldConfig.RoadGrain
+			local dry = RoadGrain.layersFor(0, false, false)
+			expect(#dry).toBe(#G.layers)
+			expect(dry[1].texture).toBe(G.texture)
+			expect(dry[1].transparency).toBe(G.layers[1].transparency)
+			local wet = RoadGrain.layersFor(1, false, false)
+			expect(wet[1].transparency).toBe(G.wetSpeckle)
+			expect(wet[2].transparency).toBe(G.layers[2].transparency)
+			expect(#RoadGrain.layersFor(0, true, false)).toBe(1)
+		end)
+
+		t.it("uses the uploaded asphalt texture when its id exists, with the dry/wet switch", function()
+			setup()
+			local G = WorldConfig.RoadGrain
+			AssetRegistry.Images[G.asphalt.dry] = "rbxassetid://1001"
+			local dry = RoadGrain.layersFor(0, false, false)
+			expect(#dry).toBe(1)
+			expect(dry[1].texture).toBe("rbxassetid://1001")
+			expect(dry[1].studsPerTile).toBe(24)
+			-- wet without a wet id keeps the dry texture
+			expect(RoadGrain.layersFor(1, false, false)[1].texture).toBe("rbxassetid://1001")
+			AssetRegistry.Images[G.asphalt.wet] = "rbxassetid://1002"
+			expect(RoadGrain.layersFor(1, false, false)[1].texture).toBe("rbxassetid://1002")
+			expect(RoadGrain.layersFor(G.wetFrom - 0.01, false, false)[1].texture).toBe("rbxassetid://1001")
+			-- on the road parts through the controller
+			local part = road(0)
+			env.workspace.CurrentCamera.CFrame = CFrame.new(0, 6, 0)
+			Controller:Init()
+			Controller:Start()
+			Controller.update(0, 0.6)
+			local textures = grainOf(part)
+			expect(#textures).toBe(1)
+			expect(textures[1].Texture).toBe("rbxassetid://1001")
+			env.workspace:SetAttribute("Wetness", 1)
+			Controller.update(1, 0.6)
+			textures = grainOf(part)
+			expect(#textures).toBe(1)
+			expect(textures[1].Texture).toBe("rbxassetid://1002")
+			expect(env.errors()).toEqual({})
+		end)
+
+		t.it("switches the Asphalt override between the dry and wet MaterialVariants only when they exist", function()
+			setup()
+			local M = WorldConfig.RoadMaterial
+			local Asphalt = Enum.Material.Asphalt
+			RoadMaterial.update(1)
+			expect(RoadMaterial.active()).toBe(false)
+			expect(MaterialService:GetBaseMaterialOverride(Asphalt)).toBe("Asphalt")
+			local dry = Instance.new("MaterialVariant")
+			dry.Name = M.dry
+			dry.BaseMaterial = Asphalt
+			dry.Parent = MaterialService
+			RoadMaterial.update(1) -- no wet variant: stays dry
+			expect(RoadMaterial.active()).toBe(true)
+			expect(MaterialService:GetBaseMaterialOverride(Asphalt)).toBe(M.dry)
+			local wet = Instance.new("MaterialVariant")
+			wet.Name = M.wet
+			wet.BaseMaterial = Asphalt
+			wet.Parent = MaterialService
+			RoadMaterial.update(0)
+			expect(MaterialService:GetBaseMaterialOverride(Asphalt)).toBe(M.dry)
+			RoadMaterial.update(M.wetFrom)
+			expect(MaterialService:GetBaseMaterialOverride(Asphalt)).toBe(M.wet)
+			RoadMaterial.update((M.wetFrom + M.dryBelow) / 2) -- hysteresis: stays wet
+			expect(MaterialService:GetBaseMaterialOverride(Asphalt)).toBe(M.wet)
+			RoadMaterial.update(M.dryBelow - 0.01)
+			expect(MaterialService:GetBaseMaterialOverride(Asphalt)).toBe(M.dry)
+			-- with the variant in use the grain draws no overlays
+			expect(#RoadGrain.layersFor(0, false, true)).toBe(0)
+		end)
+	end)
 end
