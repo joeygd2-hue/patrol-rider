@@ -67,6 +67,9 @@ end
 	  manual     manual gearbox
 	  abs, tcs, stability, steerAssist   assist overrides (nil = spec default)
 	  spec       a ChassisSpec to use instead of the catalog one
+	  scene      a RoadScene (tests/sim/RoadScene): boxes with exact shape casts
+	             instead of the analytic ground
+	  x, z       start position (default 0, 0)
 ]]
 function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?)
 	local opts = options or {}
@@ -82,7 +85,14 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 	local height = bodySpec.height - bodySpec.rideHeight
 	local length = bodySpec.length
 	local gravity = opts.gravity or VehicleRig.GRAVITY
+	local scene = opts.scene
 	local ground = makeGround(opts.ground)
+	if scene then
+		ground = function(x: number, z: number): (number, number, number, number)
+			return scene:ground(x, z, opts.above)
+		end
+	end
+	local startX, startZ = opts.x or 0, opts.z or 0
 
 	local body = RigidBody.new({
 		width = width,
@@ -93,7 +103,7 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 	})
 	-- Sit the body on the ground at ride height, aligned with the surface:
 	-- up = surface normal, back = the heading's back vector projected on it.
-	local groundHeight, nx, ny, nz = ground(0, 0)
+	local groundHeight, nx, ny, nz = ground(startX, startZ)
 	local heading = opts.heading or 0
 	local bx, by, bz = math.sin(heading), 0, math.cos(heading)
 	local along = bx * nx + by * ny + bz * nz
@@ -106,7 +116,7 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 	body.r01, body.r11, body.r21 = nx, ny, nz
 	body.r02, body.r12, body.r22 = bx, by, bz
 	local rest = geometry.comHeight + (opts.drop or 0)
-	body.px, body.py, body.pz = nx * rest, groundHeight + ny * rest, nz * rest
+	body.px, body.py, body.pz = startX + nx * rest, groundHeight + ny * rest, startZ + nz * rest
 
 	local contacts = {}
 	for index = 1, 4 do
@@ -121,6 +131,7 @@ function VehicleRig.new(env: any, vehicleId: string, options: { [string]: any }?
 		state = ChassisSim.newState(spec),
 		body = body,
 		ground = ground,
+		scene = scene,
 		grip = opts.ground and opts.ground.grip or 1,
 		contacts = contacts,
 		fps = opts.fps or 60,
@@ -156,6 +167,7 @@ function VehicleRig:cast()
 	local geometry = self.spec.geometry
 	local ground = self.ground
 	local castUp, castLength = geometry.castUp, geometry.castLength
+	local scene = self.scene
 	-- cast direction: body down
 	local ux, uy, uz = -body.r01, -body.r11, -body.r21
 	for index = 1, 4 do
@@ -166,6 +178,15 @@ function VehicleRig:cast()
 		local radius = geometry.radius[index]
 		local contact = self.contacts[index]
 		contact.hit = false
+		if scene then
+			local hit, distance, nx, ny, nz =
+				scene:cast(ox, oy, oz, ux * castLength, uy * castLength, uz * castLength, radius)
+			contact.hit = hit
+			contact.distance = distance
+			contact.nx, contact.ny, contact.nz = nx, ny, nz
+			contact.grip = scene.grip
+			continue
+		end
 		-- two passes: refine the tangent plane at the predicted contact
 		local sx, sz = ox, oz
 		for _ = 1, 2 do
