@@ -15,14 +15,17 @@ from surf import Mesh, facet, join, norm  # noqa: E402
 MM = 280.0
 # car: the police pack. drop: boxes ((x0, x1), (y0, y1), (z0, z1)) in mm, z from the middle of the wheelbase, nose at -z;
 # a loose piece of trim or metal whose middle lies in one is left out. wheel: another car's rim.
+# fine: factor on ERROR, body: the same for the painted parts only. police: a parked patrol car, keeps its equipment and its doors as a part of their own (white in the game).
 CIVS = {
     'sedan': dict(car='sentinel_pi', wheel='mustero', drop=[((-1000, -780), (1080, 1340), (-930, -740)), ((-200, -160), (1150, 1650), (2000, 2120))]),
     'suv': dict(car='outrider', wheel='mustero', drop=[((-960, -800), (1170, 1400), (-1000, -860))]),
-    'fullsize': dict(car='bastion', wheel='warden', drop=[((-600, -500), (1750, 1900), (-300, 0))]),
-    'classic': dict(car='sentinel', drop=[((-1000, -820), (1030, 1300), (-850, -640)), ((-340, 340), (1020, 1250), (2080, 2130))]),
-    'charger': dict(car='patrolman', wheel='warden', drop=[((-860, -650), (1080, 1300), (-860, -690))]),
+    'fullsize': dict(car='bastion', wheel='warden', drop=[((-600, -500), (1750, 1900), (-300, 0)), ((-900, -780), (1370, 1500), (-1060, -900)), ((780, 900), (1370, 1500), (-1060, -900))]),
+    'midsize': dict(car='dart', wheel='stratos', drop=[((-960, -820), (1060, 1250), (-830, -720)), ((-200, -160), (1080, 1600), (2100, 2220))]),
+    'classic': dict(car='sentinel', fine=.6, drop=[((-20, 20), (1200, 1400), (1900, 2020)), ((-1000, -820), (1030, 1300), (-850, -640)), ((-340, 340), (1020, 1250), (2080, 2130))]),
+    'charger': dict(car='patrolman', wheel='warden', body=.3, drop=[((-860, -650), (1080, 1300), (-860, -690))]),
     'muscle': dict(car='mustero'),
     'coupe': dict(car='stratos'),
+    'police': dict(car='patrolman', police=True, body=.3),
 }
 SMALL = 45.0     # mm: loose pieces with a smaller diagonal are left out
 ERROR = {'Body': 14.0, 'Trim': 30.0, 'Metal': 30.0, 'Glass': 10.0, 'WheelRim': 16.0, 'RearRim': 16.0}   # not a distance: summed over every surface a point has replaced
@@ -117,9 +120,10 @@ def job(a): n, m, e = a; return n, crush(m, e) if n in ('Trim', 'Metal') or n.en
 
 
 def build(body):
-    c = CIVS[body]; P, E = load(c['car']); out = {}; body_parts = [n for n in P if n.startswith('Body')]
+    c = CIVS[body]; P, E = load(c['car']); out = {}; body_parts = [n for n in P if n.startswith('Body') and not (c.get('police') and n == 'Body_door')]
     right = lambda m, mirror: m if mirror else m.keep(m.V[m.F][:, :, 0].max(1) > 1)
     out['Body'] = (join(*[right(*P[n]) for n in body_parts]), True)
+    if c.get('police'): out['Body_door'] = (right(*P['Body_door']), True)
     for n in ('Trim', 'Metal'): out[n] = (thin(P[n][0], c.get('drop', ())), False)
     out['Glass'] = P['Glass']
     for n, v in P.items():
@@ -134,12 +138,13 @@ def build(body):
         own = P[ax + 'Tire'][0]; src = ax if ax + 'Tire' in rims else 'Wheel'; r = lambda m: np.linalg.norm(m.V[:, 1:], axis=1).max(); w = lambda m: np.ptp(m.V[:, 0])
         T, R = rims[src + 'Tire'][0], rims[src + 'Rim'][0]; k = r(own) / r(T); R = R.transform(np.diag([w(own) / w(T), k, k])); tire = tyre(w(own), r(own), r(R))
         out[ax + 'Rim'] = (seen([thin(R, small=30), tire], wheel=True)[0], False); out[ax + 'Tire'] = (tire, False)
-    with ProcessPoolExecutor(2) as ex: red = dict(ex.map(job, [(n, m, ERROR.get(n, 2.5)) for n, (m, _) in out.items() if not n.startswith('Plate') and not n.endswith('Tire')]))
-    return {n: (red.get(n, m), mirror) for n, (m, mirror) in out.items()}, {k: v for k, v in E.items() if k in ('WheelFL', 'WheelFR', 'WheelRL', 'WheelRR')}
+    with ProcessPoolExecutor(2) as ex: red = dict(ex.map(job, [(n, m, ERROR.get(n[:4] if n.startswith('Body') else n, 2.5) * c.get('body' if n.startswith('Body') and 'body' in c else 'fine', 1)) for n, (m, _) in out.items() if not n.startswith('Plate') and not n.endswith('Tire')]))
+    return {n: (red.get(n, m), mirror) for n, (m, mirror) in out.items()}, {k: v for k, v in E.items() if k in ('WheelFL', 'WheelFR', 'WheelRL', 'WheelRR') or c.get('police') and k == 'LightbarMount'}
 
 
 def write(body, P, E):
-    parts = []
+    V = np.concatenate([P[n][0].V for n in ('Body', 'Trim')]); mid = np.array([0, 0, (V[:, 2].min() + V[:, 2].max()) / 2]); parts = []   # origin: the middle of the body, as for the part-built traffic
+    P = {n: (m if n.startswith(('Wheel', 'Rear')) else m.moved(-mid), k) for n, (m, k) in P.items()}; E = {k: (*(np.array(v[:3]) - mid / MM), *v[3:]) for k, v in E.items()}
     for n, (m, mirror) in P.items():
         if mirror: parts.append(meshpack.right_half(n, m.V / MM, m.F, m.N))
         else: parts.append(meshpack.part(n, m.V / MM, m.F, m.N, m.C if n in ('Trim', 'Metal', 'WheelTire', 'RearTire') else None))

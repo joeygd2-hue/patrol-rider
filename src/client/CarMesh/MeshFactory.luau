@@ -260,7 +260,9 @@ local function buildTraffic(pack: Pack, draft: Draft)
 	for _, info in pack.data.parts do
 		local name = info.name
 		local role = PartRoles.get(name)
-		local group = if role and role.skin == "paint" then "Body" else TRAFFIC_PARTS[name]
+		-- one paint part; a pack that keeps its doors apart has them in another colour (parked patrol cars)
+		local painted = role and role.skin == "paint"
+		local group = if painted then (if name == "Body_door" then name else "Body") else TRAFFIC_PARTS[name]
 		if not group then
 			if name == "PlateRear" or name == "PlateFront" then
 				draft.set.quads[name] = MeshPack.quad(MeshPack.read(pack, name, pace) :: Mesh)
@@ -289,7 +291,7 @@ local function buildTraffic(pack: Pack, draft: Draft)
 		pace()
 		local base = PartRoles.get(group)
 		local role: Role = table.clone(base or PartRoles.get("Trim") :: Role)
-		if group == "Body" or group == "Glass" or Lamps.kindOf(group) then
+		if group == "Body" or group == "Body_door" or group == "Glass" or Lamps.kindOf(group) then
 			-- one colour set by the game: baked colours would multiply it
 			mesh.colors = nil
 		end

@@ -22,6 +22,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CivilianBuilder = require(Shared.Vehicle.CivilianBuilder)
+local CivilianVehicles = require(Shared.Config.CivilianVehicles)
 local Log = require(Shared.Core.Log)
 local Net = require(Shared.Core.Net)
 local Rng = require(Shared.Core.Rng)
@@ -188,8 +189,8 @@ local function addCar(
 	if not id then
 		return nil
 	end
-	local body = options.body or rng:NextInteger(1, math.max(1, CivilianBuilder.bodyCount))
-	local color = options.color or rng:NextInteger(1, math.max(1, CivilianBuilder.colorCount))
+	local body = options.body or CivilianVehicles.pickBody(rng:NextNumber())
+	local color = options.color or CivilianVehicles.pickColor(rng:NextNumber())
 	local look = CivilianBuilder.describe(body, color)
 	local slot = m.add({ laneId = laneId, s = s, personality = options.personality, length = look.length })
 	if not slot then

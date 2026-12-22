@@ -523,3 +523,20 @@ the owner's video at 0:67. Then:
 4. Does the car on the lift look right, wheels hanging in the air over the arms, and how long until its mesh appears?
 5. Main menu: new CONTROLS page (every key and gamepad button). Does the bottom row with five buttons fit, also in the phone
    emulator?
+
+
+## 2026-12-22 — READY-FOR-TEST: real cars in traffic
+
+Traffic, the suspects and the parked cars were still block cars. Eight body types now have light meshes made from the finished
+police cars (11,000 to 18,000 triangles, no cabin, dark windows): `sedan`, `midsize`, `classic`, `charger`, `suv`, `fullsize`,
+`muscle`, `coupe`, plus `civ_police` for parked patrol cars. Still block cars: `compact`, `hatchback`, `pickup`, `van`,
+`boxtruck`, `bus`, `semi`. **Your traffic set can shrink to `van`, `boxtruck`, `bus` and `semi`**: the first three get their mesh
+from the WRX, A4 and Raptor. The mix is realistic now (one car in ten used to be a bus). Offline only.
+
+REQUEST, on the highway and in the city, noon and night:
+1. Screenshot of dense traffic from the chase camera, plus one suspect car from close behind.
+2. Frame time with and without it: set `TrafficMeshes.DISTANCE` (420) to 0 for the comparison. Too slow: lower it to 250 first,
+   then `DressingConfig.parked.meshCars` (14).
+3. Is the swap from block car to mesh visible at 420 studs? And parked cars at 260 (`parked.meshRadius`)?
+4. Do brake lights, turn signals and head lamps of the mesh cars light up? Wheels on the ground, plates readable?
+5. New police car: `dart` (Impala). Same checks as for the others.

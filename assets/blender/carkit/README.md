@@ -103,3 +103,10 @@ No photo of the right-hand side? A mirrored copy of a left-hand photo is a full 
 - Paint is `Body` / `Body_*`, without colours. `Trim`, `Metal`, `Interior`, tyres, discs and calipers carry vertex colours (0 to 255 through `rgb`).
 - `B.whole` holds parts that are not mirrored, `B.empties` the pivots and mounts, `B.wheels` one right-hand wheel per axle, `AXLES` the hub positions.
 - Part and empty names: `docs/briefs/round3-contracts.md`, section C3.
+
+## Traffic versions
+
+`python civ.py <body id>` makes the light traffic version of a finished car (about 15 s) and writes `src/shared/CarMeshes/civ_<body id>`. The table
+`CIVS` at the top says which police car a body comes from, which wheels it gets and which police parts are left out; `--parts` lists the loose pieces
+with their places. Run it again after the police car changed. A new body type also needs an entry in `src/shared/Config/CivilianVehicles.luau` with the
+size of the car. The loader merges a pack into ten parts at most and draws the windows opaque.
