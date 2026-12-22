@@ -6,7 +6,7 @@
 	loader (MeshBody) before anything is uploaded. Nothing is uploaded or saved; the meshes exist only
 	for this playtest.
 
-	Data: Manifest + Data1..N next to this script, written by assets/blender/preview_export.py.
+	Data: one Folder per model under this script, each with Manifest + Data1..N, written by assets/blender/preview_export.py.
 	Switch off: set the Workspace attribute DevMeshTemplates to false before pressing Play.
 ]]
 local RunService = game:GetService("RunService")
@@ -17,13 +17,12 @@ if not RunService:IsStudio() or workspace:GetAttribute("DevMeshTemplates") == fa
 	return
 end
 
-local manifest = require(script.Manifest)
 local started = os.clock()
 
-local function decode(): buffer
+local function decode(set: Instance, manifest): buffer
 	local chunks = table.create(manifest.chunks)
 	for i = 1, manifest.chunks do
-		chunks[i] = require(script["Data" .. i])
+		chunks[i] = require(set["Data" .. i])
 	end
 	local s = table.concat(chunks)
 	local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -46,7 +45,7 @@ end
 
 local function editable(buf: buffer, p)
 	local em = AssetService:CreateEditableMesh()
-	local nv, nt, scale = p.verts, p.tris, manifest.scale
+	local nv, nt, scale = p.verts, p.tris, p.scale
 	local po, no, co, to = p.offset, p.offset + nv * 6, p.offset + nv * 9, p.offset + nv * 12
 	local vid, nid, cid = table.create(nv), table.create(nv), table.create(nv)
 	for i = 0, nv - 1 do
@@ -87,8 +86,9 @@ local function style(part: MeshPart, name: string)
 	end
 end
 
-local ok, err = pcall(function()
-	local buf = decode()
+local function buildSet(set: Instance)
+	local manifest = require(set.Manifest)
+	local buf = decode(set, manifest)
 	local model = Instance.new("Model")
 	model.Name = manifest.id
 	local threads, pending, opaque = {}, #manifest.parts, 0
@@ -107,6 +107,7 @@ local ok, err = pcall(function()
 			end
 			style(part, p.name)
 			part.CFrame = CFrame.new(p.centre)
+			part:SetAttribute("Centre", p.centre)
 			part.Parent = model
 			pending -= 1
 		end)
@@ -128,8 +129,9 @@ local ok, err = pcall(function()
 	local assets = ReplicatedStorage:FindFirstChild("Assets") or Instance.new("Folder")
 	assets.Name = "Assets"
 	assets.Parent = ReplicatedStorage
-	local folder = assets:FindFirstChild("vehicles") or Instance.new("Folder")
-	folder.Name = "vehicles"
+	local category = manifest.category or "vehicles"
+	local folder = assets:FindFirstChild(category) or Instance.new("Folder")
+	folder.Name = category
 	folder.Parent = assets
 	local old = folder:FindFirstChild(manifest.id)
 	if old then
@@ -137,7 +139,15 @@ local ok, err = pcall(function()
 	end
 	model.Parent = folder
 	print(string.format("[DevMeshTemplates] %s: %d parts (%d replicated) ready in %.2f s, local only, nothing uploaded", manifest.id, #manifest.parts, opaque, os.clock() - started))
-end)
-if not ok then
-	warn("[DevMeshTemplates] failed: " .. tostring(err))
+end
+
+for _, set in script:GetChildren() do
+	if set:IsA("Folder") and set:FindFirstChild("Manifest") then
+		task.spawn(function()
+			local ok, err = pcall(buildSet, set)
+			if not ok then
+				warn("[DevMeshTemplates] " .. set.Name .. " failed: " .. tostring(err))
+			end
+		end)
+	end
 end

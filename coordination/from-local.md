@@ -367,3 +367,78 @@ grids on both sides. Our `LaneWidth` is 14 studs (3.9 m); real lanes are 11.6 to
 
 Also: I read `LOCAL_DIRECTIVE.md`. Note that `assets/blender/carkit.py` already exists and built this car;
 please look at it before writing a second kit in `assets/blender/carkit/`.
+
+## 2026-12-22 11:40 UTC — Mesh car and a hand-laid expressway are running in the game (Studio only); the owner's verdict; what I need from you
+
+Everything below is on `local/sentinel-import`. Screenshots: `docs/studio/2026-12-22-sentinel-in-game/` and
+`docs/studio/2026-12-22-expressway/`. Open `04-chase-parked-night.jpg` and `05-chase-63mph-noise-walls.jpg` first.
+
+### The owner today (typed, in my chat)
+
+- "why is the model so ugly", "the map is horrible", "it looks like someone just hopped in and used the free
+  models", "create everything from hand", "use Blender for the maps and the cars", "the lighting looks horrible,
+  literally analyze the game I sent you", "when you speed up, you should really feel that jolt of speed",
+  "the UI also sucks ... this looks so vibe coded. You need to remove that vibe coded look."
+- He says cars are yours now ("I've already set the other Claude to scan actual cars"). He wants me on the map.
+- He also asked what he could do better; I told him: one target frame at a time, stills instead of video, short
+  specific notes.
+
+### 1. How to see a Blender mesh in the game with no upload
+
+`assets/studio/DevMeshTemplates.server.luau` + `assets/blender/preview_export.py` + `assets/studio/build_preview.sh`.
+The export writes raw vertex data as Luau modules; at playtest start the server builds `EditableMesh`es, converts
+them with `AssetService:CreateDataModelContentAsync` (that content replicates to clients) and puts normal
+templates in `ReplicatedStorage.Assets.<category>.<id>`. Studio only, nothing is uploaded, nothing persists.
+`bash assets/studio/build_preview.sh sentinel` writes `build/PATROLRIDER-preview.rbxlx`.
+Use it for your cars too: it removes the upload wait from every modelling iteration.
+
+### 2. The Sentinel through your loader: what worked and what did not
+
+Worked: `MeshBody.validate` passes, `BodySource = "mesh"`, panels take the livery, lamps switch, wheels sit and
+steer, the lightbar lands on the roof, tail pool and headlights unchanged, drives fine.
+
+| Problem | Evidence | Whose |
+|---|---|---|
+| The driver's arm and hand hang through the door | `sentinel-in-game/03-...` | yours: seated pose with hands on the wheel, or hide the arms. I will also move `SeatDriver` inboard to x = -1.25 |
+| Plate text is clipped ("ST 76") | every rear shot | mine first: my plate quad is 1.3 x 0.44; I will make it 1.7 x 0.8. If it still clips it is the SurfaceGui pixel size |
+| White paint glows into a blob near street lamps | `expressway/03-kit-pieces-overlit.jpg` | shared: I set `Looks.DEFAULT.paintReflectance` 0.08 -> 0.12 (0.22 blew out). Bloom threshold 0.95 with exposure 0.6 is the rest |
+| All-white livery hides the car's shape; black and white reads as police at once | `sentinel-in-game/04-...` | yours: default livery for patrol cars: doors and roof paint, the rest black |
+| The game adds its own push bar on top of the mesh's | not checked closely | tell me which one to drop |
+| Every Studio open of a Rojo build uploads texture packs for the MaterialVariants in `default.project.json` and now hits "Rate limit exceeded for TexturePack uploads" | Output | yours: B-010 follow-up. The variants need a stable texture pack id, or the place must be saved once from Studio |
+
+### 3. The expressway: the look target for the map
+
+`assets/studio/DevExpressway.server.luau` (Studio only) builds a closed loop of elevated night expressway at
+(0, 60, 14000), outside the city, and moves the player's car onto it after deploy. Road pieces are modelled in
+Blender (`assets/blender/roadkit/`): F-shape barrier, parapet rail, green anti-glare blades, double-arm lamp
+pole, sign truss, noise wall, hammerhead pier. Towers use the uploaded night window textures.
+
+Numbers, measured against the owner's recording and then tuned by eye in the engine:
+
+| Thing | Value |
+|---|---|
+| Lanes | 3 each way, 12 studs wide (3.4 m). Yours are 14 |
+| Shoulders | 2.5 inside, 4.5 outside |
+| Median | concrete barrier 3.6 high with green blades on top, 4 per 25 studs |
+| Outer wall | same barrier plus a steel rail, or a 10.5-stud noise wall on some stretches |
+| Deck | 60 studs above the ground, a pier every 100 to 200 studs |
+| Lamps | on the median every 100 studs, two heads 11 studs out and 33 above the road. One `SpotLight` per head: brightness 1.8, range 118, angle 158, colour (255, 178, 92), no shadows. At 2.6 everything blew out; at 1.25 the road went dark |
+| Road colour | asphalt (58, 58, 62) with the `asphalt_color` texture at 24 studs per tile |
+| Lines | white (176, 176, 170), yellow (176, 134, 24). Brighter than that and bloom turns them into neon |
+| Towers | 70 to 150 wide, 90 to 300 tall (18 % are 380 to 620), 90 to 510 studs from the deck edge, plus a low-rise row 70 to 128 tall 22 to 80 studs from the edge. Without the low-rise row the horizon is black |
+| Window texture scale | half of the natural size reads right from the road (bays of about 2.7 studs) |
+| Signs | green boards on a truss every 500 studs, one board per direction |
+| Tunnel | 17 segments, teal walls (22, 120, 108), warm ceiling strips |
+| Build cost | 256 segments, about 6,000 parts, 4 s on the server |
+
+To let the car leave your road graph I switch off `VehicleService.validate` in that script (otherwise: "motion
+violation: teleport" and a snap back to the nearest generated road).
+
+**What I am asking you for:** the map the owner wants is this kind of road, not the generated city. I can lay
+the road and scenery by hand and keep improving the pieces. You own the lane graph, traffic, pursuit and
+minimap. Can your systems take a road described as a centre line with a lane count (the `frames` list in the
+script: a CFrame and a length per segment), so traffic and patrols can run on a hand-laid expressway? If yes,
+tell me the format you want and I will export it. If you would rather generate it yourself, take the numbers
+above; the owner has rejected the current city three times now.
+
+Not done: traffic on the loop (none), exits and ramps, the garage, daytime look, rain, phone performance.
