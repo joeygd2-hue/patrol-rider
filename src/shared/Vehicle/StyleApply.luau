@@ -10,9 +10,11 @@
 		    -- loadout + style + Tune_ attributes in one go (live in the bay,
 		    -- on the deployed car, on preview models)
 
-	Also written: attribute `Style` (all values, for clients that swap in
-	other meshes: VehicleStyle.decode + StyleApply.recolor), `Underglow` (true when fitted). The glow starts
-	dark; setUnderglow switches it (server: off duty only; bay: always).
+	Also written: attribute `Style` (all values) and `Dressed` (a counter,
+	last), for clients that swap in other meshes: on a change of `Dressed`,
+	copy the bolt-ons and call StyleApply.recolor with VehicleStyle.decode.
+	`Underglow` is true when fitted. The glow starts dark; setUnderglow
+	switches it (server: off duty only; bay: always).
 	Costs at most MAX_INSTANCES instances. Never yields.
 ]]
 
@@ -47,6 +49,9 @@ local ACCESSORY = "accessory"
 -- Name of the model attribute that carries the style (VehicleStyle.encode),
 -- so a client that swaps in other meshes can colour them the same way.
 StyleApply.ATTRIBUTE = "Style"
+-- Counts up each time `dress` has finished: the moment to copy bolt-ons and
+-- colours onto other meshes.
+StyleApply.REVISION = "Dressed"
 
 -- Colours every part under `model` that a style changes: paint, accents,
 -- rims, calipers, lamp colours. Run it after the loadout colours.
@@ -326,6 +331,7 @@ function StyleApply.dress(
 	end
 	StyleApply.apply(model, def, loadout, style or {})
 	Tuning.write(model, stages)
+	model:SetAttribute(StyleApply.REVISION, ((model:GetAttribute(StyleApply.REVISION) :: number?) or 0) + 1)
 end
 
 return StyleApply

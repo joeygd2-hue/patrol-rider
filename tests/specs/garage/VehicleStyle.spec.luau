@@ -140,6 +140,9 @@ return function(t)
 		local style = { paint = "FF8800", caliper = another(Style.get("caliper")) }
 		StyleApply.dress(model, def, loadout, style, {})
 		expect(Style.decode(model:GetAttribute(StyleApply.ATTRIBUTE))).toEqual(style)
+		local revision = model:GetAttribute(StyleApply.REVISION)
+		StyleApply.dress(model, def, loadout, style, {})
+		expect(model:GetAttribute(StyleApply.REVISION)).toBe(revision + 1)
 		expect(Style.decode("paint=zz;what=1;;=")).toEqual({})
 		expect(Style.decode(nil)).toEqual({})
 		-- parts swapped in later: same Skin attribute, same color
