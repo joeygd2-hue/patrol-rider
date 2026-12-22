@@ -35,6 +35,7 @@ local Drivers = require(Shared.Activity.Drivers)
 local TutorialScript = require(Shared.Activity.TutorialScript)
 local TrafficTypes = require(Shared.Traffic.TrafficTypes)
 local Log = require(Shared.Core.Log)
+local Staging = require(Shared.World.Build.Staging)
 local ActivityService = require(script.Parent.ActivityService)
 local DataService = require(script.Parent.DataService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -74,6 +75,15 @@ end
 -- The drive marker: `markerAhead` studs along the road from the car.
 local function markerFor(graph: any, cframe: CFrame): Vector3
 	local hit = graph:nearest(cframe.Position, 80, cframe.LookVector)
+	if not hit then
+		-- still in the motor pool yard: count from its gate
+		local plan = graph.plan
+		local block = if plan and Staging.inside(plan, cframe.Position) then Staging.find(plan) else nil
+		if block then
+			local out = Staging.exit(block)
+			hit = graph:nearest(out.Position, 80, out.LookVector)
+		end
+	end
 	if not hit then
 		return (cframe * CFrame.new(0, 0, -Activities.Tutorial.markerAhead)).Position
 	end

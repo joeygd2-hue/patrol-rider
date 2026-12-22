@@ -218,10 +218,12 @@ return function(t)
 			local kinds = {}
 			for _, spawn in plan.spawns do
 				kinds[spawn.kind] = (kinds[spawn.kind] or 0) + 1
+				if spawn.kind == "Staging" then
+					continue -- in the motor pool yard (Staging.spec)
+				end
 				local position = spawn.cframe.Position
 				local look = spawn.cframe.LookVector
-				-- the staging bays lie beside the road, the rest on it
-				local reach = if spawn.kind == "Staging" then 45 else w.WorldConfig.LaneWidth
+				local reach = w.WorldConfig.LaneWidth
 				local hit = graph:nearest(position, 60, look)
 				expect(hit).toBeTruthy()
 				local lanePoint, direction = graph:sample(hit.laneId, hit.s)
@@ -230,7 +232,7 @@ return function(t)
 				expect(math.abs(lanePoint.Y - position.Y)).toBeLessThan(0.5)
 			end
 			local starts = w.WorldConfig.Staging.starts
-			expect(kinds.Staging).toBe(starts.rows * starts.count)
+			expect(kinds.Staging).toBe(starts.count)
 			expect(kinds.HQ).toBeGreaterOrEqual(4)
 			expect(kinds.Highway).toBeGreaterOrEqual(4)
 			expect(kinds.TestTrack).toBe(1)
@@ -242,8 +244,10 @@ return function(t)
 		t.it("reaches every POI and spawn from the staging area and back", function()
 			local w = world()
 			local plan, graph = w.plan, w.graph
-			local hq = plan.spawns[1].cframe
-			local home = graph:nearest(hq.Position, 60, hq.LookVector).laneId
+			-- the way out of the yard: the strip beside the road
+			local Staging = w.env.require("ReplicatedStorage/Shared/World/Build/Staging")
+			local out = Staging.exit(Staging.find(plan))
+			local home = graph:nearest(out.Position, 60, out.LookVector).laneId
 			local targets = {}
 			for _, poi in plan.pois do
 				local hit = graph:nearest(poi.cframe.Position, 160)
@@ -251,6 +255,9 @@ return function(t)
 				table.insert(targets, { name = poi.name, lane = hit.laneId })
 			end
 			for _, spawn in plan.spawns do
+				if spawn.kind == "Staging" then
+					continue
+				end
 				local hit = graph:nearest(spawn.cframe.Position, 60, spawn.cframe.LookVector)
 				table.insert(targets, { name = spawn.name, lane = hit.laneId })
 			end

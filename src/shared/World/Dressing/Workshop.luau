@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Workshop — the inside of the outfitting bay at headquarters (owner
+	Workshop — the inside of the outfitting bay in the motor pool yard (owner
 	recording 2, 60–90 s: steel columns, a ceiling grid of thin white lights,
 	two-post lifts, benches along dark clad walls), as a police motor pool:
 
@@ -12,13 +12,14 @@
 	    shelves, engine on a stand, cones, drums, floor markings, door guides.
 
 	Client-only and never colliding except the columns. The shell (floor,
-	walls, roof, lamps, ring) is the server's: World/Build/Hub; both read
+	walls, roof, lamps, ring) is the server's: World/Build/Garage; both read
 	WorldConfig.Hub.bay. Frame here: origin on the floor in the middle of the
 	ring, +Z to the back wall (the car's nose), door at -Z.
 ]]
 
 local Dressing = require(script.Parent.Dressing)
 local Pieces = require(script.Parent.Pieces)
+local Staging = require(script.Parent.Parent.Build.Staging)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Ctx = Dressing.Ctx
@@ -408,16 +409,10 @@ function Workshop.items(frame: CFrame): ({ Pieces.Item }, { Pieces.Item })
 	return shape.items, P.items
 end
 
--- Middle of the ring on the bay floor, nose direction +Z; nil without a hub.
+-- Middle of the ring on the bay floor, nose direction +Z; nil without a yard.
 function Workshop.frame(plan: any): CFrame?
-	for _, block in plan.blocks do
-		if block.kind == "HQ" then
-			return CFrame.new(block.center.X, WorldConfig.RoadY, block.center.Z)
-				* CFrame.Angles(0, block.rotation, 0)
-				* CFrame.new(ROOM.x, ROOM.floor, ROOM.ringZ)
-		end
-	end
-	return nil
+	local door = Staging.bay(plan)
+	return if door then door * CFrame.new(0, ROOM.floor, ROOM.ringZ) else nil
 end
 
 -- Generator phase. Each half streams as one piece.

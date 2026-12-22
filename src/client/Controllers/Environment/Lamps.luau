@@ -83,6 +83,9 @@ local activeTunnelLights = 0
 local night = false
 
 local function applyLampLook(lamp: Lamp)
+	if lamp.head.Transparency >= 1 then
+		return -- the light alone (motor pool yard): its lamp is a modelled piece
+	end
 	local look = LIGHTS.kinds[lamp.kind] or LIGHTS.kinds.sodium
 	lamp.head.Material = if night then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	lamp.head.Color = if night then look.lens else WorldConfig.Colors.LampOff
@@ -93,7 +96,7 @@ end
 local function applyLightSettings(lamp: Lamp)
 	local light = lamp.light
 	local look = LIGHTS.kinds[lamp.kind]
-	if light and look and light:IsA("SpotLight") then
+	if light and look and (light:IsA("SpotLight") or light:IsA("SurfaceLight")) then
 		light.Brightness = look.brightness
 		light.Range = look.range
 		light.Angle = look.angle
@@ -122,7 +125,7 @@ function Lamps.track(head: Instance)
 	local roadY = head:GetAttribute("RoadY")
 	local lamp: Lamp = {
 		head = head,
-		light = head:FindFirstChildOfClass("SpotLight"),
+		light = head:FindFirstChildOfClass("SpotLight") or head:FindFirstChildOfClass("SurfaceLight"),
 		position = position,
 		roadY = if typeof(roadY) == "number" then roadY else position.Y - 24,
 		kind = if typeof(kind) == "string" then kind else "sodium",

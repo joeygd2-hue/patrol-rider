@@ -27,6 +27,7 @@ return function(t)
 			MeshPack = env.require(SHARED .. "Vehicle/Mesh/MeshPack"),
 			pack = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_road"),
 			trees = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_trees"),
+			yard = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_yard"),
 			RoadMath = env.require(SHARED .. "World/Build/RoadMath"),
 			StreetLights = env.require(SHARED .. "World/Props/StreetLights"),
 		}
@@ -63,7 +64,7 @@ return function(t)
 		local w = world()
 		expect(w.pack).toBeTruthy()
 		for name in w.KIT.looks do
-			expect(w.pack.byName[name] or w.trees.byName[name]).toBeTruthy()
+			expect(w.pack.byName[name] or w.trees.byName[name] or w.yard.byName[name]).toBeTruthy()
 			expect(w.Decor.KINDS["Kit" .. name].mesh).toBe(name)
 		end
 	end)
@@ -333,7 +334,7 @@ return function(t)
 		local worst, triangles, wood = 0, 0, 0
 		local cost, tree = {}, {}
 		for name in w.KIT.looks do
-			cost["Kit" .. name] = (w.pack.byName[name] or w.trees.byName[name]).tris
+			cost["Kit" .. name] = (w.pack.byName[name] or w.trees.byName[name] or w.yard.byName[name]).tris
 			tree["Kit" .. name] = w.trees.byName[name] ~= nil
 		end
 		for _, lane in w.plan.lanes do
@@ -420,7 +421,7 @@ return function(t)
 			return found
 		end
 		settle()
-		expect(asked).toEqual({ kit_road = true, kit_trees = true })
+		expect(asked).toEqual({ kit_road = true, kit_trees = true, kit_yard = true })
 		expect(names().GlareScreen).toBeGreaterThan(10)
 		expect(names().KitBarrier).toBeNil()
 

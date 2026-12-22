@@ -280,6 +280,10 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 	if piece and source then
 		local part = source.take(piece, item.size, item.cframe)
 		part.Name = piece
+		local lens = LOOKS[item.look]
+		if lens and lens.glow then
+			Instancer.applyLook(part, lens, night) -- lamp glass: dark by day
+		end
 		part.CanCollide = item.collide == true
 		part.CanQuery = item.collide == true
 		part.Parent = self.parent

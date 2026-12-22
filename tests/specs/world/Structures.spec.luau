@@ -266,20 +266,18 @@ return function(t)
 				if over and part.CFrame.Y - half.Y > hq.Y + 2 then
 					error("over the headquarters spawn: " .. part.Name)
 				end
-				if part.Name == "Turntable" or part.Name == "BayHeader" or part.Name == "LobbyGlass" then
+				if part.Name == "Turntable" or part.Name == "LobbyGlass" then
 					local d = (part.CFrame.Position - hq.Position).Magnitude
 					nearest[part.Name] = math.min(nearest[part.Name] or math.huge, d)
 				end
 			end
 			-- the showcase pieces are all within a short look of the car
 			expect(nearest.Turntable).toBeLessThan(300)
-			expect(nearest.BayHeader).toBeLessThan(350)
 			expect(nearest.LobbyGlass).toBeLessThan(250)
 			print(
 				string.format(
-					"menu spot: open sky; turntable %.0f, bay door %.0f, lobby %.0f studs",
+					"headquarters spawn: open sky; turntable %.0f, lobby %.0f studs",
 					nearest.Turntable,
-					nearest.BayHeader,
 					nearest.LobbyGlass
 				)
 			)

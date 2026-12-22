@@ -8,6 +8,7 @@
 
 local Kit = require(script.Parent.Parent.Build.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local Staging = require(script.Parent.Parent.Build.Staging)
 local StreetLights = require(script.Parent.StreetLights)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
 local Units = require(script.Parent.Parent.Parent.Core.Units)
@@ -154,6 +155,8 @@ function StreetFurniture.gantries(plan: Plan): { Gantry }
 		local direction = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Unit
 		local right = flatRight(direction)
 		local loopOffset = HW.medianHalf + (HW.lanes - 0.5) * HW.laneWidth
+		-- no post on the strip where cars leave the motor pool yard
+		p -= direction * Staging.stripAhead(plan, p + right * (HW.laneWidth + HW.shoulder + 4))
 		table.insert(result, {
 			lane = lane,
 			at = p,

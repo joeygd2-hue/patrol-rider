@@ -354,7 +354,14 @@ return function(t)
 			-- a SpotLight halfway along its range, falloff modelled as (1 - d/r)^2
 			local headLevel = L.head.low.brightness * 0.25
 			local strongestLamp = 0
-			local height = { highway = WorldConfig.Furniture.medianPoleHeight, sodium = 18, led = 18, yard = 18 }
+			local Y = WorldConfig.Staging
+			local height = {
+				highway = WorldConfig.Furniture.medianPoleHeight,
+				sodium = 18,
+				led = 18,
+				mast = Y.mast.height,
+				wash = Y.wash.height,
+			}
 			for name, kind in WorldConfig.Lights.kinds do
 				-- what reaches the road right under it
 				strongestLamp = math.max(strongestLamp, kind.brightness * (1 - height[name] / kind.range) ^ 2)
