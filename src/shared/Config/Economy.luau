@@ -178,6 +178,8 @@ Economy.Reasons = {
 	starting = { label = "Signing bonus", transaction = "Onboarding", duty = false },
 	vehicle = { label = "Vehicle", transaction = "Shop", duty = false },
 	item = { label = "Customization", transaction = "Shop", duty = false },
+	tuning = { label = "Performance part", transaction = "Shop", duty = false },
+	build = { label = "Build parts", transaction = "Shop", duty = false },
 	admin = { label = "Adjustment", transaction = "Gameplay", duty = false },
 } :: { [string]: ReasonDef }
 

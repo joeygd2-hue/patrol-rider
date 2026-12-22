@@ -1073,6 +1073,7 @@ local function installShims()
 		"InputBegan",
 		"InputEnded",
 		"InputChanged",
+		"TouchPinch",
 		"LastInputTypeChanged",
 		"TouchStarted",
 		"TouchEnded",
@@ -1166,6 +1167,9 @@ local function installShims()
 	})
 	defineEvents("TextBox", { "FocusLost", "Focused", "ReturnPressedFromOnScreenKeyboard" })
 	defineMethods("TextBox", {
+		IsFocused = function(): boolean
+			return false
+		end,
 		CaptureFocus = function() end,
 		ReleaseFocus = function() end,
 	})
