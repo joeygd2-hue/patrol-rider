@@ -489,9 +489,12 @@ return function(t)
 			Controller:Start()
 			local set = Controller.getSet()
 			local origin
+			local most = 0
 			for _, cell in set.cells do
-				origin = cell.items[#cell.items].cframe.Position
-				break
+				if #cell.items > most then
+					most = #cell.items
+					origin = cell.items[#cell.items].cframe.Position
+				end
 			end
 			env.workspace.CurrentCamera.CFrame = CFrame.new(origin)
 			local function settle()

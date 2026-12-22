@@ -37,7 +37,11 @@ WorldConfig.Highway = {
 	name = "Meridian Beltway",
 	halfX = 6400,
 	halfZ = 4800,
-	cornerRadius = { ne = 1800, se = 1600, sw = 1700, nw = 1600 },
+	-- Cars hold a corner up to about sqrt(98 x radius) studs/s (2.8 real g):
+	-- 2,000 studs = 274 mph on the inner carriageway. The straights must keep
+	-- every interchange lane (1,300 studs each way) and bridge ramp; moving a
+	-- corner moves every `s` below and in CorridorConfig.
+	cornerRadius = { ne = 2200, se = 2000, sw = 2100, nw = 2000 },
 	lanes = 4,
 	medianHalf = 8, -- loop centre line to the inside edge of lane 1
 	shoulder = 8, -- right shoulder
@@ -64,22 +68,22 @@ WorldConfig.Highway = {
 	},
 	-- Elevation features along s: plateaus (bridges) and cosine crests.
 	bridges = {
-		{ name = "Meridian River Bridge", s = 1600, plateau = 300, ramp = 700, height = 24 },
-		{ name = "Harbor Bridge", s = 28940, plateau = 300, ramp = 700, height = 24 },
+		{ name = "Meridian River Bridge", s = 1200, plateau = 300, ramp = 700, height = 24 },
+		{ name = "Harbor Bridge", s = 28197, plateau = 300, ramp = 700, height = 24 },
 	},
 	crests = {
-		{ s = 12980, halfWidth = 700, height = 8 },
-		{ s = 17600, halfWidth = 800, height = 10 },
+		{ s = 12696, halfWidth = 640, height = 7.5 },
+		{ s = 16706, halfWidth = 740, height = 9 },
 	},
 	tunnels = {
-		{ name = "Eastridge Tunnel", s0 = 10314, s1 = 11314 },
-		{ name = "Hollow Hill Tunnel", s0 = 19184, s1 = 20184 },
+		{ name = "Eastridge Tunnel", s0 = 9828, s1 = 10828 },
+		{ name = "Hollow Hill Tunnel", s0 = 18527, s1 = 19527 },
 	},
 	-- Rest areas: `carriageway` "cw" (inner side) or "ccw" (outer side); `u` is
 	-- the start of the deceleration lane in that carriageway's own distance.
 	restStops = {
-		{ name = "Northwest Rest Area", carriageway = "cw", u = 38800 },
-		{ name = "Southwest Rest Area", carriageway = "ccw", u = 8323 },
+		{ name = "Northwest Rest Area", carriageway = "cw", u = 37885 },
+		{ name = "Southwest Rest Area", carriageway = "ccw", u = 8552 },
 	},
 	restOffset = 200, -- rest-area lane offset from the loop centre line
 	restLength = 2800, -- total length along the highway, aux lanes included
@@ -328,7 +332,7 @@ WorldConfig.Water = {
 -- river or tunnel hills; trees at least `minGap` apart. Leaves darken and
 -- turn bluer with distance (canopy colour variants near -> far).
 WorldConfig.Vegetation = {
-	clumpSpacing = { 90, 220 },
+	clumpSpacing = { 50, 125 }, -- about half the clumps fall on a building and are skipped
 	denseChance = 0.7,
 	dense = { 4, 10 },
 	sparse = { 1, 3 },
@@ -346,6 +350,7 @@ WorldConfig.Vegetation = {
 	-- trees read as one dark mass at night -> lighten leavesTop;
 	-- canopies look like stacked balls -> raise lobes (cost: near decor parts).
 	clearZone = 34,
+	corridorGap = 10, -- trunk to the buildings and raised roads beside the Beltway
 	lobes = 4,
 	trunk = Color3.fromRGB(70, 56, 44),
 	leavesNear = { Color3.fromRGB(56, 82, 46), Color3.fromRGB(64, 90, 50), Color3.fromRGB(50, 76, 44) },
@@ -751,6 +756,7 @@ local nightLooks: { [string]: MarkerLook } = {
 	facadeWarm = { night = Color3.fromRGB(196, 168, 118), day = Color3.fromRGB(64, 78, 92) },
 	facadeCool = { night = Color3.fromRGB(158, 176, 198), day = Color3.fromRGB(56, 70, 86) },
 	facadeWhite = { night = Color3.fromRGB(184, 184, 176), day = Color3.fromRGB(72, 82, 92) },
+	flatsWarm = { night = Color3.fromRGB(210, 166, 98), day = Color3.fromRGB(58, 64, 70) },
 	crown = { night = Color3.fromRGB(200, 214, 235), day = Color3.fromRGB(120, 126, 134) },
 	signRed = { night = Color3.fromRGB(255, 60, 90), day = Color3.fromRGB(150, 70, 80) },
 	signCyan = { night = Color3.fromRGB(60, 200, 255), day = Color3.fromRGB(80, 130, 150) },
@@ -788,6 +794,7 @@ export type FacadeStyle = {
 	spandrel: number,
 	dark: number,
 	darkBlocks: number, -- max dark rectangles per face
+	dimBlocks: number?, -- half-lit rooms per face
 	looks: { string },
 	darkColor: Color3,
 }
@@ -799,6 +806,7 @@ local facadeStyles: { [string]: FacadeStyle } = {
 		spandrel = 0.36,
 		dark = 0.28,
 		darkBlocks = 10,
+		dimBlocks = 8,
 		looks = { "facadeWarm", "facadeWhite" },
 		darkColor = Color3.fromRGB(26, 30, 36),
 	},
@@ -809,6 +817,7 @@ local facadeStyles: { [string]: FacadeStyle } = {
 		spandrel = 0.42,
 		dark = 0.22,
 		darkBlocks = 8,
+		dimBlocks = 8,
 		looks = { "facadeWhite", "facadeCool" },
 		darkColor = Color3.fromRGB(22, 26, 32),
 	},
@@ -819,8 +828,32 @@ local facadeStyles: { [string]: FacadeStyle } = {
 		spandrel = 0.14,
 		dark = 0.34,
 		darkBlocks = 12,
+		dimBlocks = 8,
 		looks = { "facadeCool", "facadeWhite" },
 		darkColor = Color3.fromRGB(20, 24, 30),
+	},
+	-- office towers beside the Beltway: bright floor strips broken by dark
+	-- columns (owner recording 2, 108 s and 125 s)
+	strips = {
+		bay = 9,
+		mullion = 0.2,
+		spandrel = 0.5,
+		dark = 0.36,
+		darkBlocks = 14,
+		dimBlocks = 10,
+		looks = { "facadeWhite", "facadeCool" },
+		darkColor = Color3.fromRGB(20, 22, 27),
+	},
+	-- old apartment blocks: small punched windows, many dark
+	flats = {
+		bay = 11,
+		mullion = 0.6,
+		spandrel = 0.56,
+		dark = 0.42,
+		darkBlocks = 16,
+		dimBlocks = 8,
+		looks = { "flatsWarm" },
+		darkColor = Color3.fromRGB(28, 32, 38),
 	},
 	-- house front windows (lit by the BuildingWindow subset, not CatsEye)
 	house = {
@@ -850,6 +883,7 @@ WorldConfig.Facades = {
 	framesPerStep = 240, -- GUI frames created per Heartbeat at most
 	interval = 0.5, -- seconds between overlay selection passes
 	pixelsPerStud = 4,
+	dimTransparency = 0.45, -- half-lit rooms: higher = brighter
 	maxFrames = 60, -- per panel (spec-checked)
 	-- Image route (assets/textures/NOTES.md): once AssetRegistry.Images has an
 	-- id for a style's atlas, FacadeController draws one tiled ImageLabel in
@@ -865,6 +899,8 @@ WorldConfig.Facades = {
 		office = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
 		ribbon = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
 		curtain = { atlas = "facade_a", studs = Vector2.new(32, 72), cells = Vector2.new(8, 12) },
+		strips = { atlas = "facade_a", studs = Vector2.new(64, 144), cells = Vector2.new(8, 12) },
+		flats = { atlas = "facade_b", studs = Vector2.new(66, 96), cells = Vector2.new(6, 8) },
 		house = { atlas = "facade_b", studs = Vector2.new(48, 96), cells = Vector2.new(6, 8) },
 	} :: { [string]: { atlas: string, studs: Vector2, cells: Vector2 } },
 	coolLooks = { facadeCool = true, facadeWhite = true } :: { [string]: boolean },

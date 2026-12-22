@@ -7,6 +7,8 @@
 	and, when `hard`, a distance the car may not exceed this step:
 	  * the next car (or player obstacle) ahead in the same lane, laterally
 	    overlapping; also in the old lane while a lane change is under way;
+	    a car still moving into this lane counts from the moment it starts
+	    (soft), so nobody closes on it while it crosses the line;
 	  * along the planned path (up to three lanes, LookaheadTime seconds):
 	    the first car of each lane, cars that just took a sibling branch of a
 	    diverge, cars closer to a merge on the other branch (ranked by priority),
@@ -233,6 +235,12 @@ local function mustStop(
 	return false
 end
 
+-- Is entry `e` a car on its way into the lane of that entry (mid lane change)?
+function TrafficLeaders.arriving(model: any, e: number): boolean
+	local ref = model.eRef[e]
+	return ref > 0 and model.fromLane[ref] ~= 0 and model.myEntry[ref] == e
+end
+
 -- First laterally overlapping entry ahead of `entry` in `lane`.
 local function scanLane(lane: number, entry: number, myLat: number): boolean
 	local bucket = M.buckets[lane]
@@ -242,9 +250,18 @@ local function scanLane(lane: number, entry: number, myLat: number): boolean
 	local eRef, eS, eLat, eLen, eSpeed = M.eRef, M.eS, M.eLat, M.eLen, M.eSpeed
 	local myS = eS[entry]
 	local len = M.length[selfIndex]
+	local yields = not M.fleeing[selfIndex]
 	for k = M.posInBucket[entry] + 1, #bucket do
 		local e = bucket[k]
-		if eRef[e] ~= selfIndex and math.abs(eLat[e] - myLat) < LAT_CLEAR then
+		if eRef[e] == selfIndex then
+			continue
+		end
+		if math.abs(eLat[e] - myLat) >= LAT_CLEAR then
+			if yields and TrafficLeaders.arriving(M, e) then
+				yields = false
+				consider(eS[e] - myS - (len + eLen[e]) * 0.5, eSpeed[e], false)
+			end
+		else
 			local gap = eS[e] - myS - (len + eLen[e]) * 0.5
 			consider(gap, eSpeed[e], true)
 			local ref = eRef[e]
@@ -274,6 +291,8 @@ local function firstInLane(lane: number, dist: number, myLat: number): boolean
 	return false
 end
 
+-- Cars on the other branches of a diverge while those still share the road.
+-- `dist`: distance to the start of `nextLane` (negative when already on it).
 local function siblings(nextLane: number, dist: number)
 	local info = M.info
 	local list = info.siblings[nextLane]
@@ -292,7 +311,7 @@ local function siblings(nextLane: number, dist: number)
 				if eS[e] - eLen[e] * 0.5 > shared + len * 0.5 + 2 then
 					break
 				end
-				if eRef[e] ~= selfIndex then
+				if eRef[e] ~= selfIndex and dist + eS[e] > 0 then
 					consider(dist + eS[e] - (len + eLen[e]) * 0.5, eSpeed[e], true)
 					break
 				end
@@ -378,6 +397,8 @@ function TrafficLeaders.compute(model: any, i: number, freeV0: number): (number,
 	if from ~= 0 and ghost ~= 0 then
 		scanLane(from, ghost, model.eLat[ghost])
 	end
+
+	siblings(laneId, -model.s[i])
 
 	local laneLength = model.len
 	local dist = laneLength[laneId] - model.s[i]

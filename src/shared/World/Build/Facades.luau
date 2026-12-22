@@ -30,7 +30,8 @@ local B = WorldConfig.Buildings
 
 -- One grid rectangle in SurfaceGui scale units (0..1 across and down the
 -- face). `dark` rectangles are unlit cells drawn under the frame lines.
-export type Rect = { x: number, y: number, w: number, h: number, dark: boolean }
+-- `dim` rectangles (blinds down, lamps low) let half the light through.
+export type Rect = { x: number, y: number, w: number, h: number, dark: boolean, dim: boolean? }
 
 export type FaceOptions = {
 	style: string,
@@ -100,6 +101,15 @@ function Facades.overlay(cols: number, rows: number, seed: number, style: WorldC
 				blocks += 1
 				table.insert(rects, { x = c0 / cols, y = r0 / rows, w = w / cols, h = h / rows, dark = true })
 			end
+		end
+	end
+	-- dimmer rooms: single cells and short runs, so no two floors look alike
+	if style.dimBlocks and style.dimBlocks > 0 then
+		local rng = Rng.new(seed + 17)
+		for _ = 1, style.dimBlocks do
+			local w = rng:NextInteger(1, math.max(1, math.min(cols, 3)))
+			local c0, r0 = rng:NextInteger(0, cols - w), rng:NextInteger(0, rows - 1)
+			table.insert(rects, { x = c0 / cols, y = r0 / rows, w = w / cols, h = 1 / rows, dark = false, dim = true })
 		end
 	end
 	local budget = F.maxFrames - #rects

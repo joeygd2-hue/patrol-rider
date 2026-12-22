@@ -42,7 +42,7 @@ AXES = {'side': (2, 1), 'top': (0, 2), 'front': (0, 1), 'rear': (0, 1)}
 
 class Builder:
     def __init__(self, shell):
-        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.whole = {}; self.empties = {}; self.wheels = {}; self.cam = {}; self.notes = {}
+        self.shell = shell; self.base = shell.copy(); self.parts = {}; self.whole = {}; self.empties = {}; self.wheels = {}; self.cam = {}; self.notes = {}; self.fixed = {}
 
     # ---- outlines
     def project(self, view):
@@ -75,6 +75,10 @@ class Builder:
                 if color is not None: m = m.copy().color(rgb(color))
                 self.parts.setdefault(name, []).append(m)
 
+    def keep(self, name, *meshes, color=None):
+        """Like put, for small regular pieces that are already as light as they can be: export.py leaves them out of the reduction."""
+        for m in meshes: self.fixed.setdefault(name, []).append(m if color is None else m.copy().color(rgb(color)))
+
     def take(self, field, where=None, size=40, target=None, reach=0.0):
         """Removes a region from the shell (or a part list) and returns (patch, patch edges, rest, rest edges)."""
         a, b, ea, eb = cut(self.shell if target is None else target, field, size=size, where=where, reach=reach)
@@ -90,9 +94,11 @@ class Builder:
         else: self.put(wall_part, wall(b, eb, depth, lip, direction), color=wall_color)
         return a, ea
 
-    def recess(self, field, where, depth, size=40, smooth=True):
-        """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains."""
+    def recess(self, field, where, depth, size=40, smooth=True, fine=0):
+        """Pushes a region in by depth(V) mm; where the depth is not zero at the outline a painted step remains.
+        fine > 0: triangles inside are split to that size first, for depths with sharp folds."""
         a, ea, b, eb = self.take(field, where, size); w = wall(b, eb, 1.0)
+        if fine: a = refine(a, lambda m: np.zeros(len(m.V)), fine)
         if w is not None:
             k = len(w.V) // 2; d = depth(w.V[:k]); w = Mesh(np.concatenate([w.V[:k], w.V[:k] + (w.V[k:] - w.V[:k]) * d[:, None]]), w.F, w.N); w = w.keep(w.area() > .05)
         p = Mesh(a.V - a.N * depth(a.V)[:, None], a.F); fresh = np.unique(ea); ok = depth(a.V) < .5; p.N[ok & np.isin(np.arange(len(a.V)), fresh)] = a.N[ok & np.isin(np.arange(len(a.V)), fresh)]
@@ -241,14 +247,15 @@ def multi_spoke(rim, width, dish=22, n=5, pair=.17, hub=.2, w0=30, w1=17, twin=T
     out.append(lathe([(-dish - 34, hub * R * 1.45), (-dish - 6, hub * R * 1.42), (-dish, hub * R * 1.2), (-dish + 1, hub * R * .62), (-dish + 6, hub * R * .58), (-dish + 7, 1)], 30)); m = join(*out); m.C = None; return m
 
 
-def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26):
-    """Pressed steel police wheel: bowl with a ring of slots near the rim, lug nuts and a small bright cap. Returns (rim, cap)."""
-    R = rim - 14; pr = [(-dish - 2, R), (-dish + 6, R * .93), (-dish + 13, R * .84), (-dish + 13, R * .72), (-dish + 2, R * .60), (-dish - 12, R * .50), (-dish - 6, R * .40), (-dish + 8, R * .33), (-dish + 10, R * .1)]
+def steel_wheel(rim, width, slots=16, cap=(196, 198, 204), dish=26, hole=(.062, .012, .042), profile=None, nuts=True, fine=16):
+    """Pressed steel police wheel: bowl with a ring of slots near the rim, lug nuts and a small bright cap. hole = (half length, half height, corner radius) / R;
+    profile = own bowl section [(x, r / R)]. Returns (rim, cap)."""
+    R = rim - 14; pr = [(x, r * R) for x, r in profile] if profile else [(-dish - 2, R), (-dish + 6, R * .93), (-dish + 13, R * .84), (-dish + 13, R * .72), (-dish + 2, R * .60), (-dish - 12, R * .50), (-dish - 6, R * .40), (-dish + 8, R * .33), (-dish + 10, R * .1)]
     p = np.array(pr); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s = np.linspace(0, t[-1], 26); bowl = lathe(np.stack([np.interp(s, t, p[:, 0]), np.interp(s, t, p[:, 1])], 1), 64); bowl = bowl if bowl.N[:, 0].mean() > 0 else bowl.flipped()
     def f(m):
-        r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * slots / (2 * np.pi); a = (a - np.round(a)) * 2 * np.pi / slots * r; return np.hypot(np.maximum(np.abs(a) - R * .062, 0), np.maximum(np.abs(r - R * .80) - R * .012, 0)) - R * .042
-    _, disc, _, e = cut(bowl, f, size=16); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
-    for i in range(5): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
+        r = np.hypot(m.V[:, 1], m.V[:, 2]); a = np.arctan2(m.V[:, 2], m.V[:, 1]) * slots / (2 * np.pi); a = (a - np.round(a)) * 2 * np.pi / slots * r; return np.hypot(np.maximum(np.abs(a) - R * hole[0], 0), np.maximum(np.abs(r - R * .80) - R * hole[1], 0)) - R * hole[2]
+    _, disc, _, e = cut(bowl, f, size=fine); out = [rim_barrel(rim, width), disc, wall(disc, e, 12)]
+    for i in range(5 * nuts): a = 2 * np.pi * i / 5 + .3; out.append(lathe([(-dish - 14, 11), (-dish + 10, 11), (-dish + 13, 8), (-dish + 13, .5)], 6).moved((0, R * .455 * np.cos(a), R * .455 * np.sin(a))))
     m = join(*out); m.C = None; c = lathe([(-dish + 2, R * .335), (-dish + 16, R * .33), (-dish + 24, R * .29), (-dish + 27, R * .20), (-dish + 27, 1)], 28).color(rgb(cap)); return m, c
 
 
@@ -281,10 +288,47 @@ def honeycomb(patch, cell=44.0, bar=8.0, depth=26.0, size=9, axes=(0, 1), color=
     fine = refine(patch, lambda m: np.zeros(len(m.V)), bar * 2); b, _, e, _ = cut(fine, f, size=size); return (join(b, wall(b, e, depth)) if depth else b).color(rgb(color))
 
 
+def comb(patch, cell=60.0, bar=6.0, depth=18.0, axes=(0, 1), squash=.31, color=(26, 26, 28), where=None):
+    """Light honeycomb of flat cells laid over a surface patch, corner by corner (20 triangles a cell): for B.keep, since bars this thin do not survive the reduction.
+    axes = plane of the pattern, squash = height factor of a cell, where(points) = more limits. Cells that cross the edge of the patch keep the bars inside it."""
+    k = 3 - sum(axes); W = cell / np.sqrt(3); sc = np.array([1, squash]); t = np.radians(np.arange(6) * 60); n = np.stack([np.cos(t), np.sin(t)], 1); lim = cell / 2 - bar / 2 * np.hypot(n[:, 0], n[:, 1] / squash)
+    out = W * np.stack([np.cos(t + np.pi / 6), np.sin(t + np.pi / 6)], 1) * sc; inn = np.array([np.linalg.solve(np.stack([n[i], n[(i + 1) % 6]]), [lim[i], lim[(i + 1) % 6]]) for i in range(6)]) * sc
+    P = patch.V[:, list(axes)]; T = P[patch.F]; e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; det = np.where(np.abs(det) < 1e-9, 1e-9, det)
+    def inside(q): d = q[:, None] - T[:, 0]; a = (d[..., 0] * e2[:, 1] - d[..., 1] * e2[:, 0]) / det; b = (e1[:, 0] * d[..., 1] - e1[:, 1] * d[..., 0]) / det; return ((a > -1e-6) & (b > -1e-6) & (a + b < 1 + 1e-6)).any(1)
+    def lift(q):
+        j = np.argmin(((q[:, None] - P) ** 2).sum(2), 1); N = patch.N[j]; X = np.zeros((len(q), 3)); X[:, list(axes)] = q; nk = np.where(np.abs(N[:, k]) < .15, .15 * np.sign(N[:, k] + 1e-9), N[:, k]); X[:, k] = patch.V[j, k] - ((q - P[j]) * N[:, list(axes)]).sum(1) / nk; return X, N
+    lo, hi = P.min(0) - cell, P.max(0) + cell; h = cell * np.sqrt(3) / 2 * squash; C = np.array([(i * cell + o * cell / 2, (2 * j + o) * h) for o in (0, 1) for i in range(int(lo[0] / cell) - 1, int(hi[0] / cell) + 2) for j in range(int(lo[1] / h / 2) - 1, int(hi[1] / h / 2) + 2)]); C = C[((C > lo) & (C < hi)).all(1)]
+    Vs, Fs, Ns, c = [], [], [], 0
+    for i in range(6):
+        i2 = (i + 1) % 6; mid = C + (out[i] + out[i2] + inn[i] + inn[i2]) / 4; ok = inside(mid); q = C[ok]
+        if where is not None and len(q): q = q[where(lift(mid[ok])[0])]
+        if not len(q): continue
+        m = len(q); g = np.arange(m); (a, na), (b, nb), (d, nd), (e, ne) = (lift(q + v) for v in (out[i], out[i2], inn[i2], inn[i])); s = np.sign(np.cross(b - a, d - a)[0] @ na[0]); Vs += [a, b, d, e]; Ns += [na, nb, nd, ne]; f = np.concatenate([np.stack([g, g + m, g + 2 * m], 1), np.stack([g, g + 2 * m, g + 3 * m], 1)]); Fs.append((f if s > 0 else f[:, ::-1]) + c); c += 4 * m
+        w = np.zeros(3); w[list(axes)] = -n[i2] * (1, 1 / squash); w = norm(w)
+        if w[1] < -.3: continue     # the roof of a cell is only seen from the ground
+        lo_d, lo_e = d - nd * depth, e - ne * depth; s = np.sign(np.cross(lo_e - e, d - e)[0] @ w); Vs += [e, d, lo_d, lo_e]; Ns += [np.tile(w, (m, 1))] * 4; f = np.concatenate([np.stack([g, g + 3 * m, g + m], 1), np.stack([g + m, g + 3 * m, g + 2 * m], 1)]); Fs.append((f if s > 0 else f[:, ::-1]) + c); c += 4 * m
+    return Mesh(np.concatenate(Vs), np.concatenate(Fs), np.concatenate(Ns)).color(rgb(color))
+
 def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
     """Drilled-look disc and a caliper behind it (angle in degrees, 0 = rear of the wheel)."""
     r = rim * disc; d = lathe([(-inset - 30, r), (-inset, r), (-inset, r * .56), (-inset + 16, r * .52), (-inset + 18, 1)], 36); from surf import facet; d = facet(d, 40).color(rgb((150, 151, 155)))
     q = np.radians(np.linspace(-34, 34, 7)); P = [(-inset - 14, r * .86 * np.sin(t), r * .86 * np.cos(t)) for t in q]; c = sweep(P, [(-r * .20, -34), (r * .17, -34), (r * .17, 30), (r * .10, 40), (-r * .16, 40), (-r * .20, 30)], up=(1, 0, 0)).transform(rot('x', angle)).color(rgb(color)); return d, c
+
+
+def cast_wheel(rim, width, windows, n=5, profile=None, thick=34, bevel=(.022, 7), size=11, turn=0.0, lug=0.0, cap=.17, lip=9):
+    """Cast wheel: a dished disc with window outlines cut through it, every window repeated n times and edged with a bevel.
+    windows: polygons of (r / R, angle in degrees, 0 = top); profile: (r / R, depth behind the rim face in mm) from the rim to the hub;
+    bevel: (width / R, depth in mm). Returns (rim, centre cap with lug nuts): the cap goes into a part with vertex colours."""
+    R = rim - 12; pr = np.array(profile or [(1, 6), (.9, 8), (.6, 20), (.35, 34), (.2, 38), (.01, 38)], float); r = np.linspace(pr[0, 0], pr[-1, 0], 22); d = np.interp(-r, -pr[:, 0], pr[:, 1])
+    disc = lathe(np.stack([-d, r * R], 1), 60); disc = disc if disc.N[:, 0].mean() > 0 else disc.flipped(); polys = []
+    for k in range(n):
+        for w in windows: a = np.radians(np.array([q[1] for q in w]) + turn + 360 / n * k); s = np.array([q[0] for q in w]) * R; polys.append(np.stack([s * np.cos(a), s * np.sin(a)], 1))
+    f = lambda m: np.min([sd_poly(m.V[:, 1:], p) for p in polys], 0); b = bevel[0] * R; _, face, _, _ = cut(disc, lambda m: f(m) - b, size=size); ring, _, _, _ = cut(disc, lambda m: f(m) - b, size=size); _, ring, _, e = cut(ring, f, size=size)
+    V = ring.V.copy(); V[:, 0] -= np.clip(1 - f(ring) / b, 0, 1) * bevel[1]; edge = Mesh(V, ring.F); m = join(rim_barrel(rim, width, lip=lip), face, edge, wall(edge, e, thick, direction=(-1, 0, 0))); m.C = None; x = -np.interp(-cap, -pr[:, 0], pr[:, 1]); out = []
+    out.append(lathe([(x - 4, cap * R), (x + 9, cap * R), (x + 13, cap * R * .88), (x + 13, .5)], 24).color(rgb((34, 35, 38))))
+    if lug:
+        for k in range(n): a = np.radians(turn + 360 / n * k); x1 = -np.interp(-lug, -pr[:, 0], pr[:, 1]); out.append(lathe([(x1 - 6, 13), (x1 + 13, 11), (x1 + 17, 7), (x1 + 17, .5)], 8).moved((0, R * lug * np.cos(a), R * lug * np.sin(a))).color(rgb((172, 174, 180))))
+    return m, join(*out)
 
 
 def oval_wheel(rim, width, n=5, cap=(200, 202, 207), dish=44, hub=84, at=149, size=(64, 34), nuts=56, turn=0.0):

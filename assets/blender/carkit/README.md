@@ -7,6 +7,7 @@ The rule: a car is done when its outline, lamps, grille, windows and shut lines 
 right in the render. Never judge by numbers alone. Three finished examples, copy the structure of the closest one: `cars/vantor.py` (mid-engine wedge, own
 cockpit module, **the newest and fastest method, read it first**), `cars/stratos.py` (sports coupe,
 digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin with equipment console, computer and partition).
+Two cars on one body: `cars/warden.py` (muscle saloon) and `cars/patrolman.py` share `cars/warden_body.py`, `muscle.py` (cabin) and the photo set (`PHOTOS`).
 
 ## Steps for one car
 
@@ -47,7 +48,8 @@ digital cabin) and `cars/sentinel.py` (saloon in police trim, analogue cabin wit
 8. **Look.** `./look.sh <id> <scratch folder> <python with bpy> .02,.02,.025 front rear` builds without triangle reduction and renders small pictures;
    `python overlay.py <id> <photo folder> <scratch folder> <car.pkl>` draws the outlines and shut lines over the photos. Do this after every group of details.
 9. **Export.** `python export.py <id> --cache car.pkl` (about 45 s), then `python preview.py car.pkl out.jpg front` (`rear`, `side`, `nose`, `tail`, `high`,
-   `eye`, `cabin`, or `photo:<id>:<letter>` = through the camera of a reference photo; `--crop u0,v0,u1,v1` renders a part of the picture for close looks). `--equip <equipment cache>:led,guard` adds police equipment, `--doors r,g,b` paints the doors. Aim for 40,000 to 55,000 triangles in total; raise `--error` (or set `ERROR = 1.35` in the car file) before removing details.
+   `eye`, `cabin`, or `photo:<id>:<letter>` = through the camera of a reference photo; `--crop u0,v0,u1,v1` renders a part of the picture for close looks). `--equip <equipment cache>:led,guard` adds police equipment, `--doors r,g,b` paints the doors. Aim for 40,000 to 55,000 triangles in total; raise the allowed error before removing details. Write the
+   value into the car file (`ERROR = 2.4` in the warden, default 1.2; `SLIM = {part: factor}` for single parts), so that a plain `python export.py <id>` always gives the same pack.
 
 ## Before a car is called done
 

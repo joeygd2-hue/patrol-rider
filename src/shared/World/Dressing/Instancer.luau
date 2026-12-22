@@ -20,6 +20,7 @@ local CivilianVehicles = require(script.Parent.Parent.Parent.Config.CivilianVehi
 local DressingConfig = require(script.Parent.Parent.Parent.Config.DressingConfig)
 local Pieces = require(script.Parent.Pieces)
 local Signage = require(script.Parent.Signage)
+local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Item = Pieces.Item
 type Look = DressingConfig.Look
@@ -42,6 +43,7 @@ export type Built = {
 	beam: Beam?,
 	lamps: { Lamp }?, -- car hazard / police lamps the controller blinks
 	carKey: string?,
+	facade: boolean?, -- a tagged window grid (untagged on release)
 }
 
 export type Instancer = {
@@ -235,6 +237,9 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 	part.Size = item.size
 	part.CFrame = item.cframe
 	Instancer.applyLook(part, look, night)
+	if item.tint then
+		part.Color = item.tint
+	end
 	part.Transparency = look.transparency or 0
 	part.Reflectance = look.reflectance or 0
 	local collide = item.collide == true
@@ -262,6 +267,19 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 		fire.Parent = part
 		built.count += 1
 	end
+	local facade = item.facade
+	if facade then
+		-- the same contract as the server's tower panels (World/Build/Facades)
+		part:SetAttribute("Cols", facade.cols)
+		part:SetAttribute("Rows", facade.rows)
+		part:SetAttribute("Seed", facade.seed)
+		part:SetAttribute("Style", facade.style)
+		part:SetAttribute("Frame", facade.frame)
+		part:SetAttribute("CatsEye", facade.look)
+		part:AddTag(WorldConfig.Facades.tag)
+		part:AddTag(WorldConfig.Tags.CatsEye)
+		built.facade = true
+	end
 	part.Parent = self.parent
 	self.alive += built.count
 	return built
@@ -276,6 +294,11 @@ function Instancer.release(self: any, built: Built)
 			part:ClearAllChildren()
 		end
 		part.Parent = nil
+		if built.facade then
+			part:RemoveTag(WorldConfig.Facades.tag)
+			part:RemoveTag(WorldConfig.Tags.CatsEye)
+			part:SetAttribute("CatsEye", nil)
+		end
 		table.insert(self._parts, part)
 		return
 	end
