@@ -15,6 +15,7 @@
 	    crossing (hangers + two night up-lights tagged SignFlood).
 ]]
 
+local AudioMix = require(script.Parent.Parent.Parent.Config.AudioMix)
 local Kit = require(script.Parent.Kit)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -63,6 +64,17 @@ function Structures.tunnelStations(roadLength: number): { Station }
 	return stations
 end
 
+-- Marks parts as an audio reverb zone for the client's Audio/Zones: tag
+-- AudioMix.ZONE_TAG with the string attribute AudioMix.ZONE_ATTRIBUTE =
+-- `preset` ("tunnel", "underpass", "garage"). Tunnel roofs, overpass decks
+-- (Roads) and the hub's drive-in bay use it.
+function Structures.reverbZone(parts: { BasePart }, preset: string)
+	for _, part in parts do
+		part:AddTag(AudioMix.ZONE_TAG)
+		part:SetAttribute(AudioMix.ZONE_ATTRIBUTE, preset)
+	end
+end
+
 -- One tunnel run a->b of a carriageway (`half` = half road width),
 -- `travelled` = distance of `a` from the tunnel road's start, `stations` =
 -- Structures.tunnelStations(road length).
@@ -93,7 +105,7 @@ function Structures.tunnelRun(
 		extend = extend,
 		name = "TunnelTiles",
 	})
-	kit:slab("Tunnels", a, b, width + 3, 1.5, {
+	local roof = kit:slab("Tunnels", a, b, width + 3, 1.5, {
 		color = T.ceilingColor,
 		material = Enum.Material.Concrete,
 		collide = true,
@@ -102,6 +114,7 @@ function Structures.tunnelRun(
 		extend = extend,
 		name = "TunnelRoof",
 	})
+	Structures.reverbZone(roof, "tunnel")
 	-- warm light strip along the ceiling over the middle of the carriageway
 	-- (non-colliding, so CanQuery is off: the client's TunnelRoof raycast
 	-- passes through it)
