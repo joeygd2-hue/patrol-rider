@@ -37,14 +37,14 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 
 VehicleStyle.kits = {
-	{ id = "kit_mixer", name = "Paint Mixer", blurb = "Any body and rim colour.", price = 6_000, unlockRank = 2 },
+	{ id = "kit_mixer", name = "Paint Mixer", blurb = "Any body and rim color.", price = 6_000, unlockRank = 2 },
 	{ id = "kit_panels", name = "Panel Kit", blurb = "Hood, roof and mirror accents.", price = 7_500, unlockRank = 4 },
 	{ id = "kit_rimsize", name = "Rim Sizes", blurb = "Bigger or smaller rims.", price = 3_500, unlockRank = 2 },
 	{ id = "kit_lamps", name = "Lamp Tints", blurb = "Headlight and tail-light tones.", price = 5_000, unlockRank = 3 },
 	{
 		id = "kit_calipers",
 		name = "Painted Calipers",
-		blurb = "Brake calipers in colour.",
+		blurb = "Brake calipers in color.",
 		price = 4_000,
 		unlockRank = 3,
 	},
@@ -61,8 +61,8 @@ VehicleStyle.kits = {
 } :: { KitDef }
 
 VehicleStyle.options = {
-	{ id = "paint", name = "Body Colour", kind = "color", kit = "kit_mixer", default = "" },
-	{ id = "rimColor", name = "Rim Colour", kind = "color", kit = "kit_mixer", default = "" },
+	{ id = "paint", name = "Body Color", kind = "color", kit = "kit_mixer", default = "" },
+	{ id = "rimColor", name = "Rim Color", kind = "color", kit = "kit_mixer", default = "" },
 	{
 		id = "hood",
 		name = "Hood",

@@ -54,6 +54,7 @@ local Theme = require(UI.Theme)
 local ActivityUiController = require(script.Parent.ActivityUiController)
 local AudioController = require(script.Parent.AudioController)
 local DispatchUiController = require(script.Parent.DispatchUiController)
+local BayController = require(script.Parent.BayController)
 local DailyUiController = require(script.Parent.DailyUiController)
 local GarageUiController = require(script.Parent.GarageUiController)
 local HudController = require(script.Parent.HudController)
@@ -489,6 +490,9 @@ function MenuController.Start(_self: any)
 
 	InputController.Action:Connect(function(actionId: string, pressed: boolean)
 		if not pressed or actionId ~= "Menu" then
+			return
+		elseif BayController.isOpen() then
+			BayController.back()
 			return
 		end
 		if state == "hidden" then
