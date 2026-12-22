@@ -72,6 +72,9 @@ local function place(item: Decor.Item, parent: Instance): BasePart
 	if kind.mesh then -- a road kit piece; the item's size is a scale
 		local piece = RoadPieces.take(kind.mesh, item.size, item.cframe)
 		piece.Name = item.kind
+		if #kind.colors > 1 then
+			piece.Color = kind.colors[item.variant] or kind.colors[1]
+		end
 		piece.Parent = parent
 		placed += 1
 		return piece

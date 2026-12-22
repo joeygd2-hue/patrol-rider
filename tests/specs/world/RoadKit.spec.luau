@@ -26,6 +26,7 @@ return function(t)
 			KIT = env.require(SHARED .. "Config/RoadKitConfig"),
 			MeshPack = env.require(SHARED .. "Vehicle/Mesh/MeshPack"),
 			pack = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_road"),
+			trees = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_trees"),
 			RoadMath = env.require(SHARED .. "World/Build/RoadMath"),
 			StreetLights = env.require(SHARED .. "World/Props/StreetLights"),
 		}
@@ -62,7 +63,7 @@ return function(t)
 		local w = world()
 		expect(w.pack).toBeTruthy()
 		for name in w.KIT.looks do
-			expect(w.pack.byName[name]).toBeTruthy()
+			expect(w.pack.byName[name] or w.trees.byName[name]).toBeTruthy()
 			expect(w.Decor.KINDS["Kit" .. name].mesh).toBe(name)
 		end
 	end)
@@ -323,15 +324,17 @@ return function(t)
 		end
 	end)
 
-	t.it("stays within the part budget near any Beltway camera", function()
+	-- Worst case over a sample of Beltway lane points: parts, triangles of the
+	-- kits and the share of the trees, for one pair of view distances.
+	local function worstNear(radius: number, nearRadius: number): (number, number, number)
 		local w = world()
 		w.Decor.choose(w.set, true)
-		local CONFIG = w.W.Decor
 		local size = w.set.cellSize
-		local worst, triangles = 0, 0
-		local cost = {}
+		local worst, triangles, wood = 0, 0, 0
+		local cost, tree = {}, {}
 		for name in w.KIT.looks do
-			cost["Kit" .. name] = w.pack.byName[name].tris
+			cost["Kit" .. name] = (w.pack.byName[name] or w.trees.byName[name]).tris
+			tree["Kit" .. name] = w.trees.byName[name] ~= nil
 		end
 		for _, lane in w.plan.lanes do
 			if lane.class ~= "Highway" then
@@ -340,27 +343,51 @@ return function(t)
 			for index = 1, #lane.points, 12 do
 				local origin = lane.points[index]
 				local flat = Vector3.new(origin.X, 0, origin.Z)
-				local count, tris = 0, 0
-				for cx = math.floor((origin.X - CONFIG.radius) / size), math.floor((origin.X + CONFIG.radius) / size) do
-					for cz = math.floor((origin.Z - CONFIG.radius) / size), math.floor((origin.Z + CONFIG.radius) / size) do
+				local count, tris, crowns = 0, 0, 0
+				for cx = math.floor((origin.X - radius) / size), math.floor((origin.X + radius) / size) do
+					for cz = math.floor((origin.Z - radius) / size), math.floor((origin.Z + radius) / size) do
 						local cell = w.set.cells[w.Decor.key(cx, cz)]
 						local distance = if cell then (cell.centre - flat).Magnitude else math.huge
-						local shown = if distance <= CONFIG.nearRadius
+						local shown = if distance <= nearRadius
 							then #cell.items
-							elseif distance <= CONFIG.radius then cell.farCount
+							elseif distance <= radius then cell.farCount
 							else 0
 						for item = 1, shown do
-							tris += cost[cell.items[item].kind] or 0
+							local kind = cell.items[item].kind
+							tris += cost[kind] or 0
+							crowns += if tree[kind] then cost[kind] else 0
 						end
 						count += shown
 					end
 				end
-				worst, triangles = math.max(worst, count), math.max(triangles, tris)
+				worst = math.max(worst, count)
+				triangles, wood = math.max(triangles, tris), math.max(wood, crowns)
 			end
 		end
-		print(string.format("[measure] with the road kit: worst %d parts, %d kit triangles", worst, triangles))
-		expect(worst).toBeLessOrEqual(1100)
-		expect(triangles).toBeLessOrEqual(160000)
+		return worst, triangles, wood
+	end
+
+	t.it("stays within the part and triangle budget near any Beltway camera", function()
+		local CONFIG = world().W.Decor
+		for _, view in
+			{
+				{ name = "normal", far = CONFIG.radius, near = CONFIG.nearRadius, triangles = 210000 },
+				{ name = "graphicsLow", far = CONFIG.lowRadius, near = CONFIG.lowNearRadius, triangles = 130000 },
+			}
+		do
+			local parts, triangles, wood = worstNear(view.far, view.near)
+			print(
+				string.format(
+					"[measure] kits, %s: worst %d parts, %d triangles, %d in trees",
+					view.name,
+					parts,
+					triangles,
+					wood
+				)
+			)
+			expect(parts).toBeLessOrEqual(1100)
+			expect(triangles).toBeLessOrEqual(view.triangles)
+		end
 	end)
 
 	t.it("swaps the plain decoration for clones once the meshes are built", function()
@@ -368,8 +395,9 @@ return function(t)
 		env.addPlayer("Driver", 901)
 		local MeshFactory = env.require(CLIENT .. "CarMesh/MeshFactory")
 		local ready
+		local asked = {}
 		MeshFactory.request = function(id, _, callback)
-			expect(id).toBe("kit_road")
+			asked[id] = true
 			ready = callback
 		end
 		local Controller = env.require(CLIENT .. "Controllers/DecorController")
@@ -392,6 +420,7 @@ return function(t)
 			return found
 		end
 		settle()
+		expect(asked).toEqual({ kit_road = true, kit_trees = true })
 		expect(names().GlareScreen).toBeGreaterThan(10)
 		expect(names().KitBarrier).toBeNil()
 
