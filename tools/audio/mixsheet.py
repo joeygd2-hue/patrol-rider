@@ -6,7 +6,8 @@
 Numbers come from the live config, parsed from the Luau sources (nothing is
 mirrored by hand):
   src/shared/Config/AudioMix.luau          bus LEVEL_DB, DUCK, LIMITER, ROAD curves
-  src/shared/Config/EngineAudio.luau       engine loudness over the rev range, offDb
+  src/shared/Config/EngineAudio.luau       engine loudness over the rev range, offDb,
+                                           stock exhaust and garage stages (tune)
   src/shared/Progression/SettingsSchema.luau  default user volumes
   assets/audio/manifest.json + report.json file volume (baseVolume), RMS and peak
 
@@ -38,6 +39,7 @@ MANIFEST = os.path.join(ROOT, "assets", "audio", "manifest.json")
 REPORT = os.path.join(ROOT, "assets", "audio", "report.json")
 
 ENGINE_PROFILE = "v8_sedan"  # the police cruiser most players start in
+ENGINE_BANK = "v8"
 
 
 def _read(path):
@@ -83,6 +85,10 @@ def config():
     m = re.search(r"\b%s = profile\(\"%s\", \{([^}]*)\}" % (ENGINE_PROFILE, ENGINE_PROFILE), engine)
     over = _numbers(m.group(1)) if m else {}
     cfg["engine"] = {**defaults, **over}
+    tuning = _table(engine, "EngineAudio.TUNING")
+    cfg["tuning"] = {k: _numbers(_table(tuning, k)) for k in ("exhaust", "engine", "stockLevelDb")}
+    exhaust = _table(engine, "EngineAudio.EXHAUST")
+    cfg["exhaust"] = {k: _numbers(_table(exhaust, k)) for k in ("shut", "open")}
     cfg["on_curve"] = float(re.search(r"EngineAudio\.ON_CURVE = ([\d.]+)", engine).group(1))
     cfg["user"] = {k: float(v) for k, v in re.findall(r"(\w+Volume) = volume\(([\d.]+)\)", settings)}
     setting_for = dict(re.findall(r"(\w+) = \"(\w+Volume)\"", _table(mix, "AudioMix.SETTING_FOR_BUS")))
@@ -98,14 +104,30 @@ def db(x):
     return 20 * math.log10(max(x, 1e-9))
 
 
-def engine_gain(cfg, rpm_share, throttle):
+def engine_gain(cfg, rpm_share, throttle, stage=0):
     """Runtime engine volume (linear) at a share of the rev range and throttle:
-    loudness curve x equal-power layer mix with the overrun level."""
-    e = cfg["engine"]
+    loudness curve x equal-power layer mix with the overrun level x tuning
+    (EngineAudio.tune levelDb at `stage` of exhaust and engine)."""
+    e, t = cfg["engine"], cfg["tuning"]
+    stock = t["stockLevelDb"]["shut"] + (t["stockLevelDb"]["open"] - t["stockLevelDb"]["shut"]) * e["open"]
     loud = e["loudIdleDb"] + (e["loudRedlineDb"] - e["loudIdleDb"]) * rpm_share**0.8
+    loud += stock + (t["exhaust"]["levelDb"] + t["engine"]["levelDb"]) * stage
     on = throttle ** cfg["on_curve"]
     power = on + (1 - on) * 10 ** (e["offDb"] / 10)
     return 10 ** (loud / 20) * math.sqrt(power)
+
+
+def driven(cfg, level, stage):
+    """An engine level (linear) after EngineDrive and EngineTone (mid band):
+    the overdrive bends peaks more than the body, so it adds loudness."""
+    e, t = cfg["engine"], cfg["tuning"]
+    shut, wide = cfg["exhaust"]["shut"], cfg["exhaust"]["open"]
+    openness = e["open"] + (1 - e["open"]) * stage / 4
+    drive = shut["drive"] + (wide["drive"] - shut["drive"]) * openness**1.4 + t["engine"]["drive"] * stage
+    k = 2 * drive / max(1 - drive, 0.05)
+    makeup = -0.5 * db((1 + k) / (1 + k * 0.16))
+    mid = shut["midDb"] + (wide["midDb"] - shut["midDb"]) * openness
+    return (1 + k) * level / (1 + k * level) * 10 ** ((makeup + mid) / 20)
 
 
 def road_gains(cfg, speed, wet=0.0):
@@ -117,7 +139,7 @@ def road_gains(cfg, speed, wet=0.0):
     return wind, roar, spray
 
 
-def source(cfg, sound_id, volume, ducks=()):
+def source(cfg, sound_id, volume, ducks=(), stage=0):
     """(dBFS RMS, dBFS peak) of one 2D source."""
     entry = cfg["sounds"].get(sound_id)
     if entry is None or volume <= 0:
@@ -128,16 +150,19 @@ def source(cfg, sound_id, volume, ducks=()):
     duck = 1.0
     for d in ducks:
         duck *= cfg["duck"].get(d, {}).get(bus, 1.0)
-    gain = db(entry["volume"] * volume * user * duck) + cfg["level"].get(bus, 0) + cfg["level"].get("master", 0)
+    after = db(user * duck) + cfg["level"].get(bus, 0) + cfg["level"].get("master", 0)
+    if sound_id.startswith("engine_"):
+        level = entry["volume"] * volume
+        return tuple(db(driven(cfg, 10 ** (f[k] / 20) * level, stage)) + after for k in ("rmsDb", "peakDb"))
+    gain = db(entry["volume"] * volume) + after
     return f["rmsDb"] + gain, f["peakDb"] + gain
 
 
 def scenes(cfg):
-    p = ENGINE_PROFILE
     out = []
 
-    def engine(layer, rpm_share, throttle):
-        return (f"engine_{p}_{layer}", engine_gain(cfg, rpm_share, throttle))
+    def engine(layer, rpm_share, throttle, stage=0):
+        return (f"engine_{ENGINE_BANK}_{layer}", engine_gain(cfg, rpm_share, throttle, stage), stage)
 
     def road(speed, wet=0.0):
         wind, roar, spray = road_gains(cfg, speed, wet)
@@ -146,6 +171,9 @@ def scenes(cfg):
     out.append(("idle at a standstill", [engine("idle", 0.0, 0.0), ("amb_city", 1.0)], (), True))
     out.append(("cruise 120 studs/s, part throttle", [engine("mid", 0.45, 0.4), *road(120)], (), True))
     out.append(("full throttle 220 studs/s", [engine("high", 0.85, 1.0), *road(220)], (), True))
+    out.append(("full throttle 320 studs/s (200 mph)", [engine("top", 0.95, 1.0), *road(320)], (), True))
+    out.append(("the same, exhaust and engine stage 4", [engine("top", 0.95, 1.0, 4), *road(320)], (), True))
+    out.append(("pursuit, stage 4 + own siren", [engine("high", 0.85, 1.0, 4), *road(220), ("siren_wail", 1.0)], ("siren",), True))
     out.append(("pursuit: full throttle + own siren", [engine("high", 0.85, 1.0), *road(220), ("siren_wail", 1.0)], ("siren",), True))
     out.append(("wet road 180 studs/s", [engine("high", 0.75, 0.8), *road(180, 1.0), ("amb_rain", 1.0)], (), True))
     out.append(("cornering hard (squeal)", [engine("mid", 0.6, 0.7), *road(140), ("tire_squeal", 1.0)], (), True))
@@ -155,8 +183,8 @@ def scenes(cfg):
     rows = []
     for name, sources, ducks, driving in out:
         parts = []
-        for sound_id, volume in sources:
-            level = source(cfg, sound_id, volume, ducks)
+        for sound_id, volume, *stage in sources:
+            level = source(cfg, sound_id, volume, ducks, *stage)
             if level:
                 parts.append((sound_id, level[0], level[1]))
         if not parts:
@@ -200,7 +228,7 @@ def report_lines():
         "## Mix sheet (offline estimate)",
         "",
         f"From `tools/audio/mixsheet.py`: file RMS + base volume + runtime volume + bus level + default user",
-        f"volume + ducks. Engine profile `{ENGINE_PROFILE}`. Limiter MaxLevel {cfg['limiter']['maxLevel']} dBFS,",
+        f"volume + ducks. Engine profile `{ENGINE_PROFILE}`, stock unless said. Limiter MaxLevel {cfg['limiter']['maxLevel']} dBFS,",
         f"compressor threshold {cfg['compressor']['threshold']} dB at {cfg['compressor']['ratio']}:1.",
         "",
         "| scene | sources (dBFS RMS) | sum RMS | coherent peak | engine over next |",

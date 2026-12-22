@@ -73,6 +73,23 @@ return function(t)
 		expect(Settings.getFocused()).toBe("speedUnit")
 	end)
 
+	t.it("credits every recording whose licence asks for it, below the last setting", function()
+		local ui, Settings, gui = setup()
+		local label = ui.find(gui, "SoundCredits")
+		local credits = ui.module("Config/AudioCredits")
+		expect(#credits >= 1).toBe(true)
+		for _, credit in credits do
+			for _, part in { credit.title, credit.author, credit.licence, credit.url } do
+				expect(string.find(label.Text, part, 1, true) ~= nil).toBe(true)
+			end
+		end
+		local list = ui.find(gui, "List")
+		expect(label.Parent).toBe(list)
+		for _, def in Settings.DEFS do
+			expect(list:FindFirstChild(def.key).LayoutOrder < label.LayoutOrder).toBe(true)
+		end
+	end)
+
 	t.it("explains the focused row and resets it to its default", function()
 		local ui, Settings, gui = setup()
 		local panel = ui.find(gui, "Explain")

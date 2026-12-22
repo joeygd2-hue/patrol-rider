@@ -19,6 +19,7 @@ end
 
 local ON_DISK = walk("assets/audio", "", {})
 local MANIFEST_JSON = serde.decode("json", fs.readFile("assets/audio/manifest.json"))
+local SOURCES = fs.readFile("assets/audio/SOURCES.md")
 local REPORT = serde.decode("json", fs.readFile("assets/audio/report.json"))
 
 return function(t)
@@ -123,41 +124,103 @@ return function(t)
 			)
 		end)
 
-		t.it("every engine profile has six layers with ascending on- and off-throttle RPMs", function()
-			local profiles = {}
+		t.it("every engine bank has seven loops with ascending pulling and overrun RPMs", function()
+			local used = {}
+			for _, p in EngineAudio.profiles do
+				used[p.bank] = true
+			end
+			for bank, others in EngineAudio.FALLBACK do
+				used[bank] = true
+				for _, other in others do
+					used[other] = true
+				end
+			end
 			for _, def in VehicleCatalog.all() do
-				local id = EngineAudio.resolve(def.id, def.audio)
-				profiles[id] = true
-				profiles[def.audio] = true
-			end
-			for id in EngineAudio.profiles do
-				profiles[id] = true
-			end
-			local count = 0
-			for profile in profiles do
-				count += 1
-				expect(EngineAudio.profiles[profile] ~= nil and profile or ("no runtime profile " .. profile)).toBe(
-					profile
+				expect(EngineAudio.profiles[def.audio] ~= nil and def.audio or ("no profile " .. def.audio)).toBe(
+					def.audio
 				)
+			end
+			local count, recorded = 0, 0
+			for bank in used do
+				count += 1
+				expect(EngineAudio.FALLBACK[bank] ~= nil and bank or ("no fallback for " .. bank)).toBe(bank)
 				local refs = {}
 				for _, layer in EngineAudio.LAYERS do
-					local entry = AudioManifest["engine_" .. profile .. "_" .. layer]
-					expect(entry ~= nil and profile or ("missing " .. profile .. " " .. layer)).toBe(profile)
+					local entry = AudioManifest[EngineAudio.soundId(bank, layer)]
+					expect(entry ~= nil and bank or ("missing " .. bank .. " " .. layer)).toBe(bank)
 					expect(entry.loop).toBe(true)
 					expect(entry.bus).toBe("engine")
+					-- every engine loop says honestly where it comes from
+					expect(entry.origin == "recording" or entry.origin == "stretched" or entry.origin == "derived").toBe(
+						true
+					)
+					if entry.origin == "recording" then
+						recorded += 1
+					end
 					refs[layer] = entry.refRpm
 				end
-				local p = EngineAudio.profiles[profile]
-				expect(refs.idle).toBeNear(p.idleRpm, p.idleRpm * 0.02)
+				expect(refs.idle).toBeBetween(600, 1100)
 				expect(refs.low).toBeGreaterThan(refs.idle)
 				expect(refs.mid).toBeGreaterThan(refs.low)
 				expect(refs.high).toBeGreaterThan(refs.mid)
+				expect(refs.top).toBeGreaterThan(refs.high)
 				expect(refs.off_high).toBeGreaterThan(refs.off_low)
+				-- neighbouring loops are at most an octave apart: no loop is pitched by more than about half
+				expect(refs.mid / refs.low).toBeLessThan(2.1)
+				expect(refs.high / refs.mid).toBeLessThan(2.1)
+				expect(refs.top / refs.high).toBeLessThan(2.1)
 			end
-			print(string.format("[measure] engine profiles with six layers: %d", count))
-			for _, id in { "turbo_whistle", "turbo_blowoff", "supercharger_whine", "exhaust_pop_1" } do
+			print(string.format("[measure] engine banks: %d, loops straight from recordings: %d", count, recorded))
+			expect(count).toBe(10)
+			for _, id in
+				{
+					"turbo_whistle",
+					"turbo_blowoff",
+					"supercharger_whine",
+					table.unpack(EngineAudio.POP_SOUNDS),
+				}
+			do
 				expect(AudioManifest[id] ~= nil and id or ("missing " .. id)).toBe(id)
 				expect(AudioManifest[id].bus).toBe("engine")
+			end
+			for _, id in EngineAudio.BANG_SOUNDS do
+				expect(AudioManifest[id].origin).toBe("recording")
+			end
+		end)
+
+		t.it("credits every recording: author, page and licence in SOURCES.md, no NC or ND", function()
+			for _, e in MANIFEST_JSON.sounds do
+				for _, id in e.sources or {} do
+					expect(
+						string.find(SOURCES, "/sounds/" .. id .. "/", 1, true) ~= nil and id or ("uncredited " .. id)
+					).toBe(id)
+				end
+			end
+			expect(string.find(SOURCES, "BY-NC", 1, true)).toBeNil()
+			expect(string.find(SOURCES, "BY-ND", 1, true)).toBeNil()
+		end)
+
+		t.it("the first upload batch has at most 60 files and a recorded engine for every car", function()
+			local first = {}
+			local count = 0
+			for _, e in MANIFEST_JSON.sounds do
+				if e.file and e.priority == 1 then
+					first[e.id] = true
+					count += 1
+				end
+			end
+			print(string.format("[measure] first upload batch: %d files", count))
+			expect(count).toBeLessOrEqual(60)
+			for id in EngineAudio.vehicles do
+				local _, p = EngineAudio.resolve(id)
+				local playable = nil
+				for _, bank in EngineAudio.banks(p) do
+					if first[EngineAudio.soundId(bank, "top")] then
+						playable = bank
+						break
+					end
+				end
+				expect(playable ~= nil and id or ("silent after batch 1: " .. id)).toBe(id)
 			end
 		end)
 
