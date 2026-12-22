@@ -14,11 +14,19 @@
 	  moved farther than its speed explains               "teleport"
 	  absurd spin                                         "spin"
 
+	Replication stalls: when packets are late the server sees the car stand
+	still at speed, then jump the missed distance (120 studs for 0.3 s at 400
+	studs/s). Travel the reported speed explains but the position has not made
+	yet is kept as credit, up to CREDIT_SECONDS of the allowed speed, and pays
+	for the jump. The average speed over the stall stays bounded.
+
 	After a server-initiated move (spawn, recover, reset) call grace(): the
 	next samples only re-anchor the track.
 ]]
 
 local MotionValidator = {}
+
+local CREDIT_SECONDS = 1 -- longest replication stall whose missed travel is accepted afterwards
 
 export type Config = {
 	topSpeed: number, -- governed top speed, studs/s
@@ -38,6 +46,8 @@ export type Track = {
 	py: number,
 	pz: number,
 	speed: number, -- horizontal speed at the last sample
+	credit: number, -- studs the reported speed explains but the car has not travelled yet
+	moved: number, -- studs of accepted travel at the last sample (0 when it only re-anchored)
 	graceUntil: number,
 	worst: string?, -- reason that added the most points since the last trip
 	worstPoints: number,
@@ -65,6 +75,8 @@ function MotionValidator.newTrack(): Track
 		py = 0,
 		pz = 0,
 		speed = 0,
+		credit = 0,
+		moved = 0,
 		graceUntil = -math.huge,
 		worst = nil,
 		worstPoints = 0,
@@ -75,6 +87,7 @@ end
 function MotionValidator.grace(track: Track, now: number, seconds: number)
 	track.graceUntil = now + seconds
 	track.time = nil
+	track.credit = 0
 end
 
 local function finite(value: number): boolean
@@ -118,6 +131,7 @@ function MotionValidator.check(
 	local lx, lz = track.px, track.pz
 	local lastSpeed = track.speed
 	track.px, track.py, track.pz, track.speed = px, py, pz, speed
+	track.moved = 0
 	if last == nil or now < track.graceUntil then
 		return nil
 	end
@@ -138,9 +152,14 @@ function MotionValidator.check(
 
 	local dx, dz = px - lx, pz - lz
 	local travelled = math.sqrt(dx * dx + dz * dz)
-	local explained = math.max(speed, lastSpeed, limit * 0.5) * dt * 1.5 + config.teleportSlack
-	if travelled > explained then
-		add(track, if travelled > explained * 4 then 12 else 6, "teleport")
+	local claimed = math.min(math.max(speed, lastSpeed), limit) * dt
+	local explained = math.max(claimed, limit * 0.5 * dt) * 1.5 + config.teleportSlack
+	if travelled > explained + track.credit then
+		add(track, if travelled > (explained + track.credit) * 4 then 12 else 6, "teleport")
+		track.credit = 0
+	else
+		track.credit = math.clamp(track.credit + claimed - travelled, 0, limit * CREDIT_SECONDS)
+		track.moved = travelled
 	end
 
 	if spin > config.maxSpin then
