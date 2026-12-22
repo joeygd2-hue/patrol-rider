@@ -9,7 +9,9 @@
    "ref_rpm": null,
    "file": "siren/siren_wail.ogg",
    "rms_target": -14,
-   "samples": 194040
+   "priority": 1,
+   "samples": 229320,
+   "sha256": "f54295f12e34d026fae7dfebbc6052b303882f482e64530198bdc5df1a4ef7fe"
   },
   {
    "id": "siren_yelp",
@@ -19,7 +21,9 @@
    "ref_rpm": null,
    "file": "siren/siren_yelp.ogg",
    "rms_target": -14,
-   "samples": 174636
+   "priority": 1,
+   "samples": 169344,
+   "sha256": "229156d37c3dad79628f9178b028314bd7bfaf0df5d86425ef98bcb69aa14366"
   },
   {
    "id": "siren_phaser",
@@ -29,7 +33,9 @@
    "ref_rpm": null,
    "file": "siren/siren_phaser.ogg",
    "rms_target": -14,
-   "samples": 138915
+   "priority": 1,
+   "samples": 141120,
+   "sha256": "beb274791a1f8d0b804f0fff07ae257a1d27c6d42d7d9755d6c09fe34c9662fe"
   },
   {
    "id": "siren_hilo",
@@ -39,7 +45,9 @@
    "ref_rpm": null,
    "file": "siren/siren_hilo.ogg",
    "rms_target": -14,
-   "samples": 114660
+   "priority": 1,
+   "samples": 145530,
+   "sha256": "bc056ae4b546df8984e352d40541c988a95d02a799347275d3de85df8074b1f8"
   },
   {
    "id": "siren_mechanical",
@@ -49,7 +57,9 @@
    "ref_rpm": null,
    "file": "siren/siren_mechanical.ogg",
    "rms_target": -14,
-   "samples": 264600
+   "priority": 2,
+   "samples": 264600,
+   "sha256": "938c7f3173222960edb1c2eb9d63cc3180f8ad29c07b83ab1eeba71c76c0f417"
   },
   {
    "id": "siren_rumbler",
@@ -59,7 +69,9 @@
    "ref_rpm": null,
    "file": "siren/siren_rumbler.ogg",
    "rms_target": -14,
-   "samples": 194040
+   "priority": 2,
+   "samples": 194040,
+   "sha256": "d0eb65531d54bd10e0de02e8b1106b17897473baae848c08f0cd54e47e4f4d84"
   },
   {
    "id": "siren_airhorn",
@@ -69,7 +81,9 @@
    "ref_rpm": null,
    "file": "siren/siren_airhorn.ogg",
    "rms_target": -13,
-   "samples": 52920
+   "priority": 1,
+   "samples": 52920,
+   "sha256": "49b98f8970f5ccc439bdf3c4649ff84d2b2eaf9b431c021388ece1fd458cf040"
   },
   {
    "id": "horn_standard",
@@ -79,7 +93,9 @@
    "ref_rpm": null,
    "file": "horn/horn_standard.ogg",
    "rms_target": -15,
-   "samples": 44100
+   "priority": 1,
+   "samples": 44100,
+   "sha256": "656c9919008b74351c82891e193c110515940b3887098fdb0bc5ea1e3e658897"
   },
   {
    "id": "horn_dual",
@@ -89,7 +105,9 @@
    "ref_rpm": null,
    "file": "horn/horn_dual.ogg",
    "rms_target": -15,
-   "samples": 44100
+   "priority": 2,
+   "samples": 44100,
+   "sha256": "c17ddb782d7a2a441896826727a72084b9b3aed531b7710d4fb7cc35f9848366"
   },
   {
    "id": "horn_deep",
@@ -99,17 +117,9 @@
    "ref_rpm": null,
    "file": "horn/horn_deep.ogg",
    "rms_target": -15,
-   "samples": 44100
-  },
-  {
-   "id": "horn_air",
-   "bus": "siren",
-   "loop": true,
-   "volume": 0.9,
-   "ref_rpm": null,
-   "file": "horn/horn_air.ogg",
-   "rms_target": -14,
-   "samples": 52920
+   "priority": 2,
+   "samples": 44100,
+   "sha256": "faf68e31fc123b928e6b5cb83982a4f8c6ef6366eb979705823fcba14f3f11dc"
   },
   {
    "id": "horn_short",
@@ -119,187 +129,657 @@
    "ref_rpm": null,
    "file": "horn/horn_short.ogg",
    "rms_target": null,
-   "samples": 9261
+   "priority": 2,
+   "samples": 9261,
+   "sha256": "af814645be67f1a9f02cfbc3f408d9f032430feb702db76db57eabb95338bd67"
+  },
+  {
+   "id": "engine_i4_compact_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 850.0,
+   "file": "engine/engine_i4_compact_idle.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 186776,
+   "sha256": "c434c243e92c6afe87df36d663dc00e8f7ca17e05a4e5ad20c3c9a0b98b88d58"
   },
   {
    "id": "engine_i4_compact_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1500.0,
+   "ref_rpm": 1785.0,
    "file": "engine/engine_i4_compact_low.ogg",
    "rms_target": -16,
-   "samples": 88200
+   "priority": 1,
+   "samples": 133412,
+   "sha256": "b7366794e442f5622da0b328360905d6a6f6c745b75ea05b91e2d19c3a108c2f"
   },
   {
    "id": "engine_i4_compact_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3800.0,
+   "ref_rpm": 3139.0,
    "file": "engine/engine_i4_compact_mid.ogg",
    "rms_target": -16,
-   "samples": 87736
+   "priority": 1,
+   "samples": 131500,
+   "sha256": "aeb1a2bba5c3f5d09c3ba3198156db587d1188283fc78eb46b6c75b1f339e7f1"
   },
   {
    "id": "engine_i4_compact_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 6200.0,
+   "ref_rpm": 5520.0,
    "file": "engine/engine_i4_compact_high.ogg",
    "rms_target": -16,
-   "samples": 87915
+   "priority": 1,
+   "samples": 132300,
+   "sha256": "aa1334e8b54a5e0524b70f629d33ab869d77be4af9835be2c9fa17e06d61cf81"
+  },
+  {
+   "id": "engine_i4_compact_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2052.8,
+   "file": "engine/engine_i4_compact_off_low.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 131478,
+   "sha256": "1b4b78d4cc418b69a9288362c5e28cfa809828761acdef0ad437bc7df131b542"
+  },
+  {
+   "id": "engine_i4_compact_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4370.7,
+   "file": "engine/engine_i4_compact_off_high.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 131975,
+   "sha256": "df014a382354d838faccc498f188b9e826da2c987beade4777f4958eee7f40ef"
+  },
+  {
+   "id": "engine_v6_sedan_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 800.0,
+   "file": "engine/engine_v6_sedan_idle.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 185220,
+   "sha256": "51336c63caf89c192e7eecb5ff91833d705ed7c8a78896f9cd321b9018ad5bc5"
   },
   {
    "id": "engine_v6_sedan_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1400.0,
+   "ref_rpm": 1680.0,
    "file": "engine/engine_v6_sedan_low.ogg",
    "rms_target": -16,
-   "samples": 86940
+   "priority": 1,
+   "samples": 132300,
+   "sha256": "c508f92c3efd52313a4ee043a68f1bd764e6cc93e581233996f6329354647eb8"
   },
   {
    "id": "engine_v6_sedan_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3500.0,
+   "ref_rpm": 2909.8,
    "file": "engine/engine_v6_sedan_mid.ogg",
    "rms_target": -16,
-   "samples": 87696
+   "priority": 1,
+   "samples": 132762,
+   "sha256": "7a13c8c7cd8a0bef6d1c7b72c5fca9f83668d47309f7c70197711fabd72c6ec1"
   },
   {
    "id": "engine_v6_sedan_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5800.0,
+   "ref_rpm": 5040.0,
    "file": "engine/engine_v6_sedan_high.ogg",
    "rms_target": -16,
-   "samples": 88504
+   "priority": 1,
+   "samples": 132300,
+   "sha256": "c914968337d5ca43d4694ba9682c6683e64790b737d4ab0ebc9eb0c00cdede87"
   },
   {
-   "id": "engine_v8_sedan_low",
+   "id": "engine_v6_sedan_off_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1200.0,
-   "file": "engine/engine_v8_sedan_low.ogg",
+   "ref_rpm": 1932.0,
+   "file": "engine/engine_v6_sedan_off_low.ogg",
    "rms_target": -16,
-   "samples": 88200
+   "priority": 1,
+   "samples": 131478,
+   "sha256": "0dfbd00fc4ed27672f0c268a5e282fb46ab29f7a8550861e589f2181c05e2b8b"
   },
   {
-   "id": "engine_v8_sedan_mid",
+   "id": "engine_v6_sedan_off_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 3200.0,
-   "file": "engine/engine_v8_sedan_mid.ogg",
+   "ref_rpm": 4021.1,
+   "file": "engine/engine_v6_sedan_off_high.ogg",
    "rms_target": -16,
-   "samples": 87649
+   "priority": 1,
+   "samples": 132923,
+   "sha256": "0ae10b93a5f70dcdd8712bfcc786867e1b7c1e188bbf17c18c7949a24ece7438"
   },
   {
-   "id": "engine_v8_sedan_high",
+   "id": "engine_v6_turbo_idle",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5600.0,
-   "file": "engine/engine_v8_sedan_high.ogg",
+   "ref_rpm": 800.0,
+   "file": "engine/engine_v6_turbo_idle.ogg",
    "rms_target": -16,
-   "samples": 87885
-  },
-  {
-   "id": "engine_v8_muscle_low",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 1100.0,
-   "file": "engine/engine_v8_muscle_low.ogg",
-   "rms_target": -16,
-   "samples": 86596
-  },
-  {
-   "id": "engine_v8_muscle_mid",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 3000.0,
-   "file": "engine/engine_v8_muscle_mid.ogg",
-   "rms_target": -16,
-   "samples": 88200
-  },
-  {
-   "id": "engine_v8_muscle_high",
-   "bus": "engine",
-   "loop": true,
-   "volume": 0.85,
-   "ref_rpm": 5500.0,
-   "file": "engine/engine_v8_muscle_high.ogg",
-   "rms_target": -16,
-   "samples": 88521
+   "priority": 2,
+   "samples": 185220,
+   "sha256": "2aab32aa992c9d8287599b1b06c3870ec0e4d86135a361926a9ef0fda097aa78"
   },
   {
    "id": "engine_v6_turbo_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 1500.0,
+   "ref_rpm": 1680.0,
    "file": "engine/engine_v6_turbo_low.ogg",
    "rms_target": -16,
-   "samples": 88200
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "0a3543ff0a0c50b6aa5d9898d80693207c3a43d95958ef59a87fa567300272a8"
   },
   {
    "id": "engine_v6_turbo_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 4000.0,
+   "ref_rpm": 3045.2,
    "file": "engine/engine_v6_turbo_mid.ogg",
    "rms_target": -16,
-   "samples": 88641
+   "priority": 2,
+   "samples": 132072,
+   "sha256": "ac18fa9e36795c22aa9b307ee5006629ac278afe8aedffb9313a694908c7d4a1"
   },
   {
    "id": "engine_v6_turbo_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 6500.0,
+   "ref_rpm": 5520.0,
    "file": "engine/engine_v6_turbo_high.ogg",
    "rms_target": -16,
-   "samples": 87929
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "717e83a27ce562984cf5b3efd7efbd14303d8556d4c302eff79833638d128d6f"
+  },
+  {
+   "id": "engine_v6_turbo_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1932.0,
+   "file": "engine/engine_v6_turbo_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131478,
+   "sha256": "666613f57e044b7e65667cceb26fdca37e0302c6dbadfc019f6c1ab4cdd58a35"
+  },
+  {
+   "id": "engine_v6_turbo_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4305.0,
+   "file": "engine/engine_v6_turbo_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132762,
+   "sha256": "ee1fffbbd5bcd5e3f2fa0c6653e53b88e3931ecd27180a220b374128134a6d77"
+  },
+  {
+   "id": "engine_v8_suv_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 750.0,
+   "file": "engine/engine_v8_suv_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 183456,
+   "sha256": "9a9bb003900dcf6b913d7bd0c11ef99d55842616cec81f687021a2b6734cf737"
+  },
+  {
+   "id": "engine_v8_suv_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1575.0,
+   "file": "engine/engine_v8_suv_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131040,
+   "sha256": "68ef79510b31ec43288f7e7d9ddcac7fd05242e1ef908022ec3145b330b725a9"
+  },
+  {
+   "id": "engine_v8_suv_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2795.0,
+   "file": "engine/engine_v8_suv_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132537,
+   "sha256": "a6e2bc4997178b2f6f44a120459ad78575ccd76fa54c0f92b7cddacb5a4d1bc6"
+  },
+  {
+   "id": "engine_v8_suv_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4960.0,
+   "file": "engine/engine_v8_suv_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "62948ff91d84e646e57b8957bae8c921d45bcc5b7cf9962f8dae036456fc68a8"
+  },
+  {
+   "id": "engine_v8_suv_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1811.3,
+   "file": "engine/engine_v8_suv_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131478,
+   "sha256": "beefd15da1f4f2a109f64195053796b483509396f4329407f2a87ce15f085365"
+  },
+  {
+   "id": "engine_v8_suv_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3909.5,
+   "file": "engine/engine_v8_suv_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132655,
+   "sha256": "9d763274c381510829da3d43eae0978dda9958882433bdd303e2a15d9035c16b"
+  },
+  {
+   "id": "engine_v8_sedan_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 800.0,
+   "file": "engine/engine_v8_sedan_idle.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 185220,
+   "sha256": "dbaf66c94674e8248ab014160de911b2cd961a4669257c537dfdcb590b61f0e2"
+  },
+  {
+   "id": "engine_v8_sedan_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1680.0,
+   "file": "engine/engine_v8_sedan_low.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 132300,
+   "sha256": "fd6001e38c11d5df7e16828e8b1c1ba4b7676177e2f5dc92b0a72400b4f8d054"
+  },
+  {
+   "id": "engine_v8_sedan_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2978.3,
+   "file": "engine/engine_v8_sedan_mid.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 131486,
+   "sha256": "34df871220d752486863057dc5fc98ab829790427f1dade128f2546033b9c222"
+  },
+  {
+   "id": "engine_v8_sedan_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5280.0,
+   "file": "engine/engine_v8_sedan_high.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 132300,
+   "sha256": "7a49e0ec6c816cf11fcc8d4ed79e723cb88e2a070507228e25c1050ab2c91924"
+  },
+  {
+   "id": "engine_v8_sedan_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1932.0,
+   "file": "engine/engine_v8_sedan_off_low.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 131478,
+   "sha256": "5c2cf71aa039701f2944a541087d628065a6595eed7559d1b7b46f9295a118c0"
+  },
+  {
+   "id": "engine_v8_sedan_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4163.8,
+   "file": "engine/engine_v8_sedan_off_high.ogg",
+   "rms_target": -16,
+   "priority": 1,
+   "samples": 132179,
+   "sha256": "2244292e0bcd5f3fbcbe74bdcbcd8b66c8107cfd0132b5547556c17837d8b498"
+  },
+  {
+   "id": "engine_v8_muscle_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 780.0,
+   "file": "engine/engine_v8_muscle_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 183185,
+   "sha256": "0f49b350cda8cc9697a35a2fd00ccbb607c61a986656e22a898fb0719fa519e7"
+  },
+  {
+   "id": "engine_v8_muscle_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1638.0,
+   "file": "engine/engine_v8_muscle_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132462,
+   "sha256": "90509d6e1197c6a8f41f2b1621add64a61bf8bf9e3e6b8683a2e923e5a1507af"
+  },
+  {
+   "id": "engine_v8_muscle_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3028.7,
+   "file": "engine/engine_v8_muscle_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132795,
+   "sha256": "20cd867363ecd35e757fbc61bbfcdcff822800f6556d4107554bafa10d34d061"
+  },
+  {
+   "id": "engine_v8_muscle_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5600.0,
+   "file": "engine/engine_v8_muscle_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "e0c449607932449442a9d462e863ddc16d20419a0ed47ac1c4958f3d80f31a64"
+  },
+  {
+   "id": "engine_v8_muscle_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1883.7,
+   "file": "engine/engine_v8_muscle_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132040,
+   "sha256": "2217b09cc789d49da9a08f47ed44afdc6615a1d995796cef770d1acf2bf506a0"
+  },
+  {
+   "id": "engine_v8_muscle_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4324.2,
+   "file": "engine/engine_v8_muscle_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132171,
+   "sha256": "d46d5bdd2571758a73294048bbe8fffd587bae0c626381fc281c32362324a56a"
+  },
+  {
+   "id": "engine_v10_super_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1000.0,
+   "file": "engine/engine_v10_super_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 185220,
+   "sha256": "0fddb33dbd01af2c86dea0af2d00faa788af464659ca3cb452487eb3be870e47"
+  },
+  {
+   "id": "engine_v10_super_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2100.0,
+   "file": "engine/engine_v10_super_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131040,
+   "sha256": "cf1825186a92dcdc879483862b9c78c20b29cea6e816be17ba4936962c13b146"
+  },
+  {
+   "id": "engine_v10_super_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3801.1,
+   "file": "engine/engine_v10_super_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132263,
+   "sha256": "33e0b51dd8733a4ac84f0f9eadb70ec0c24babe3509f7ef87eac0e18d2e2a795"
+  },
+  {
+   "id": "engine_v10_super_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6880.0,
+   "file": "engine/engine_v10_super_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "48fb4ade8ebfac73a3431ca34a399f1de54a9865ad20f796fd5a0ee62d435eea"
+  },
+  {
+   "id": "engine_v10_super_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2415.0,
+   "file": "engine/engine_v10_super_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131478,
+   "sha256": "90da4e25eac576b6841e2a1dd2f39daaf9816b7c057abde38c40e1da941a342e"
+  },
+  {
+   "id": "engine_v10_super_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 5369.5,
+   "file": "engine/engine_v10_super_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132065,
+   "sha256": "a462d5a32f297a13423770cb26f530106ed3626e5b89148288bdfcd29f9b2281"
+  },
+  {
+   "id": "engine_v12_exotic_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 900.0,
+   "file": "engine/engine_v12_exotic_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 182280,
+   "sha256": "6777bdf3f9de5a8d85905e3ca139dcb4bb36c9700471202f49f3692c84844c85"
   },
   {
    "id": "engine_v12_exotic_low",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 2000.0,
+   "ref_rpm": 1890.0,
    "file": "engine/engine_v12_exotic_low.ogg",
    "rms_target": -16,
-   "samples": 87318
+   "priority": 2,
+   "samples": 131600,
+   "sha256": "13ff188626c029d0a784db0eca735377b1a2e354e9669794eaeff68093bb6b34"
   },
   {
    "id": "engine_v12_exotic_mid",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 5000.0,
+   "ref_rpm": 3389.9,
    "file": "engine/engine_v12_exotic_mid.ogg",
    "rms_target": -16,
-   "samples": 87847
+   "priority": 2,
+   "samples": 132695,
+   "sha256": "c5661b0d4749d4c0be0ce7b97fc7cdcfee630212bdf4a70b32331b83009d0c68"
   },
   {
    "id": "engine_v12_exotic_high",
    "bus": "engine",
    "loop": true,
    "volume": 0.85,
-   "ref_rpm": 8000.0,
+   "ref_rpm": 6080.0,
    "file": "engine/engine_v12_exotic_high.ogg",
    "rms_target": -16,
-   "samples": 87980
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "d431976321729988a58e401f56afc47998fe042d88fca0b346d533d8498624e5"
+  },
+  {
+   "id": "engine_v12_exotic_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2173.5,
+   "file": "engine/engine_v12_exotic_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131478,
+   "sha256": "64168423d8ad025a928e62f3e080060052aacb8bc7b5102d0ac711458cfd0419"
+  },
+  {
+   "id": "engine_v12_exotic_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4766.8,
+   "file": "engine/engine_v12_exotic_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132110,
+   "sha256": "80af8b92b9e6ece91aa18e3c003af5ded4df7d1c4862a9fbac04981586f62631"
+  },
+  {
+   "id": "engine_v8_hyper_idle",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 900.0,
+   "file": "engine/engine_v8_hyper_idle.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 182280,
+   "sha256": "f995104277f101a1718b928c75e84017bdfe4d2261c32b023b6f2206ba4d237b"
+  },
+  {
+   "id": "engine_v8_hyper_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 1890.0,
+   "file": "engine/engine_v8_hyper_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131600,
+   "sha256": "01c08c803cacf87a23116b7b2398a38d79d3dbb333eb92ec4b6265ab0bbab7d2"
+  },
+  {
+   "id": "engine_v8_hyper_mid",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 3477.9,
+   "file": "engine/engine_v8_hyper_mid.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132379,
+   "sha256": "00836a0c5bf3d00f5dfd89835abf74cc18c6d8bc5deb34f1e026e1519bb16a3e"
+  },
+  {
+   "id": "engine_v8_hyper_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 6400.0,
+   "file": "engine/engine_v8_hyper_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "db6ad903b3d99da1a38519b40e6aae884584ae7955f9812c12bd0f9b11ee6bb2"
+  },
+  {
+   "id": "engine_v8_hyper_off_low",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 2173.5,
+   "file": "engine/engine_v8_hyper_off_low.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 131478,
+   "sha256": "5b1ae6a4b411021a88b69214a1b4a996b05c0c12d036a4648208537d033f2da2"
+  },
+  {
+   "id": "engine_v8_hyper_off_high",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.85,
+   "ref_rpm": 4953.8,
+   "file": "engine/engine_v8_hyper_off_high.ogg",
+   "rms_target": -16,
+   "priority": 2,
+   "samples": 132465,
+   "sha256": "8a25589e99e46c284fec428571c860305323b8b7fa53a80baf4f8d86f9f17609"
   },
   {
    "id": "exhaust_pop_1",
@@ -309,7 +789,9 @@
    "ref_rpm": null,
    "file": "engine/exhaust_pop_1.ogg",
    "rms_target": null,
-   "samples": 16757
+   "priority": 1,
+   "samples": 18963,
+   "sha256": "0daa3cbbb2b148548d8f85508b3fa8e1872633d6ba271a2fe01fd6f946796d8b"
   },
   {
    "id": "exhaust_pop_2",
@@ -319,7 +801,9 @@
    "ref_rpm": null,
    "file": "engine/exhaust_pop_2.ogg",
    "rms_target": null,
-   "samples": 16757
+   "priority": 1,
+   "samples": 18963,
+   "sha256": "cf46bd8946d9fe6738c194e9cb445386f611d37e2e6e91b33bd9634d3a0fba06"
   },
   {
    "id": "exhaust_pop_3",
@@ -329,107 +813,165 @@
    "ref_rpm": null,
    "file": "engine/exhaust_pop_3.ogg",
    "rms_target": null,
-   "samples": 16757
+   "priority": 1,
+   "samples": 18963,
+   "sha256": "80214bf47a565e79cbe8e7808cc182631a3ada8640d741d2f8ab0a6e48c8f590"
   },
   {
-   "id": "trans_whine",
+   "id": "turbo_whistle",
    "bus": "engine",
    "loop": true,
-   "volume": 0.35,
+   "volume": 0.5,
+   "ref_rpm": null,
+   "file": "engine/turbo_whistle.ogg",
+   "rms_target": -20,
+   "priority": 2,
+   "samples": 88200,
+   "sha256": "e0b6990afe1469819f03c4e606953f2e1a49eb1f82c9793a9bb9a37f60cffabc"
+  },
+  {
+   "id": "turbo_blowoff",
+   "bus": "engine",
+   "loop": false,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "engine/turbo_blowoff.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 29988,
+   "sha256": "1abc68640e0268f6bc9bd3341c3a159d19fbfa2b0930843911a98cbc37edff50"
+  },
+  {
+   "id": "supercharger_whine",
+   "bus": "engine",
+   "loop": true,
+   "volume": 0.4,
    "ref_rpm": 4000,
-   "file": "engine/trans_whine.ogg",
-   "rms_target": -22,
-   "samples": 88200
+   "file": "engine/supercharger_whine.ogg",
+   "rms_target": -20,
+   "priority": 2,
+   "samples": 88200,
+   "sha256": "830c1e30d1fe34d62378b03cde96de0d82da1734278292ccf3ea808d8b5c49f3"
   },
   {
    "id": "tire_squeal",
-   "bus": "engine",
+   "bus": "effects",
    "loop": true,
    "volume": 0.6,
    "ref_rpm": null,
    "file": "vehicle/tire_squeal.ogg",
    "rms_target": -18,
-   "samples": 132300
+   "priority": 1,
+   "samples": 132300,
+   "sha256": "f8ea5e168d3387f227ef9eec1525495b78b39baf59c4e713ae27fc27d7f0a509"
   },
   {
    "id": "tire_skid",
-   "bus": "engine",
+   "bus": "effects",
    "loop": true,
    "volume": 0.6,
    "ref_rpm": null,
    "file": "vehicle/tire_skid.ogg",
    "rms_target": -19,
-   "samples": 132300
+   "priority": 2,
+   "samples": 132300,
+   "sha256": "ebd0d461d818f710e00360dcfaaf29586f61891225bc0756b9f411e64773f788"
   },
   {
    "id": "road_rumble",
-   "bus": "ambient",
+   "bus": "effects",
    "loop": true,
-   "volume": 0.5,
+   "volume": 0.6,
    "ref_rpm": null,
    "file": "vehicle/road_rumble.ogg",
+   "rms_target": -19,
+   "priority": 1,
+   "samples": 264600,
+   "sha256": "4b6b40e38203a4fdde57b7bfba041260d03ecd63a071e03a495c4771a4050405"
+  },
+  {
+   "id": "road_wet",
+   "bus": "effects",
+   "loop": true,
+   "volume": 0.55,
+   "ref_rpm": null,
+   "file": "vehicle/road_wet.ogg",
    "rms_target": -20,
-   "samples": 264600
+   "priority": 2,
+   "samples": 220500,
+   "sha256": "ac95d916d2ec24eaa519a126469dec6746372af4239237b2cb1b859e16b5bdc0"
   },
   {
    "id": "wind",
-   "bus": "ambient",
+   "bus": "effects",
    "loop": true,
    "volume": 0.5,
    "ref_rpm": null,
    "file": "vehicle/wind.ogg",
    "rms_target": -21,
-   "samples": 352800
+   "priority": 1,
+   "samples": 352800,
+   "sha256": "c1fe4325a7e325b3c441f2c8cfe38b8f1d32e5b1ae74b6abdfe6ed6774e561fd"
   },
   {
    "id": "susp_thump_1",
-   "bus": "engine",
+   "bus": "effects",
    "loop": false,
    "volume": 0.6,
    "ref_rpm": null,
    "file": "vehicle/susp_thump_1.ogg",
    "rms_target": null,
-   "samples": 18963
+   "priority": 1,
+   "samples": 18963,
+   "sha256": "618d6777cf45542979738f9af8ca5002b6f6590d7d3943c4cdac1b6a2cc64f32"
   },
   {
    "id": "susp_thump_2",
-   "bus": "engine",
+   "bus": "effects",
    "loop": false,
    "volume": 0.6,
    "ref_rpm": null,
    "file": "vehicle/susp_thump_2.ogg",
    "rms_target": null,
-   "samples": 18963
+   "priority": 2,
+   "samples": 18963,
+   "sha256": "9544b9471d6eb2c2c1bb85ed3d931a6d202fd5ee59621a1a6d696d56ed9ada58"
   },
   {
    "id": "impact_light",
-   "bus": "engine",
+   "bus": "effects",
    "loop": false,
    "volume": 0.7,
    "ref_rpm": null,
    "file": "vehicle/impact_light.ogg",
    "rms_target": null,
-   "samples": 29326
+   "priority": 2,
+   "samples": 29326,
+   "sha256": "a1065432bba8c76e5c75f19b1cdc03d62e5791ffa67b98ff90020d5dcc51c9a4"
   },
   {
    "id": "impact_medium",
-   "bus": "engine",
+   "bus": "effects",
    "loop": false,
    "volume": 0.8,
    "ref_rpm": null,
    "file": "vehicle/impact_medium.ogg",
    "rms_target": null,
-   "samples": 43218
+   "priority": 1,
+   "samples": 43218,
+   "sha256": "04b511851fc1018a793e9b5181f17386c5d950b0e1975d0cda5e1139d1796290"
   },
   {
    "id": "impact_heavy",
-   "bus": "engine",
+   "bus": "effects",
    "loop": false,
    "volume": 0.9,
    "ref_rpm": null,
    "file": "vehicle/impact_heavy.ogg",
    "rms_target": null,
-   "samples": 63062
+   "priority": 2,
+   "samples": 63062,
+   "sha256": "4a7777d82d0f326eecf70028fabd7ceec882dbfffe62e76286503ca7f56c6e89"
   },
   {
    "id": "radio_static",
@@ -439,7 +981,9 @@
    "ref_rpm": null,
    "file": "radio/radio_static.ogg",
    "rms_target": -24,
-   "samples": 176400
+   "priority": 2,
+   "samples": 176400,
+   "sha256": "ebebd8b4868b75d579c6f3f07da186855a51f3060b11f31f6fb1b749fd972d1e"
   },
   {
    "id": "radio_squelch",
@@ -449,7 +993,9 @@
    "ref_rpm": null,
    "file": "radio/radio_squelch.ogg",
    "rms_target": null,
-   "samples": 11025
+   "priority": 1,
+   "samples": 11025,
+   "sha256": "5c23d76e010f1b011d764095efa5a2d9bfd28c97877d867f70be5cd1362b7ab9"
   },
   {
    "id": "radio_click",
@@ -459,7 +1005,9 @@
    "ref_rpm": null,
    "file": "radio/radio_click.ogg",
    "rms_target": null,
-   "samples": 2293
+   "priority": 2,
+   "samples": 2293,
+   "sha256": "4645feab07377b91aae2477e930eaaac46e65f39f018ae70d18a4cff2671011c"
   },
   {
    "id": "radio_alert",
@@ -469,7 +1017,9 @@
    "ref_rpm": null,
    "file": "radio/radio_alert.ogg",
    "rms_target": null,
-   "samples": 26901
+   "priority": 1,
+   "samples": 26901,
+   "sha256": "5df1991adf8e60704c7b98bfd6f421ac46aa16d40768bc2eb8f41be191aabf15"
   },
   {
    "id": "radio_ack",
@@ -479,7 +1029,9 @@
    "ref_rpm": null,
    "file": "radio/radio_ack.ogg",
    "rms_target": null,
-   "samples": 11025
+   "priority": 2,
+   "samples": 11025,
+   "sha256": "4ac62d1193c997e1529d0e161ec0837ee978f7254f51eeb46ce2d10bc72785a3"
   },
   {
    "id": "radio_code4",
@@ -489,7 +1041,9 @@
    "ref_rpm": null,
    "file": "radio/radio_code4.ogg",
    "rms_target": null,
-   "samples": 22050
+   "priority": 2,
+   "samples": 22050,
+   "sha256": "d6765dbc73d7368167a5aa686abc58ff1d097369f1fb34f6374b25b64ba22d33"
   },
   {
    "id": "radar_beep",
@@ -499,7 +1053,9 @@
    "ref_rpm": null,
    "file": "radar/radar_beep.ogg",
    "rms_target": null,
-   "samples": 4851
+   "priority": 2,
+   "samples": 4851,
+   "sha256": "cc011ef410fb06cb93b760f0078db2d9f4f707c662f7e2085a6fb0f72ee590b1"
   },
   {
    "id": "radar_lock",
@@ -509,7 +1065,9 @@
    "ref_rpm": null,
    "file": "radar/radar_lock.ogg",
    "rms_target": -20,
-   "samples": 44100
+   "priority": 2,
+   "samples": 44100,
+   "sha256": "6214f559ef8ac47023e0cce733315d8ce39556d10d4e65a8a7676596dd893d5b"
   },
   {
    "id": "radar_alert",
@@ -519,7 +1077,9 @@
    "ref_rpm": null,
    "file": "radar/radar_alert.ogg",
    "rms_target": null,
-   "samples": 12789
+   "priority": 2,
+   "samples": 12789,
+   "sha256": "feccda27cee6734fb5ae08f6ed40762df86c0d2d77667f1426a160e0207f6a40"
   },
   {
    "id": "amb_rain",
@@ -529,7 +1089,9 @@
    "ref_rpm": null,
    "file": "ambient/amb_rain.ogg",
    "rms_target": -22,
-   "samples": 352800
+   "priority": 2,
+   "samples": 352800,
+   "sha256": "db77e1b65c619a377cb9c6e56d8d78560f8908604643d9fc2ae9cbef3960c980"
   },
   {
    "id": "amb_city",
@@ -539,107 +1101,273 @@
    "ref_rpm": null,
    "file": "ambient/amb_city.ogg",
    "rms_target": -24,
-   "samples": 529200
+   "priority": 2,
+   "samples": 529200,
+   "sha256": "1ae8e7f241da1970bee3aa57d098ba05550874754eb7123347767cec24ac4bdb"
+  },
+  {
+   "id": "amb_hq",
+   "bus": "ambient",
+   "loop": true,
+   "volume": 0.9,
+   "ref_rpm": null,
+   "file": "ambient/amb_hq.ogg",
+   "rms_target": -20,
+   "priority": 1,
+   "samples": 882000,
+   "sha256": "c35cd9d89ec31a7e8e81a963a5fffe13b3524bd37a808a81b9daa8052d6a57c9"
+  },
+  {
+   "id": "music_menu",
+   "bus": "music",
+   "loop": true,
+   "volume": 0.8,
+   "ref_rpm": null,
+   "file": "music/music_menu.ogg",
+   "rms_target": -17,
+   "priority": 1,
+   "samples": 1128960,
+   "sha256": "ec10cc859a0121a92babc7e3caa70b6ad91106dac8783a72b49f3f6412dce234"
+  },
+  {
+   "id": "music_loading",
+   "bus": "music",
+   "loop": true,
+   "volume": 0.6,
+   "ref_rpm": null,
+   "file": "music/music_loading.ogg",
+   "rms_target": -24,
+   "priority": 2,
+   "samples": 564480,
+   "sha256": "30b9e38cbde2d3005d97d5e385e92750b78444eb498db51f4be3c8b3fdf0a04a"
   },
   {
    "id": "click",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.58,
    "ref_rpm": null,
    "file": "ui/click.ogg",
    "rms_target": null,
-   "samples": 2646
+   "priority": 1,
+   "samples": 3969,
+   "sha256": "7701caffdcc62ea88d04af56766e262e5e604659071846df94cd2fabba7213cc"
   },
   {
    "id": "hover",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.44,
    "ref_rpm": null,
    "file": "ui/hover.ogg",
    "rms_target": null,
-   "samples": 2116
+   "priority": 2,
+   "samples": 3087,
+   "sha256": "1e1a9d44a995c5c8187a18eadcc6e4736594f2520048272df17ff4d85e1be020"
+  },
+  {
+   "id": "tab",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.48,
+   "ref_rpm": null,
+   "file": "ui/tab.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 5292,
+   "sha256": "301edc96ffd51e30ee2c0fca98809800060cdef6cfe8e7d73eed770f61bf9fc7"
+  },
+  {
+   "id": "open",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.56,
+   "ref_rpm": null,
+   "file": "ui/open.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 27549,
+   "sha256": "8a39cf0fcc2d4eb9ec63babdd4c65782d252a94cdd241fe41a41ecbaa9a3a370"
+  },
+  {
+   "id": "close",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.61,
+   "ref_rpm": null,
+   "file": "ui/close.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 25426,
+   "sha256": "adb61df21086bce9e0bdfcdc168b693c4552e48be13e5cac379892a5f003f427"
   },
   {
    "id": "confirm",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.54,
    "ref_rpm": null,
    "file": "ui/confirm.ogg",
    "rms_target": null,
-   "samples": 11024
+   "priority": 1,
+   "samples": 38196,
+   "sha256": "04d8f60f3edab7336f60049a09ba2d65de9dc30929dc350eee4c1b022cedca1e"
+  },
+  {
+   "id": "cancel",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.47,
+   "ref_rpm": null,
+   "file": "ui/cancel.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 33141,
+   "sha256": "ccac62d766e20f5ec0cfef7c3e79af3eff41357edc1e48b17be65d213a43be1b"
   },
   {
    "id": "error",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.55,
    "ref_rpm": null,
    "file": "ui/error.ogg",
    "rms_target": null,
-   "samples": 14994
+   "priority": 1,
+   "samples": 31787,
+   "sha256": "9568356ad230ce9f189f210efbc846e2468a566058909bc86c4b6eafd2f1b49d"
+  },
+  {
+   "id": "warning",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.53,
+   "ref_rpm": null,
+   "file": "ui/warning.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 30422,
+   "sha256": "5b4bd1974e8eea71c24d9f9b9cc3da3d16ad49c2c044b87e023cc4d5363c117e"
   },
   {
    "id": "toast",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.41,
    "ref_rpm": null,
    "file": "ui/toast.ogg",
    "rms_target": null,
-   "samples": 13230
+   "priority": 1,
+   "samples": 64385,
+   "sha256": "b1a49f36aaf713f4813f32302d23f1ec0d72c389afe32203ad7a884061a1fb2c"
+  },
+  {
+   "id": "offer",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.45,
+   "ref_rpm": null,
+   "file": "ui/offer.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 51595,
+   "sha256": "001476c057f6429fb023d6b8a25ee8a5e7f1f7c926d64b7fb997a73a4fa33afd"
   },
   {
    "id": "reward",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.51,
    "ref_rpm": null,
    "file": "ui/reward.ogg",
    "rms_target": null,
-   "samples": 22050
+   "priority": 1,
+   "samples": 63719,
+   "sha256": "288331c12543785097ff154733f2c60932071817bf6d86f5be239651964b4d88"
   },
   {
-   "id": "rankup",
+   "id": "coins",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.41,
    "ref_rpm": null,
-   "file": "ui/rankup.ogg",
+   "file": "ui/coins.ogg",
    "rms_target": null,
-   "samples": 33515
+   "priority": 2,
+   "samples": 41623,
+   "sha256": "dae85c7ec493c5e7d5842ec57a870094c36391e59a01c053dece2759622b2e78"
   },
   {
    "id": "purchase",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.54,
    "ref_rpm": null,
    "file": "ui/purchase.ogg",
    "rms_target": null,
-   "samples": 13449
+   "priority": 2,
+   "samples": 47182,
+   "sha256": "2c8dbaa2485f600300fc8b7027cacc9f0c2fd05149229101ff9a51e4cba4564a"
+  },
+  {
+   "id": "combo",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.59,
+   "ref_rpm": null,
+   "file": "ui/combo.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 33310,
+   "sha256": "dc4e70ee4222613959beb060039e8b68a435f1101f727e5a13005e5c383943ee"
+  },
+  {
+   "id": "rankup",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.61,
+   "ref_rpm": null,
+   "file": "ui/rankup.ogg",
+   "rms_target": null,
+   "priority": 1,
+   "samples": 58433,
+   "sha256": "9f9f62871aff3d7da38b47b997573fab73d254417cbea6ff73540baa8a34f21b"
+  },
+  {
+   "id": "achievement",
+   "bus": "ui",
+   "loop": false,
+   "volume": 0.64,
+   "ref_rpm": null,
+   "file": "ui/achievement.ogg",
+   "rms_target": null,
+   "priority": 2,
+   "samples": 59315,
+   "sha256": "3300668d2fcb352f9b7985ec51098dc7c93aa18f1d4ce3be9ab72057a476ef93"
   },
   {
    "id": "countdown",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.61,
    "ref_rpm": null,
    "file": "ui/countdown.ogg",
    "rms_target": null,
-   "samples": 8379
+   "priority": 2,
+   "samples": 28424,
+   "sha256": "3bbd72da12572a42cb59a85233e4a0cbba2e71f22aa7ee5bd66a140306932d65"
   },
   {
    "id": "go",
    "bus": "ui",
    "loop": false,
-   "volume": 0.6,
+   "volume": 0.43,
    "ref_rpm": null,
    "file": "ui/go.ogg",
    "rms_target": null,
-   "samples": 18081
+   "priority": 2,
+   "samples": 81950,
+   "sha256": "5a5b5d2bac74f44638c9d2c779b7cc4044539095da10af699a5a934319917f40"
   },
   {
    "id": "ui_roblox_click",

@@ -3,16 +3,29 @@
 src/shared/Config/AudioManifest.luau, assets/audio/manifest.json and
 assets/audio/upload_list.csv, then run verify.py.
 
-    python3 tools/audio/build.py            # build + verify
+    python3 tools/audio/build.py                  # build + verify
     python3 tools/audio/build.py --only engine_v8_sedan_low
+    python3 tools/audio/build.py --manifest-only  # no synthesis: re-derive the manifest
+                                                  # and upload list from the files on disk
 
 Deterministic: fixed seeds per id and bit-exact OGG muxing, so a rebuild
-produces identical files (verify.py --determinism checks it). Asset ids
-already written into AudioManifest.luau (by apply_ids.py) are preserved.
+produces identical files (verify.py --determinism checks it).
+
+Uploaded asset ids (written into AudioManifest.luau by apply_ids.py) are kept
+only while the file still has the content that was uploaded: the sha256 in
+assets/audio/uploads.json (written by apply_ids.py), or for ids uploaded
+before that ledger existed, the sha256 of the first published files
+(tools/audio/legacy_hashes.json). A regenerated sound gets asset 0 again and
+status "upload" in upload_list.csv, so an old upload can never play with new
+runtime settings (an engine loop with a different refRpm, say).
+
+After merging a branch that changed sounds with one that wrote ids: keep the
+manifest that has the ids, then run `build.py --manifest-only`.
 """
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import re
@@ -34,7 +47,36 @@ AUDIO = os.path.join(ROOT, "assets", "audio")
 MANIFEST_LUAU = os.path.join(ROOT, "src", "shared", "Config", "AudioManifest.luau")
 MANIFEST_JSON = os.path.join(AUDIO, "manifest.json")
 UPLOAD_CSV = os.path.join(AUDIO, "upload_list.csv")
+UPLOADS_LEDGER = os.path.join(AUDIO, "uploads.json")
+LEGACY_HASHES = os.path.join(HERE, "legacy_hashes.json")
 OGG_QUALITY = "4"
+
+
+def sha256(path: str) -> str:
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def uploaded_hashes() -> dict:
+    """id -> sha256 of the file each uploaded id was made from (ledger first,
+    then the hashes of the first published files)."""
+    known = {}
+    if os.path.exists(LEGACY_HASHES):
+        with open(LEGACY_HASHES, encoding="utf-8") as f:
+            known.update(json.load(f)["files"])
+    if os.path.exists(UPLOADS_LEDGER):
+        with open(UPLOADS_LEDGER, encoding="utf-8") as f:
+            for sound_id, record in json.load(f).items():
+                known[sound_id] = record["sha256"]
+    return known
+
+
+def keep_asset(sound_id: str, asset: int, file_hash, known: dict) -> bool:
+    """An uploaded id stays only while the file is the one that was uploaded
+    (ids of 0 are trivially kept)."""
+    if asset <= 0:
+        return True
+    return file_hash is not None and known.get(sound_id) == file_hash
 
 
 def render(sound_id: str, spec: dict) -> np.ndarray:
@@ -72,6 +114,14 @@ def encode(wav: str, ogg: str):
     )
 
 
+def probe_samples(path: str) -> int:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=duration_ts", "-of", "csv=p=0", path],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    return int(out or 0)
+
+
 def existing_assets() -> dict:
     """Asset ids already present in AudioManifest.luau (kept across rebuilds)."""
     found = {}
@@ -94,8 +144,9 @@ def luau_entry(sound_id: str, asset: int, bus: str, loop: bool, volume: float, r
     return f'\t["{sound_id}"] = {{ {", ".join(parts)} }},'
 
 
-def write_manifest(entries: list):
+def write_manifest(entries: list, stale: list):
     assets = existing_assets()
+    known = uploaded_hashes()
     lines = [
         "--!strict",
         "--[[",
@@ -104,13 +155,15 @@ def write_manifest(entries: list):
         "",
         "\tShape: { [id]: { asset, bus, loop, baseVolume, refRpm?, file? } }",
         "\t  asset       Roblox asset id (number); 0 = not uploaded yet: skip silently",
-        '\t  bus         "engine" | "siren" | "radio" | "ambient" | "ui"',
+        '\t  bus         "engine" | "effects" | "siren" | "radio" | "ambient" | "music" | "ui"',
         "\t  loop        true for loops (seamless by construction, verified)",
         "\t  baseVolume  0..1 starting volume before bus/user volume",
         "\t  refRpm      engine loops: the RPM the loop was recorded at",
         "\t  file        source file under assets/audio (absent for Roblox-owned assets)",
-        "\tEngine loops are engine_<profile>_<low|mid|high> for the profiles in",
-        "\tVehicleCatalog `audio`; siren sets are in Config/Sirens.",
+        "\tEngine loops are engine_<profile>_<idle|low|mid|high|off_low|off_high>",
+        "\t(tools/audio/engines.py; runtime: Config/EngineAudio, Audio/EngineModel);",
+        "\tsiren sets are in Config/Sirens. An uploaded id is reset to 0 by build.py",
+        "\twhen its file is regenerated (see tools/audio/build.py).",
         "]]",
         "",
         "export type Entry = {",
@@ -126,6 +179,10 @@ def write_manifest(entries: list):
     ]
     for e in entries:
         asset = assets.get(e["id"], e.get("asset", 0))
+        if e.get("file") and not keep_asset(e["id"], asset, e.get("sha256"), known):  # regenerated since upload
+            stale.append(e["id"])
+            asset = 0
+        e["asset"] = asset
         lines.append(luau_entry(e["id"], asset, e["bus"], e["loop"], e["volume"], e.get("ref_rpm"), e.get("file")))
     lines += ["}", "", "return AudioManifest", ""]
     with open(MANIFEST_LUAU, "w", encoding="utf-8") as f:
@@ -136,14 +193,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", help="build just this id (manifest still lists everything)")
     parser.add_argument("--no-verify", action="store_true")
+    parser.add_argument("--manifest-only", action="store_true", help="no synthesis; manifest + upload list from the files")
     args = parser.parse_args()
 
     entries = []
     with tempfile.TemporaryDirectory() as tmp:
         for sound_id, spec in catalog.CATALOG.items():
             rel = f"{spec['folder']}/{sound_id}.ogg"
-            entry = dict(id=sound_id, bus=spec["bus"], loop=spec["loop"], volume=spec["volume"], ref_rpm=spec["ref_rpm"], file=rel, rms_target=spec["rms"])
-            if args.only is None or args.only == sound_id:
+            entry = dict(
+                id=sound_id, bus=spec["bus"], loop=spec["loop"], volume=spec["volume"], ref_rpm=spec["ref_rpm"],
+                file=rel, rms_target=spec["rms"], priority=spec["priority"],
+            )
+            if not args.manifest_only and (args.only is None or args.only == sound_id):
                 x = render(sound_id, spec)
                 wav = os.path.join(tmp, sound_id + ".wav")
                 write_wav(wav, x)
@@ -155,25 +216,52 @@ def main():
         entries.append(dict(id=sound_id, bus="ui", loop=False, volume=0.6, ref_rpm=None, file=None, asset=asset, title=title))
 
     previous = {}
-    if args.only and os.path.exists(MANIFEST_JSON):
+    if (args.only or args.manifest_only) and os.path.exists(MANIFEST_JSON):
         with open(MANIFEST_JSON, encoding="utf-8") as f:
             previous = {e["id"]: e for e in json.load(f)["sounds"]}
     for e in entries:
         if "samples" not in e and e["id"] in previous and "samples" in previous[e["id"]]:
             e["samples"] = previous[e["id"]]["samples"]
+        if e.get("file"):
+            path = os.path.join(AUDIO, e["file"])
+            e["sha256"] = sha256(path) if os.path.exists(path) else None
+            if "samples" not in e and os.path.exists(path):
+                e["samples"] = probe_samples(path)
 
-    write_manifest(entries)
-    serial = [{k: v for k, v in e.items() if k != "recipe"} for e in entries]
+    if not args.only and not args.manifest_only:
+        listed = {e["file"] for e in entries if e.get("file")}
+        for folder, _, names in os.walk(AUDIO):
+            for name in names:
+                rel = os.path.relpath(os.path.join(folder, name), AUDIO).replace(os.sep, "/")
+                if name.endswith(".ogg") and rel not in listed:
+                    os.remove(os.path.join(folder, name))
+                    print(f"  removed {rel} (no longer in the catalog)")
+
+    stale = []
+    write_manifest(entries, stale)
+    # manifest.json describes the files; uploaded ids live only in AudioManifest.luau
+    serial = []
+    for e in entries:
+        serial.append({k: v for k, v in e.items() if k != "recipe" and not (k == "asset" and e.get("file"))})
     with open(MANIFEST_JSON, "w", encoding="utf-8") as f:
         json.dump({"sampleRate": dsp.SR, "sounds": serial}, f, indent=1)
+    pending = 0
     with open(UPLOAD_CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["id", "file", "bus", "loop", "seconds", "bytes"])
-        for e in entries:
-            if e.get("file"):
-                path = os.path.join(AUDIO, e["file"])
-                w.writerow([e["id"], e["file"], e["bus"], e["loop"], round(e.get("samples", 0) / dsp.SR, 3), os.path.getsize(path)])
-    print(f"wrote {len(entries)} manifest entries")
+        w.writerow(["id", "file", "bus", "loop", "seconds", "bytes", "priority", "status", "sha256"])
+        rows = [e for e in entries if e.get("file")]
+        rows.sort(key=lambda e: (e["asset"] > 0, e["priority"]))
+        for e in rows:
+            path = os.path.join(AUDIO, e["file"])
+            status = "uploaded" if e["asset"] > 0 else "upload"
+            pending += status == "upload"
+            w.writerow([
+                e["id"], e["file"], e["bus"], e["loop"], round(e.get("samples", 0) / dsp.SR, 3),
+                os.path.getsize(path), e["priority"], status, e["sha256"],
+            ])
+    print(f"wrote {len(entries)} manifest entries; {pending} files to upload")
+    if stale:
+        print(f"reset {len(stale)} uploaded ids whose file changed since upload: {', '.join(sorted(stale))}")
     if not args.no_verify:
         import verify
 

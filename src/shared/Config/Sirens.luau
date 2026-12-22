@@ -78,7 +78,7 @@ Sirens.horns = {
 	standard = "horn_standard",
 	dual = "horn_dual",
 	deep = "horn_deep",
-	air = "horn_air",
+	air = "siren_airhorn", -- same sound as the siren sets' air horn (one upload)
 	short = "horn_short",
 } :: { [string]: string }
 

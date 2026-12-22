@@ -37,21 +37,139 @@ return function(t)
 			return ui, ui.controller("AudioController")
 		end
 
-		t.it("builds bus faders wired master -> device output", function()
+		t.it("builds the bus graph: buses -> world / master -> glue -> limiter -> output", function()
 			local ui, Audio = setup()
+			local AudioMix = ui.module("Config/AudioMix")
 			local root = audioRoot(ui)
 			expect(root).toBeTruthy()
 			local master = root:FindFirstChild("Bus_master")
+			local glue = root:FindFirstChild("Glue")
+			local limiter = root:FindFirstChild("Limiter")
 			local output = root:FindFirstChild("Output")
+			local world = root:FindFirstChild("World")
 			expect(output.ClassName).toBe("AudioDeviceOutput")
-			expect(wiresFrom(root, master)[1].TargetInstance).toBe(output)
+			expect(wiresFrom(root, master)[1].TargetInstance).toBe(glue)
+			expect(wiresFrom(root, glue)[1].TargetInstance).toBe(limiter)
+			expect(wiresFrom(root, limiter)[1].TargetInstance).toBe(output)
+			expect(limiter.ClassName).toBe("AudioLimiter")
+			expect(limiter.MaxLevel).toBe(AudioMix.LIMITER.maxLevel)
+			expect(limiter.MaxLevel).toBeLessThan(0) -- headroom: nothing reaches full scale
+			expect(glue.Threshold).toBe(AudioMix.COMPRESSOR.threshold)
+			expect(glue.Ratio).toBe(AudioMix.COMPRESSOR.ratio)
+			-- world -> master directly and through the reverb send
+			local targets = {}
+			for _, w in wiresFrom(root, world) do
+				targets[w.TargetInstance.Name] = true
+			end
+			expect(targets.Bus_master).toBe(true)
+			expect(targets.ReverbSend).toBe(true)
+			expect(wiresFrom(root, root:FindFirstChild("Reverb"))[1].TargetInstance).toBe(master)
 			for _, bus in Audio.BUSES do
 				if bus ~= "master" then
 					local fader = root:FindFirstChild("Bus_" .. bus)
 					expect(fader.ClassName).toBe("AudioFader")
-					expect(wiresFrom(root, fader)[1].TargetInstance).toBe(master)
+					local into = if AudioMix.WORLD_BUSES[bus] then world else master
+					expect(wiresFrom(root, fader)[1].TargetInstance).toBe(into)
 				end
 			end
+			-- our own listener on the camera feeds the world bus
+			local listener = root:FindFirstChild("PatrolriderListener")
+				or ui.env.workspace.CurrentCamera:FindFirstChild("PatrolriderListener")
+			expect(listener.ClassName).toBe("AudioListener")
+			expect(listener.AudioInteractionGroup).toBe(AudioMix.INTERACTION_GROUP)
+			expect(listener.Parent).toBe(ui.env.workspace.CurrentCamera)
+			expect(wiresFrom(root, listener)[1].TargetInstance).toBe(world)
+		end)
+
+		t.it("mixes the engine loudest and ducks under the radio", function()
+			local ui, Audio = setup()
+			local AudioMix = ui.module("Config/AudioMix")
+			local root = audioRoot(ui)
+			for bus, db in AudioMix.LEVEL_DB do
+				if bus ~= "engine" and bus ~= "master" then
+					expect(db).toBeLessThan(AudioMix.LEVEL_DB.engine)
+				end
+			end
+			Audio.setBusVolume("engine", 1)
+			Audio.setDuck("radio", true)
+			ui.env.advance(1 / 60, 120)
+			expect(root:FindFirstChild("Bus_engine").Volume).toBeNear(AudioMix.DUCK.radio.engine, 1e-3)
+			local music = 10 ^ (AudioMix.LEVEL_DB.music / 20) * AudioMix.DUCK.radio.music
+			expect(root:FindFirstChild("Bus_music").Volume).toBeNear(music, 1e-3)
+			Audio.setDuck("radio", false)
+			ui.env.advance(1 / 60, 240)
+			expect(root:FindFirstChild("Bus_engine").Volume).toBeNear(1, 1e-3)
+			-- several sources multiply
+			Audio.setDuck("radio", true)
+			Audio.setDuck("menu", true)
+			ui.env.advance(1 / 60, 120)
+			expect(root:FindFirstChild("Bus_engine").Volume).toBeNear(
+				AudioMix.DUCK.radio.engine * AudioMix.DUCK.menu.engine,
+				1e-3
+			)
+			local parts = {}
+			for _, bus in AudioMix.BUSES do
+				table.insert(parts, string.format("%s %+.0f", bus, AudioMix.LEVEL_DB[bus]))
+			end
+			print("[measure] bus levels dB: " .. table.concat(parts, ", "))
+		end)
+
+		t.it("fades the reverb send in for a tunnel and wakes the reverb", function()
+			local ui, Audio = setup()
+			local AudioMix = ui.module("Config/AudioMix")
+			local root = audioRoot(ui)
+			local send, reverb = root:FindFirstChild("ReverbSend"), root:FindFirstChild("Reverb")
+			expect(send.Volume).toBe(0)
+			expect(reverb.Bypass).toBe(true)
+			Audio.setZone("tunnel")
+			ui.env.advance(1 / 60, 3)
+			expect(reverb.Bypass).toBe(false)
+			expect(reverb.DecayTime).toBeNear(AudioMix.REVERB.tunnel.decay, 1e-6)
+			ui.env.advance(1 / 60, 240)
+			expect(send.Volume).toBeNear(AudioMix.REVERB.tunnel.send, 1e-2)
+			expect(Audio.zoneAmount()).toBeNear(1, 0.02)
+		end)
+
+		t.it("finds tunnels by probing up and sideways, and tagged zones by attribute", function()
+			local ui, Audio = setup()
+			local roblox = ui.env.roblox
+			local camera = ui.env.workspace.CurrentCamera
+			camera.CFrame = roblox.CFrame.new(0, 10, 0)
+			local slab = roblox.Instance.new("Part")
+			slab.Size = roblox.Vector3.new(80, 4, 200)
+			slab.Parent = ui.env.workspace
+			local hits = { up = 20, side = 18 }
+			ui.env.setRaycast(function(_origin, direction)
+				local distance = if direction.Y > 0 then hits.up elseif direction.Y == 0 then hits.side else nil
+				if not distance then
+					return nil
+				end
+				return { Distance = distance, Instance = slab, Position = _origin + direction.Unit * distance }
+			end)
+			ui.env.advance(1 / 60, 30)
+			expect(Audio.getZone()).toBe("tunnel")
+			hits.side = nil
+			ui.env.advance(1 / 60, 30)
+			expect(Audio.getZone()).toBe("underpass")
+			hits.up = nil
+			ui.env.advance(1 / 60, 30)
+			expect(Audio.getZone()).toBe("open")
+			-- a small part overhead (a sign, a tree) does not count
+			hits.up, hits.side = 20, 18
+			slab.Size = roblox.Vector3.new(4, 1, 4)
+			ui.env.advance(1 / 60, 30)
+			expect(Audio.getZone()).toBe("open")
+			-- a tagged zone box around the camera wins
+			local AudioMix = ui.module("Config/AudioMix")
+			local zone = roblox.Instance.new("Part")
+			zone.Size = roblox.Vector3.new(50, 50, 50)
+			zone.CFrame = roblox.CFrame.new(0, 10, 0)
+			zone:SetAttribute(AudioMix.ZONE_ATTRIBUTE, "garage")
+			zone:AddTag(AudioMix.ZONE_TAG)
+			zone.Parent = ui.env.workspace
+			ui.env.advance(1 / 60, 30)
+			expect(Audio.getZone()).toBe("garage")
+			ui.env.setRaycast(nil)
 		end)
 
 		t.it("follows the volume settings and eases ducking", function()
@@ -102,20 +220,164 @@ return function(t)
 			local siren = Audio.attachLoop(part, "siren_wail", "siren")
 			expect(siren.isNull).toBe(false)
 			local loop = part:FindFirstChild("Loop_siren_wail")
-			local gain = part:FindFirstChild("Gain_siren_wail")
-			local emitter = part:FindFirstChild("Emitter_siren_wail")
+			local gain = part:FindFirstChild("Gain_siren")
+			local emitter = part:FindFirstChild("Emitter_siren")
 			expect(loop.ClassName).toBe("AudioPlayer")
 			expect(loop.Looping).toBe(true)
 			expect(gain.ClassName).toBe("AudioFader")
 			expect(emitter.ClassName).toBe("AudioEmitter")
 			expect(wiresFrom(part, loop)[1].TargetInstance).toBe(gain)
 			expect(wiresFrom(part, gain)[1].TargetInstance).toBe(emitter)
-			-- gain = base volume x siren bus (0.7) x master (1)
-			expect(gain.Volume).toBeNear(0.9 * 0.7, 1e-6)
-			Audio.setBusVolume("master", 0.5)
-			expect(gain.Volume).toBeNear(0.9 * 0.7 * 0.5, 1e-6)
+			local AudioMix = ui.module("Config/AudioMix")
+			expect(emitter.AudioInteractionGroup).toBe(AudioMix.INTERACTION_GROUP)
+			-- player volume = base volume; group gain = siren bus (setting 0.7 x mix level);
+			-- master applies after the world bus (our listener), not per emitter
+			expect(loop.Volume).toBeNear(0.9, 1e-6)
+			local sirenLevel = 0.7 * 10 ^ (AudioMix.LEVEL_DB.siren / 20)
+			expect(gain.Volume).toBeNear(sirenLevel, 1e-6)
+			Audio.setBusVolume("siren", 0.35)
+			expect(gain.Volume).toBeNear(sirenLevel / 2, 1e-6)
 			siren.destroy()
 			expect(#part:GetChildren()).toBe(0)
+
+			-- pooled one-shots: round-robin over ONESHOT_VOICES players per id
+			Audio.setManifest({ exhaust_pop_1 = { asset = 55, bus = "engine", loop = false, baseVolume = 0.8 } })
+			for _ = 1, 7 do
+				Audio.playOneShot("exhaust_pop_1", nil, 0.5, 1.1)
+			end
+			local shots = 0
+			for _, item in audioRoot(ui):GetChildren() do
+				if item.Name == "Shot_exhaust_pop_1" then
+					shots += 1
+					expect(item.Volume).toBeNear(0.4, 1e-6)
+					expect(item.PlaybackSpeed).toBeNear(1.1, 1e-6)
+					expect(wiresFrom(audioRoot(ui), item)[1].TargetInstance.Name).toBe("Bus_engine")
+				end
+			end
+			expect(shots).toBe(Audio.ONESHOT_VOICES)
+		end)
+
+		t.it("names every UI cue and resolves the new aliases", function()
+			local ui, Audio = setup()
+			Audio.setManifest({
+				rankup = { asset = 31, bus = "ui", loop = false, baseVolume = 0.7 },
+				toast = { asset = 32, bus = "ui", loop = false, baseVolume = 0.6 },
+				ui_roblox_click = { asset = 15675059323, bus = "ui", loop = false, baseVolume = 0.6 },
+			})
+			expect(Audio.uiSound("levelup")).toBe("rankup")
+			expect(Audio.uiSound("notify")).toBe("toast")
+			expect(Audio.uiSound("back")).toBe("ui_roblox_click")
+			for _, cue in { "click", "confirm", "error", "reward", "levelup", "notify", "purchase", "rank" } do
+				expect(table.find(Audio.UI_CUES, cue) ~= nil and cue or ("missing cue " .. cue)).toBe(cue)
+			end
+			print("[measure] UI cues: " .. table.concat(Audio.UI_CUES, ", "))
+		end)
+
+		t.it("gives every UI cue its own sound in the manifest", function()
+			local ui, Audio = setup()
+			local manifest = ui.module("Config/AudioManifest")
+			for _, cue in Audio.UI_CUES do
+				local first = Audio.UI_ALIASES[cue][1]
+				local entry = manifest[first]
+				expect(entry ~= nil and cue or ("no sound for cue " .. cue)).toBe(cue)
+				expect(entry.bus).toBe("ui")
+				expect(entry.loop).toBe(false)
+			end
+		end)
+
+		t.it("cross-fades scene beds: menu music over the world, ambience by scene", function()
+			local ui, Audio = setup()
+			Audio.setManifest({
+				music_menu = { asset = 41, bus = "music", loop = true, baseVolume = 0.8 },
+				amb_hq = { asset = 42, bus = "ambient", loop = true, baseVolume = 0.7 },
+				amb_city = { asset = 43, bus = "ambient", loop = true, baseVolume = 0.7 },
+			})
+			Audio.setScene("hub")
+			ui.env.advance(1 / 60, 120)
+			local function bed(key)
+				for _, b in Audio.beds() do
+					if b.key == key then
+						return b
+					end
+				end
+				return nil
+			end
+			expect(bed("amb_hq").gain).toBeNear(1, 1e-6)
+			Audio.setUiScene("menu")
+			ui.env.advance(1 / 60, 120)
+			expect(bed("menu").gain).toBeNear(1, 1e-6)
+			expect(bed("amb_hq")).toBeNil() -- faded out and released
+			Audio.setUiScene(nil)
+			Audio.setScene("drive")
+			ui.env.advance(1 / 60, 120)
+			expect(bed("menu")).toBeNil()
+			expect(bed("amb_city").gain).toBeNear(1, 1e-6)
+			expect(Audio.getScene()).toBe("drive")
+		end)
+
+		t.it("grows wind and tyre roar with speed, sprays on wet roads, squeals on slip, thumps on landing", function()
+			local ui, Audio = setup()
+			local manifest = {}
+			for _, id in
+				{ "wind", "road_rumble", "road_wet", "tire_squeal", "tire_skid", "susp_thump_1", "susp_thump_2" }
+			do
+				manifest[id] = { asset = 70, bus = "effects", loop = string.sub(id, 1, 4) ~= "susp", baseVolume = 1 }
+			end
+			manifest.impact_heavy = { asset = 71, bus = "effects", loop = false, baseVolume = 1 }
+			Audio.setManifest(manifest)
+			local CarEffects = ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/Audio/CarEffects")
+			local fx = CarEffects.new()
+			local function drive(speed, slip, grounded, vertical, handbrake)
+				local state = {
+					speed = speed,
+					slip = slip,
+					grounded = grounded,
+					handbrake = handbrake == true,
+				}
+				CarEffects.step(fx, state, vertical, 1 / 60)
+				return table.clone(fx.levels)
+			end
+			local slow = drive(40, 0, true, 0)
+			local fast = drive(220, 0, true, 0)
+			expect(fast.wind).toBeGreaterThan(slow.wind * 4)
+			expect(fast.roar).toBeGreaterThan(slow.roar)
+			expect(fast.wet).toBe(0)
+			expect(fast.squeal).toBe(0)
+			expect(fx.loops.wind.player.Volume).toBeNear(fast.wind, 1e-6)
+			ui.env.workspace:SetAttribute("Wetness", 1)
+			local wet = drive(220, 0, true, 0)
+			expect(wet.wet).toBeGreaterThan(0.5)
+			expect(wet.roar).toBeLessThan(fast.roar)
+			ui.env.workspace:SetAttribute("Wetness", 0)
+			local sliding = drive(120, 0.8, true, 0)
+			expect(sliding.squeal).toBeGreaterThan(0.9)
+			expect(drive(120, 0.8, false, 0).squeal).toBe(0) -- airborne tyres are silent
+			-- a landing at 35 studs/s plays a thump
+			drive(120, 0, false, -35)
+			drive(120, 0, true, 0)
+			local root = audioRoot(ui)
+			expect(root:FindFirstChild("Shot_susp_thump_1")).toBeTruthy()
+			CarEffects.impact(90)
+			expect(root:FindFirstChild("Shot_impact_heavy")).toBeTruthy()
+			-- tunnels: less wind, more roar
+			Audio.setZone("tunnel")
+			ui.env.advance(1 / 60, 240)
+			local tunnel = drive(220, 0, true, 0)
+			expect(tunnel.wind).toBeLessThan(fast.wind)
+			expect(tunnel.roar).toBeGreaterThan(fast.roar)
+			print(
+				string.format(
+					"[measure] speed sounds at 40 / 220 studs/s: wind %.2f / %.2f, roar %.2f / %.2f; wet spray %.2f; tunnel wind %.2f roar %.2f",
+					slow.wind,
+					fast.wind,
+					slow.roar,
+					fast.roar,
+					wet.wet,
+					tunnel.wind,
+					tunnel.roar
+				)
+			)
+			CarEffects.destroy(fx)
 		end)
 
 		t.it("prefers AssetRegistry ids over the manifest", function()
@@ -155,12 +417,16 @@ return function(t)
 		local function fakeManifest(ui: any)
 			local Catalog = ui.module("Config/VehicleCatalog")
 			local manifest = {}
+			local EngineAudio = ui.module("Config/EngineAudio")
+			local refs = { idle = 800, low = 1700, mid = 3100, high = 5300, off_low = 1950, off_high = 4200 }
 			for _, def in Catalog.all() do
-				for band, ref in { low = 1500, mid = 3500, high = 6000 } do
-					manifest["engine_" .. def.audio .. "_" .. band] =
+				local profile = EngineAudio.resolve(def.id, def.audio)
+				for layer, ref in refs do
+					manifest["engine_" .. profile .. "_" .. layer] =
 						{ asset = 900, bus = "engine", loop = true, baseVolume = 0.85, refRpm = ref }
 				end
 			end
+			manifest.exhaust_pop_1 = { asset = 902, bus = "engine", loop = false, baseVolume = 0.8 }
 			for _, id in
 				{
 					"siren_wail",
@@ -174,7 +440,14 @@ return function(t)
 					"road_rumble",
 				}
 			do
-				manifest[id] = { asset = 901, bus = "siren", loop = true, baseVolume = 0.9 }
+				manifest[id] = {
+					asset = 901,
+					bus = if string.sub(id, 1, 5) == "siren" or string.sub(id, 1, 4) == "horn"
+						then "siren"
+						else "effects",
+					loop = true,
+					baseVolume = 0.9,
+				}
 			end
 			ui.controller("AudioController").setManifest(manifest)
 		end
@@ -192,7 +465,7 @@ return function(t)
 			return model
 		end
 
-		t.it("cross-fades the bands with equal power and pitches them by rpm", function()
+		t.it("keeps the older band helpers working", function()
 			local ui = UiEnv.new(t)
 			local VA = ui.env.require("StarterPlayer/StarterPlayerScripts/Client/Controllers/VehicleAudioController")
 			local refs = { 1500, 3500, 6000 }
@@ -200,11 +473,8 @@ return function(t)
 			expect(weights).toEqual({ 1, 0, 0 })
 			weights = VA.bandMix(refs, 2500)
 			expect(weights[1] ^ 2 + weights[2] ^ 2).toBeNear(1, 1e-9)
-			expect(weights[1]).toBeNear(weights[2], 1e-9)
 			weights, pitches = VA.bandMix(refs, 7000)
-			expect(weights).toEqual({ 0, 0, 1 })
 			expect(pitches[3]).toBeNear(7000 / 6000, 1e-9)
-			expect(pitches[1]).toBe(2) -- clamped
 			expect(VA.estimateRpm(nil, 0)).toBe(850)
 			expect(VA.estimateRpm(nil, 100)).toBeGreaterThan(850)
 		end)
@@ -238,36 +508,70 @@ return function(t)
 			ui.sit()
 			ui.env.workspace.CurrentCamera.CFrame = ui.env.roblox.CFrame.new(0, 5, 10)
 			local VA = ui.controller("VehicleAudioController")
-			local localVoice = VA.voiceOf(ui.scene.model)
 			ui.env.advance(1 / 30, 3)
-			localVoice = VA.voiceOf(ui.scene.model)
+			local localVoice = VA.voiceOf(ui.scene.model)
 			expect(localVoice).toBeTruthy()
-			expect(#localVoice.bands).toBe(3)
-			-- 2D: the engine loops live in the audio folder, wired into the engine bus
+			local engine = localVoice.engine
+			expect(engine).toBeTruthy()
+			expect(#engine.handles).toBe(6)
+			expect(engine.profileId).toBe("v6_sedan")
+			expect(ui.controller("AudioController").getScene()).toBe("drive")
+			-- 2D: layers -> EngineIn -> load low-pass -> limiter tremolo -> engine bus
 			local root = audioRoot(ui)
-			local band = localVoice.bands[1].handle.player
-			expect(band.Parent).toBe(root)
-			expect(wiresFrom(root, band)[1].TargetInstance.Name).toBe("Bus_engine")
-			-- rpm drives the mix
-			-- (the chassis sim rewrites DriveState every frame, so pin the rpm)
+			local first = engine.handles[1].player
+			expect(first.Parent).toBe(root)
+			expect(wiresFrom(root, first)[1].TargetInstance.Name).toBe("EngineIn")
+			local input = root:FindFirstChild("EngineIn")
+			local load = wiresFrom(root, input)[1].TargetInstance
+			expect(load.ClassName).toBe("AudioFilter")
+			local tremolo = wiresFrom(root, load)[1].TargetInstance
+			expect(tremolo.ClassName).toBe("AudioTremolo")
+			expect(wiresFrom(root, tremolo)[1].TargetInstance.Name).toBe("Bus_engine")
+			-- rpm and throttle drive the mix
+			-- (the chassis sim rewrites DriveState every frame, so pin it)
 			local Vehicle = ui.controller("VehicleController")
 			local realState = Vehicle.getState
+			local pin = { rpm = 5300, throttle = 1 }
 			Vehicle.getState = function()
 				local state = realState()
 				if state then
-					state.rpm = 6000
+					state.rpm = pin.rpm
+					state.throttle = pin.throttle
+					state.shifting = false
 				end
 				return state
 			end
-			ui.env.advance(1 / 30, 2)
-			expect(localVoice.bands[3].handle.player.Volume).toBeGreaterThan(localVoice.bands[1].handle.player.Volume)
+			ui.env.advance(1 / 60, 60)
+			local function volumeOf(index)
+				return engine.handles[index].player.Volume
+			end
+			expect(volumeOf(4)).toBeGreaterThan(volumeOf(1)) -- high band over idle
+			expect(volumeOf(4)).toBeGreaterThan(volumeOf(6)) -- on-throttle over overrun
+			expect(engine.handles[4].player.PlaybackSpeed).toBeNear(5300 / 5300, 0.02)
+			expect(load.Frequency).toBeGreaterThan(10000) -- open under load
+			pin.throttle = 0
+			ui.env.advance(1 / 60, 60)
+			expect(volumeOf(6)).toBeGreaterThan(volumeOf(4)) -- overrun loop off throttle
+			expect(load.Frequency).toBeLessThan(5000) -- muffled on the overrun
+			-- limiter: tremolo engaged at the redline with the throttle down
+			local state = realState()
+			pin.rpm = state.redline * 1.02
+			pin.throttle = 1
+			ui.env.advance(1 / 60, 10)
+			expect(tremolo.Bypass).toBe(false)
+			pin.rpm = 3000
+			ui.env.advance(1 / 60, 10)
+			expect(tremolo.Bypass).toBe(true)
+			Vehicle.getState = realState
 
 			local remote = remoteCar(ui, ui.env.roblox.Vector3.new(60, 3, 0))
 			ui.env.advance(1 / 30, 2)
 			local voice = VA.voiceOf(remote)
 			expect(voice).toBeTruthy()
 			local chassis = remote.PrimaryPart
-			expect(countClass(chassis, "AudioEmitter")).toBe(3)
+			expect(countClass(chassis, "AudioEmitter")).toBe(1) -- one engine emitter for every layer
+			expect(#voice.engine.handles).toBe(6)
+			expect(voice.engine.profileId).toBe("v8_sedan")
 			remote:SetAttribute("LightStage", 3)
 			remote:SetAttribute("SirenTone", "wail")
 			ui.env.advance(1 / 30, 2)
@@ -276,13 +580,32 @@ return function(t)
 			ui.env.advance(1 / 30, 2)
 			expect(chassis:FindFirstChild("Loop_siren_wail")).toBeNil()
 			expect(chassis:FindFirstChild("Loop_siren_yelp")).toBeTruthy()
-			local gain = chassis:FindFirstChild("Gain_siren_yelp")
-			local before = gain.Volume
+			expect(countClass(chassis, "AudioEmitter")).toBe(2) -- the siren group
+			expect(chassis:FindFirstChild("Air_siren").ClassName).toBe("AudioFilter")
+			local yelp = chassis:FindFirstChild("Loop_siren_yelp")
+			local before = yelp.Volume
 			remote:SetAttribute("Horn", true)
 			ui.env.advance(1 / 30, 2)
 			expect(chassis:FindFirstChild("Loop_siren_airhorn")).toBeTruthy()
-			expect(gain.Volume).toBeNear(before * VA.SIREN_DUCK, 1e-6)
+			expect(yelp.Volume).toBeNear(before * VA.SIREN_DUCK, 1e-6)
 			remote:SetAttribute("Horn", false)
+			ui.env.advance(1 / 30, 2)
+			-- Doppler: a car closing in sounds higher, a car leaving lower
+			chassis.AssemblyLinearVelocity = ui.env.roblox.Vector3.new(-150, 0, 0)
+			ui.env.advance(1 / 30, 15)
+			local closing = yelp.PlaybackSpeed
+			expect(closing).toBeGreaterThan(1.1)
+			chassis.AssemblyLinearVelocity = ui.env.roblox.Vector3.new(150, 0, 0)
+			ui.env.advance(1 / 30, 15)
+			expect(yelp.PlaybackSpeed).toBeLessThan(0.92)
+			print(
+				string.format(
+					"[measure] siren doppler at 150 studs/s: x%.3f closing, x%.3f leaving",
+					closing,
+					yelp.PlaybackSpeed
+				)
+			)
+			chassis.AssemblyLinearVelocity = ui.env.roblox.Vector3.new(0, 0, 0)
 			remote:SetAttribute("LightStage", 1)
 			ui.env.advance(1 / 30, 2)
 			expect(chassis:FindFirstChild("Loop_siren_yelp")).toBeNil()

@@ -5,16 +5,33 @@ base volume, reference RPM (engine loops), file and recipe.
 (research/05 §9.7) that need no upload; they have no file.
 """
 
+import engines
+import music
 import sounds
+import ui_sounds
 
-# id -> (bus, loop, baseVolume, refRpm or None, folder, recipe, rms target dBFS or None)
-# rms None = one-shot, peak-normalised to -1.5 dBFS.
+# id -> bus, loop flag, baseVolume, refRpm (engine loops), folder, recipe, RMS
+# target dBFS (loops; None = one-shot, peak-normalised) and upload priority
+# (1 = the game needs it to sound complete, 2 = variety; the local session
+# uploads priority 1 first when the account's audio quota is tight).
 CATALOG = {}
 
+# Runtime buses (AudioController): engine = engine layers, induction, pops;
+# effects = tyres, wind, road, suspension, impacts; music; ambient; siren
+# (sirens and horns); radio; ui.
+BUSES = ("engine", "effects", "siren", "radio", "ambient", "music", "ui")
 
-def add(sound_id, bus, loop, volume, folder, recipe, rms=None, ref_rpm=None):
+# Engine profiles that must sound complete with the first upload batch: the
+# two free starters and the V8 pursuit sedan.
+PRIORITY_ENGINES = ("v6_sedan", "i4_compact", "v8_sedan")
+
+
+def add(sound_id, bus, loop, volume, folder, recipe, rms=None, ref_rpm=None, priority=2):
     assert sound_id not in CATALOG, sound_id
-    CATALOG[sound_id] = dict(bus=bus, loop=loop, volume=volume, ref_rpm=ref_rpm, folder=folder, recipe=recipe, rms=rms)
+    assert bus in BUSES, (sound_id, bus)
+    CATALOG[sound_id] = dict(
+        bus=bus, loop=loop, volume=volume, ref_rpm=ref_rpm, folder=folder, recipe=recipe, rms=rms, priority=priority
+    )
 
 
 # Sirens (four core tones + two siren-pack loops) and the air horn
@@ -26,37 +43,41 @@ add("siren_airhorn", "siren", True, 1.0, "siren", sounds.air_horn, rms=-13)
 add("horn_standard", "siren", True, 0.8, "horn", lambda n: sounds.horn(n, (415, 494), 0.5, 1.0), rms=-15)
 add("horn_dual", "siren", True, 0.8, "horn", lambda n: sounds.horn(n, (370, 466), 0.7, 1.0), rms=-15)
 add("horn_deep", "siren", True, 0.85, "horn", lambda n: sounds.horn(n, (220, 277), 0.3, 1.0), rms=-15)
-add("horn_air", "siren", True, 0.9, "horn", sounds.air_horn, rms=-14)
 add("horn_short", "siren", False, 0.8, "horn", lambda n: sounds.fade_short(sounds.horn(n, (523, 622), 0.6, 0.18)))
 
-# Engines: six profiles x three RPM bands
-for profile, bands in sounds.ENGINE_BANDS.items():
-    for index, label in enumerate(("low", "mid", "high")):
-        _, _, exact = sounds.engine_loop_length(bands[index])
+# Engines: nine profiles x six layers (tools/audio/engines.py). Every loop is
+# levelled to the same RMS; the runtime sets the layer balance
+# (Config/EngineAudio).
+for profile in engines.PROFILES:
+    for layer in engines.LAYERS:
         add(
-            f"engine_{profile}_{label}",
+            f"engine_{profile}_{layer}",
             "engine",
             True,
             0.85,
             "engine",
-            lambda n, p=profile, b=index: sounds.engine(n, p, b),
+            lambda n, p=profile, ly=layer: engines.render(n, p, ly),
             rms=-16,
-            ref_rpm=round(exact, 1),
+            ref_rpm=round(engines.exact_rpm(profile, layer), 1),
+            priority=1 if profile in PRIORITY_ENGINES else 2,
         )
 for i in (1, 2, 3):
-    add(f"exhaust_pop_{i}", "engine", False, 0.7, "engine", sounds.exhaust_pop)
-add("trans_whine", "engine", True, 0.35, "engine", sounds.trans_whine, rms=-22, ref_rpm=4000)
+    add(f"exhaust_pop_{i}", "engine", False, 0.7, "engine", engines.exhaust_pop, priority=1)
+add("turbo_whistle", "engine", True, 0.5, "engine", engines.turbo_whistle, rms=-20)
+add("turbo_blowoff", "engine", False, 0.6, "engine", engines.turbo_blowoff)
+add("supercharger_whine", "engine", True, 0.4, "engine", engines.supercharger_whine, rms=-20, ref_rpm=4000)
 
 # Tyres, road, wind, suspension, impacts
-add("tire_squeal", "engine", True, 0.6, "vehicle", sounds.tire_squeal, rms=-18)
-add("tire_skid", "engine", True, 0.6, "vehicle", sounds.tire_skid, rms=-19)
-add("road_rumble", "ambient", True, 0.5, "vehicle", sounds.road, rms=-20)
-add("wind", "ambient", True, 0.5, "vehicle", sounds.wind, rms=-21)
-add("susp_thump_1", "engine", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 70))
-add("susp_thump_2", "engine", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 95))
-add("impact_light", "engine", False, 0.7, "vehicle", lambda n: sounds.impact(n, 0.15))
-add("impact_medium", "engine", False, 0.8, "vehicle", lambda n: sounds.impact(n, 0.5))
-add("impact_heavy", "engine", False, 0.9, "vehicle", lambda n: sounds.impact(n, 1.0))
+add("tire_squeal", "effects", True, 0.6, "vehicle", sounds.tire_squeal, rms=-18)
+add("tire_skid", "effects", True, 0.6, "vehicle", sounds.tire_skid, rms=-19)
+add("road_rumble", "effects", True, 0.6, "vehicle", sounds.road, rms=-19)
+add("road_wet", "effects", True, 0.55, "vehicle", sounds.road_wet, rms=-20)
+add("wind", "effects", True, 0.5, "vehicle", sounds.wind, rms=-21)
+add("susp_thump_1", "effects", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 70))
+add("susp_thump_2", "effects", False, 0.6, "vehicle", lambda n: sounds.suspension_thump(n, 95))
+add("impact_light", "effects", False, 0.7, "vehicle", lambda n: sounds.impact(n, 0.15))
+add("impact_medium", "effects", False, 0.8, "vehicle", lambda n: sounds.impact(n, 0.5))
+add("impact_heavy", "effects", False, 0.9, "vehicle", lambda n: sounds.impact(n, 1.0))
 
 # Radio
 add("radio_static", "radio", True, 0.35, "radio", sounds.radio_static, rms=-24)
@@ -74,10 +95,15 @@ add("radar_alert", "ui", False, 0.7, "radar", lambda n: sounds.beeps(n, [(2000, 
 # Ambience
 add("amb_rain", "ambient", True, 0.5, "ambient", sounds.rain, rms=-22)
 add("amb_city", "ambient", True, 0.4, "ambient", sounds.city, rms=-24)
+add("amb_hq", "ambient", True, 0.9, "ambient", music.amb_hq, rms=-20)
+
+# Music fallbacks (Config/AudioMix.MUSIC; a Creator Store track replaces them when chosen)
+add("music_menu", "music", True, 0.8, "music", music.music_menu, rms=-17)
+add("music_loading", "music", True, 0.6, "music", music.music_loading, rms=-24)
 
 # UI cues (ARCHITECTURE §6.6 ui ids are bare words)
-for kind in ("click", "hover", "confirm", "error", "toast", "reward", "rankup", "purchase", "countdown", "go"):
-    add(kind, "ui", False, 0.6, "ui", lambda n, k=kind: sounds.ui(n, k))
+for kind, volume in ui_sounds.CUES.items():
+    add(kind, "ui", False, volume, "ui", lambda n, k=kind: ui_sounds.cue(n, k), priority=1 if kind in ui_sounds.ESSENTIAL else 2)
 
 # Verified Roblox-account UI sounds usable without any upload (research/05 §9.7)
 ROBLOX_UI = {
@@ -86,6 +112,18 @@ ROBLOX_UI = {
     "ui_roblox_notify": (17208361335, "Notification High"),
     "ui_roblox_stinger": (15675043410, "Tonal_Stinger"),
 }
+
+# Upload priority 1 beyond the engines, pops and essential UI cues: what a
+# first session hears in the hub, on patrol and in a pursuit. With the
+# 100-uploads-a-month quota of an account without ID verification these go
+# first (about 42 files); the rest are variety.
+FIRST_BATCH = (
+    "siren_wail", "siren_yelp", "siren_phaser", "siren_hilo", "siren_airhorn", "horn_standard",
+    "tire_squeal", "road_rumble", "wind", "susp_thump_1", "impact_medium",
+    "radio_squelch", "radio_alert", "music_menu", "amb_hq",
+)
+for _id in FIRST_BATCH:
+    CATALOG[_id]["priority"] = 1
 
 # Tolerances verify.py enforces
 LOOP_RMS_TOLERANCE_DB = 1.5

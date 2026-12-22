@@ -33,26 +33,35 @@ def _sweep_curve(n: int, period_s: float, lo: float, hi: float, rise: float, cur
     return lo * (hi / lo) ** shape
 
 
+# Tone patterns checked against typical published electronic-siren figures
+# (ranges and cycles per minute as commonly specified for police sirens;
+# no recording was used): wail ~650-1475 Hz at ~11-12 cycles/min, yelp the
+# same range at ~185-190 cycles/min, phaser / piercer a fast ~12 Hz sweep a
+# little higher, hi-lo two tones about a fourth apart at ~55 cycles/min.
+SIREN_PATTERNS = {
+    # kind: (period s, low Hz, high Hz, share of the period rising, curve, periods per loop)
+    "wail": (5.2, 650, 1475, 0.55, 0.85, 1),
+    "yelp": (0.32, 650, 1475, 0.5, 0.9, 12),
+    "phaser": (0.08, 800, 1650, 0.5, 1.0, 40),
+}
+HILO = (725, 975, 1.1, 3)  # low Hz, high Hz, cycle s, cycles per loop
+
+
 def siren(name: str, kind: str) -> np.ndarray:
     r = dsp.rng(name)
-    if kind == "wail":
-        n = int(SR * 4.4)
-        f = _sweep_curve(n, 4.4, 620, 1420, 0.55, 0.85)
-        x = _siren_wave(dsp.periodic_phase(f), 2.2)
-    elif kind == "yelp":
-        n = int(SR * 0.33 * 12)
-        f = _sweep_curve(n, 0.33, 680, 1520, 0.5, 0.9)
-        x = _siren_wave(dsp.periodic_phase(f), 2.4)
-    elif kind == "phaser":
-        n = int(SR * 0.105 * 30)
-        f = _sweep_curve(n, 0.105, 820, 1720, 0.5, 1.0)
-        x = _siren_wave(dsp.periodic_phase(f), 2.8)
+    if kind in SIREN_PATTERNS:
+        period, lo, hi, rise, curve, count = SIREN_PATTERNS[kind]
+        n = int(round(SR * period * count))
+        f = _sweep_curve(n, period, lo, hi, rise, curve)
+        hardness = {"wail": 2.2, "yelp": 2.4, "phaser": 2.8}[kind]
+        x = _siren_wave(dsp.periodic_phase(f), hardness)
     elif kind == "hilo":
-        n = int(SR * 1.3 * 2)
-        u = (np.arange(n) * 2 / n) % 1.0
+        lo, hi, cycle, count = HILO
+        n = int(round(SR * cycle * count))
+        u = (np.arange(n) * count / n) % 1.0
         # two tones with short glides so the step does not click
         step = np.clip((np.abs(u - 0.5) - 0.24) / 0.02, -1, 1) * 0.5 + 0.5
-        f = 760 + (980 - 760) * step
+        f = lo + (hi - lo) * step
         x = _siren_wave(dsp.periodic_phase(f), 2.0)
     elif kind == "mechanical":
         # rotary siren: slow rise, rough harmonics, rotor whoosh
@@ -97,125 +106,28 @@ def horn(name: str, notes, bright: float, length: float) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------
-# Engines: exhaust pulses placed at firing times, convolved with a pipe response
-# --------------------------------------------------------------------------
-
-PROFILES = {
-    # cylinders, pipe resonances (Hz, decay s, gain), timing spread, amplitude spread,
-    # drive, tone lowpass (Hz), turbo whistle level, intake noise level
-    "i4_compact": dict(cyl=4, res=[(140, 0.012, 1.0), (420, 0.006, 0.5), (1100, 0.003, 0.25)], spread=0.01, amp=0.08, drive=1.8, lp=5200, turbo=0.0, intake=0.10),
-    "v6_sedan": dict(cyl=6, res=[(110, 0.016, 1.0), (330, 0.008, 0.45), (900, 0.004, 0.2)], spread=0.012, amp=0.07, drive=1.6, lp=4600, turbo=0.0, intake=0.08),
-    "v8_sedan": dict(cyl=8, res=[(85, 0.022, 1.0), (260, 0.01, 0.4), (700, 0.004, 0.18)], spread=0.035, amp=0.16, drive=1.7, lp=4000, turbo=0.0, intake=0.07),
-    "v8_muscle": dict(cyl=8, res=[(70, 0.028, 1.0), (210, 0.012, 0.5), (560, 0.005, 0.25)], spread=0.05, amp=0.22, drive=2.3, lp=3600, turbo=0.0, intake=0.06),
-    "v6_turbo": dict(cyl=6, res=[(120, 0.014, 1.0), (380, 0.007, 0.45), (1000, 0.004, 0.22)], spread=0.012, amp=0.06, drive=1.5, lp=5000, turbo=0.05, intake=0.12),
-    "v12_exotic": dict(cyl=12, res=[(160, 0.01, 1.0), (520, 0.006, 0.55), (1400, 0.003, 0.3)], spread=0.006, amp=0.04, drive=1.9, lp=7000, turbo=0.0, intake=0.09),
-}
-
-# reference RPM of the low / mid / high loops per profile
-ENGINE_BANDS = {
-    "i4_compact": (1500, 3800, 6200),
-    "v6_sedan": (1400, 3500, 5800),
-    "v8_sedan": (1200, 3200, 5600),
-    "v8_muscle": (1100, 3000, 5500),
-    "v6_turbo": (1500, 4000, 6500),
-    "v12_exotic": (2000, 5000, 8000),
-}
-
-
-def engine_loop_length(rpm: float, seconds: float = 2.0):
-    """Samples and exact rpm for a loop holding whole engine cycles."""
-    cycle_hz = rpm / 120.0  # four-stroke: one cycle every two revolutions
-    cycles = max(4, round(seconds * cycle_hz))
-    n = round(cycles * SR / cycle_hz)
-    exact_rpm = cycles * SR / n * 120.0
-    return n, cycles, exact_rpm
-
-
-def engine(name: str, profile: str, band: int) -> np.ndarray:
-    p = PROFILES[profile]
-    r = dsp.rng(name)
-    rpm = ENGINE_BANDS[profile][band]
-    n, cycles, _ = engine_loop_length(rpm)
-    load = (0.55, 0.8, 1.0)[band]
-
-    # one exhaust pulse response: damped resonances plus a short noise burst
-    m = int(SR * 0.06)
-    t = np.arange(m) / SR
-    pulse = np.zeros(m)
-    for f, tau, g in p["res"]:
-        pulse += g * np.sin(2 * np.pi * f * t) * np.exp(-t / tau)
-    burst = r.standard_normal(m) * np.exp(-t / 0.0025) * 0.35
-    pulse += burst
-    pulse *= np.clip(t / 0.0008, 0, 1)
-
-    # fixed per-cylinder character (same every cycle) + cycle-to-cycle jitter
-    cyl = p["cyl"]
-    base = np.arange(cyl) / cyl
-    offsets = r.uniform(-p["spread"], p["spread"], cyl)
-    amps = 1 + r.uniform(-p["amp"], p["amp"], cyl)
-    buf = np.zeros(n)
-    period = n / cycles
-    for c in range(cycles):
-        jitter = r.normal(0, 0.03, cyl)
-        for j in range(cyl):
-            at = int(round((c + base[j] + offsets[j]) * period)) % n
-            dsp.place(buf, pulse, at, amps[j] * (1 + jitter[j]))
-
-    # intake / mechanical noise riding on the firing rhythm
-    fire = np.abs(buf)
-    fire = dsp.shape(fire, dsp.lowpass(rpm / 60 * cyl / 2 * 1.5, 2))
-    fire = fire / (np.max(fire) + 1e-12)
-    hiss = dsp.shape(dsp.noise(n, r), dsp.bandpass(900, 7000, 2))
-    buf = buf / (np.max(np.abs(buf)) + 1e-12)
-    x = buf + p["intake"] * (0.4 + load) * hiss * (0.3 + fire)
-
-    x = dsp.drive(x, p["drive"] * (0.8 + 0.4 * load))
-    if p["turbo"] > 0:
-        whistle_f = dsp.whole_cycles_freq(2500 + 4500 * rpm / 6500, n)
-        tt = np.arange(n) / SR
-        x += p["turbo"] * (0.5 + load) * np.sin(2 * np.pi * whistle_f * tt) * (1 + 0.1 * dsp.slow_mod(n, r, 5))
-        x += p["turbo"] * 0.6 * dsp.shape(dsp.noise(n, r), dsp.bandpass(3000, 9000, 2))
-    lp = p["lp"] * (0.75 + 0.35 * band / 2)
-    return dsp.shape(x, dsp.chain(dsp.highpass(35, 2), dsp.lowpass(lp, 2)))
-
-
-def exhaust_pop(name: str) -> np.ndarray:
-    r = dsp.rng(name)
-    n = int(SR * 0.35)
-    t = np.arange(n) / SR
-    bang = dsp.shape(r.standard_normal(n), dsp.bandpass(120, 3500, 2)) * dsp.env_exp(n, 0.018, 0.0005)
-    thump = np.sin(2 * np.pi * r.uniform(70, 110) * t) * dsp.env_exp(n, 0.04, 0.001)
-    crackle = np.zeros(n)
-    for _ in range(r.integers(2, 5)):
-        at = int(r.uniform(0.02, 0.18) * SR)
-        click = r.standard_normal(200) * np.exp(-np.arange(200) / 30)
-        dsp.place(crackle, click, at, r.uniform(0.3, 0.7), wrap=False)
-    return dsp.fade(dsp.drive(bang + 0.8 * thump + crackle, 2.0), 0, 30)
-
-
-def trans_whine(name: str) -> np.ndarray:
-    """Straight-cut gear whine at 4000 rpm (pitch with rpm at runtime)."""
-    r = dsp.rng(name)
-    n = int(SR * 2.0)
-    x = dsp.tone(920, n, [(1, 1.0), (2, 0.35), (3, 0.12)]) * (1 + 0.15 * dsp.slow_mod(n, r, 6))
-    x += 0.15 * dsp.shape(dsp.noise(n, r), dsp.bandpass(700, 2600, 2))
-    return x
-
-
-# --------------------------------------------------------------------------
 # Tyres, road, wind, suspension, impacts
 # --------------------------------------------------------------------------
 
 
 def tire_squeal(name: str) -> np.ndarray:
+    """Tyre squeal: rubber stick-slip. Three partials near 900, 1350 and
+    2100 Hz whose pitch wanders quickly and independently (the contact patch
+    never locks to one mode), each fading in and out, over a hissy scrub
+    band. Runtime pitch follows slip, volume follows slip x grip."""
     r = dsp.rng(name)
     n = int(SR * 3.0)
-    x = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(700, 4200, 3), dsp.peak(1500, 0.25, 14), dsp.peak(2300, 0.2, 10)))
+    scrub = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(600, 5000, 3), dsp.peak(1600, 0.4, 8)))
+    scrub /= np.std(scrub)
     tonal = np.zeros(n)
-    f = 1450 * (1 + 0.05 * dsp.slow_mod(n, r, 4))
-    ph = dsp.periodic_phase(f)
-    tonal = np.sin(ph) + 0.4 * np.sin(2 * ph)
-    return x / np.std(x) + 0.8 * tonal * (0.7 + 0.3 * dsp.slow_mod(n, r, 7))
+    for f0, amp in ((900, 0.8), (1350, 1.0), (2100, 0.55)):
+        wobble = 1 + 0.035 * dsp.slow_mod(n, r, 9) + 0.01 * dsp.slow_mod(n, r, 40)
+        ph = dsp.periodic_phase(f0 * wobble)
+        voice = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.7) + 0.12 * np.sin(3 * ph)
+        gate = np.clip(0.55 + 0.6 * dsp.slow_mod(n, r, 3), 0, 1) ** 1.5
+        tonal += amp * voice * gate
+    tonal /= np.std(tonal) + 1e-12
+    return 0.55 * scrub + tonal
 
 
 def tire_skid(name: str) -> np.ndarray:
@@ -226,13 +138,40 @@ def tire_skid(name: str) -> np.ndarray:
 
 
 def road(name: str) -> np.ndarray:
+    """Tyre roar on dry asphalt: road-texture rumble (40-300 Hz, rough,
+    slowly varying with the surface), the tread's air-pumping band around
+    800-1000 Hz (the "roar" that grows with speed) and a faint hiss.
+    Runtime: volume and pitch follow speed (Config/AudioMix.ROAD)."""
     r = dsp.rng(name)
     n = int(SR * 6.0)
-    rumble = dsp.shape(dsp.brown(n, r), dsp.chain(dsp.highpass(30, 2), dsp.lowpass(320, 2)))
-    hiss = dsp.shape(dsp.noise(n, r), dsp.bandpass(1800, 7000, 2))
+    rumble = dsp.shape(dsp.brown(n, r), dsp.chain(dsp.highpass(38, 2), dsp.lowpass(300, 2), dsp.peak(95, 1.0, 4)))
     rumble /= np.std(rumble)
+    texture = 1 + 0.25 * dsp.slow_mod(n, r, 6) + 0.12 * dsp.slow_mod(n, r, 30)
+    roar = dsp.shape(dsp.pink(n, r), dsp.chain(dsp.bandpass(350, 2400, 2), dsp.peak(900, 0.8, 7), dsp.peak(1900, 0.5, 2)))
+    roar /= np.std(roar)
+    hiss = dsp.shape(dsp.noise(n, r), dsp.bandpass(2500, 8000, 2))
     hiss /= np.std(hiss)
-    return rumble + 0.25 * hiss
+    return rumble * texture + 0.75 * roar * (1 + 0.1 * dsp.slow_mod(n, r, 2)) + 0.12 * hiss
+
+
+def road_wet(name: str) -> np.ndarray:
+    """Wet road: tyres cutting through standing water. A bright spray hiss
+    (1.5-9 kHz), a dense fizz of tiny droplet ticks, and a low swish that
+    surges as the tread clears water. Runtime: volume = speed x Wetness."""
+    r = dsp.rng(name)
+    n = int(SR * 5.0)
+    spray = dsp.shape(dsp.noise(n, r), dsp.chain(dsp.bandpass(1500, 9000, 2), dsp.peak(4200, 1.0, 4)))
+    spray /= np.std(spray)
+    fizz = np.zeros(n)
+    count = int(5.0 * 900)
+    ticks = r.integers(0, n, count)
+    fizz[ticks] = r.uniform(-1, 1, count)
+    fizz = dsp.shape(fizz, dsp.bandpass(2500, 11000, 2))
+    fizz /= np.std(fizz) + 1e-12
+    swish = dsp.shape(dsp.pink(n, r), dsp.chain(dsp.bandpass(250, 1600, 2), dsp.peak(600, 1.0, 3)))
+    swish /= np.std(swish)
+    surge = 1 + 0.45 * dsp.slow_mod(n, r, 1.5)
+    return spray * (0.9 + 0.15 * dsp.slow_mod(n, r, 4)) + 0.5 * fizz + 0.6 * swish * surge
 
 
 def wind(name: str) -> np.ndarray:
@@ -370,35 +309,7 @@ def city(name: str) -> np.ndarray:
     return x
 
 
-# --------------------------------------------------------------------------
-# UI cues
-# --------------------------------------------------------------------------
-
-SOFT = ((1, 1.0), (2, 0.15), (3, 0.05))
-
-
-def ui(name: str, kind: str) -> np.ndarray:
-    if kind == "click":
-        return click(name, 2600, 30)
-    if kind == "hover":
-        return click(name, 3400, 18)
-    if kind == "confirm":
-        return beeps(name, [(880, 0.07), (1320, 0.12)], 0.015, SOFT)
-    if kind == "error":
-        return beeps(name, [(220, 0.11), (185, 0.16)], 0.02, ((1, 1.0), (3, 0.3), (5, 0.15)))
-    if kind == "toast":
-        return beeps(name, [(1046, 0.09), (1568, 0.18)], 0.0, SOFT)
-    if kind == "reward":
-        return beeps(name, [(784, 0.07), (988, 0.07), (1175, 0.07), (1568, 0.22)], 0.01, SOFT)
-    if kind == "rankup":
-        return beeps(name, [(523, 0.1), (659, 0.1), (784, 0.1), (1046, 0.35)], 0.02, ((1, 1.0), (2, 0.3), (3, 0.12)))
-    if kind == "purchase":
-        return beeps(name, [(1318, 0.05), (1760, 0.05), (2637, 0.16)], 0.005, SOFT)
-    if kind == "countdown":
-        return beeps(name, [(880, 0.16)], 0.0, SOFT)
-    if kind == "go":
-        return beeps(name, [(1760, 0.38)], 0.0, SOFT)
-    raise ValueError(kind)
+# UI cues live in ui_sounds.py.
 
 
 def fade_short(x: np.ndarray) -> np.ndarray:
