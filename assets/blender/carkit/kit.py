@@ -250,3 +250,15 @@ def brake(rim, disc=.80, color=(16, 52, 150), inset=78, angle=0.0):
     """Drilled-look disc and a caliper behind it (angle in degrees, 0 = rear of the wheel)."""
     r = rim * disc; d = lathe([(-inset - 30, r), (-inset, r), (-inset, r * .56), (-inset + 16, r * .52), (-inset + 18, 1)], 36); from surf import facet; d = facet(d, 40).color(rgb((150, 151, 155)))
     q = np.radians(np.linspace(-34, 34, 7)); P = [(-inset - 14, r * .86 * np.sin(t), r * .86 * np.cos(t)) for t in q]; c = sweep(P, [(-r * .20, -34), (r * .17, -34), (r * .17, 30), (r * .10, 40), (-r * .16, 40), (-r * .20, 30)], up=(1, 0, 0)).transform(rot('x', angle)).color(rgb(color)); return d, c
+
+
+def oval_wheel(rim, width, n=5, cap=(200, 202, 207), dish=30, hub=80, at=141, size=(58, 28), nuts=52, turn=0.0):
+    """Pressed steel wheel with n large oval openings between raised spokes and a bright domed cap that shows the wheel nuts. Returns (rim, cap)."""
+    R = rim - 14; p = np.array([(-dish - 4, R), (-dish - 10, R - 14), (-dish - 22, R - 24), (-dish - 22, R - 34), (-dish - 12, R - 48), (-dish - 8, at + 10), (-dish - 4, at - 20), (-dish + 2, hub + 22), (-dish + 4, hub + 6), (-dish - 4, hub - 6)], float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; s = np.linspace(0, t[-1], 24)
+    bowl = lathe(np.stack([np.interp(s, t, p[:, 0]), np.interp(s, t, p[:, 1])], 1), 70); bowl = bowl if bowl.N[:, 0].mean() > 0 else bowl.flipped(); polar = lambda V: (np.hypot(V[:, 1], V[:, 2]), (lambda a: (a - np.round(a)) * 2 * np.pi / n)((np.arctan2(V[:, 2], V[:, 1]) - np.radians(turn)) * n / (2 * np.pi)))
+    r, a = polar(bowl.V); w = np.clip(1 - ((r - at) / 46) ** 2, 0, 1); V = bowl.V.copy(); V[:, 0] += w * (12 * np.exp(-((np.abs(a) - np.pi / n) * r / 20) ** 2) - 7 * np.exp(-(a * r / 62) ** 4)); bowl = Mesh(V, bowl.F)
+    def f(m): q, b = polar(m.V); return (np.hypot(b * at / size[0], (q - at) / size[1]) - 1) * size[1]
+    _, disc, _, e = cut(bowl, f, size=14); out = [rim_barrel(rim, width), disc, wall(disc, e, 14, 2)]; m = join(*out); m.C = None
+    dome = [(-dish + 2, hub), (-dish + 14, hub - 2), (-dish + 22, hub - 12), (-dish + 27, hub * .55), (-dish + 28, hub * .3), (-dish + 24, hub * .27), (-dish + 24, .5)]; c = [lathe(dome, 30)]
+    for i in range(5): a = 2 * np.pi * (i + .5) / 5 + np.radians(turn); c.append(lathe([(-dish + 18, 11), (-dish + 34, 10), (-dish + 38, 7), (-dish + 39, .5)], 10).moved((0, nuts * np.cos(a), nuts * np.sin(a))))
+    return m, join(*[q if q.N[:, 0].mean() > 0 else q.flipped() for q in c]).color(rgb(cap))
