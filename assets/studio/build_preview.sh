@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds build/PATROLRIDER-preview.rbxlx: the normal game plus the Studio-only test road (DevExpressway)
-# with the Blender road kit. The game ships its own car meshes now, so a car is added only when asked.
+# Builds build/PATROLRIDER-preview.rbxlx: the normal game plus the Studio-only spawn yard (DevYard), test
+# road (DevExpressway) and night look (DevLook), with the Blender road kit. The game ships its own car meshes now, so a car is added only when asked.
 # Usage: assets/studio/build_preview.sh [vehicleId]   (default: none). Nothing is uploaded.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -14,6 +14,9 @@ if [ -n "$ID" ]; then
 	"$BLENDER" -b "assets/blender/$ID/$ID.blend" -P assets/blender/preview_export.py -- "$ID" "$OUT/$ID" vehicles 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 fi
 "$BLENDER" -b assets/blender/roadkit/roadkit.blend -P assets/blender/preview_export.py -- roadkit "$OUT/roadkit" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
+# a car body for the spawn yard's showroom and parking rows (my own Sentinel, delivered as a prop)
+mkdir -p "$OUT/yardcar"
+"$BLENDER" -b assets/blender/sentinel/sentinel.blend -P assets/blender/preview_export.py -- yardcar "$OUT/yardcar" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 cp assets/studio/DevMeshTemplates.server.luau "$OUT/init.server.luau"
 node -e "
 const fs=require('fs');
@@ -22,6 +25,8 @@ const fix=n=>{ for(const k of Object.keys(n)){ if(k==='\$path') n[k]='../'+n[k];
 fix(p.tree);
 p.tree.ServerScriptService.DevMeshTemplates={'\$path':'preview/DevMeshTemplates'};
 p.tree.ServerScriptService.DevExpressway={'\$path':'../assets/studio/DevExpressway.server.luau'};
+p.tree.ServerScriptService.DevYard={'\$path':'../assets/studio/DevYard.server.luau'};
+p.tree.StarterPlayer.StarterPlayerScripts.DevLook={'\$path':'../assets/studio/DevLook.client.luau'};
 fs.writeFileSync('build/preview.project.json',JSON.stringify(p,null,2));
 "
 ./tools/bin/rojo.exe build build/preview.project.json -o build/PATROLRIDER-preview.rbxlx

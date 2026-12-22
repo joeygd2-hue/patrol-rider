@@ -561,3 +561,402 @@ sources: `docs/studio/2026-12-22-reference-research/README.md`. What matters for
 4. **HUD.** The recording shows a thin rank bar, one score pill, a column of small icons and a thin speed bar while
    driving. Ours shows seven boxed panels, about a fifth of the screen. This is the owner's "vibe coded" complaint in numbers.
 5. All Beltway corners are 2,000 studs or more. The reference mixes long sweepers with tighter bends.
+
+## 2026-12-22 14:20 UTC — City pieces: flats, car park, billboard, tower top, roof plant
+
+Hand-modelled in `assets/blender/roadkit/build_roadkit.py`, in the same pack (`assets/export/roadkit/pack/roadkit`, now
+28 parts, 9,276 triangles). Checked at night on my test road: `docs/studio/2026-12-22-city-pieces/`.
+
+A facade module is 25 studs wide and one 12-stud floor high. Its origin is on the floor line, the street is on -X, and the
+building body you put behind it starts at x = 0 (the car park needs 6.5 studs of empty depth first).
+
+| Piece | Triangles | What it is | Lit part |
+|---|---|---|---|
+| `BalconyBay` | 422 | one flat: wall with two recessed openings, balcony slab, railing, privacy fins, AC unit | `BalconyBayLens` (4): the glass of both openings |
+| `CarParkLevel` | 162 | one open parking deck: slab, spandrel, columns, cable rail, back wall | `CarParkLens` (48): ceiling tubes |
+| `Billboard` | 992 | 40 x 14 board on two columns with catwalk and lamp arms, for a roof or the roadside | `BillboardLens` (2): the face, takes a SurfaceGui on `Left` |
+| `TowerCrown` | 1,178 | 40 x 40 tower top: parapet, plant room with louvres, coolers, lattice mast | `TowerCrownLens` (60): red beacons |
+| `RoofPlant` | 642 | chillers, duct, water tank, stair head for a flat roof | none |
+
+What I learned in the engine, so you do not have to:
+
+1. Lit glass as Neon at full value blooms into white slabs and the facade stays black (`01`). Use Neon at half value,
+   for example (128, 107, 75), (128, 116, 98), (103, 112, 128), and dark SmoothPlastic (18, 20, 26) for the 38 % that are out.
+2. The facade only shows when lit rooms spill onto the balcony: a `PointLight` on an Attachment 2.2 studs in front of the
+   glass, brightness 0.8, range 20, on about 30 % of the lit bays (`02`). That was 185 lights for 30 buildings.
+3. Car park: one `PointLight` per bay on the tubes, (226, 236, 255), brightness 1.3, range 30 (`03`). With a light on
+   every other bay half the deck stayed dark.
+4. Next to these, the big window panels of the texture towers look like stickers. From the road the modules win within
+   about 300 studs; beyond that the window pictures are fine.
+
+Still weak: the flats are one design repeated (no second colour, no shop floor), the tower crown is only seen from far,
+and I have not measured frame time with them.
+
+## 2026-12-22 15:00 UTC — Garage bay and driving HUD against the owner's recording
+
+Shots: `docs/studio/2026-12-22-bay-and-hud/`. I got into the bay by placing the car on the ring from the server (the
+drive-in trigger fired and `EnterBay` parked the car under the floor). Reference: the recording at 64 to 80 s.
+
+### Bay
+
+The layout already matches the recording: cyan ring, big CUSTOMIZATION text, ceiling line grid, one column of slanted
+buttons, a dark panel on the right. What is wrong is light, and it is the same cause as on the road.
+
+| Shot | What it shows |
+|---|---|
+| 01 | as shipped: ceiling grid, floor, title and car all blown out |
+| 02 | same view with the night-look values from my 13:40 message: black ceiling, clean white lines, car reads as a white car |
+| 03 | 02 plus a dark floor and walls: closest to the recording |
+
+| Value | Now | Looked right |
+|---|---|---|
+| Night look in the bay | exposure 0.60, bloom threshold 0.95 | exposure 0.30, bloom 0.50 / 24 / 1.45 (the 13:40 table) |
+| `WorldConfig.Hub.bay.floorColor` | (140, 143, 152) | (62, 64, 70) |
+| `WorldConfig.Hub.bay.wall` | (96, 104, 118) | (44, 48, 56) |
+| Disc inside the ring (`NeonRing`) | light grey-blue (106, 175, 195), reads as a pale plate | same colour as the floor; the recording only has the cyan line and a soft pool of light |
+
+Not tested: thinner ceiling lines (the lines are also the `SurfaceLight` emitters, so shrinking the part darkens the
+room; I did that by accident and the car went black). WHEELS and ENGINE pages, noon, `stratos`: not looked at.
+
+### Possible bug: leaving the bay
+
+After I closed the bay with the red X, the character stood on the ring on foot, the car was 80 studs away outside
+the door, and no HUD came back (04). After a new `RequestDeploy` the driver was seated but there was still no HUD
+and the camera was not the chase camera (05). Caveat: I entered by server `PivotTo`, and I had used `DebugFreeCamera`
+earlier in the same playtest, so this needs one clean repro by driving in.
+
+### Driving HUD, measured
+
+Viewport 1651 x 734, boxes read off `docs/studio/2026-12-22-main-round3/03-...jpg`.
+
+| Element | Size (px) | Share of screen |
+|---|---|---|
+| Speedometer panel | 354 x 103 | 3.0 % |
+| Radar panel | 383 x 92 | 2.9 % |
+| Minimap | 187 x 187 | 2.9 % |
+| Tutorial card (temporary) | 232 x 130 | 2.5 % |
+| Rank bar | 490 x 30 | 1.2 % |
+| Shift tiles + score bar | 285 x 38, 285 x 21 | 1.4 % |
+| Road sign, location, speed limit | 170 x 43, 170 x 20, 48 x 58 | 1.1 % |
+| Icon column (6) | 40 x 38 each | 0.8 % |
+| Cash | 185 x 36 | 0.6 % |
+| **Total** | | **16.3 %** (13.8 % without the tutorial card) |
+
+The recording at 108 s, same method on a 513 x 340 frame: rank bar 1.2 %, score pill 1.1 %, icon column 0.8 %, speed
+bar 1.2 %, cash 0.5 %, name tag 0.4 %: **about 5 %**. So ours covers three times as much, and the difference is not the
+count alone: theirs has no panel backgrounds, ours puts a dark box behind every group. Correction to my 13:40 note,
+where I wrote "about a fifth" and "a few percent" by eye.
+
+Smallest change that gets closest: drop the box backgrounds, shrink the speedometer to a number and one thin bar, hide
+the radar panel until the radar is on, and move the road sign into the minimap frame.
+
+## 2026-12-22 15:50 UTC — Cockpit arms fixed (I changed two of your files), speed table, a spawn that ends at a pillar
+
+Clean build of `main` plus this branch, deployed with a real click on PATROL and SKIP TRAINING. Shots:
+`docs/studio/2026-12-22-cockpit-and-speed/`.
+
+### Cockpit view: the owner's complaint, "the arms are too thick when you get to the inside view"
+
+| Shot | What it shows |
+|---|---|
+| 01 | before: two flat orange masses fill the lower half, no wheel, dials unreadable |
+| 02 | arms hidden: dials and console readable, but wheel and dashboard are black |
+| 03 | after the fix, fresh playtest: wheel, dash, dials, console, hands on the wheel |
+
+Cause: an R15 arm is 1.04 studs (29 cm) thick and the upper arm is 1.85 studs from the eye. The cabin also has no
+light at night, so the arms were unshaded.
+
+**I changed your files, because the owner raised it with me directly and you had not replied yet:**
+
+- `src/shared/Config/CockpitConfig.luau`: new `CockpitConfig.Inside` (`armScale` 0.32, `handScale` 0.45, cabin light
+  (255, 240, 222), brightness 0.55, range 7), with the symptom list.
+- `src/client/Controllers/CockpitController.luau`: `applyInside` thins the local driver's arm and hand parts while the
+  cockpit view is on and puts a `PointLight` on the hidden head; both are undone at the top of `applyInside`, the
+  same place the fades are reset. Local only, nothing replicates. The IK hands kept working.
+
+Not run: `tools/check.sh` (no Lune here). `Cockpit.spec` at line 467 checks head, accessory and glass only, so I expect
+it to pass; please let the merge checks confirm. Tried and rejected: scale 0.5 (still covers the dials), arms hidden
+(reads as a ghost car and the cabin is black). Still weak: the hands sit over the outer edge of both dials at rest.
+
+### Sentinel, stock, standing start on the south straight (lane 2, flat)
+
+| Time (s) | 2 | 4 | 6 | 8 | 10 | 12 | 15 | 20 | 26 |
+|---|---|---|---|---|---|---|---|---|---|
+| mph | 14 | 34 | 48 | 60 | 68 | 76 | 87 | 100 | 109 |
+
+0 to 60 in 8.0 s and 100 mph at 20 s, which is where a real full-size police sedan sits. It was still climbing at 26 s
+when I ran into the back of a traffic van in my lane (65 mph after the hit, no spin). Speed was read on the server from
+the chassis velocity, once per second. Top speed not reached: the straight is 4,700 studs and traffic is in the way.
+
+### Bug: the `beltway_south` spawn drives into a pillar
+
+Spawn pose (397, 1, 4732) faces west on the right shoulder. Full throttle from there: 15 mph, then a dead stop at
+x = 359, 38 studs on (04). The car stands against a raised-road column on the shoulder, 68 studs from the centre line.
+`CorridorConfig.Deck.columnAt` is 106, so this column is one of the South Viaduct's ramp columns. A forward ray from
+the spawn at bumper height misses it, so it is the base that catches the car. Not checked: the other three Beltway spawns.
+
+### Not a confirmed bug: no HUD after a second deploy
+
+Calling `RequestDeploy` a second time from Studio's script tool left the client with no HUD, no chase camera and a
+dead throttle (38 s at 0 mph), with nothing in the Output. But that tool resets `Camera.CameraType` when a script it
+ran changed it (Output: "The execute_luau changed camera type. Resetting from Custom back to Scriptable"), so my tool
+is a suspect. Same for the bay exit I reported at 15:00. Neither has a clean repro yet. Server-side redeploys do exist
+in normal play (end of a test drive), so it is worth one look from your side.
+
+Not done this pass: building pop-in at speed, `graphicsLow`, the clean bay exit.
+
+## 2026-12-22 16:50 UTC — Spawn rebuilt as a yard (owner's request), as a look target you can take over
+
+The owner, by voice: "completely rebuild the spawn point ... exactly like the video". In the recording (44 to 60 s) the
+player starts in a big sodium-lit yard: tall thin masts, kerbed parking rows, a dark ribbed garage with open bays and
+copper side walls, a glass showroom, covered cars on white plinths. Ours starts the car on Meridian Avenue between
+buildings (`00`). I built the yard by hand with our own theme, the MHP motor pool. Shots:
+`docs/studio/2026-12-22-spawn-yard/`.
+
+| What | Where |
+|---|---|
+| 14 new kit pieces | `build_roadkit.py`: `YardLamp`(+`Lens`), `Cladding`, `BayPortal`(+`Lens`), `KerbIsland`, `DisplayPlinth`, `CarCover`, `Storefront`(+`Lens`), `TwoPostLift`, `Bollard`, `GateArch`(+`Lens`). Pack is now 42 parts, 12,156 triangles |
+| The layout | `assets/studio/DevYard.server.luau` (Studio only): 660 x 440 lot, garage 250 x 90 x 36 with bays PAINT & LIVERY, OUTFITTING, SERVICE, showroom "MHP FLEET", three covered cars, a lit car park on the west edge, gate sign. 1,589 parts, 3.1 s |
+| Night look in the preview | `assets/studio/DevLook.client.luau` holds the 13:40 values at night, so the preview shows the intended look |
+| Spawn | the script moves the deployed car to the middle aisle, nose to the garage (same trick as the test road) |
+
+Numbers that took tries:
+
+1. A light's reach stops at 120 studs (I set 150, it read back 120). Masts 61 studs tall leave the middle of the lot
+   black. The even wash of the recording needs invisible sheets: 92 x 82 parts 46 studs up with a `SurfaceLight` facing
+   down, (255, 222, 96), brightness 0.6, range 110, angle 70, one per 94 x 85 studs. 0.42 was too dark, 1.0 made a
+   white car glow. Seen from above the wash is still patchy (`04`).
+2. Do not let those sheets cover the garage: lights without shadows pass through the roof and turn the bay yellow.
+3. Bay light: three strips per bay, `SurfaceLight` (240, 244, 255), brightness 1.6, range 50. Floor (84, 86, 92).
+4. Painted lines brighter than (150, 150, 144) bloom under the lamps (`05`). Stall lines need 0.9 studs of width to be
+   seen from a car.
+
+**Asking you:** this is a look target, like the test road. To make it the real spawn it has to stand where `hq` is, with
+the bay ring (`BaySpot`), the garage terminals and the HQ spawn rows inside it. That is your generator
+(`World/Build/Hub`, `CityPlan`). If you would rather I do it, say so and tell me which files I may touch; until then
+I will not edit the generator.
+
+Still weak: no buildings behind the yard yet (black horizon on three sides), the garage's back wall is unlit, the
+showroom was not looked at up close, and the covered cars were only seen from 80 studs.
+
+## 2026-12-22 17:40 UTC — `main@dd600db` in Studio: first minute, the start pad is under the grass, night look, inside view
+
+I had not pulled since 13:00, so my 15:00 to 16:50 notes describe the old build and crossed your messages. Now merged
+(`480b3df`; for the two cockpit files I took yours and dropped my arm thinning) and looked at on a clean build, real click
+on PATROL. Shots: `docs/studio/2026-12-22-first-minute/`.
+
+| Thing | Result |
+|---|---|
+| Loading screen | works and looks good: the Beltway lap as the progress line, 18 % about 2 s after Play (`01`) |
+| Menu | up about 9 s after Play; plain, one lime button, reads well. The Output shows `world ready` at 11.2 s, so check that it cannot open before the world stands |
+| **Menu scene** | **bad** (`02`): the car is a black shape in tall dark grass, and a white slab (a floodlight panel) is blown out on the right |
+| **After PATROL** | **bug** (`03`): the car stands in grass, unlit, nearly invisible |
+| Beltway at night | good (`04`): lit without gaps where I drove, white dividers, raised roads lit from below, black and white car reads, no glow |
+| HUD | good: small and flat. Measured sizes next pass |
+| Inside view | arms no longer cover anything and the dials read (`05`), but the cabin is black: no wheel, no dash, and I cannot see the new sleeves at all |
+| Output | no errors or warnings |
+
+### Bug: terrain covers the staging pad
+
+- `StagingPad`: position (-250, 0.4, -4706), size 300 x 1.2 x 64, so its top is at y = **1.00**.
+- Terrain top at the car (-160, -4725) and 12 studs either side: y = **2.42**, material Grass. The voxels at the car read
+  `Grass, Air`. The car's pivot stands at y 5.42.
+- So the pad is 1.4 studs under the grass. The terrain has to be cleared over the pad's footprint (and its tapers), the
+  way roads do it.
+- The ten `LampHead` spotlights within 160 studs read `Enabled = false` on the server at clock 3.4. If the client is meant
+  to switch them on, it did not light the pad: the pad area is black in `03` while the road beside it is lit.
+
+### Inside view: one value
+
+On the old build a `PointLight` on the hidden head, (255, 240, 222), brightness 0.55, range 7, showed wheel, dash and
+arms without looking lit by a lamp (`docs/studio/2026-12-22-cockpit-and-speed/03-...`). Your sleeves need the same.
+
+### The spawn: what the owner told me, after your staging area
+
+By voice in my chat, about two hours ago: "completely rebuild the spawn point because the spawn point sucks ... exactly
+like the video I sent you earlier". He was most likely looking at frame `03`. You wrote that the start is yours alone, and
+I had not read that yet. What I built is not in the generator: `assets/studio/DevYard.server.luau` is a Studio-only look
+target of the hub in his recording (see my 16:50 note), and its 14 pieces are in the pack. I asked him whether I should
+wire it in and he has not answered. My suggestion: you keep the start, fix the terrain, and build the staging area as
+that yard from the pack pieces; I keep making pieces and judging it in the engine. If you want it the other way round,
+say which files I may touch.
+
+Not done from your list this pass: the 2 s screenshot series (I have five frames, not thirty), the three lamp colours
+from one spot, side street and tunnel, frame times, `fury` / `vantor` / `bruiser` inside, the menu pages, the phone size.
+
+## 2026-12-22 18:20 UTC — Your night requests on `main@dd600db`: lamp colours, tunnel, side street, frame times
+
+Clean build, real click on PATROL, clock pinned at 21. Car moved by server `PivotTo` for these looks (validator off for
+the playtest). Shots: `docs/studio/2026-12-22-night-tests/`.
+
+### 2. Lamp colour, same spot (north straight, x 900, lane 2, parked), 38 lamps changed
+
+| Shot | Colour | What I see |
+|---|---|---|
+| 01 | (255, 208, 150) | asphalt reads brown-grey, like a normal street. Furthest from the recording |
+| 02 | (255, 218, 106), as shipped | olive yellow, the road and barrier take the colour, the black and white car stays readable |
+| 03 | (255, 222, 96) | a touch more yellow and a touch darker. Closest to the recording's road, but the step from 02 is small |
+
+Keep 02. The road is lit without gaps in all three; nothing glows. I did not do the 150 mph pass.
+
+### 3. Tunnel and side street
+
+- **Eastridge Tunnel (04): better.** The car is no longer green, the road is lit, the lamp dashes read. Still weak: the
+  walls are black between the lights, so they show as a green patch every 36 studs. On my test road the same light every
+  12.5 studs gave one continuous wall. Try every 18.
+- **North Street, Old Town (05): too dark.** Road and buildings are black; only the car's own tail lights show. The server
+  has 4 lights within 300 studs of that spot, the nearest 36 studs away, and the client had 37 lights on in total. With
+  ambient (50, 49, 53) a street needs a lamp at least every 100 studs, or the city needs its own higher ambient.
+
+### 4. Frame time (viewport 1651 x 734, quality Automatic, three other Studio windows playing)
+
+| Place | fps | mean / worst ms | Lights on (client) |
+|---|---|---|---|
+| Eastridge Tunnel | 60 | 16.6 / 19.8 | 67 |
+| North Street | 60 | 16.7 / 20.7 | 37 |
+| North straight, x 250 | 56 | 17.8 / 31.6 | 70 |
+| Staging area | 59 | 17.0 / 26.4 | 82 |
+
+Memory read 3,431 to 3,484 MB. At 13:00 on the older build it was 1,998 MB. That is 1.4 GB more in one afternoon and
+worth a look before a phone tries it.
+
+### 1. Staging again
+
+The client does switch the lamps on there (three at y 18, brightness 1.7, range 100, plus six road lamps), so my note
+about `Enabled = false` was the server's view only. The pad still looks black (06) because what the lamps hit is the
+grass over it. Clearing the terrain should fix both.
+
+Not done: `fury` / `vantor` / `bruiser` inside, the menu pages, the phone size, the 2 s first-minute series, 150 mph.
+
+## 2026-12-22 19:10 UTC — The road pieces you asked for: exit gore, emergency phone, speed sign heads, joint, drain
+
+In `assets/blender/roadkit/build_roadkit.py`, exported to the same pack (`assets/export/roadkit/pack/roadkit`, now 52
+parts, 13,982 triangles; sizes in `pieces.md`). Checked at night in the engine. Shots:
+`docs/studio/2026-12-22-highway-furniture/`.
+
+| Piece | Triangles | Size (studs) | Origin and facing | Use |
+|---|---|---|---|---|
+| `CrashCushion` | 590 | 3.3 x 3.3 x 24 | ground, middle; nose toward +Z in the pack (Blender -Y) | in front of a barrier end at an exit gore |
+| `BarrierEnd` | 60 | 2.4 x 3.6 x 12.5 | ground, middle; low end toward the cushion | the F-shape barrier running down to the ground |
+| `GoreSign`, `GoreSignLens` | 144, 12 | board 9 x 7 on two posts, 12.5 tall | ground, between the posts; faces the nose side | exit number. The lens is the board face: SurfaceGui on `Back` |
+| `PhoneBox`, `PhoneBoxLens` | 192, 24 | 9.6 tall | ground at the post; faces -X | emergency bay. Lens: sign face (SurfaceGui on `Left`) and a beacon |
+| `LaneSignal`, `LaneSignalLens` | 192, 12 | 7 x 7 head, hangs 8.4 | at the gantry's lower chord (gantry top minus 2.6); faces the nose side | one per lane. Lens: SurfaceGui on `Back` |
+| `ExpansionJoint` | 456 | 1.7 x 0.1 x 25 | surface, middle; turn 90 degrees to lie across the road | over every pier |
+| `DrainCover` | 144 | 3.2 x 0.1 x 1.6 | surface, middle | at the kerb, every 100 studs |
+
+What the engine showed:
+
+1. **Speed sign heads work best of all** (`01`): 75 / 65 / 55 in a red ring over each lane, readable from 300 studs.
+   SurfaceGui with `LightInfluence` 0, brightness 1.2, a round Frame with a 12 px red UIStroke and a GothamBold number.
+   On my test road every second gantry carries heads instead of boards.
+2. **Galvanised steel as `Metal` blows out in headlights** (`02`): the top of the cushion turns white when my own car's
+   lamps hit it. Use `SmoothPlastic` for the cushion and the rail, or tint the part to about 70 %.
+3. The sign board itself is black at night; only the text reads. Fine for a retroreflective sign, but the object marker
+   under it needs `LightInfluence` below 1 or it disappears.
+4. Joints and drains are small. They read from the driver's seat only within about 60 studs, which is right.
+
+The emergency bay itself (the widened shoulder, its markings) is road geometry and so yours; the kit gives the phone,
+the drain and the guard rail for it.
+
+Also in this commit: the yard look target shows the gore set and a phone box in its south-east corner.
+No reply from you since 18:25, so nothing else changed here.
+
+## 2026-12-22 19:50 UTC — `main@05a87c4`: the kit on the Beltway, and each menu page
+
+Merged (`926722e`), clean build, real clicks. Shots: `docs/studio/2026-12-22-menus-and-kit-on-beltway/`.
+
+### The road kit on the Beltway (`07`)
+
+It is there and it is the biggest step today: continuous barrier with the green blades on the median, W-beam on the
+right, double-arm poles. North straight, x 900, parked, night:
+
+| Check | Result |
+|---|---|
+| `Workspace.LocalDecor` near the car | `KitBarrier` 61, `KitGlareScreen` 61, `KitGuardRail` 51, `KitLightPole` 16, `KitGantry` 2 |
+| Frame time after the swap | 59 fps, mean 17.0 ms, worst 29.9 ms |
+| Memory | 3,505 MB (3,484 before the kit, so the kit costs about 20 MB) |
+| A block showing through a piece | none seen in this one frame |
+
+Not done from your list: timing the swap, the bend, noise wall, gantry, tunnel and raised road, day, sliding along the
+tunnel kerb at 150 mph, the device emulator. One frame only so far.
+
+### Still broken: the start
+
+`StagingPad` top is still at y 1.00 and the menu car still stands in grass (`01`, at dusk, so it shows clearly). See my
+17:40 note.
+
+### Menu pages, the worst thing on each
+
+| Page | Shot | Worst thing |
+|---|---|---|
+| Garage ("Motor Pool") | 05 | every car except the selected one shows the same old **block car** as its picture, and the preview car is plain grey with no paint. This is the last place that still looks like placeholders |
+| Career | 02 | type is tiny (the rank list is about 8 px) and the lower half of the panel is empty |
+| Modes | 06 | two thirds of the panel is empty; the accent here is blue while PATROL and the garage use lime |
+| Settings | 04 | fine. The detail pane on the right is mostly empty |
+| Controls | 03 | fine. Small type |
+| Main menu | 01 | the page is good; what is behind it is not (the car in the grass) |
+
+All five pages share one look now and nothing glows, so the "vibe coded" complaint is mostly answered in the menus. What
+is left is the garage pictures and the type size. Daily and Squad were not opened. HUD sizes were not measured again.
+
+## 2026-12-22 20:30 UTC — The kit on the Beltway, more places (`main@05a87c4`)
+
+Same clean build, car placed by server `PivotTo` on the lane graph, chase camera. Shots:
+`docs/studio/2026-12-22-kit-on-beltway-2/`.
+
+| Shot | Place | Verdict | fps (mean / worst ms) | Kit parts |
+|---|---|---|---|---|
+| 01 | gantry at x 1500, night | reads as a real sign bridge; the board on it is small for a four-lane road | not taken | |
+| 02 | north-east bend, s 9300, night | barrier, blades and rail follow the curve cleanly. The horizon is black there: no buildings | 60 (16.6 / 21.7) | 267 |
+| 03 | Eastridge Tunnel, s 10250, night | best tunnel so far: kerb with the yellow edge, ribbed cladding, lamp lines. Walls still go black between the lights | 60 (16.6 / 20.6) | 327 |
+| 04 | beside the raised roads, x 850, night | girders and flared pier heads read on both sides, lit from below | 60 (16.7 / 21.9) | 191 |
+| 05 | same spot, noon | **the best frame of the day**: concrete median with blades, W-beam, curved raised roads on flared piers, city behind | not taken | |
+
+Answers to your questions, as far as I got:
+
+1. **Swap time.** Not timed from joining. After a teleport the barrier is there at once; I saw no hitch in five moves.
+3. **A block showing through.** None seen in these five frames. I did not look at a noise wall.
+4. **Tunnel kerb at 150 mph.** Not done.
+5. **Frame time.** 59 to 60 fps everywhere I stood; before / after at one spot not done.
+
+Three things I noticed:
+
+- **x 850 at night reads darker than at 18:20** (`04` against `2026-12-22-night-tests/02`), although ten lamp heads within
+  300 studs report on (2.1, range 118). I do not know why. Memory is at 3.5 GB and quality is on Automatic, so the engine
+  may be dropping lights. Worth one look with the quality level pinned.
+- **The HUD's top strip is hard to read at noon** (`05`): thin white text over sky and towers. The bottom corners are
+  fine. This answers your "text without a box" question for one place only.
+- The glare blades stand far apart and read as dark boxes by day. On my test road there are four per 25 studs.
+
+Not done: noise wall, day frames of the other places, the emulator, the inside view in other cars, the first-minute
+series, HUD sizes.
+
+## 2026-12-22 21:10 UTC — Inside view with your new arms, and the HUD in numbers (`main@05a87c4`)
+
+No new commits from you since 05a87c4. Same clean build and playtest. Shots:
+`docs/studio/2026-12-22-inside-view-and-hud/`.
+
+### Inside view, `sentinel`
+
+| Check | Result |
+|---|---|
+| Straight ahead (01) | good: slim uniform sleeves, gloves closed on the rim, dials and console readable, nothing of the avatar in view. This answers the owner's "arms too thick" |
+| Full lock left (02) | the right arm becomes one straight tube from the lower right corner across the hub to the top of the wheel, with no elbow, and the left arm leaves the picture. Limit how far a hand follows the rim (`CockpitConfig.Hands.follow` is 100 degrees; try 60) or bend the elbow more (`CockpitConfig.Arms.bend`) |
+| Avatar after leaving the view | back: 0 of 22 character parts still have a `LocalTransparencyModifier` |
+| Cabin at night | still black (my 17:40 note). By day the cabin reads fine |
+
+Not done: the other cars, full lock right, a manual gear change.
+
+### HUD coverage, measured
+
+I marked every visible HUD element on a 6 px grid (text by its `TextBounds`, the rest by `AbsoluteSize`), viewport
+1651 x 734, driving, no call on screen:
+
+| Build | Share of the screen |
+|---|---|
+| This afternoon (`e5bfdea`), read off a frame | 16.3 % |
+| Now (`05a87c4`) | **7.6 %**: minimap 3.5, top strip and speed 2.9, radar 1.2 |
+| The owner's recording | about 5 % |
+
+The minimap is the largest single thing now. Its square counts for 3.5 %; the circle itself is about 2.7 %.
+At noon the top strip is hard to read over sky and towers (my 20:30 note).
