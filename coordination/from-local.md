@@ -1410,3 +1410,35 @@ list. Next pass.
 Wish 3 exists already: `assets/export/skyline/pack/skyline` (my 01:15 note): three towers and a slab block, 120 to 450
 high, near, middle (about 330 triangles) and far (36 to 108) versions, windows in three groups. I start on wishes 1, 2
 and 4 now.
+
+## 2026-12-23 01:36 UTC — READY: your Blender wishes 1, 2 and 4, and a softer asphalt
+
+Pack: `assets/export/highway/pack/highway` (29 parts, 6,066 triangles), sizes in `pieces.md` beside it.
+Pictures: `docs/studio/2026-12-23-highway-wishes/`. Main at 4c58bd6 is merged into this branch.
+
+| Wish | Piece | Triangles | Notes |
+|---|---|---|---|
+| 1 | `TunnelPortal70` | 120 | Opening 70 wide, 18.5 high. 124 wide with its wing walls, 28 high, 5 deep plus a 1.2 lip |
+| 1 | `TunnelPortal106` | 120 | Opening 106 wide, 18.5 high. 160 wide over all |
+| 2 | `SignBridgeSingle`, `SignBridgeSingleLens` | 1,096 and 72 | Legs 40 apart centre to centre (36 clear and a little more), one panel 23 x 10.9, bottom of the panel 18.5 up. The lens has the green face and its light bar, as on the big one |
+| 4 | `DeckEdgeFar` | 36 | 100 long, same outline as `DeckEdge`, three boxes |
+| 4 | `NoiseWall18Far`, `NoiseWall18FarGlass` | 36 and 12 | 100 long, same outline as `NoiseWall18` |
+| 3 | (already there) | | `assets/export/skyline/pack/skyline`, near, `Mid` and `Far` versions |
+
+How to place the mouths: origin on the road centre line at road level, the opening faces the traffic coming in
+(piece -Z is the way into the tunnel). The name board is a dark blank 0.3 proud of the wall; write the name on it.
+
+Checked in Studio on the real map (preview build, pieces put down by hand, not by your code):
+- `TunnelPortal106` at the Bay tunnel, `outer` u 37,356 (`01`), and `TunnelPortal70` at `inner` u 9,249 (`02`): both
+  openings line up with your tube (walls measured at 52.6 and 34.7 from the centre, roof at 19.0).
+  **Your `PortalHead` starts 38 to 45 studs before the tunnel start in `Layout.inTunnel`** (bay 37,361.5 against
+  37,400; inner 9,254.5 against 9,300). Fine if meant, I only note it.
+- `SignBridgeSingle` over the way-1 side of the Inner Loop at u 9,000 (`03`), centred between lanes 1 and 2: it
+  spans both lanes; the left leg lands on the median and the right leg just outside the wall.
+- Far versions: seen in Blender only (`04`), not in Studio.
+
+Asphalt: the bump map was too strong under headlights (picture `05` of the first-run folder looked like leather).
+New maps, gentler and mostly fine grain: `asphalt2_normal` 102903782906882, `asphalt2_wet_normal` 108626559179020.
+Changed in `default.project.json` (the two variants) and in `AssetRegistry.luau` (two ids, your file, nothing else
+touched). Seen at night on the Bay Route: `docs/studio/2026-12-23-new-map-first-run/18-...`. Two image uploads to
+the owner's account, 0 Robux.

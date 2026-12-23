@@ -115,8 +115,10 @@ def main():
     color[:, :, 0] += (macro - 0.5) * 0.012  # worn areas a touch warmer
     save("asphalt2_color", color)
 
-    height = grain * 0.55 + mid * 0.30 + mottle * 0.15 + light * 0.25 - pit * 0.5
-    save("asphalt2_normal", normal_from(height, 1.6))
+    # Mostly the fine grain. The middle-sized lumps made the road look like leather under headlights
+    # (first run of the new map, 2026-12-23), so they are nearly out and the whole map is gentler.
+    height = grain * 0.78 + mid * 0.10 + mottle * 0.04 + light * 0.2 - pit * 0.4
+    save("asphalt2_normal", normal_from(height, 0.7))
 
     rough = 0.83 + (grain - 0.5) * 0.08 - (worn - 0.5) * 0.22 + (mottle - 0.5) * 0.06 - light * 0.1
     rough = np.clip(rough, 0.58, 0.95)
@@ -127,7 +129,7 @@ def main():
     puddle = puddle * puddle * (3 - 2 * puddle)
     wet = color * (0.62 - 0.10 * puddle[:, :, None])
     save("asphalt2_wet_color", wet)
-    wet_normal = normal_from(height, 0.8)
+    wet_normal = normal_from(height, 0.45)
     flat = np.array([0.5, 0.5, 1.0], F)
     save("asphalt2_wet_normal", wet_normal * (1 - puddle[:, :, None]) + flat * puddle[:, :, None])
     wet_rough = (0.36 + (grain - 0.5) * 0.10) * (1 - puddle) + 0.07 * puddle
@@ -135,7 +137,7 @@ def main():
 
     half = color[::2, ::2]
     tiled = np.tile(half, (2, 2, 1))
-    save("preview", np.concatenate([tiled, normal_from(height, 1.6)], axis=1))
+    save("preview", np.concatenate([tiled, normal_from(height, 0.7)], axis=1))
 
 
 main()
