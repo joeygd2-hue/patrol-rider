@@ -462,7 +462,7 @@ local brands: { Brand } = {
 	},
 	{
 		name = "ZIPPLE MOBILE",
-		tagline = "5 BARS ON THE BELTWAY",
+		tagline = "5 BARS ON THE BAY ROUTE",
 		font = "Sarpanch",
 		ink = Color3.fromRGB(255, 255, 255),
 		back = Color3.fromRGB(90, 40, 180),

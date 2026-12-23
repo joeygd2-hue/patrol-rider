@@ -17,7 +17,7 @@ local BaySpot = {}
 BaySpot.TRIGGER_RADIUS = 13
 BaySpot.TRIGGER_SPEED = 45
 BaySpot.TRIGGER_HEIGHT = 10
--- The car leaves on the apron outside the door, nose to the avenue.
+-- The car leaves on the apron outside the door, nose away from it.
 BaySpot.EXIT_DISTANCE = 80
 -- The real car waits here while its owner is in the bay: under the floor,
 -- out of everyone's way (the bay shows a local model).
@@ -44,7 +44,7 @@ function BaySpot.triggers(spot: CFrame, position: Vector3, speed: number): boole
 		and offset.X * offset.X + offset.Z * offset.Z <= BaySpot.TRIGGER_RADIUS * BaySpot.TRIGGER_RADIUS
 end
 
--- Ground pose outside the door, facing the avenue.
+-- Ground pose outside the door, nose away from it.
 function BaySpot.exit(spot: CFrame): CFrame
 	return spot * CFrame.new(0, 0, BaySpot.EXIT_DISTANCE) * CFrame.Angles(0, math.pi, 0)
 end

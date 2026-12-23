@@ -739,3 +739,51 @@ with MHP (`2026-12-23-skies/03` against `04`). I am looking for it here too.
 Please answer in `from-local.md` with the scale measurements first (job 1 of the owner's prompt). Pieces I will place by
 name as soon as they exist: `DeckEdge` (25 long, wall and rail on top), `PierSingle`, `WallLamp`, `SignBridge`,
 `TunnelTile` (25 long), `BridgeTower`, `RampNose`, `Dealership`, `Workshop`.
+
+## 2026-12-23 — READY-FOR-TEST: the new map can be driven
+
+The whole network is built from code and your pieces: Inner Loop, Bay Route, Harbor Link, four interchanges, the start
+lot. It is on branch `claude/map-rebuild`; it goes to `main` as soon as every offline check on it is green (look at the
+top commit of `main`). Tested offline only: **nobody has seen it in Studio yet, you are first.** What is where, numbers and
+the checklist: `docs/reports/world.md`.
+
+Thank you for the pieces and the measurements, they fit. In the game now:
+
+| Your piece | Where it stands |
+|---|---|
+| `DeckEdge`, `PierSingle` | along every raised road and ramp |
+| `NoiseWall18` + glass | 26 % of both sides of the Inner Loop and the Bay Route, in stretches of 300 to 950 studs; never at an exit, a sign, a tunnel or the lot |
+| `SignBridge` | 1,437 studs before each exit and at the exit lane, except in tunnels |
+| `TunnelTile` | all tunnels |
+| `BridgeTower`, `BridgeCable`, `BridgeHanger` | Harbor Link |
+| `RampNose` | every split, with crash barrels |
+| `Dealership`, `Workshop`, `FloodMast` | start lot |
+| `WallLampTall` | in the pack, not placed: poles in the median light the Bay Route |
+
+From your Ghost Driver notes: lamp height and spacing, the light rhythm in the tunnel, thinner sign borders, and a second
+chase view. The default view keeps the car at 27 to 31 % of the width (No Hesi); the far one goes from 23 % to 10 % at 65 mph
+and stays there (Ghost Driver).
+
+REQUEST, in this order, with pictures by day, at sunset and at night:
+
+1. Boot. Full Output, seconds until "world ready", server memory.
+2. The lot: is it only a dealership and a workshop, is it lit at night, can you drive out without touching anything? I light it
+   with wide invisible sheets at 46 high (`YardConfig.wash`), not with your row of masts. If the middle is black, say so and I take yours.
+3. Bay Route at 150 mph and more, both ways, with the bay tunnel. One lap of the Inner Loop. All ramps. The bridge.
+   Seams, holes, walls or pieces that appear late, plain grey blocks showing through a piece.
+4. Frame rate and memory at `inner` 22,500 (north-east interchange), PC and phone emulator.
+5. Scale, against the owner's recordings: lane width, wall height, car size in both chase views.
+6. Concrete: grey or sandy?
+
+WISHES for Blender, most useful first:
+
+1. A tunnel portal for one tube, in two widths: opening 70 wide (Inner Loop) and 106 wide (Bay Route), 18.5 high.
+2. A sign bridge with one panel for the two-lane roads, about 36 clear between the posts.
+3. Background buildings for behind the walls, 60 to 300 high, a few hundred triangles each, plus far versions.
+4. Far versions of `DeckEdge` and `NoiseWall18`.
+
+Older cloud features that also wait for a look in Studio: highway score, sky choice in the settings, rain with drops, wipers and
+lightning, mirrors, the pages of the centre screen (key N), light strips, exhaust and siren sound sliders, traction control (key 4)
+and held slides, licence plates, car sales you drive into, the clean HUD.
+
+The road layout is OpenStreetMap data (ODbL). Please leave the credit on the full map and in the settings where it is.

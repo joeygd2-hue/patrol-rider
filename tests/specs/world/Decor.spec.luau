@@ -29,7 +29,7 @@ return function(t)
 		return cache
 	end
 
-	local function beltwaySeparatorLength(plan)
+	local function separatorLength(plan)
 		local total = 0
 		for _, road in plan.roads do
 			if road.class == "Highway" then
@@ -71,7 +71,7 @@ return function(t)
 		t.it("puts white cat's eyes in every second separator gap and amber ones on the median line", function()
 			local g = generated()
 			local MARK = g.WorldConfig.Markings
-			local beltway = beltwaySeparatorLength(g.plan)
+			local lined = separatorLength(g.plan)
 			local white, amber, worstHeight = 0, 0, 0
 			for _, cell in g.set.cells do
 				for _, item in cell.items do
@@ -92,7 +92,7 @@ return function(t)
 				end
 			end
 			print(string.format("cat's eyes: %d white, %d amber, worst height error %.3f", white, amber, worstHeight))
-			expect(white).toBeNear(beltway / MARK.catsEyeEvery, beltway / MARK.catsEyeEvery * 0.03)
+			expect(white).toBeNear(lined / MARK.catsEyeEvery, lined / MARK.catsEyeEvery * 0.03)
 			expect(amber).toBeGreaterThan(500)
 			expect(worstHeight).toBeLessThan(0.1)
 		end)

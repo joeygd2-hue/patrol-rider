@@ -121,7 +121,8 @@ for order, cache in enumerate(a.mesh):
     placed = []
     for name, (mesh, kind) in parts.items():
         both = (mesh, mesh.mirrored()) if kind in ('half', 'lamp') else (mesh,); zero = np.zeros(3)
-        if name.startswith(('Wheel', 'Rear')): placed += [(name, half, np.asarray(empties['Wheel' + ('F' if name.startswith('Wheel') else 'R') + e][0])) for half, e in ((mesh, 'R'), (mesh.mirrored(), 'L'))]
+        axles = ('R',) if name.startswith('Rear') else ('F',) if any(n.startswith('Rear') for n in parts) else ('F', 'R')  # one wheel model for both axles unless the car has its own rear one
+        if name.startswith(('Wheel', 'Rear')): placed += [(name, half, np.asarray(empties['Wheel' + axle + e][0])) for axle in axles for half, e in ((mesh, 'R'), (mesh.mirrored(), 'L'))]
         elif kind != 'local': placed += [(name, half, zero) for half in both]
     KIND = (('Body_door', 'doors'), ('Body', 'paint'), ('Glass', 'glass'), ('Head', 'lamp'), ('Tail', 'redlamp'), ('Brake', 'red'), ('Indicator', 'amber'), ('Reverse', 'lamp'), ('Plate', 'white')); looks = {}
     for name, mesh, offset in placed:

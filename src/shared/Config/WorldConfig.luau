@@ -326,20 +326,20 @@ local lampKinds: { [string]: LampKind } = {
 		brightness = 1.6,
 		angle = 148,
 	},
-	-- white floods over the staging area: the start must read as a lit place
 	-- the start lot (YardConfig): its masts, and the invisible sheets
-	-- that carry the even light between them (tuned in Studio: wash 0.42 left
-	-- the asphalt too dark, 1.0 made a white car glow)
+	-- that carry the even light between them. Warm white, so the cars show
+	-- their own colour; the highway outside is yellow. (Tuned in Studio with a
+	-- yellow light: wash 0.42 left the asphalt too dark, 1.0 made a white car glow)
 	mast = {
-		lens = Color3.fromRGB(255, 226, 150),
-		light = Color3.fromRGB(255, 222, 96),
+		lens = Color3.fromRGB(255, 244, 224),
+		light = Color3.fromRGB(255, 238, 208),
 		range = 120,
 		brightness = 1,
 		angle = 140,
 	},
 	wash = {
-		lens = Color3.fromRGB(255, 226, 150),
-		light = Color3.fromRGB(255, 222, 96),
+		lens = Color3.fromRGB(255, 244, 224),
+		light = Color3.fromRGB(255, 238, 208),
 		range = 110,
 		brightness = 0.6,
 		angle = 70,

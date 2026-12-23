@@ -26,7 +26,7 @@ src/shared/   -> ReplicatedStorage.Shared      (ModuleScripts used by both sides
   Core/         Signal, Trove, Log, Rng, Check, Net, Spring, Units, Loader      [lead]
   Types.luau    cross-system data contracts                                     [lead]
   Config/       GameConfig, RemoteDefs [lead] + one config module per system    [owners]
-  World/        PlanTypes, RoadGraph, FixturePlans [lead]; CityPlan, WorldData, WorldBuilder [world]
+  World/        PlanTypes, RoadGraph, FixturePlans (specs only) [lead]; Map/, WorldData, WorldBuilder, Build/ [world]
   Vehicle/      chassis simulation, vehicle builders, lightbars                 [vehicle / art]
   Traffic/ Radar/ Dispatch/ Pursuit/ Activity/   pure gameplay logic            [gameplay]
   Progression/  rank curve, economy formulas, profile template                  [backend]
@@ -136,7 +136,7 @@ Only the owner edits a file. Cross-owner needs go through the interfaces in §6.
 | System | Shared (pure / config) | Server | Client |
 |---|---|---|---|
 | Core, Net, Types, RoadGraph | `Core/*`, `Types`, `Config/GameConfig`, `Config/RemoteDefs`, `World/PlanTypes`, `World/RoadGraph`, `World/FixturePlans` — **lead** | `Main.server` | `Main.client` |
-| World — **world** | `Config/WorldConfig`, `World/CityPlan`, `World/WorldData`, `World/WorldBuilder`, `World/Props/*` | `WorldService` (build, lighting, time, weather) | `EnvironmentController` (signals, street lights, local sky/weather) |
+| World — **world** | `Config/WorldConfig`, `World/Map/*` (roads, from `tools/map`), `World/WorldData`, `World/WorldBuilder`, `World/Build/*`, `World/Props/*` | `WorldService` (build, lighting, time, weather) | `EnvironmentController` (signals, street lights, local sky/weather) |
 | Vehicle dynamics — **vehicle** | `Config/VehicleCatalog`, `Vehicle/ChassisSim`, `Vehicle/Drivetrain`, `Vehicle/Tires`, `Vehicle/ChassisTypes` | `VehicleService` (spawn, ownership, seat, emergency state, motion validation) | `InputController`, `VehicleController`, `CameraController`, `RemoteVehicleController`, `CockpitController` |
 | Vehicle art — **art** | `Vehicle/VehicleBuilder`, `Vehicle/CivilianBuilder`, `Vehicle/Lightbar`, `Config/Customization`, `Config/CivilianVehicles`, `Config/LightPatterns`, `Config/Sirens`, `Config/AudioManifest` | — | `EmergencyLightsController`, `CarMeshController` |
 | Traffic — **gameplay** | `Config/TrafficConfig`, `Traffic/TrafficModel`, `Traffic/TrafficCodec` | `TrafficService` | `TrafficController` |
@@ -159,8 +159,8 @@ Types named `Types.X` are in `Shared/Types`. Signatures are binding; internals a
 -- WorldData (memoised; identical on server and every client)
 WorldData.get(): { plan: PlanTypes.Plan, graph: RoadGraph.RoadGraph }
 
--- CityPlan (pure, deterministic)
-CityPlan.generate(seed: number): PlanTypes.Plan      -- must pass RoadGraph.validate(plan) == {}
+-- Map/Layout (pure): the expressway's geometry; see the module header (at, line, pose, half, station)
+-- Map/MapPlan (pure): the lane plan made from it   -- must pass RoadGraph.validate(plan) == {}
 
 -- RoadGraph: see the module header (sample, sampleCFrame, nearest, advance, mapToNeighbour, route,
 -- routeLength, signalState, laneSignal, districtAt, describe, randomLane, validate)
@@ -168,7 +168,7 @@ CityPlan.generate(seed: number): PlanTypes.Plan      -- must pass RoadGraph.vali
 -- Server/Services/WorldService
 WorldService.isReady(): boolean
 WorldService.Ready: Signal<>                          -- fired once geometry exists
-WorldService.getSpawn(id: string?): PlanTypes.SpawnPoint   -- default: HQ
+WorldService.getSpawn(id: string?): PlanTypes.SpawnPoint   -- default: the start lot
 WorldService.getSpawns(): { PlanTypes.SpawnPoint }
 WorldService.getClockTime(): number                   -- 0..24, server-driven day/night
 ```

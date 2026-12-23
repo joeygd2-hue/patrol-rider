@@ -184,7 +184,7 @@ local YardConfig = {
 			{ 245, 62 },
 		},
 	},
-	-- Invisible sheets shining straight down: the even sodium light of the lot.
+	-- Invisible sheets shining straight down: the even light of the lot.
 	wash = {
 		height = 46,
 		size = Vector3.new(92, 0.2, 82),

@@ -274,7 +274,7 @@ function HighSpeed.laneAt(
 ): (number, number)
 	local Layout = env.require("ReplicatedStorage/Shared/World/Map/Layout")
 	local r = Layout.roads[road]
-	local p, d = Layout.pose(r, way, fromS, r.median + (index - 1) * r.laneWidth)
+	local p, d = Layout.pose(r, way, fromS, Layout.offset(r, index))
 	local hit = graph:nearest(p, 20, d)
 	return hit.laneId, hit.s
 end

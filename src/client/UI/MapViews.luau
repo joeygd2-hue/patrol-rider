@@ -249,12 +249,12 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 	})
 	Components.padding(legend, 12, 10)
 	Components.list(legend, { Padding = UDim.new(0, 4) })
-	legendRow(legend, 1, MAP.Road.Highway, "MOTORWAY", true)
-	legendRow(legend, 2, MAP.Road.Arterial, "AVENUE", true)
+	legendRow(legend, 1, MAP.Road.Highway, "HIGHWAY", true)
+	legendRow(legend, 2, MAP.Road.Ramp, "EXIT, RAMP", true)
 	legendRow(legend, 3, MAP.Route, "YOUR ROUTE", true)
 	legendRow(legend, 4, Color.Warning, "CALL")
 	legendRow(legend, 5, Color.PoliceRed, "SUSPECT")
-	legendRow(legend, 6, Color.ProgressDeep, "MHP HEADQUARTERS")
+	legendRow(legend, 6, Color.ProgressDeep, "PATROL YARD")
 
 	return {
 		frame = frame,

@@ -41,7 +41,7 @@ FEATURES = {
     "City and Roads": ("07 - Map and Environment",
         "A highway-first world built for 140–220 mph pursuit through traffic.",
         "Meridian City: divided 4+4-lane highway loop (≥ 40k studs) with interchanges, tunnels, bridges; downtown grid, commercial, residential, industrial, civic HQ, test track. [[GAME_DESIGN]] §4.",
-        "`Shared/World/CityPlan` (pure, seeded) → `PlanTypes.Plan` → `RoadGraph` (lead) and `WorldBuilder` (geometry). `WorldService` builds at boot; day/night and weather as Workspace attributes; `EnvironmentController` renders signals/lights/weather locally.",
+        "`Shared/World/Map/MapPlan` (pure, from `tools/map`) → `PlanTypes.Plan` → `RoadGraph` (lead) and `WorldBuilder` (geometry). `WorldService` builds at boot; day/night and weather as Workspace attributes; `EnvironmentController` renders signals/lights/weather locally.",
         "RoadGraph, GameConfig.",
         "{world}",
         "Plan validity (strong connectivity, signals, neighbours), determinism, reachability of every POI, part budget, build runs in the harness.",
