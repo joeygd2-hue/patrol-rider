@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds build/PATROLRIDER-preview.rbxlx: the normal game plus the Studio-only spawn yard (DevYard), test
+# Builds build/PATROLRIDER-preview.rbxlx: the normal game plus the Studio-only spawn lot (DevLot), test
 # road (DevExpressway) and night look (DevLook), with the Blender road kit. The game ships its own car meshes now, so a car is added only when asked.
 # Usage: assets/studio/build_preview.sh [vehicleId]   (default: none). Nothing is uploaded.
 set -euo pipefail
@@ -14,6 +14,9 @@ if [ -n "$ID" ]; then
 	"$BLENDER" -b "assets/blender/$ID/$ID.blend" -P assets/blender/preview_export.py -- "$ID" "$OUT/$ID" vehicles 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 fi
 "$BLENDER" -b assets/blender/roadkit/roadkit.blend -P assets/blender/preview_export.py -- roadkit "$OUT/roadkit" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
+# the two buildings of the new spawn lot
+mkdir -p "$OUT/spawn"
+"$BLENDER" -b assets/blender/spawn/spawn.blend -P assets/blender/preview_export.py -- spawn "$OUT/spawn" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 # a car body for the spawn yard's showroom and parking rows (my own Sentinel, delivered as a prop)
 mkdir -p "$OUT/yardcar"
 "$BLENDER" -b assets/blender/sentinel/sentinel.blend -P assets/blender/preview_export.py -- yardcar "$OUT/yardcar" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
@@ -25,7 +28,7 @@ const fix=n=>{ for(const k of Object.keys(n)){ if(k==='\$path') n[k]='../'+n[k];
 fix(p.tree);
 p.tree.ServerScriptService.DevMeshTemplates={'\$path':'preview/DevMeshTemplates'};
 p.tree.ServerScriptService.DevExpressway={'\$path':'../assets/studio/DevExpressway.server.luau'};
-p.tree.ServerScriptService.DevYard={'\$path':'../assets/studio/DevYard.server.luau'};
+p.tree.ServerScriptService.DevLot={'\$path':'../assets/studio/DevLot.server.luau'};
 p.tree.StarterPlayer.StarterPlayerScripts.DevLook={'\$path':'../assets/studio/DevLook.client.luau'};
 fs.writeFileSync('build/preview.project.json',JSON.stringify(p,null,2));
 "

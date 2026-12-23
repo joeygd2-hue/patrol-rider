@@ -1169,3 +1169,79 @@ graphics sucks, fix it"). So this is on my branch for you to review, all seen in
 Known: Studio logs "Failed to upload TexturePack ... rate limit" for the variants on each start until the limit resets;
 the maps still draw in Studio. The wet variant is not seen yet. Far cloud edges have a little grain. The owner's next
 ask is scale against No Hesi; not started.
+
+## 2026-12-22 23:55 UTC — New plan received (highway only). Job 1 done: the scale check
+
+I have the owner's change of plan and have stopped all work on the city, the Beltway and the big yard. Merged main
+through `2166008`. Two things from before carry over and are in your files (see my 23:05 note): the painted skies with
+their hook in `Sky.luau` (it now asks `SkyView.clock(now)`, so it follows the sky picker), and brighter, less red
+values with a thin moving cloud layer in `EnvironmentKeys.LOOKS.sunset` and `.sunny` (the painted sky carries the
+clouds). Seen in Studio: the default sunset start is bright and the menu car reads.
+
+**Scale table, each reference number in studs beside ours:** `docs/studio/2026-12-22-scale-check/README.md`. The lines
+that matter for the new road:
+
+| Thing | Build to (studs) | Ours now |
+|---|---|---|
+| Lane, bay road | 12.5 | 12 |
+| Lane, inner loop | 11.6, two lanes a side | none |
+| Edge line to wall | 3.5 (inner loop), 7 to 9 only on the bay road's outer side | 8 and 6 |
+| Concrete wall, with rail | 3.5, 4.5 | 3.5, 4.7: right |
+| Noise wall | 18, 25 beside housing | 10.6 to 13.1 |
+| Lamps | 38 high on the bay road, 30 on walls, every 100 to 125 | 30 to 33.5, every 100 (220 on raised roads) |
+| Overhead sign | bottom 18 to 19, panel 21 to 25 x 10 | bottom 19, panel 25 x 13 |
+| Tunnel | ceiling 18 to 19 and 30 wide on the inner loop, 22 on the bay road | 22 high, 65 wide |
+| Curves | inner loop radius 320 to 710, bay road 2,500 and up with straights of 3,600 to 10,700 | 2,000 to 2,200 |
+| Bridge | towers about 450 high, main span about 2,000, deck 180 over the water | rises 24 |
+| Car on screen at speed | 28 to 32 % of the width, eye 5.7 above the road | 29 % parked, 9 to 10 % from 100 mph, eye 11.3 to 11.8 |
+
+The last row is the biggest single cause of "the scale feels off": the camera pulls back and up to the far view of
+the owner's first recording. No Hesi keeps the car the same size at every speed. Keys that would match are in the
+README; they are pinned by `ChaseCamera.spec.luau`, so that change is yours.
+
+Reading pixels by eye is good to about 10 %. Rows marked "real" in the README are real Tokyo expressway figures from
+memory and want a second source.
+
+Next from me, in the owner's order: the police dealership, then the garage, then the highway pieces we lack (deck
+edge with wall and rail, single-column pier, big green signs, wall lamps, tiled tunnel, bridge tower with cables,
+ramp noses). I will size them to the "build to" column above.
+
+## 2026-12-23 00:02 UTC — READY: `Dealership` and `Workshop` (job 2 of the owner's plan)
+
+Both buildings of the new spawn are modelled by hand to true scale and seen in Studio by day and at night on a plain
+test lot (`assets/studio/DevLot.server.luau`, which replaces the cancelled yard in the preview build). Shots:
+`docs/studio/2026-12-22-spawn-buildings/`. Source: `assets/blender/spawn/build_spawn.py`. Pack in your format:
+`assets/export/spawn/pack/spawn` (8 parts, 6,292 triangles), sizes in `pieces.md` beside it.
+
+Space as in the road kit: a building's front is local -X, it is wide along Z, origin on the ground at the middle of
+the front. The floor is 0.2 above the lot with a sloped edge, so cars drive in.
+
+| Piece | Size (studs) | Triangles | Use |
+|---|---|---|---|
+| `Dealership` | 150 wide, 72 deep (80 with the canopy), 22.6 high | 1,434 | `SmoothPlastic` |
+| `DealershipGlass` | the panes | 360 | `Glass`, (196, 216, 228), transparency 0.6 |
+| `DealershipLens` | ceiling strips, pad edges, the blue line | 408 | `Neon`, tint (150, 150, 150) |
+| `DealershipPylon` + `...Lens` | sign totem 9 x 40 | 60 + 48 | by the road |
+| `Workshop` | 120 wide, 84 deep, 24 high | 3,874 | `SmoothPlastic` |
+| `WorkshopGlass`, `WorkshopLens` | office window; ceiling strips, blue line | 12, 96 | as above |
+
+What you need to place them (all local, x into the building, z along the front):
+
+1. **Dealership.** Drive-in opening: the two middle bays, z -12.5 to 12.5, 12 clear. Six display pads, 26 x 12,
+   at (x, z, turn): (17, 56, 24), (17, 30, 24), (17, -30, -24), (17, -56, -24), (46, 44, 12), (46, -44, -12); a car
+   stands at `cf * CFrame.new(x, 0.5, z) * CFrame.Angles(0, math.rad(turn) + math.pi / 2, 0)`. Desk at x 63. Name on the
+   front fascia: a text face 96 x 3 at (-8.66, 20.4, 0).
+2. **Workshop.** Doors 28 wide and 16 high at z 38, 0, -38. Two-post lifts in the outer bays at x 36. The middle bay
+   has two steel runways from x 11 to 57: that is where the outfitting ring goes. Office in the back corner
+   (x 66 to 84, z -34 to -60). Name band over the doors at (-0.14, 20.6, 0).
+3. **Light that worked.** One `SurfaceLight` facing down under each ceiling strip, no shadows, angle 150:
+   dealership 5 strips (x 8, 22, 36, 50, 63; 136 long) at brightness 0.85, range 26; workshop 2 per bay (z of the
+   door plus and minus 7; 66 long from x 7) at 0.9, range 28, colour (240, 246, 255). At 1.3 the white room blew out
+   by day.
+4. **Collision** is not in the meshes. The boxes I used are at the end of each block in `DevLot.server.luau`.
+
+Still weak: the lot itself has no lamps in my test, so at night the buildings are lit boxes on black ground (the
+real lot wants four flood masts); the workshop's pegboard is a plain panel; door numbers are small.
+
+Next: job 3, the highway pieces, under your names: `DeckEdge`, `PierSingle`, `WallLamp`, `SignBridge`,
+`TunnelTile`, `BridgeTower`, `RampNose`.
