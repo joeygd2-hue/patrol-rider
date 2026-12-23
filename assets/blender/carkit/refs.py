@@ -1,17 +1,19 @@
 """Reference photos from Wikimedia Commons, slowly and politely. Photos go to a scratch folder and are never committed.
+python refs.py find "<words>" ...               file names from the site's search interface (limited harder than the pages: prefer list)
 python refs.py list "<Category>" ...            file names and sub-categories
 python refs.py get <folder> <width> "<File name.jpg>" ...   downloads, prints focal length in pixels at that width when the EXIF data has it
 python refs.py photo <folder> <width> "<File name.jpg>" ...   the picture only: one request instead of two when the site limits us
 """
-import fcntl, hashlib, html, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import fcntl, gzip, hashlib, html, json, os, re, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 SENSOR = {'Canon EOS': 22.3, 'NIKON D': 23.5, 'ILCE-6': 23.5, 'PENTAX K': 23.5}   # crop-sensor width in mm; full frame: check the model yourself
 
 
+# Rules: https://wikitech.wikimedia.org/wiki/Robot_policy (one request at a time, standard widths 330 500 960 1280 1920, wait as long as a 429 says).
 # Wikimedia asks automated clients to name a contact (https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy).
 # The owner agreed to the public project page (23 Dec 2026): this address only, no mail address or name.
-AGENT = 'carkit-reference-fetch/1.1 (https://github.com/joeygd2-hue/patrol-rider)'
-GAP = 6   # seconds between two requests, shared by every copy of this script on the machine
+AGENT = 'carkit-reference-bot/1.1 (https://github.com/joeygd2-hue/patrol-rider)'
+GAP = 10   # seconds between two requests, shared by every copy of this script on the machine
 QUEUE = os.path.join(tempfile.gettempdir(), 'carkit-refs.lock')
 
 
@@ -20,10 +22,12 @@ def fetch(url, tries=8):
     for k in range(tries):
         with open(QUEUE, 'a+') as q:
             fcntl.flock(q, fcntl.LOCK_EX); time.sleep(max(0., min(GAP, os.path.getmtime(QUEUE) + GAP - time.time())))
-            try: return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=40).read()
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept-Encoding': 'gzip'}), timeout=40) as r:
+                    data = r.read(); return gzip.decompress(data) if r.headers.get('content-encoding') == 'gzip' else data
             except urllib.error.HTTPError as e:
                 if e.code != 429: raise
-                time.sleep(max(int(e.headers.get('retry-after') or 0), 20 * (k + 1)))
+                wait = max(int(e.headers.get('retry-after') or 0), 20 * (k + 1)); why = re.sub(r'<[^>]+>|\s+', ' ', e.read(3000).decode(errors='replace'))[-300:]; print(f'waiting {wait} s, the site says {e.headers.get("retry-after")}: {why}', file=sys.stderr, flush=True); time.sleep(wait)
             finally: os.utime(QUEUE)
     raise SystemExit('still rate limited: ' + url)
 
@@ -32,6 +36,12 @@ def listing(name):
     h = fetch('https://commons.wikimedia.org/wiki/Category:' + urllib.parse.quote(name.replace(' ', '_'))).decode(); u = lambda t: urllib.parse.unquote(html.unescape(t))
     files = [u(t) for t in dict.fromkeys(re.findall(r'href="/wiki/File:([^"]+\.(?:jpe?g|JPE?G))"', h))]; subs = [u(t) for t in dict.fromkeys(re.findall(r'href="/wiki/Category:([^"#]+)"', h))]
     print('##', name, len(files), '\n  ', ' ; '.join(files[:120]), '\n   sub:', ' ; '.join(subs[:30]))
+
+
+def find(words):
+    q = urllib.parse.urlencode(dict(action='query', list='search', srnamespace=6, srlimit=40, srsearch=words + ' filetype:bitmap', format='json'))
+    a = json.loads(fetch('https://commons.wikimedia.org/w/api.php?' + q))
+    print('##', words, '\n  ', ' ; '.join(h['title'][5:].replace(' ', '_') for h in a['query']['search']) if 'query' in a else a)
 
 
 def get(folder, width, name, info=True):
@@ -46,7 +56,9 @@ def get(folder, width, name, info=True):
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'list':
+    if sys.argv[1] == 'find':
+        for n in sys.argv[2:]: find(n)
+    elif sys.argv[1] == 'list':
         for n in sys.argv[2:]:
             try: listing(n)
             except urllib.error.HTTPError as e: print('##', n, e.code)
