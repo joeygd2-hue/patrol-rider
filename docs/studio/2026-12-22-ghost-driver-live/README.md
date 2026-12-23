@@ -353,7 +353,7 @@ project, not published standards. **None of this was tested in Studio.**
 
 | Build | Steps | Numbers | Watch out for |
 |---|---|---|---|
-| Body | 1. Block out length, wheelbase and wheels at real size. 2. Wheel arches first, panel cuts last (A4). 3. Crease hard edges before subdividing (A5). 4. Model the panel gaps and bevels, since faked bevels spoil reflections (A6) | 40,000 to 55,000 triangles over several meshes (project budget) | Check reflections with a striped material before texturing |
+| Body | 1. Block out length, wheelbase and wheels at real size. 2. Wheel arches first, panel cuts last (A4). 3. Crease hard edges before subdividing (A5). 4. Model the panel gaps and bevels, since faked bevels spoil reflections (A6) | 40,000 to 60,000 triangles over several meshes (carkit README) | Check reflections with a striped material before texturing |
 | Lamps | Layers: housing, reflector, light strip, clear lens (A5, A6) | Our own light shape for each car | The light shape is what players see most at night |
 | Wheels | Round outer edge, thin tread and badge pieces on top (A7) | About 36 outer segments for a 16 in wheel (A6) | Every triangle counts four times |
 | Cabin | 1. Model what the driver camera sees. 2. Bake seats and vents from a detailed version (A6). 3. Simple cabin for other players' cars. 4. **Shaped arms and hands, or hide them** | 10,000 to 15,000 near, 2,000 far (T) | A full cabin loaded for every car |
