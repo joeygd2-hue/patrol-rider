@@ -14,6 +14,9 @@ if [ -n "$ID" ]; then
 	"$BLENDER" -b "assets/blender/$ID/$ID.blend" -P assets/blender/preview_export.py -- "$ID" "$OUT/$ID" vehicles 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 fi
 "$BLENDER" -b assets/blender/roadkit/roadkit.blend -P assets/blender/preview_export.py -- roadkit "$OUT/roadkit" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
+# the highway pieces
+mkdir -p "$OUT/highway"
+"$BLENDER" -b assets/blender/highway/highway.blend -P assets/blender/preview_export.py -- highway "$OUT/highway" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 # the two buildings of the new spawn lot
 mkdir -p "$OUT/spawn"
 "$BLENDER" -b assets/blender/spawn/spawn.blend -P assets/blender/preview_export.py -- spawn "$OUT/spawn" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
@@ -29,6 +32,7 @@ fix(p.tree);
 p.tree.ServerScriptService.DevMeshTemplates={'\$path':'preview/DevMeshTemplates'};
 p.tree.ServerScriptService.DevExpressway={'\$path':'../assets/studio/DevExpressway.server.luau'};
 p.tree.ServerScriptService.DevLot={'\$path':'../assets/studio/DevLot.server.luau'};
+p.tree.ServerScriptService.DevHighway={'\$path':'../assets/studio/DevHighway.server.luau'};
 p.tree.StarterPlayer.StarterPlayerScripts.DevLook={'\$path':'../assets/studio/DevLook.client.luau'};
 fs.writeFileSync('build/preview.project.json',JSON.stringify(p,null,2));
 "
