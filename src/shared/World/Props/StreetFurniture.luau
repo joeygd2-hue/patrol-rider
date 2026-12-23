@@ -6,6 +6,7 @@
 
 local Kit = require(script.Parent.Parent.Build.Kit)
 local Layout = require(script.Parent.Parent.Map.Layout)
+local Signs = require(script.Parent.Parent.Map.Signs)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local StreetLights = require(script.Parent.StreetLights)
@@ -59,49 +60,21 @@ export type Gantry = {
 	through: string, -- the left panel of a wide one
 }
 
--- Studs before the deceleration lane where an exit is announced, and the
--- line under its name there and at the lane itself.
-local GANTRIES = {
-	{ before = 1437, line = "EXIT 1/4 MILE" },
-	{ before = 0, line = "EXIT RIGHT" },
-}
-
--- Overhead sign gantries: before every deceleration lane and where it begins.
--- None in a tunnel. Pure.
+-- Overhead sign gantries (Map/Signs), with the feet of their posts. Pure.
 function StreetFurniture.gantries(): { Gantry }
 	local result: { Gantry } = {}
-	for _, road in Layout.list do
-		for _, aux in road.aux do
-			if aux.kind ~= "off" or aux.drop then
-				continue
-			end
-			local title = ""
-			for _, ramp in Layout.ramps do
-				if ramp.from.aux == aux.id then
-					title = ramp.title
-				end
-			end
-			for _, sign in GANTRIES do
-				local u = aux.u0 - sign.before
-				if not road.closed and u < 200 then
-					continue
-				end
-				local s = Layout.station(road, aux.way, u)
-				if Layout.inTunnel(road, s) then
-					continue
-				end
-				local at, direction = Layout.pose(road, aux.way, u, Layout.offset(road, Layout.lanesAt(road, s)))
-				table.insert(result, {
-					at = at,
-					direction = direction,
-					left = (Layout.pose(road, aux.way, u, 1.2)),
-					right = (Layout.pose(road, aux.way, u, Layout.half(road, s) + 1.6)),
-					wide = road.lanes >= 3,
-					text = `{string.upper(title)}\n{sign.line}`,
-					through = `{string.upper(road.title)}\nSTRAIGHT ON`,
-				})
-			end
-		end
+	for _, sign in Signs.list() do
+		local road, way, u = sign.road, sign.way, sign.u
+		local at, direction = Layout.pose(road, way, u, Layout.offset(road, Layout.lanesAt(road, sign.s)))
+		table.insert(result, {
+			at = at,
+			direction = direction,
+			left = (Layout.pose(road, way, u, 1.2)),
+			right = (Layout.pose(road, way, u, Layout.half(road, sign.s) + 1.6)),
+			wide = road.lanes >= 3,
+			text = `{string.upper(sign.title)}\n{sign.line}`,
+			through = `{string.upper(road.title)}\nSTRAIGHT ON`,
+		})
 	end
 	return result
 end

@@ -362,7 +362,7 @@ return function(t)
 		local CONFIG = world().W.Decor
 		for _, view in
 			{
-				{ name = "normal", far = CONFIG.radius, near = CONFIG.nearRadius, parts = 1150, triangles = 210000 },
+				{ name = "normal", far = CONFIG.radius, near = CONFIG.nearRadius, parts = 1200, triangles = 210000 },
 				{
 					name = "graphicsLow",
 					far = CONFIG.lowRadius,

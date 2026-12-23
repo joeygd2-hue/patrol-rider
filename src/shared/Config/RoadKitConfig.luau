@@ -47,6 +47,14 @@ local looks: { [string]: Look } = {
 	Barrier = { material = Enum.Material.Concrete, color = CONCRETE, shadow = true },
 	GlareScreen = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(190, 190, 190), shadow = false },
 	DeckEdge = { material = Enum.Material.Concrete, color = CONCRETE, shadow = false, near = true },
+	NoiseWall18 = { material = Enum.Material.Metal, color = METAL, shadow = false },
+	NoiseWall18Glass = {
+		material = Enum.Material.Glass,
+		color = Color3.fromRGB(196, 216, 228),
+		shadow = false,
+		transparency = 0.6,
+		near = true,
+	},
 	PierSingle = { material = Enum.Material.Concrete, color = CONCRETE, shadow = true, near = true },
 	PierSingleShaft = { material = Enum.Material.Concrete, color = CONCRETE, shadow = true, near = true },
 	PierSingleBase = { material = Enum.Material.Concrete, color = CONCRETE, shadow = false, near = true },
@@ -96,6 +104,17 @@ RoadKitConfig.gantry = { span = 100, height = 28.6 } -- between the leg centres,
 -- server's wall stays inside it in every bend; a hair under the asphalt,
 -- whose edge it shares.
 RoadKitConfig.edge = { inward = 0.75, wide = 1.4, drop = 0.03 }
+-- Noise wall: its middle `out` studs outside the paved edge, on top of the
+-- outer wall at `foot`. The server's two plain strips stand behind the louvred
+-- panels (`low` tall) and behind the leaning top; between them it is open,
+-- like the clear band. `at` and `up`: middle of the top strip from the foot's.
+RoadKitConfig.noise = {
+	out = 0.44,
+	foot = 3.47,
+	low = 6.4,
+	top = { out = -1.05, up = 13, length = 3.1, lean = math.rad(-40) },
+	color = Color3.fromRGB(122, 130, 136),
+}
 RoadKitConfig.pier = { head = 30, height = 7, shaft = 10, base = 3 } -- sizes of the pier's pieces
 RoadKitConfig.signBridge = { span = 64, panel = 13.5, panelHeight = 23.5, panelOut = 2.12, chord = 24 }
 RoadKitConfig.ceiling = 38 -- width of a ceiling piece

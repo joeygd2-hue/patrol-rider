@@ -2,7 +2,7 @@
 --[[
 	RoadKit — where the modelled road furniture stands along the expressway
 	(Decor generator, client only): median barrier with its green anti-glare
-	blades, the deck's edge with its wall and steel rail, piers, lamp poles on
+	blades, the deck's edge with its wall and steel rail, noise walls, piers, lamp poles on
 	the median and on the ramps' walls, sign gantries, crash barrels where a
 	road splits, the tiles, kerbs, ceiling and lamp lines of the tunnels, and
 	the towers of the bridge.
@@ -15,6 +15,7 @@
 local Expressway = require(script.Parent.Expressway)
 local Land = require(script.Parent.Parent.Map.Land)
 local Layout = require(script.Parent.Parent.Map.Layout)
+local NoiseWalls = require(script.Parent.Parent.Map.NoiseWalls)
 local Noses = require(script.Parent.Parent.Map.Noses)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
@@ -276,6 +277,14 @@ function RoadKit.decor(plan: Plan, emit: Emit)
 		end
 	end
 	piers(emit)
+	local N = RoadKitConfig.noise
+	for _, wall in NoiseWalls.list() do
+		local lateral = wall.way * (Layout.half(wall.road, wall.from) + N.out)
+		for _, line in linesOf(Layout.line(wall.road, wall.from, wall.to, 0), false, 0.12) do
+			row(emit, "NoiseWall18", line, lateral, N.foot, nil, nil, wall.way < 0)
+			row(emit, "NoiseWall18Glass", line, lateral, N.foot, nil, nil, wall.way < 0)
+		end
+	end
 	-- sign gantries: a truss between the two feet the server built
 	for _, gantry in StreetFurniture.gantries() do
 		local middle = (gantry.left + gantry.right) / 2

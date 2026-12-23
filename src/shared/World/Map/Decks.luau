@@ -6,6 +6,7 @@
 		Decks.near(x, z, clear)      -- a paved edge within `clear` studs of (x, z)
 		Decks.near(x, z, clear, y)   -- ... of a deck at least 9 studs lower than `y`
 		Decks.over(x, z, clear, y, height)   -- ... of one 9 to `height` studs above `y`
+		Decks.beside(x, z, clear, y)         -- ... of one less than 9 studs above or below `y`
 ]]
 
 local Layout = require(script.Parent.Layout)
@@ -84,6 +85,12 @@ end
 function Decks.over(x: number, z: number, clear: number, y: number, height: number): boolean
 	return any(x, z, clear, WIDEST, function(spot: Spot): boolean
 		return spot.y > y + 9 and spot.y < y + height
+	end)
+end
+
+function Decks.beside(x: number, z: number, clear: number, y: number): boolean
+	return any(x, z, clear, WIDEST, function(spot: Spot): boolean
+		return math.abs(spot.y - y) < 9
 	end)
 end
 

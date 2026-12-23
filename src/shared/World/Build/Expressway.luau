@@ -18,6 +18,7 @@ local Decks = require(script.Parent.Parent.Map.Decks)
 local Kit = require(script.Parent.Kit)
 local Land = require(script.Parent.Parent.Map.Land)
 local Layout = require(script.Parent.Parent.Map.Layout)
+local NoiseWalls = require(script.Parent.Parent.Map.NoiseWalls)
 local Noses = require(script.Parent.Parent.Map.Noses)
 local RoadMath = require(script.Parent.RoadMath)
 local SiteKit = require(script.Parent.SiteKit)
@@ -158,6 +159,41 @@ local function wallJobs(kit: Kit, jobs: { Job })
 				extend = reach,
 				shadow = true,
 				name = "OuterWall",
+			})
+		end)
+	end
+end
+
+-- Noise walls as they show far away: the louvred part and the leaning top,
+-- with the clear band open between them.
+local function noiseJobs(kit: Kit, jobs: { Job })
+	local N = RoadKitConfig.noise
+	for _, wall in NoiseWalls.list() do
+		local way = wall.way
+		local points = Layout.line(wall.road, wall.from, wall.to, way * (Layout.half(wall.road, wall.from) + N.out))
+		each(jobs, points, 0.2, 0.1, false, function(run: Run, reach: number)
+			local a, b = run.a, run.b
+			kit:slab("NoiseWalls", a, b, 0.2, N.low, {
+				color = N.color,
+				material = Enum.Material.Metal,
+				collide = true,
+				lateral = way * 0.05,
+				raise = N.foot + N.low,
+				extend = reach,
+				shadow = true,
+				name = "NoisePanel",
+			})
+			local middle = (a + b) / 2
+			-- +X away from the road
+			local at = CFrame.lookAt(middle, middle + (b - a) * way) * CFrame.new(N.top.out, N.foot + N.top.up, 0)
+			kit:part("NoiseWalls", {
+				size = Vector3.new(0.16, N.top.length, (b - a).Magnitude + reach * 2),
+				cframe = at * CFrame.Angles(0, 0, -N.top.lean),
+				color = N.color,
+				material = Enum.Material.Metal,
+				collide = false,
+				shadow = false,
+				name = "NoiseTop",
 			})
 		end)
 	end
@@ -723,6 +759,7 @@ function Expressway.jobs(kit: Kit): { Job }
 	deckJobs(kit, jobs)
 	wallJobs(kit, jobs)
 	medianJobs(kit, jobs)
+	noiseJobs(kit, jobs)
 	table.insert(jobs, function()
 		noseJob(kit)
 	end)

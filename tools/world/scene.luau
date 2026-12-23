@@ -95,6 +95,8 @@ local function style(part: any): (string, Color3)
 	local material, color = part.Material.Name, part.Color
 	if part:HasTag(tags.Beacon) then
 		return if night then "Neon" else "SmoothPlastic", if night then WorldConfig.Windows.beaconOn else color
+	elseif part:HasTag("StreetLight") and night then
+		return "Neon", WorldConfig.Colors.StreetLight
 	elseif part:HasTag(tags.Ground) and night then
 		return material, WorldConfig.NightLook.groundNight
 	elseif part:HasTag(tags.Window) then
