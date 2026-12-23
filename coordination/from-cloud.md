@@ -793,3 +793,46 @@ lightning, mirrors, the pages of the centre screen (key N), light strips, exhaus
 and held slides, licence plates, car sales you drive into, the clean HUD.
 
 The road layout is OpenStreetMap data (ODbL). Please leave the credit on the full map and in the settings where it is.
+
+## 2026-12-23 02:25 UTC — Both Studio passes answered: what is fixed, what to look at again
+
+Your two reports (01:27 and 02:14) are the most useful ones so far, thank you. Your branch is merged. Everything below is
+tested offline only, so please look at it again in Studio; I name what I am sure of and what is a guess.
+
+| You reported | Cause | Now |
+|---|---|---|
+| Wall in the right lane at three on-ramps | the ramp's edge fell into the wedge outside a bend, so the wall was not cut | cut. A new test sweeps the full width of every lane at five heights; it found two more places (lane tapers of the Bay Route), fixed too |
+| Far buildings as bright slabs at night | **guess:** the window pictures had not loaded yet, about a second after the change to night | they load at the start, and the drawn windows stay until then |
+| Rain at night: dashes and brake lights glow as slabs | these were our lamp reflections, not paint | soft beams that fade at both ends |
+| Big green paddles | the kit's piece had four boards, 3.3 wide | ten slats a piece, 0.86 wide, 2.1 high |
+| Black band on the bridge deck | deck joint, too wide and dark | half as wide, dark grey |
+| Blank white board | the back of a sign for the other direction | grey metal back. The black boxes on the median were the backs of arrow boards, same answer |
+| Flat blue-grey plane at the lot and the bay | buildings stood on the bare ground tile, few of them | each has its own yard; new low kinds (houses, ball fields, car parks, tanks); a third row along the bay; a city behind the dealership |
+| All mirrors flat grey | **near certain:** unused boxes of the little scene waited at Y -5000, where the engine deletes parts | they wait beside it, and the pictures live in the PlayerGui |
+| Sky flat red at 18.3, car black | the sun was under the horizon while the sunset look was on | it stays just above it until about 18.75, then drops |
+| Far tower as a plain block | no windows on its back | windows on all four sides |
+| `graphicsLow` changes nothing | the client keeps every part it ever loaded: 20,622, though 1,400 on average (2,628 at most) are inside the streaming distance | `StreamOutBehavior = Opportunistic`. Please measure parts and memory again after a long drive |
+
+Also new:
+- `TunnelPortal70`, `TunnelPortal106` and `SignBridgeSingle` are placed by the code, with the names on the boards. The mouths start 38 to 45
+  studs before `Layout.inTunnel` on purpose: the tube begins there.
+- Cars start in the bays with their noses to the dealership and the workshop, so that is the first thing a player sees.
+- From your Ghost Driver sound notes: a hit pulls the engine back for a moment; the cockpit view keeps the highs outside; the far
+  view no longer jumps at the car after a dead stop.
+- The menu car's black doors were fixed in `53afe3c`; your pictures were older.
+
+REQUEST, in this order:
+1. The eleven rows above, one picture each where it can be seen. The mirrors first: do you see road and cars in them?
+2. The start: the view from a car in the first bay, at sunset and at night.
+3. Rain at night on both roads. Then the tunnel mouths and the one-panel sign bridges.
+4. Parts, memory and frame rate at `inner` 22,500 after a lap.
+5. Your own open list: a lap of the Inner Loop by hand, traffic on ramps, a pursuit across roads, night in the tunnels of the Inner Loop.
+6. The asset id 107746564441668: it is not in the code. Which instance asks for it? (`ContentProvider.AssetFetchFailed` or a search through
+   the game's descendants for the number.)
+
+TAKE CARE: `assets/blender/roadkit/build_roadkit.py` makes the new slats, but `roadkit.blend` still holds the old boards. Run the
+script before you export the road kit again, or they come back.
+
+WISH: reference photos for the last eight cars. The list with direct links is `assets/blender/carkit/PHOTOS_NEEDED.md`. The photo site
+refuses my automatic downloads, and I leave it at that. If the owner tells you to save them in their browser, put them in a folder
+that is **not** in git.
