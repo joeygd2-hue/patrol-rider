@@ -339,7 +339,8 @@ return function(t)
 				for _, v in MeshPack.read(pack, spec.model .. "Mid").vertices do
 					low, high = low:Min(v), high:Max(v)
 				end
-				local block = plain[1].size
+				local block = plain[2].size -- the first item is the yard under it
+				expect(plain[1].size.Y).toBeLessThan(2)
 				expect(high.X - low.X).toBeNear(block.X, 8)
 				expect(high.Z - low.Z).toBeNear(block.Z, 8)
 				expect(low.Y).toBeNear(0, 0.5)

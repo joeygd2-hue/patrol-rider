@@ -233,6 +233,69 @@ local function shed(P: Collector, lot: Lot, rng: Rng.Rng)
 	end
 end
 
+-- A block of low houses, two rows back to back, a few windows lit.
+local function houses(P: Collector, lot: Lot, rng: Rng.Rng)
+	local base, w, d = lot.frame, lot.width, lot.depth
+	local count = math.floor(w / 58)
+	for _, row in { -1, 1 } do
+		for index = 1, count do
+			if rng:Chance(0.15) then
+				continue
+			end
+			local h = rng:NextInteger(lot.floors - 1, lot.floors + 1) * 10 + rng:Range(0, 4)
+			local width, deep = rng:Range(34, 50), d / 2 - rng:Range(8, 16)
+			local at = base * CFrame.new(((index - 0.5) / count - 0.5) * w, h / 2, row * d / 4)
+			solid(P:box("Concrete", at, Vector3.new(width, h, deep)), rng:Pick(CFG.FlatsWalls) :: Color3)
+			if row < 0 and rng:Chance(0.5) then
+				local y = h / 2 - rng:Range(6, 9)
+				P:box("WarmWindow", at * CFrame.new(0, y, -deep / 2 - 0.1), Vector3.new(width * 0.6, 3, 0.3))
+			end
+		end
+	end
+end
+
+-- A school's ball ground: the infield, a hut, floodlight masts.
+local function field(P: Collector, lot: Lot)
+	local base, w, d = lot.frame, lot.width, lot.depth
+	local turned = CFrame.Angles(0, math.pi / 4, 0)
+	P:box("Concrete", base * CFrame.new(-w * 0.2, 0.7, d * 0.14) * turned, Vector3.new(62, 0.5, 62)).tint = CFG.Infield
+	solid(P:box("Concrete", base * CFrame.new(w * 0.36, 6, d * 0.4), Vector3.new(44, 12, 16)))
+	for _, x in { -0.44, 0.1 } do
+		P:vcyl("SteelDark", (base * CFrame.new(x * w, 0, -d * 0.46)).Position, 46, 1.4)
+		P:box("WhiteLamp", base * CFrame.new(x * w, 46, -d * 0.46), Vector3.new(9, 4, 1))
+	end
+end
+
+-- An open car park: rows of bays and a hut.
+local function parking(P: Collector, lot: Lot, rng: Rng.Rng)
+	local base, w, d = lot.frame, lot.width, lot.depth
+	for _, z in { -0.3, 0, 0.3 } do
+		P:box("Paint", base * CFrame.new(0, 0.62, z * d), Vector3.new(w - 20, 0.1, 0.8))
+		-- a line of parked vans and trucks, as one block each
+		local x = -w / 2 + 20
+		while x < w / 2 - 30 do
+			if rng:Chance(0.45) then
+				P:box("Concrete", base * CFrame.new(x, 5.4, z * d + 12), Vector3.new(8.6, 10, 22)).tint =
+					rng:Pick(CFG.Containers) :: Color3
+			end
+			x += 27
+		end
+	end
+end
+
+-- Storage tanks in a row.
+local function tanks(P: Collector, lot: Lot, rng: Rng.Rng)
+	local base, w = lot.frame, lot.width
+	local count = math.floor(w / 68)
+	local across = rng:Range(50, 60)
+	local high = lot.floors * 11
+	for index = 1, count do
+		local at = base * CFrame.new(((index - 0.5) / count - 0.5) * w, 0, 0)
+		P:vcyl("SteelWhite", at.Position, high, across)
+		P:vcyl("ConcreteDark", (at * CFrame.new(0, high, 0)).Position, 1.6, across * 0.94)
+	end
+end
+
 function CityKit.crane(P: Collector, frame: CFrame)
 	local deck, top = 118, 190
 	for _, x in { -32, 32 } do
@@ -311,6 +374,14 @@ end
 function CityKit.lot(P: Collector, lot: Lot)
 	local rng = Rng.new(lot.seed)
 	local spec = CFG.kinds[lot.kind]
+	local plot = CFG.plot
+	local ground = plot.on[lot.kind] or plot.other
+	P:box(
+		ground.look,
+		lot.frame,
+		Vector3.new(lot.width + plot.margin * 2, plot.height * 2, lot.depth + plot.margin * 2)
+	).tint =
+		ground.tint
 	if spec.model then
 		modelled(P, lot, rng, spec.model, spec.mast)
 	elseif lot.kind == "tower" then
@@ -327,6 +398,14 @@ function CityKit.lot(P: Collector, lot: Lot)
 		office(P, lot, rng, true)
 	elseif lot.kind == "shed" then
 		shed(P, lot, rng)
+	elseif lot.kind == "houses" then
+		houses(P, lot, rng)
+	elseif lot.kind == "field" then
+		field(P, lot)
+	elseif lot.kind == "parking" then
+		parking(P, lot, rng)
+	elseif lot.kind == "tanks" then
+		tanks(P, lot, rng)
 	else
 		back(P, lot, rng)
 	end

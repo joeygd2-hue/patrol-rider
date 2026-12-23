@@ -10,6 +10,8 @@
 	  * the road feels boxed in / cluttered -> raise `setback`, `gap` or the
 	    weight of `none`
 	  * the city looks empty                -> the other way round
+	  * buildings float on a bare plane     -> `plot.margin` up, more `houses`,
+	    `field`, `parking`, `tanks`: low things that stay under the road
 	  * phones slow in the city             -> lower DressingConfig.lowRadius.skyline
 ]]
 
@@ -62,6 +64,11 @@ local kinds: { [string]: Kind } = {
 		mast = Vector3.new(6.7, 327, 0),
 	},
 	slab = { width = { 190, 190 }, depth = { 44, 44 }, floors = { 9, 9 }, model = "SlabA" },
+	-- low things between the buildings, lower than the road
+	houses = { width = { 170, 240 }, depth = { 90, 120 }, floors = { 2, 3 } },
+	field = { width = { 190, 240 }, depth = { 130, 150 }, floors = { 1, 1 } },
+	parking = { width = { 160, 260 }, depth = { 80, 120 }, floors = { 1, 1 } },
+	tanks = { width = { 150, 230 }, depth = { 70, 80 }, floors = { 3, 4 } },
 }
 CityscapeConfig.kinds = kinds
 
@@ -69,7 +76,7 @@ local CITY: { Row } = {
 	{
 		setback = { 34, 110 },
 		gap = { 40, 150 },
-		kinds = { office = 5, tower = 3, step = 1.5, flats = 3, carpark = 0.5, none = 3 },
+		kinds = { office = 5, tower = 3, step = 1.5, flats = 3, carpark = 0.5, houses = 1.5, field = 0.4, none = 1.1 },
 	},
 	{
 		setback = { 270, 420 },
@@ -78,7 +85,11 @@ local CITY: { Row } = {
 	},
 }
 local TOWN: { Row } = {
-	{ setback = { 50, 170 }, gap = { 60, 220 }, kinds = { flats = 5, office = 3, carpark = 1, none = 4 } },
+	{
+		setback = { 50, 170 },
+		gap = { 60, 200 },
+		kinds = { flats = 5, office = 3, carpark = 1, houses = 2.6, field = 0.6, none = 0.8 },
+	},
 	{
 		setback = { 320, 560 },
 		gap = { 180, 480 },
@@ -86,15 +97,29 @@ local TOWN: { Row } = {
 	},
 }
 local BAY: { Row } = {
-	{ setback = { 160, 360 }, gap = { 160, 420 }, kinds = { shed = 4, office = 1.5, none = 4 } },
+	{
+		setback = { 140, 340 },
+		gap = { 90, 280 },
+		kinds = { shed = 4, office = 1.5, tanks = 1.3, parking = 1.5, none = 1.5 },
+	},
 	{
 		setback = { 620, 1000 },
-		gap = { 120, 380 },
-		kinds = { back = 1.5, glassTower = 1, paleTower = 1, tierTower = 0.5, backLow = 1, slab = 1, none = 3 },
+		gap = { 100, 320 },
+		kinds = { back = 1.5, glassTower = 1, paleTower = 1, tierTower = 0.5, backLow = 1, slab = 1, none = 2 },
+	},
+	{ -- the skyline across the bay road
+		setback = { 1250, 1800 },
+		gap = { 60, 260 },
+		kinds = { back = 2, glassTower = 1, paleTower = 1, tierTower = 1, slab = 0.6, none = 1 },
 	},
 }
 local PORT: { Row } = {
-	{ setback = { 90, 260 }, gap = { 90, 300 }, kinds = { shed = 6, office = 1, none = 3 } },
+	{
+		setback = { 90, 260 },
+		gap = { 90, 260 },
+		kinds = { shed = 6, office = 1, tanks = 2, parking = 1.5, none = 1.5 },
+	},
+	{ setback = { 480, 900 }, gap = { 90, 260 }, kinds = { shed = 4, tanks = 1.5, backLow = 1, slab = 0.6, none = 2 } },
 }
 
 -- By the names of World/Map/MapPlan's places; a place without rows stays open.
@@ -110,7 +135,39 @@ local rows: { [string]: { Row } } = {
 	Southline = TOWN,
 }
 CityscapeConfig.rows = rows
+-- Behind the start lot, `beyond` studs past its ends: setbacks count from its
+-- back wall. Nothing tall right behind the two buildings: they are the picture.
+CityscapeConfig.backdrop = {
+	beyond = 420,
+	rows = {
+		{
+			setback = { 50, 110 },
+			gap = { 44, 110 },
+			kinds = { houses = 3, flats = 2.5, office = 2, shed = 1, parking = 0.6 },
+		},
+		{
+			setback = { 300, 380 },
+			gap = { 60, 160 },
+			kinds = { tower = 2, step = 1, office = 2, paleTower = 1, flats = 1 },
+		},
+	} :: { Row },
+}
 CityscapeConfig.clear = 26 -- free studs between a building and any paved edge
+
+-- What a building stands on: a yard `margin` studs wider on every side.
+local PAVED = { look = "Concrete", tint = Color3.fromRGB(118, 116, 110) }
+local TARMAC = { look = "Asphalt", tint = Color3.fromRGB(62, 63, 66) }
+local GREEN = { look = "Grass", tint = Color3.fromRGB(78, 96, 62) }
+local on: { [string]: { look: string, tint: Color3 } } = {
+	flats = GREEN,
+	slab = GREEN,
+	houses = PAVED,
+	field = GREEN,
+	parking = TARMAC,
+	shed = TARMAC,
+	carpark = TARMAC,
+}
+CityscapeConfig.plot = { margin = 16, height = 0.6, on = on, other = PAVED }
 
 -- Set pieces: recipe (Dressing/LandmarkRecipes), middle, turn in degrees.
 export type Landmark = { id: string, name: string, recipe: string, x: number, z: number, yaw: number, scale: number }
@@ -156,6 +213,7 @@ CityscapeConfig.ShedWalls = {
 	Color3.fromRGB(120, 132, 142),
 	Color3.fromRGB(168, 164, 154),
 }
+CityscapeConfig.Infield = Color3.fromRGB(142, 112, 82)
 CityscapeConfig.Containers = {
 	Color3.fromRGB(140, 52, 40),
 	Color3.fromRGB(40, 78, 112),

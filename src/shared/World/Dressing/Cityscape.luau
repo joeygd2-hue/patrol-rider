@@ -25,6 +25,10 @@ type Lot = CityKit.Lot
 
 local CFG = CityscapeConfig
 local CELL = 256
+local ROWS = 0 -- the most rows any place has
+for _, rows in CFG.rows do
+	ROWS = math.max(ROWS, #rows)
+end
 
 local Cityscape = {}
 
@@ -48,7 +52,9 @@ local function newGround(): { free: (CFrame, number, number) -> boolean, take: (
 				end
 			end
 		end
-		-- the rectangle itself, sampled every 40 studs at most
+		-- the rectangle with its yard, sampled every 40 studs at most
+		width += CFG.plot.margin * 2
+		depth += CFG.plot.margin * 2
 		local nx, nz = math.ceil(width / 40), math.ceil(depth / 40)
 		for ix = 0, nx do
 			for iz = 0, nz do
@@ -94,47 +100,76 @@ function Cityscape.lots(seed: number): { Lot }
 	for z = yard.from, yard.to, yard.every do
 		ground.take(CFrame.new(yard.x, 0, z), 380, 260)
 	end
+	-- One row: `line(s)` gives the edge it is measured from, at road height,
+	-- and the level direction away from it; `rowAt(s)` what stands there.
+	local function fill(
+		rng: Rng.Rng,
+		length: number,
+		rowAt: (number) -> CityscapeConfig.Row?,
+		line: (number) -> (Vector3, Vector3)
+	)
+		local s = rng:Range(0, 120)
+		while s < length do
+			local row = rowAt(s)
+			if not row then
+				s += 200
+				continue
+			end
+			local name = pick(rng, row.kinds)
+			local kind = CFG.kinds[if name == "none" then "office" else name]
+			local width = rng:Range(kind.width[1], kind.width[2])
+			local depth = rng:Range(kind.depth[1], kind.depth[2])
+			local floors = rng:NextInteger(kind.floors[1], kind.floors[2])
+			local setback = rng:Range(row.setback[1], row.setback[2])
+			local gap = rng:Range(row.gap[1], row.gap[2])
+			local lotSeed = rng:NextInteger(1, 1e6)
+			local middle = s + width / 2
+			s += width + gap
+			if name == "none" or middle > length then
+				continue
+			end
+			local edge, out = line(middle)
+			local centre = Vector3.new(edge.X, 0, edge.Z) + out * (setback + depth / 2)
+			local frame = CFrame.lookAt(centre, centre - out)
+			if ground.free(frame, width, depth) then
+				ground.take(frame, width, depth)
+				table.insert(lots, {
+					kind = name,
+					frame = frame,
+					width = width,
+					depth = depth,
+					floors = floors,
+					seed = lotSeed,
+				})
+			end
+		end
+	end
+	-- behind the start lot: what every player sees first, over the dealership
+	local lot = Layout.lot
+	local wide = lot.length + CFG.backdrop.beyond * 2
+	for rowIndex, row in CFG.backdrop.rows do
+		fill(Rng.new(seed * 31 + rowIndex), wide, function()
+			return row
+		end, function(s: number): (Vector3, Vector3)
+			return lot.centre + lot.right * (lot.depth / 2) + lot.forward * (s - wide / 2), lot.right
+		end)
+	end
 	for roadIndex, road in Layout.list do
 		for _, side in { 1, -1 } do
-			for rowIndex = 1, 2 do
-				local rng = Rng.new(seed * 31 + roadIndex * 100 + rowIndex * 10 + side)
-				local s = rng:Range(0, 120)
-				while s < road.length do
-					local rows = CFG.rows[MapPlan.place(road.name, s)]
-					local row = if rows then rows[rowIndex] else nil
-					if not row then
-						s += 200
-						continue
+			for rowIndex = 1, ROWS do
+				fill(
+					Rng.new(seed * 31 + roadIndex * 100 + rowIndex * 10 + side),
+					road.length,
+					function(s: number): CityscapeConfig.Row?
+						local rows = CFG.rows[MapPlan.place(road.name, s)]
+						return if rows then rows[rowIndex] else nil
+					end,
+					function(s: number): (Vector3, Vector3)
+						local at, along = Layout.at(road, s, 0)
+						local out = Vector3.new(-along.Z, 0, along.X) * side
+						return at + out * Layout.half(road, s), out
 					end
-					local name = pick(rng, row.kinds)
-					local kind = CFG.kinds[if name == "none" then "office" else name]
-					local width = rng:Range(kind.width[1], kind.width[2])
-					local depth = rng:Range(kind.depth[1], kind.depth[2])
-					local floors = rng:NextInteger(kind.floors[1], kind.floors[2])
-					local setback = rng:Range(row.setback[1], row.setback[2])
-					local gap = rng:Range(row.gap[1], row.gap[2])
-					local lotSeed = rng:NextInteger(1, 1e6)
-					local middle = s + width / 2
-					s += width + gap
-					if name == "none" or middle > road.length then
-						continue
-					end
-					local at, along = Layout.at(road, middle, 0)
-					local out = Vector3.new(-along.Z, 0, along.X) * side
-					local centre = Vector3.new(at.X, 0, at.Z) + out * (Layout.half(road, middle) + setback + depth / 2)
-					local frame = CFrame.lookAt(centre, centre - out)
-					if ground.free(frame, width, depth) then
-						ground.take(frame, width, depth)
-						table.insert(lots, {
-							kind = name,
-							frame = frame,
-							width = width,
-							depth = depth,
-							floors = floors,
-							seed = lotSeed,
-						})
-					end
-				end
+				)
 			end
 		end
 	end
