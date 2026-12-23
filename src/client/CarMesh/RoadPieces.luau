@@ -41,6 +41,7 @@ local function adopt(kit: MeshFactory.Set)
 		if look then
 			local template = piece.template
 			template.Transparency = look.transparency or 0
+			template.Reflectance = look.reflectance or 0
 			template.CollisionGroup = "Default" -- the factory's templates are car parts
 			sources[piece.name] = { template = template, offset = piece.offset, size = template.Size, pool = {} }
 		end

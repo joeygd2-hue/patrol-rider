@@ -293,6 +293,98 @@ return function(t)
 		end)
 	end)
 
+	t.describe("Modelled towers", function()
+		t.it("have a plain stand-in of the same size and stay cheap", function()
+			local g = generated()
+			local env = t.newEnv({ side = "client" })
+			local pack = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_skyline")
+			local MeshPack = env.require(SHARED .. "Vehicle/Mesh/MeshPack")
+			local CityKit = env.require(SHARED .. "World/Dressing/CityKit")
+			local Pieces = env.require(SHARED .. "World/Dressing/Pieces")
+			local City = env.require(SHARED .. "Config/CityscapeConfig")
+			local CFrame, models = env.roblox.CFrame, 0
+			for kind, spec in City.kinds do
+				if not spec.model then
+					continue
+				end
+				models += 1
+				local P = Pieces.new()
+				CityKit.lot(P, {
+					kind = kind,
+					frame = CFrame.new(),
+					width = spec.width[1],
+					depth = spec.depth[1],
+					floors = spec.floors[1],
+					seed = 5,
+				})
+				local plain, kit = Pieces.version(P.items, false), Pieces.version(P.items, true)
+				local lens, body = {}, 0
+				for _, item in kit do
+					if item.mesh then
+						expect(pack.byName[item.mesh]).toBeTruthy()
+						if string.find(item.mesh, "Lens", 1, true) then
+							lens[item.look] = (lens[item.look] or 0) + 1
+						else
+							body += 1
+						end
+					end
+				end
+				expect(body).toBe(1)
+				expect(lens).toEqual({ TowerLit = 1, TowerDim = 1, TowerDark = 1 })
+				for _, item in plain do
+					expect(item.mesh).toBeNil()
+				end
+				-- the stand-in's block against the model's box
+				local low, high = env.roblox.Vector3.one * math.huge, env.roblox.Vector3.one * -math.huge
+				for _, v in MeshPack.read(pack, spec.model .. "Mid").vertices do
+					low, high = low:Min(v), high:Max(v)
+				end
+				local block = plain[1].size
+				expect(high.X - low.X).toBeNear(block.X, 8)
+				expect(high.Z - low.Z).toBeNear(block.Z, 8)
+				expect(low.Y).toBeNear(0, 0.5)
+				if spec.mast then
+					expect(high.Y).toBeNear(spec.mast.Y, 1)
+					local lamp = kit[1]
+					for _, item in kit do
+						lamp = if item.look == "BeaconRed" then item else lamp
+					end
+					expect(lamp.look).toBe("BeaconRed")
+					expect(lamp.cframe.Position.Y).toBeNear(high.Y + 1, 0.5)
+				else
+					expect(high.Y).toBeNear(block.Y, 10)
+				end
+			end
+			expect(models).toBe(4)
+
+			-- triangles of the towers in range, from everywhere on the road
+			local towers = {}
+			for _, cell in g.set.cells do
+				for _, item in cell.skyline do
+					if item.mesh and pack.byName[item.mesh] then
+						table.insert(towers, { p = cell.centre, tris = pack.byName[item.mesh].tris })
+					end
+				end
+			end
+			local worst = 0
+			for _, road in g.Layout.list do
+				for s = 0, road.length, 500 do
+					local at, sum = g.Layout.at(road, s, 0), 0
+					for _, tower in towers do
+						local dx, dz = tower.p.X - at.X, tower.p.Z - at.Z
+						if dx * dx + dz * dz < g.Config.radius.skyline ^ 2 then
+							sum += tower.tris
+						end
+					end
+					worst = math.max(worst, sum)
+				end
+			end
+			print(string.format("[measure] modelled towers: %d pieces, worst %d triangles in range", #towers, worst))
+			expect(#towers).toBeGreaterThan(100)
+			expect(worst).toBeLessThan(30000)
+		end)
+	end)
+
 	t.describe("DressingController", function()
 		local function boot(low)
 			local env = t.newEnv({ side = "client" })

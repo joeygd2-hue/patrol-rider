@@ -11,7 +11,8 @@
 
 	Window grids are single panels carrying a `facade` spec: Instancer tags
 	them, so FacadeController draws their grid and the night look switches them
-	on. A building costs 4 to 13 parts.
+	on. A building costs 4 to 13 parts. The second row also has modelled towers
+	(CityscapeConfig.kinds, `model`): four pieces each.
 ]]
 
 local Pieces = require(script.Parent.Pieces)
@@ -200,7 +201,8 @@ local function carpark(P: Collector, lot: Lot)
 	P:box("NeonBlue", base * CFrame.new(w / 2 - 8, lot.floors * step + 6, -d / 2 - 1), Vector3.new(8, 8, 0.5))
 end
 
-local function back(P: Collector, lot: Lot, rng: Rng.Rng)
+-- A plain block with lit strips. Returns the height of its roof.
+local function block(P: Collector, lot: Lot, rng: Rng.Rng): number
 	local wall = rng:Pick(CFG.TowerWalls) :: Color3
 	local base, w, d = lot.frame, lot.width, lot.depth
 	local h = lot.floors * FLOOR + 6
@@ -209,7 +211,12 @@ local function back(P: Collector, lot: Lot, rng: Rng.Rng)
 	for index, face in { "front", "left", "right" } do
 		windows(P, base, w, d, face, 2 * FLOOR, lot.floors - 2, "strips", look, lot.seed + index, shade(wall, 0.8))
 	end
-	beacon(P, base, h, if rng:Chance(0.5) then 34 else 0)
+	return h
+end
+
+local function back(P: Collector, lot: Lot, rng: Rng.Rng)
+	local h = block(P, lot, rng)
+	beacon(P, lot.frame, h, if rng:Chance(0.5) then 34 else 0)
 end
 
 -- Warehouse: a long low hall with a lit band under the roof and dock doors.
@@ -278,10 +285,35 @@ function CityKit.containers(P: Collector, frame: CFrame, rows: number, seed: num
 	end
 end
 
+-- A modelled tower; without the meshes the plain building of the same size
+-- stands there. The red light belongs to both.
+local GROUPS = { "TowerLit", "TowerDim", "TowerDark" }
+local function modelled(P: Collector, lot: Lot, rng: Rng.Rng, model: string, mast: Vector3?)
+	local first = #P.items + 1
+	local roof = block(P, lot, rng)
+	for index = first, #P.items do
+		P.items[index].blocks = true
+	end
+	if mast then
+		beacon(P, lot.frame * CFrame.new(mast.X, 0, mast.Z), roof, mast.Y - roof)
+	end
+	local function piece(name: string, look: string): Pieces.Item
+		return P:add({ look = look, cframe = lot.frame, size = Vector3.one, mesh = name })
+	end
+	piece(model .. "Mid", "Concrete").tint = rng:Pick(CFG.ModelWalls) :: Color3
+	local turn = rng:NextInteger(0, 2) -- another third of the windows burns
+	for index, group in { "A", "B", "C" } do
+		piece(model .. "MidLens" .. group, GROUPS[(index + turn) % 3 + 1])
+	end
+end
+
 -- Every piece of one building.
 function CityKit.lot(P: Collector, lot: Lot)
 	local rng = Rng.new(lot.seed)
-	if lot.kind == "tower" then
+	local spec = CFG.kinds[lot.kind]
+	if spec.model then
+		modelled(P, lot, rng, spec.model, spec.mast)
+	elseif lot.kind == "tower" then
 		tower(P, lot, rng, false)
 	elseif lot.kind == "step" then
 		tower(P, lot, rng, true)

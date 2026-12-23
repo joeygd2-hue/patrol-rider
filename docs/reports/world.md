@@ -35,7 +35,7 @@ lune run tools/vehicle/roadscan.luau part=1/4                # every step and ki
 | Lane graph, districts, spawns | `World/Map/MapPlan` → `WorldData` | traffic, dispatch and modes read this |
 | Server parts | `World/Build/Expressway`, `Props/StreetLights`, `Props/StreetFurniture`, `Build/Staging` | plain blocks: collision, far view |
 | Pieces near the camera | `World/Build/RoadKit` + `Config/RoadKitConfig`, packs `kit_road`, `kit_highway`, `kit_spawn` | clones within `WorldConfig.Decor.radius`; the blocks hide inside them |
-| Buildings beside the road | `World/Dressing/Cityscape` + `Config/CityscapeConfig` | on each client only, never replicated |
+| Buildings beside the road | `World/Dressing/Cityscape` + `Config/CityscapeConfig` | on each client only, never replicated; the second row has modelled towers (`kit_skyline`, chosen parts copied by `tools/world/pick_pack.py`) |
 
 ## Numbers
 
@@ -47,6 +47,7 @@ lune run tools/vehicle/roadscan.luau part=1/4                # every step and ki
 | Clear height over every lane | 15 studs and more; tunnels 18.5 |
 | Server parts | 24,074 (budget 30,000) |
 | Modelled pieces near the camera | worst 1,150 parts and 151,000 triangles; `graphicsLow` 625 and 84,000 |
+| Modelled towers | 185 on the map, four pieces each; worst 7,140 triangles in range |
 | Lamps | no spot on a lane more than 150 studs from one |
 | Noise walls | 26 % of both sides of the Inner Loop, 27 % of the Bay Route |
 | Building the plan and lane graph | 0.2 s; server geometry 1.3 s of work, spread over frames |
