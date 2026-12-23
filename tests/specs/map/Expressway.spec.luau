@@ -76,6 +76,43 @@ return function(t)
 		end
 		return nil
 	end
+	-- The first part that a level line across the lane meets: `half` studs to each side of q.
+	local function crossedAt(q, right, half)
+		local function meets(e)
+			local dx, dy, dz = q.X - e.p.X, q.Y - e.p.Y, q.Z - e.p.Z
+			local low, high = -half, half
+			for axis = 1, 3 do
+				local v = if axis == 1 then e.r elseif axis == 2 then e.u else e.l
+				local h = if axis == 1 then e.hx elseif axis == 2 then e.hy else e.hz
+				local start, slope = v.X * dx + v.Y * dy + v.Z * dz, v.X * right.X + v.Z * right.Z
+				if math.abs(slope) < 1e-6 then
+					if math.abs(start) >= h then
+						return false
+					end
+				else
+					local a, b = (-h - start) / slope, (h - start) / slope
+					low, high = math.max(low, math.min(a, b)), math.min(high, math.max(a, b))
+					if low >= high then
+						return false
+					end
+				end
+			end
+			return true
+		end
+		local first = nil
+		for _, side in { -half, half } do
+			local key = math.floor((q.X + right.X * side) / CELL) * 100000 + math.floor((q.Z + right.Z * side) / CELL)
+			if key ~= first then
+				first = first or key
+				for _, e in cells[key] or {} do
+					if meets(e) then
+						return e.part.Name
+					end
+				end
+			end
+		end
+		return nil
+	end
 	local function drive(fn)
 		for _, lane in plan.lanes do
 			for index = 2, #lane.points do
@@ -100,6 +137,12 @@ return function(t)
 			expect(floorAt(beside.X, beside.Y, beside.Z)).toBe(nil)
 			local middle, samples = Layout.at(road, 24000, 0), 0
 			expect(blockedAt(middle.X, middle.Y + 2, middle.Z)).toBe("BarrierStem")
+			-- a wall that a probe down the middle misses, 4 studs to the side
+			local beyond, along = Layout.at(road, 24000, -half + 4)
+			local across = Vector3.new(-along.Z, 0, along.X)
+			expect(blockedAt(beyond.X, beyond.Y + 0.8, beyond.Z)).toBe(nil)
+			expect(crossedAt(beyond + Vector3.new(0, 0.8, 0), across, 5)).toBe("OuterWall")
+			expect(crossedAt(beyond + Vector3.new(0, 0.8, 0), across, 3)).toBe(nil)
 			drive(function()
 				samples += 1
 			end)
@@ -138,19 +181,15 @@ return function(t)
 		end)
 
 		t.it("keeps every lane clear of walls, piers and signs up to 15 studs", function()
-			local found, seen, bad = {}, {}, 0
+			local found, seen = {}, {}
 			drive(function(lane, p, right)
-				for _, side in { -4.4, 0, 4.4 } do
-					for _, up in { 0.8, 4, 9, 15 } do
-						local q = p + right * side
-						local name = blockedAt(q.X, q.Y + up, q.Z)
-						if name then
-							bad += 1
-							local key = `{lane.id} {name}`
-							if not seen[key] and #found < 25 then
-								seen[key] = true
-								table.insert(found, `{lane.roadName} {lane.id} {q} up {up} side {side}: {name}`)
-							end
+				for _, up in { 0.8, 2.4, 4, 9, 15 } do
+					local name = crossedAt(p + Vector3.new(0, up, 0), right, 5)
+					if name then
+						local key = `{lane.id} {name}`
+						if not seen[key] and #found < 25 then
+							seen[key] = true
+							table.insert(found, `{lane.roadName} {lane.id} {p} up {up}: {name}`)
 						end
 					end
 				end

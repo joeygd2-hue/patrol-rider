@@ -543,6 +543,9 @@ def simplify(points, flat=0.035, high=0.008, longest=66.0):
     return out
 
 
+JOINT = 0.25  # share of a 2 m segment: enough for the widest road in the tightest bend
+
+
 def covered(grid, own, x, y, z, margin=0.12):
     for strip, i in grid.get((int(x // 25), int(z // 25)), ()):
         if strip is own:
@@ -553,7 +556,11 @@ def covered(grid, own, x, y, z, margin=0.12):
         if size < 1e-9:
             continue
         t = ((x - p[0]) * dx + (z - p[2]) * dz) / size
-        if t < -0.02 or t > 1.02 or abs(p[1] + (q[1] - p[1]) * t - y) > 1.6:
+        # outside a bend the segments fan out: beside a joint a point belongs to both
+        last = len(strip["points"]) - 2
+        low = -0.02 if i == 0 else -JOINT
+        high = 1.02 if i == last else 1 + JOINT
+        if t < low or t > high or abs(p[1] + (q[1] - p[1]) * t - y) > 1.6:
             continue
         side = ((x - p[0]) * -dz + (z - p[2]) * dx) / math.sqrt(size)  # + right
         if -strip["left"][i] + margin < side < strip["right"][i] - margin:
@@ -662,7 +669,9 @@ def build_strips(net, joints):
                 for u0, u1, e0, e1 in ((DROP[0] - 20, ZONE + 4, narrow, half), (path.length - ZONE - 4, path.length - DROP[0] + 20, half, narrow)):
                     line, u = [], u0
                     while u <= u1 + 1e-6:
-                        e = e0 + (e1 - e0) * easing((u - u0) / (u1 - u0 - 6) if e1 > e0 else (u - u0 - 6) / (u1 - u0 - 6))
+                        # at full width where the third lane has swung out, and until it swings back
+                        share = (u - u0) / (20 + OFF_TAPER) if e1 > e0 else 1 - (u1 - u) / (20 + ON_TAPER)
+                        e = e0 + (e1 - e0) * easing(share)
                         (x, z), _, y = net.pose(name, way, u, e - 0.02 - 3.5)
                         line.append((x, y, z))
                         u += STEP
