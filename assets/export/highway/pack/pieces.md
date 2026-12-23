@@ -7,7 +7,10 @@
 | `BridgeTower` | 192 | 138.0 x 458.2 x 44.0 | -180.0 .. 278.2 |
 | `BridgeTowerLens` | 48 | 105.6 x 1.8 x 21.6 | 278.2 .. 280.0 |
 | `DeckEdge` | 296 | 1.8 x 6.8 x 25.0 | -2.3 .. 4.5 |
+| `DeckEdgeFar` | 36 | 1.7 x 6.8 x 100.0 | -2.3 .. 4.5 |
 | `NoiseWall18` | 388 | 3.4 x 15.2 x 25.2 | -0.6 .. 14.6 |
+| `NoiseWall18Far` | 36 | 2.7 x 14.4 x 100.0 | 0.0 .. 14.4 |
+| `NoiseWall18FarGlass` | 12 | 0.1 x 4.8 x 100.0 | 6.6 .. 11.4 |
 | `NoiseWall18Glass` | 48 | 0.1 x 4.8 x 24.8 | 6.6 .. 11.4 |
 | `PierSingle` | 92 | 30.1 x 7.1 x 9.1 | -7.0 .. 0.1 |
 | `PierSingleBase` | 68 | 18.0 x 3.0 x 18.0 | 0.0 .. 3.0 |
@@ -16,8 +19,12 @@
 | `RampNoseLens` | 36 | 1.0 x 1.0 x 0.1 | 11.6 .. 12.6 |
 | `SignBridge` | 1552 | 68.4 x 29.8 x 6.9 | 0.0 .. 29.8 |
 | `SignBridgeLens` | 144 | 50.0 x 10.9 x 2.4 | 18.5 .. 29.4 |
+| `SignBridgeSingle` | 1096 | 44.4 x 29.8 x 6.9 | 0.0 .. 29.8 |
+| `SignBridgeSingleLens` | 72 | 23.0 x 10.9 x 2.4 | 18.5 .. 29.4 |
 | `TunnelCeiling` | 60 | 38.0 x 1.9 x 25.0 | 17.8 .. 19.7 |
 | `TunnelPortal` | 120 | 90.0 x 28.0 x 6.5 | 0.0 .. 28.0 |
+| `TunnelPortal106` | 120 | 160.0 x 28.0 x 6.5 | 0.0 .. 28.0 |
+| `TunnelPortal70` | 120 | 124.0 x 28.0 x 6.5 | 0.0 .. 28.0 |
 | `TunnelTile` | 406 | 3.5 x 18.5 x 25.1 | 0.0 .. 18.5 |
 | `TunnelTileLens` | 12 | 0.6 x 0.5 x 12.1 | 16.8 .. 17.3 |
 | `WallLamp` | 184 | 11.0 x 32.1 x 1.3 | -1.0 .. 31.1 |

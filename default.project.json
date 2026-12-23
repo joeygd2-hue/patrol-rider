@@ -84,7 +84,7 @@
         "$properties": {
           "BaseMaterial": "Asphalt",
           "ColorMap": "rbxassetid://75102489156241",
-          "NormalMap": "rbxassetid://94661006600958",
+          "NormalMap": "rbxassetid://102903782906882",
           "RoughnessMap": "rbxassetid://84843563861231",
           "StudsPerTile": 28,
           "MaterialPattern": "Organic"
@@ -95,7 +95,7 @@
         "$properties": {
           "BaseMaterial": "Asphalt",
           "ColorMap": "rbxassetid://115639676394153",
-          "NormalMap": "rbxassetid://124259089259950",
+          "NormalMap": "rbxassetid://108626559179020",
           "RoughnessMap": "rbxassetid://127446847186743",
           "StudsPerTile": 28,
           "MaterialPattern": "Organic"

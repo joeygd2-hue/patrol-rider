@@ -28,6 +28,11 @@ BridgeTower     Portal tower of a suspension bridge for a 90-wide deck: two tape
                 three cross beams, 450 from foot to top. Origin at deck level in the middle, 180 above
                 the foot. BridgeTowerLens: red lights on top. BridgeCable: 25 long main cable, 1.2 radius.
                 BridgeHanger: 10 long hanger rope, origin at its top, stretch it.
+Asked for by the cloud session after the first run of the new map:
+TunnelPortal70, TunnelPortal106   the mouth of one tube, 70 wide (Inner Loop) and 106 wide (Bay Route), 18.5 high.
+SignBridgeSingle (+Lens)          36 clear between the legs, one panel 23 x 10, for the two-lane roads.
+DeckEdgeFar, NoiseWall18Far (+Glass)   100 long, the same outlines as plain strips, for far away.
+
 RampNose        The nose where a ramp leaves or joins: a concrete wedge 12 long that rises to wall
                 height, three crash barrels in front, a chevron board on top. The point faces -Y;
                 origin on the road surface at the point. RampNoseLens: the amber lamp.
@@ -276,9 +281,9 @@ PANEL_X = (-13.5, 13.5)
 PANEL_Y = -2.1
 
 
-def sign_bridge(b):
+def sign_shape(b, sign_half, panel_xs):
     for side in (-1, 1):
-        x = side * SIGN_HALF
+        x = side * sign_half
         b.box((4.4, 4.4, 2.6), (x, 0, 1.3), CONC, 0.0)
         b.box((2.6, 2.6, 0.2), (x, 0, 2.7), STEEL, 0.0)
         frustum(b, x, 0, 2.8, TRUSS_Z1 + 0.6, (1.05, 1.05), (0.8, 0.8), STEEL)
@@ -287,11 +292,11 @@ def sign_bridge(b):
             for by in (-1, 1):
                 b.cylinder(0.12, 0.3, (x + bx * 1.05, by * 1.05, 2.9), "Z", GALV, 6)
     # the box truss: four chords, posts and one diagonal a bay on the front and back, ties across
-    half = SIGN_HALF - 0.8
+    half = sign_half - 0.8
     for z in (TRUSS_Z0, TRUSS_Z1):
         for y in (-1.3, 1.3):
             member(b, (-half, y, z), (half, y, z), 0.42, STEEL)
-    bays = 12
+    bays = max(4, int(round(sign_half * 12 / 32.0)))
     for k in range(bays + 1):
         x = -half + 2 * half * k / bays
         for y in (-1.3, 1.3):
@@ -304,7 +309,7 @@ def sign_bridge(b):
             for y in (-1.3, 1.3):
                 member(b, (x, y, TRUSS_Z0 if up else TRUSS_Z1), (xn, y, TRUSS_Z1 if up else TRUSS_Z0), 0.18, STEEL)
     # each panel: a backing sheet on three uprights, clipped to the truss
-    for px in PANEL_X:
+    for px in panel_xs:
         b.box((PANEL_W + 0.3, 0.2, PANEL_H + 0.3), (px, PANEL_Y + 0.18, PANEL_Z0 + PANEL_H / 2), GALV, 0.0)
         for dx in (-8.0, 0.0, 8.0):
             b.box((0.36, 0.5, PANEL_H + 0.8), (px + dx, PANEL_Y + 0.5, PANEL_Z0 + PANEL_H / 2), STEEL, 0.0)
@@ -315,9 +320,25 @@ def sign_bridge(b):
         b.box((PANEL_W - 1.0, 0.6, 0.36), (px, PANEL_Y - 2.3, PANEL_Z0 + PANEL_H + 1.1), DARK, 0.0)
 
 
+def sign_bridge(b):
+    sign_shape(b, SIGN_HALF, PANEL_X)
+
+
+def sign_bridge_single(b):
+    sign_shape(b, 20.0, (0.0,))
+
+
 def sign_bridge_lens(b):
-    """The two green faces with their white edges; the game writes on them."""
-    for px in PANEL_X:
+    sign_lens_shape(b, PANEL_X)
+
+
+def sign_bridge_single_lens(b):
+    sign_lens_shape(b, (0.0,))
+
+
+def sign_lens_shape(b, panel_xs):
+    """The green faces with their white edges; the game writes on them."""
+    for px in panel_xs:
         zc = PANEL_Z0 + PANEL_H / 2
         b.box((PANEL_W, 0.04, PANEL_H), (px, PANEL_Y, zc), SIGN_GREEN, 0.0)
         for z in (PANEL_Z0 + 0.45, PANEL_Z0 + PANEL_H - 0.45):
@@ -374,9 +395,9 @@ def tunnel_ceiling(b):
         b.box((36.0, 0.9, 0.7), (0, y, TUNNEL_CLEAR + 0.35 - 0.7), CONC_DARK, 0.0)
 
 
-def tunnel_portal(b):
-    """The mouth, faces -Y: 36 clear between the walls, 18.5 high, a hooded concrete headwall."""
-    inner, outer, top = 18.0, 31.0, 27.0
+def portal_shape(b, inner):
+    """The mouth, faces -Y: `inner` = half the clear opening, 18.5 high, a hooded concrete headwall."""
+    outer, top = inner + 13.0, 27.0
     for side in (-1, 1):
         b.box((outer - inner, 5.0, top), (side * (outer + inner) / 2, 2.5, top / 2), CONC, 0.0)
         b.box((1.2, 5.6, TUNNEL_CLEAR), (side * (inner + 0.6), 2.2, TUNNEL_CLEAR / 2), CONC_LIGHT, 0.0)
@@ -386,7 +407,41 @@ def tunnel_portal(b):
     b.box((2 * inner, 5.0, top - TUNNEL_CLEAR), (0, 2.5, (top + TUNNEL_CLEAR) / 2), CONC, 0.0)
     b.box((2 * inner + 2.4, 6.2, 1.4), (0, 1.9, TUNNEL_CLEAR + 0.7), CONC_LIGHT, 0.0)  # the hood's lip
     b.box((2 * outer + 1.0, 5.6, 1.0), (0, 2.5, top + 0.5), CONC_DARK, 0.0)  # coping
-    b.box((30.0, 0.3, 4.2), (0, -0.15, top - 3.6), DARK, 0.0)  # the name board
+    b.box((min(60.0, inner * 1.6), 0.3, 4.2), (0, -0.15, top - 3.6), DARK, 0.0)  # the name board
+
+
+def tunnel_portal(b):
+    portal_shape(b, 18.0)
+
+
+def tunnel_portal_70(b):
+    portal_shape(b, 35.0)
+
+
+def tunnel_portal_106(b):
+    portal_shape(b, 53.0)
+
+
+FAR = 100.0
+
+
+def deck_edge_far(b):
+    """DeckEdge as three plain boxes, 100 long: wall, slab edge, rail."""
+    b.box((1.3, FAR, WALL_H), (0.65, 0, WALL_H / 2), CONC, 0.0)
+    b.box((1.65, FAR, 2.3), (0.72, 0, -1.15), CONC_LIGHT, 0.0)
+    b.box((0.3, FAR, 0.3), (0.85, 0, RAIL_TOP - 0.15), GALV, 0.0)
+
+
+def noise_wall_18_far(b):
+    """NoiseWall18 as plain boxes, 100 long: louvred panel, a frame line above the clear band, the leaning top."""
+    b.box((0.4, FAR, 6.5), (-0.05, 0, 3.25), NOISE_PANEL, 0.0)
+    b.box((0.5, FAR, 0.3), (-0.05, 0, 11.5), STEEL, 0.0)
+    lean = math.atan2(2.5, NOISE_H - 11.5 - 0.15)
+    b.box((0.3, FAR, math.hypot(2.5, NOISE_H - 11.5 - 0.15)), (0.1 - 1.25, 0, (11.5 + NOISE_H - 0.15) / 2), NOISE_TOP, 0.0, rot=Matrix.Rotation(-lean, 4, "Y"))
+
+
+def noise_wall_18_far_glass(b):
+    b.box((0.1, FAR, 11.5 - 6.5 - 0.25), (-0.05, 0, 9.0), GLASS, 0.0)
 
 
 TOWER_FOOT, TOWER_TOP, LEG_X = -180.0, 270.0, 52.0
@@ -499,6 +554,10 @@ def main():
         ("SignBridge", sign_bridge, "steel"), ("SignBridgeLens", sign_bridge_lens, "lens"),
         ("TunnelTile", tunnel_tile, "concrete"), ("TunnelTileLens", tunnel_tile_lens, "lens"),
         ("TunnelCeiling", tunnel_ceiling, "concrete"), ("TunnelPortal", tunnel_portal, "concrete"),
+        ("TunnelPortal70", tunnel_portal_70, "concrete"), ("TunnelPortal106", tunnel_portal_106, "concrete"),
+        ("SignBridgeSingle", sign_bridge_single, "steel"), ("SignBridgeSingleLens", sign_bridge_single_lens, "lens"),
+        ("DeckEdgeFar", deck_edge_far, "concrete"), ("NoiseWall18Far", noise_wall_18_far, "steel"),
+        ("NoiseWall18FarGlass", noise_wall_18_far_glass, "glass"),
         ("BridgeTower", bridge_tower, "steel"), ("BridgeTowerLens", bridge_tower_lens, "lens"),
         ("BridgeCable", bridge_cable, "steel"), ("BridgeHanger", bridge_hanger, "steel"),
         ("RampNose", ramp_nose, "concrete"), ("RampNoseLens", ramp_nose_lens, "lens"),

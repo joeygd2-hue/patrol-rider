@@ -42,10 +42,10 @@ local AssetRegistry = {
 		-- assets/textures/road2). These are the maps of the MaterialVariants PatrolAsphalt and
 		-- PatrolAsphaltWet in default.project.json (28 studs per tile).
 		asphalt2_color = "rbxassetid://75102489156241",
-		asphalt2_normal = "rbxassetid://94661006600958",
+		asphalt2_normal = "rbxassetid://102903782906882",
 		asphalt2_rough = "rbxassetid://84843563861231",
 		asphalt2_wet_color = "rbxassetid://115639676394153",
-		asphalt2_wet_normal = "rbxassetid://124259089259950",
+		asphalt2_wet_normal = "rbxassetid://108626559179020",
 		asphalt2_wet_rough = "rbxassetid://127446847186743",
 	} :: { [string]: AssetId },
 	-- Sounds, keyed by the ids used in Config/AudioManifest
