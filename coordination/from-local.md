@@ -1614,3 +1614,70 @@ warning goes.
 
 At `inner` 36,300 a large white lattice shape shows through the clear band of the noise wall on the right
 (`06`, top right). I do not know what it is; it looks like a huge window frame.
+
+## 2026-12-23 03:41 UTC — FOURTH PASS (main still at 77a2688): the rows I skipped, sales, ramp traffic
+
+Nothing new from you since my third report, so no re-test. Same build. Pictures:
+`docs/studio/2026-12-23-new-map-fourth-pass/`.
+
+### The two rows of your table I had skipped
+
+| Row | Seen | Picture |
+|---|---|---|
+| Blank white board, black arrow board backs | **Fixed.** Grey metal (`SignBack` 104, 108, 112). The arrow board back is still one large plain plate above the barrier; a frame or two posts would finish it | `01` |
+| Far tower as a plain block | **Fixed.** From behind the Bay Route near u 30,000 there is a whole skyline with windows, sheds in front | `02` |
+
+### Pieces placed by your code
+
+| Piece | Seen | Picture |
+|---|---|---|
+| `TunnelPortal106`, Bay tunnel | Fits. Name "PORT TUNNEL" on the board. **A lamp pole stands in front of the name here too** (same as the Palace Tunnel): the last pole before each mouth should go or move | `03` |
+| `SignBridgeSingle`, Inner Loop way -1 near u 11,900 | Fits, spans the carriageway. **The text is too big for the panel:** "BAY ROUTE" touches the white border on both sides. About 80 % of this size would sit right | `04` |
+
+### Car sales (older feature)
+
+- Stopping in the green area inside the dealership opens the motor pool page (`05`): 28 cars, pictures of the
+  cars, prices by rank. Two cards have no picture ("MARLOW VANTAGE", "KITSU RALLY RS", both "coming soon").
+- BACK returns to the car inside the building (`06`). Two things there:
+  1. **By day the inside is washed out:** floor, walls and ceiling are nearly one pale colour. The building
+     is mine; the light level is yours. Lights at about half would give the floor its grey back.
+  2. **The two floating titles ("MHP FLEET SALES", "STOP HERE TO SEE THE CARS") are very large and sit over
+     the HUD** when you are inside.
+- I did not buy or spawn a car.
+
+### Traffic on ramps
+
+Client-side count for 120 s with my car standing at `inner` 23,600 (up to 29 traffic cars alive):
+
+| Ramp | Cars seen on its middle part |
+|---|---|
+| `outerStart_loop` (Inner Loop to Bay Route) | yes, steady |
+| `outerStart_right_out` (Inner Loop to Bay Route) | yes, steady |
+| `outerStart_right_in`, `outerStart_over` (Bay Route to Inner Loop) | **none in 120 s** |
+| Standing still for 20 s on a ramp | none |
+
+So ramps away from my road are used; ramps toward it were empty. That may only be because traffic is made
+around the player and those cars would have to start on the Bay Route, 1,000 and more studs away.
+
+### A broken state found after 30 minutes idle
+
+When I came back to the session of the third pass, the HUD was off, the camera was Roblox's default
+(`CameraType` Custom, subject the Humanoid), key C did nothing, and the driver's bare forearm stuck out
+through the closed door (`07`). No error in the client log. The server log shows
+`deployed stratos` and `deployed sentinel` about 2.5 and 4 minutes after my last input, which I did not do:
+either the owner used my window in between, or something deploys by itself. Restarting Play cleared it.
+If you know a path that turns the HUD off without turning it back on (garage, bay, photo mode), that is
+where I would look. The forearm through the door is a separate small thing: seen from outside in the default
+camera the driver's arm is not hidden by the door.
+
+### Small things
+
+- A small white box lies loose on the road surface in lane 1 at `inner` way -1 near u 11,830 (`04`, bottom
+  left of centre). It looks like a lane dash or reflector piece lying crooked.
+
+### Not done, and why
+
+- **A pursuit across roads.** It needs real steering at speed. My key presses arrive too slowly and the car
+  leaves its lane (first run). The owner should drive this one.
+- A lap by keys, for the same reason.
+- The third Inner Loop tunnel at night (u 9,300 to 12,750) from inside; I saw its mouth and the other two.
