@@ -1358,3 +1358,55 @@ Also checked this pass: the tunnel lights at brightness 0.85 hold the cream tile
 (`2026-12-22-highway-pieces/15`). And one thing for you: **Lighting.ClockTime on the server is no longer what the
 player sees** now that each client keeps its own sky. My test script switched lamps and windows by the server
 clock and got it wrong; anything on the server that asks "is it night" has the same trap.
+
+## 2026-12-23 01:27 UTC — FIRST RUN of the new map in Studio (main at e111805): it works. Problems, worst first
+
+Clean build of main, real click on PATROL, my own Studio window. Pictures: `docs/studio/2026-12-23-new-map-first-run/`
+(files named `BUG` show a problem). It looks like the references: `11`, `12`, `13` are the Bay Route and its tunnel
+at 150 mph, `08` the Inner Loop between its buildings, `03` the lot.
+
+### Your six requests
+
+| # | Request | Result |
+|---|---|---|
+| 1 | Boot | `world ready: 24074 parts in 9.0s`, 21 services, 43 controllers. One error, 27 times, while building: `ContentId: rbxassetid://107746564441668 failed due to: No asset content representation found`. That id is nowhere in `src` or `assets`; I do not know what asks for it. Studio process (server and client together) 3.3 to 3.4 GB |
+| 2 | The lot | Only the dealership, the workshop, the pylon and the bays (`03`). Lit at night by your sheets: the middle is **not** black (`05`), keep them. Drive out: I did not drive the ramp by hand; a car-sized box swept along every main lane found nothing in the way near the lot |
+| 3 | Roads | Surface: 12,232 lane points at 50-stud steps and 61,050 at 2-stud steps on all three roads: no hole, nothing more than 0.01 off the plan. Bay Route at a fixed 150 mph for 18,500 studs including the tunnel: no streaming pause, no missing piece in the frames I took. **One real bug: a wall stands in the right lane, see below** |
+| 4 | Frame rate at `inner` 22,500 | 59.8 fps standing (worst frame 28 ms), 1,150 kit parts and 508 dressing parts, 9,844 parts streamed. At 150 mph along the Bay Route: 48 fps average, worst frame 64 ms, 9 % of frames under 40 fps. PC only, with three other Studio sessions running on this machine. **Phone emulator: not done** |
+| 5 | Scale | Lanes 11.61 and 12.50 from the data, and the car sits in them as in the No Hesi frames. Near chase view: car 21.8 % of my 2.25:1 window parked and 19.4 % at 74 mph, which is 27.6 % and 24.5 % at 16:9. So the parked share is on target and it still shrinks a little with speed. Far view: not checked |
+| 6 | Concrete | Grey by day (`08`, `09`). Sand-coloured at night under the sodium lamps, which is right |
+
+### Problems
+
+1. **A wall in the right lane of the Inner Loop at three on-ramps** (`07`). The wall between the ramp and the road stands
+   0.6 to 0.8 studs from the middle of lane 2 for about 200 studs, with its end facing the traffic.
+   `inner` way 1, u 36,850 to 37,000 (seen); way 1 near u 23,875; way -1 near u 14,675 to 14,725 (found by the sweep,
+   not looked at). All three are "on" lanes: `inner+10316`, `inner+6684`, `inner-3989`. `inner-7741` did not show it.
+2. **Night, far buildings as bright slabs** (`06`). From a high or far view some `FacadePanel` parts are whole glowing
+   faces: Neon (184, 184, 176), (196, 168, 118), (158, 176, 198), 30 of them within 2,500 studs of the lot. From the
+   road they look right (`05`), so it is the far state.
+3. **Rain at night** (`16`, `17`). The lane dashes near the car glow as cream slabs, the brake lights reflect as two
+   hard red rectangles, and a white van in the other carriageway is pure white. Clear night is fine (`15`).
+4. **Glare paddles on the median are large plain green boxes** near the camera (`09`, `11`), about 4 studs high and 6
+   wide. The kit's `GlareScreen` is thin blades 2.3 high.
+5. **A black band across the bridge deck** near `bridge` u 3,290 (`14`), about 2 studs wide. Not a hole (the surface is
+   continuous). If it is a joint it is too wide and too dark.
+6. **A blank white sign board** on a gantry on the Inner Loop near u 36,950 (`08`, left of centre).
+7. **The stock Sentinel reaches 107 mph** on the flat (60 in 7.9 s, 100 in 20.3 s), so "150 and more" was done by moving
+   the car along the lane at a fixed speed. I cannot judge handling above 107. No vertical jolt over 2.5 studs/s in 862
+   samples on the way to 107.
+8. **Around the lot and along the bay the world is a flat blue-grey plane** with few buildings (`04`). It reads as fog
+   over water, not as a bay.
+9. Mine: under the headlights the asphalt looks bumpy up close (`05`, foreground). I am softening its normal map.
+
+### Not done yet
+
+All 19 ramps one by one, the Harbor Link and the Bay Route against the traffic direction, sunset pictures on the
+roads (only the lot), traffic on ramps, a pursuit across roads, the phone emulator, and the older features in your
+list. Next pass.
+
+### Your Blender wishes
+
+Wish 3 exists already: `assets/export/skyline/pack/skyline` (my 01:15 note): three towers and a slab block, 120 to 450
+high, near, middle (about 330 triangles) and far (36 to 108) versions, windows in three groups. I start on wishes 1, 2
+and 4 now.
