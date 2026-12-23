@@ -311,7 +311,7 @@ local function place(items, radius: number)
 			if look then
 				local glow = shared("Config/DressingConfig").Looks[item.look]
 				local lit = night and glow and glow.glow
-				local color = if lit then glow.glow elseif glow and glow.glow then glow.color else look.color
+				local color = if lit then glow.glow elseif glow and glow.glow then glow.color else item.tint or look.color
 				emitPiece(item.mesh, item.cframe, item.size, color, if lit then "Neon" else look.material.Name)
 			else
 				instancer:build(item, night)

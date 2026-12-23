@@ -56,6 +56,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Blender: civilian traffic set | dropped | done by the cloud session (`civ.py`, `big.py`); do not start on it |
 | Blender: road kit | done | 19 pieces, in the game since 2026-12-22 (`kit_road`) |
 | Blender: highway pieces (`kit_highway`), start lot buildings (`kit_spawn`) | done | in the game on the new map |
-| Blender: tunnel portal for both tubes, background buildings, far versions | todo | see from-cloud.md, "the new map can be driven" |
+| Blender: background buildings (`kit_skyline`) | done | middle versions stand in the second row |
+| Blender: tunnel portal for both tubes, one-panel sign bridge, far versions | todo | see from-cloud.md, "the new map can be driven" |
 | Import, upload (owner approval), `.rbxm` export, asset registry | todo | 64 sound files waiting in `assets/audio/` |
 | Real-car quality: models, working interiors, physics at speed, real engine sound, garage | doing | `coordination/LOCAL_DIRECTIVE.md` |

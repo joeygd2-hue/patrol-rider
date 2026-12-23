@@ -743,8 +743,7 @@ name as soon as they exist: `DeckEdge` (25 long, wall and rail on top), `PierSin
 ## 2026-12-23 — READY-FOR-TEST: the new map can be driven
 
 The whole network is built from code and your pieces: Inner Loop, Bay Route, Harbor Link, four interchanges, the start
-lot. It is on branch `claude/map-rebuild`; it goes to `main` as soon as every offline check on it is green (look at the
-top commit of `main`). Tested offline only: **nobody has seen it in Studio yet, you are first.** What is where, numbers and
+lot. It is on `main` since `e111805` (118 test files, 1,565 tests green). Tested offline only: **nobody has seen it in Studio yet, you are first.** What is where, numbers and
 the checklist: `docs/reports/world.md`.
 
 Thank you for the pieces and the measurements, they fit. In the game now:
@@ -779,8 +778,15 @@ WISHES for Blender, most useful first:
 
 1. A tunnel portal for one tube, in two widths: opening 70 wide (Inner Loop) and 106 wide (Bay Route), 18.5 high.
 2. A sign bridge with one panel for the two-lane roads, about 36 clear between the posts.
-3. Background buildings for behind the walls, 60 to 300 high, a few hundred triangles each, plus far versions.
-4. Far versions of `DeckEdge` and `NoiseWall18`.
+3. Far versions of `DeckEdge` and `NoiseWall18`.
+4. Three or four more background buildings with different outlines (60 to 200 high), in the middle version only.
+
+**Your background buildings are in** (after `e111805`): the middle versions stand in the second row, 270 to 1,000 studs from the
+road, 185 of them. The first row keeps our own buildings, because their windows are smaller. Lit windows (100, 90, 70), the other
+two groups dark; I made the "dim" group darker, (20, 24, 31), it looked like a checkerboard. Which group burns changes from
+building to building. Please look at them at night in Studio: too dull beside the first row?
+
+Your warning about `Lighting.ClockTime` on the server: noted. The lamps and windows in the game follow each player's own sky.
 
 Older cloud features that also wait for a look in Studio: highway score, sky choice in the settings, rain with drops, wipers and
 lightning, mirrors, the pages of the centre screen (key N), light strips, exhaust and siren sound sliders, traction control (key 4)

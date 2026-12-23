@@ -28,11 +28,16 @@ return function(t)
 			pack = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_road"),
 			lot = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_spawn"),
 			road = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_highway"),
+			city = env.require(SHARED .. "Vehicle/Mesh/PackLibrary").get("kit_skyline"),
 			Layout = env.require(SHARED .. "World/Map/Layout"),
 			RoadMath = env.require(SHARED .. "World/Build/RoadMath"),
 			StreetLights = env.require(SHARED .. "World/Props/StreetLights"),
 		}
 		return cache
+	end
+
+	local function infoOf(w, name: string)
+		return w.pack.byName[name] or w.road.byName[name] or w.lot.byName[name] or w.city.byName[name]
 	end
 
 	local meshes = {}
@@ -65,7 +70,7 @@ return function(t)
 		local w = world()
 		expect(w.pack).toBeTruthy()
 		for name in w.KIT.looks do
-			expect(w.pack.byName[name] or w.road.byName[name] or w.lot.byName[name]).toBeTruthy()
+			expect(infoOf(w, name)).toBeTruthy()
 			expect(w.Decor.KINDS["Kit" .. name].mesh).toBe(name)
 		end
 	end)
@@ -328,7 +333,7 @@ return function(t)
 		local worst, triangles, place = 0, 0, ""
 		local cost = {}
 		for name in w.KIT.looks do
-			cost["Kit" .. name] = (w.pack.byName[name] or w.road.byName[name] or w.lot.byName[name]).tris
+			cost["Kit" .. name] = infoOf(w, name).tris
 		end
 		for _, road in w.Layout.list do
 			for s = 0, road.length, 100 do
@@ -419,7 +424,7 @@ return function(t)
 			return found
 		end
 		settle()
-		expect(asked).toEqual({ kit_road = true, kit_highway = true, kit_spawn = true })
+		expect(asked).toEqual({ kit_road = true, kit_highway = true, kit_spawn = true, kit_skyline = true })
 		expect(names().BarrierFoot).toBeGreaterThan(5)
 		expect(names().KitBarrier).toBeNil()
 

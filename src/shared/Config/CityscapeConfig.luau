@@ -22,6 +22,8 @@ export type Kind = {
 	width: { number }, -- along the road
 	depth: { number },
 	floors: { number },
+	model: string?, -- a modelled tower (RoadKitConfig.looks, `<model>Mid`); the rest describes its stand-in
+	mast: Vector3?, -- tip of the model's mast: the red light sits there
 }
 
 local CityscapeConfig = {}
@@ -37,6 +39,29 @@ local kinds: { [string]: Kind } = {
 	shed = { width = { 160, 280 }, depth = { 90, 140 }, floors = { 2, 4 } },
 	back = { width = { 80, 130 }, depth = { 70, 90 }, floors = { 26, 48 } },
 	backLow = { width = { 90, 160 }, depth = { 50, 70 }, floors = { 10, 18 } },
+	-- the local session's towers, for the second row: their panes are too big up close
+	glassTower = {
+		width = { 88, 88 },
+		depth = { 88, 88 },
+		floors = { 35, 35 },
+		model = "TowerA",
+		mast = Vector3.new(8.4, 471, 0),
+	},
+	paleTower = {
+		width = { 76, 76 },
+		depth = { 46, 46 },
+		floors = { 28, 28 },
+		model = "TowerB",
+		mast = Vector3.new(9.9, 375, 0),
+	},
+	tierTower = {
+		width = { 90, 90 },
+		depth = { 70, 70 },
+		floors = { 24, 24 },
+		model = "TowerC",
+		mast = Vector3.new(6.7, 327, 0),
+	},
+	slab = { width = { 190, 190 }, depth = { 44, 44 }, floors = { 9, 9 }, model = "SlabA" },
 }
 CityscapeConfig.kinds = kinds
 
@@ -46,15 +71,27 @@ local CITY: { Row } = {
 		gap = { 40, 150 },
 		kinds = { office = 5, tower = 3, step = 1.5, flats = 3, carpark = 0.5, none = 3 },
 	},
-	{ setback = { 270, 420 }, gap = { 90, 280 }, kinds = { back = 4, backLow = 3, none = 3 } },
+	{
+		setback = { 270, 420 },
+		gap = { 90, 280 },
+		kinds = { back = 1.5, glassTower = 1.5, paleTower = 1, tierTower = 1.5, backLow = 2, slab = 1, none = 3 },
+	},
 }
 local TOWN: { Row } = {
 	{ setback = { 50, 170 }, gap = { 60, 220 }, kinds = { flats = 5, office = 3, carpark = 1, none = 4 } },
-	{ setback = { 320, 560 }, gap = { 180, 480 }, kinds = { backLow = 3, back = 1.5, none = 3 } },
+	{
+		setback = { 320, 560 },
+		gap = { 180, 480 },
+		kinds = { backLow = 2, slab = 1.5, back = 0.5, paleTower = 1, none = 3 },
+	},
 }
 local BAY: { Row } = {
 	{ setback = { 160, 360 }, gap = { 160, 420 }, kinds = { shed = 4, office = 1.5, none = 4 } },
-	{ setback = { 620, 1000 }, gap = { 120, 380 }, kinds = { back = 4, backLow = 2, none = 3 } },
+	{
+		setback = { 620, 1000 },
+		gap = { 120, 380 },
+		kinds = { back = 1.5, glassTower = 1, paleTower = 1, tierTower = 0.5, backLow = 1, slab = 1, none = 3 },
+	},
 }
 local PORT: { Row } = {
 	{ setback = { 90, 260 }, gap = { 90, 300 }, kinds = { shed = 6, office = 1, none = 3 } },
@@ -95,6 +132,12 @@ CityscapeConfig.port = {
 }
 
 -- Colours
+CityscapeConfig.ModelWalls = { -- over the towers' own colours
+	Color3.fromRGB(255, 255, 255),
+	Color3.fromRGB(226, 232, 242),
+	Color3.fromRGB(238, 230, 218),
+	Color3.fromRGB(204, 208, 214),
+}
 CityscapeConfig.TowerWalls = {
 	Color3.fromRGB(122, 126, 132),
 	Color3.fromRGB(148, 146, 140),

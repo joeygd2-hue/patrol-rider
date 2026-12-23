@@ -283,6 +283,8 @@ function Instancer.build(self: any, item: Item, night: boolean): Built
 		local lens = LOOKS[item.look]
 		if lens and lens.glow then
 			Instancer.applyLook(part, lens, night) -- lamp glass: dark by day
+		elseif item.tint then
+			part.Color = item.tint -- every copy of such a piece brings its own
 		end
 		part.CanCollide = item.collide == true
 		part.CanQuery = item.collide == true

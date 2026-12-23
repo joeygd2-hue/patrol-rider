@@ -177,6 +177,23 @@ local looks: { [string]: Look } = {
 		material = Enum.Material.SmoothPlastic,
 		glow = Color3.fromRGB(245, 248, 255),
 	},
+	-- window groups of the modelled towers: one group burns, two stay dark
+	--   "slabs of light behind the road" -> darken TowerLit's glow
+	TowerLit = {
+		color = Color3.fromRGB(52, 66, 84),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(100, 90, 70),
+	},
+	TowerDim = {
+		color = Color3.fromRGB(52, 66, 84),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(20, 24, 31),
+	},
+	TowerDark = {
+		color = Color3.fromRGB(52, 66, 84),
+		material = Enum.Material.SmoothPlastic,
+		glow = Color3.fromRGB(16, 19, 24),
+	},
 	WarmWindow = {
 		color = Color3.fromRGB(60, 70, 84),
 		material = Enum.Material.Glass,

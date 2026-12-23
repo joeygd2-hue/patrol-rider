@@ -1,7 +1,8 @@
 --!strict
 --[[
 	RoadKitConfig — how the modelled road furniture (packs `kit_road`, made by
-	assets/blender/roadkit/, and `kit_highway`, by assets/blender/highway/)
+	assets/blender/roadkit/, `kit_highway`, by assets/blender/highway/, and
+	`kit_skyline`, chosen parts of assets/blender/skyline/)
 	stands along the expressway, and the buildings and masts of the start lot
 	(pack `kit_spawn`, made by assets/blender/spawn/; World/Dressing/StagingYard).
 
@@ -33,7 +34,7 @@ export type Look = {
 
 local RoadKitConfig = {}
 
-RoadKitConfig.packs = { "kit_road", "kit_highway", "kit_spawn" }
+RoadKitConfig.packs = { "kit_road", "kit_highway", "kit_spawn", "kit_skyline" }
 RoadKitConfig.length = 25 -- studs a piece is long; runs are cut into whole pieces, stretched to fit
 RoadKitConfig.overlap = 0.05 -- studs each piece reaches into the next one
 
@@ -91,6 +92,19 @@ do
 			color = Color3.fromRGB(196, 216, 228),
 			shadow = false,
 			transparency = 0.6,
+		}
+	end
+end
+-- Towers of the second row: walls, and the windows in three groups (Dressing/
+-- CityKit lights one of them at night).
+for _, tower in { "TowerA", "TowerB", "TowerC", "SlabA" } do
+	looks[tower .. "Mid"] = { material = Enum.Material.SmoothPlastic, color = WHITE, shadow = false }
+	for _, group in { "A", "B", "C" } do
+		looks[tower .. "MidLens" .. group] = {
+			material = Enum.Material.SmoothPlastic,
+			color = Color3.fromRGB(52, 66, 84),
+			shadow = false,
+			reflectance = 0.25,
 		}
 	end
 end
