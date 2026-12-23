@@ -80,6 +80,8 @@ local function districts(plan: Plan)
 	end
 end
 
+local LONGEST = 6000 -- studs of road in one section
+
 type Section = {
 	u0: number,
 	u1: number,
@@ -134,6 +136,14 @@ local function sectionsOf(road: Road, way: number): { Section }
 		maybe(toU(tunnel[2]))
 	end
 	table.sort(cuts)
+	-- no lane longer than the traffic snapshots can address (TrafficCodec)
+	for index = #cuts, 2, -1 do
+		local from, length = cuts[index - 1], cuts[index] - cuts[index - 1]
+		local pieces = math.ceil(length / LONGEST)
+		for piece = pieces - 1, 1, -1 do
+			table.insert(cuts, index, from + length * piece / pieces)
+		end
+	end
 	local list: { Section } = {}
 	for index = 2, #cuts do
 		local u0, u1 = cuts[index - 1], cuts[index]
@@ -170,6 +180,15 @@ end
 -- Lane ids of one direction by section, and the extra lanes by id.
 type Built = { first: { number }, last: { number }, aux: { [string]: number } }
 
+-- Extra lanes that lead only into the start lot.
+local lotEntry: { [string]: boolean } = {}
+for _, ramp in Layout.ramps do
+	local from = ramp.from.aux
+	if from and ramp.title == YardConfig.name then
+		lotEntry[from :: string] = true
+	end
+end
+
 local function build(ctx: PlanContext.Context, road: Road, way: number): Built
 	local sections = sectionsOf(road, way)
 	local ids: { { number } } = {}
@@ -190,6 +209,7 @@ local function build(ctx: PlanContext.Context, road: Road, way: number): Built
 				roadName = road.title,
 				district = place,
 				width = road.laneWidth,
+				shoulder = road.shoulder,
 				elevated = if section.elevated then true else nil,
 				tunnel = if section.tunnel then true else nil,
 			}).id
@@ -210,7 +230,9 @@ local function build(ctx: PlanContext.Context, road: Road, way: number): Built
 				roadName = road.title,
 				district = place,
 				width = road.laneWidth,
+				shoulder = road.shoulder,
 				turn = if entry.kind == "on" then "merge" else nil,
+				private = if lotEntry[entry.id] then true else nil,
 				elevated = if section.elevated then true else nil,
 			})
 			ctx:neighbours(here[section.lanes], lane.id)
@@ -274,6 +296,7 @@ local SPOTS = {
 	{ id = "loop_north", name = "Inner Loop North", road = "inner", way = 1, u = 17000 },
 	{ id = "loop_south", name = "Inner Loop South", road = "inner", way = -1, u = 9500 },
 	{ id = "bay_east", name = "Bay Route East", road = "outer", way = 1, u = 16000 },
+	{ id = "tunnel_east", name = "Harbor Tunnel East", road = "outer", way = 1, u = 34600 },
 	{ id = "bay_straight", name = "Bay Straight", road = "outer", way = -1, u = 31800 },
 	{ id = "bay_south", name = "Bay Route South", road = "outer", way = 1, u = 50500 },
 	{ id = "bridge_west", name = "Harbor Bridge", road = "bridge", way = 1, u = 260 },
@@ -315,7 +338,9 @@ function MapPlan.generate(seed: number): Plan
 			roadName = ramp.title,
 			district = if ramp.title == YardConfig.name then YardConfig.name else ctx:districtAt(middle),
 			width = WorldConfig.LaneWidth,
+			shoulder = Layout.RAMP_RIGHT - WorldConfig.LaneWidth / 2,
 			elevated = if middle.Y > WorldConfig.Expressway.elevatedFrom then true else nil,
+			private = if ramp.title == YardConfig.name then true else nil,
 		})
 		rampLane[ramp.name] = lane.id
 		ctx:addRoad({

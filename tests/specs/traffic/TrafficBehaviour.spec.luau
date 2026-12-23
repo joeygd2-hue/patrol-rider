@@ -44,10 +44,10 @@ return function(t)
 		return time
 	end
 
-	-- Beltway lanes of one section, left (1) to right (4).
-	local function beltway()
+	-- Lanes of a stretch of the Bay Route, left (1) to right (3).
+	local function highway()
 		local graph = WorldData.get().graph
-		return graph, { 18, 19, 20, 21 }
+		return graph, t.load("specs/map/support/Stretch").find(graph, { lanes = 3, length = 4000, exit = false })
 	end
 
 	t.describe("signals", function()
@@ -179,7 +179,7 @@ return function(t)
 
 	t.describe("emergency vehicles", function()
 		t.it("highway: cars ahead of a Code 3 unit move right and slow, then resume", function()
-			local graph, section = beltway()
+			local graph, section = highway()
 			local model = TrafficModel.new(graph, { seed = 6 })
 			local slots = {}
 			for index, laneId in { section[1], section[2], section[1] } do
@@ -225,10 +225,18 @@ return function(t)
 		end)
 
 		t.it("street: a car pulls to the kerb and stops for Code 3, ignores Code 0", function()
-			local graph = WorldData.get().graph
+			-- the ring's outer lane as a city street (the map has none)
+			local plan = FixturePlans.ring({ width = 3000, height = 1200 })
+			for _, lane in plan.lanes do
+				lane.class = "Street"
+				lane.control = nil
+				lane.signalId = nil
+				lane.signalGroup = nil
+			end
+			local graph = RoadGraph.new(plan)
 			local streetLane = nil
 			for id, lane in graph.plan.lanes do
-				if lane.class == "Street" and not lane.connector and lane.right == nil and graph:length(id) > 600 then
+				if not lane.connector and lane.right == nil and graph:length(id) > 600 then
 					streetLane = id
 					break
 				end
@@ -266,7 +274,7 @@ return function(t)
 
 	t.describe("pull-over, overrides, crashes", function()
 		t.it("pulls over to the highway shoulder with indicator then hazards, and rejoins on release", function()
-			local graph, section = beltway()
+			local graph, section = highway()
 			local model = TrafficModel.new(graph, { seed = 8 })
 			local slot = model.add({ laneId = section[2], s = 200, personality = "normal", speed = 100 })
 			model.pullOver(slot)
@@ -387,12 +395,12 @@ return function(t)
 	end)
 
 	t.describe("fleeing and lane-change safety", function()
-		t.it("a fleeing car threads through Beltway traffic without overlaps, and nearby cars brake", function()
-			local graph, section = beltway()
+		t.it("a fleeing car threads through highway traffic without overlaps, and nearby cars brake", function()
+			local graph, section = highway()
 			local model = TrafficModel.new(graph, { seed = 14 })
 			for k = 0, 23 do
 				-- staggered: one car every 230 studs per lane, lanes offset (no artificial wall)
-				model.add({ laneId = section[1 + (k % 4)], s = 300 + k * 57 })
+				model.add({ laneId = section[1 + (k % 3)], s = 300 + k * 57 })
 			end
 			local suspect = model.add({ laneId = section[2], s = 60, personality = "aggressive", speed = 120 })
 			model.setOverride(suspect, { maxSpeed = 260, aggression = 1, routeBias = "highway" })
@@ -444,7 +452,7 @@ return function(t)
 		end)
 
 		t.it("two cars merging into one lane from both sides keep apart", function()
-			local graph, section = beltway()
+			local graph, section = highway()
 			local model = TrafficModel.new(graph, { seed = 1 })
 			local LaneChange = env.require("ReplicatedStorage/Shared/Traffic/TrafficLaneChange")
 			-- the faster car behind has just started to move right into lane 2 ...

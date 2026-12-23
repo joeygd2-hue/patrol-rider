@@ -97,13 +97,14 @@ return function(t)
 		local gui = ui.gui("Minimap")
 		local CFrame, V3 = ui.env.roblox.CFrame, ui.env.roblox.Vector3
 		local model = ui.scene.model
-		model:PivotTo(CFrame.lookAt(V3.new(1000, 3, 500), V3.new(2000, 3, 500))) -- facing east
+		-- on the bay straight, facing east
+		model:PivotTo(CFrame.lookAt(V3.new(6800, 34, 4400), V3.new(7800, 34, 4400)))
 		ui.env.advance(1 / 60, 1)
 		local pivot = ui.find(gui, "Pivot")
 		expect(pivot.Rotation).toBeNear(-90, 1e-3)
 		local map = ui.find(gui, "Map")
-		expect(map.Position.X.Offset).toBeNear(-1000 * Minimap.SCALE, 0.01)
-		expect(map.Position.Y.Offset).toBeNear(-500 * Minimap.SCALE, 0.01)
+		expect(map.Position.X.Offset).toBeNear(-6800 * Minimap.SCALE, 0.01)
+		expect(map.Position.Y.Offset).toBeNear(-4400 * Minimap.SCALE, 0.01)
 		local slow = Minimap.getZoom()
 		local state = ui.controller("VehicleController").getState()
 		state.speed = 300

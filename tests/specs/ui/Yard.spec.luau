@@ -1,9 +1,18 @@
--- The yard's leaderboards and the areas that start a mode, as the player's
+-- Leaderboard panels and the areas that open a page or start a mode, as the player's
 -- client runs them. (Where they stand: world/Staging.spec.)
 
 return function(t)
 	local expect = t.expect
 	local UiEnv = t.load("specs/ui/support/UiEnv")
+
+	-- any panel with the board tag works; the lot itself has none now
+	local BOARD_SIZE = t.newEnv({ side = "client" }).roblox.Vector3.new(29, 16.5, 0.7)
+	local BOARDS = {
+		{ board = "highway_combo", title = "TOP COMBOS", unit = "PASSES" },
+		{ board = "highway", title = "BEST RUNS", unit = "POINTS" },
+		{ board = "rank", title = "TOP OFFICERS", unit = "ARRESTS" },
+		{ board = "timeattack.loop_sprint", title = "FASTEST LAPS", unit = "TIME" },
+	}
 
 	local function setup(answers: { [string]: any }?)
 		local ui = UiEnv.new(t, { drive = "sentinel", controllers = {} })
@@ -28,8 +37,8 @@ return function(t)
 			table.insert(parts, p)
 			return p
 		end
-		for index, spot in Yard.boards.list do
-			part(Yard.boards.tag, V.new(index * 40, 14, -60), Yard.boards.size, {
+		for index, spot in BOARDS do
+			part(Yard.boards.tag, V.new(index * 40, 14, -60), BOARD_SIZE, {
 				Board = spot.board,
 				Title = spot.title,
 				Unit = spot.unit,
@@ -55,7 +64,7 @@ return function(t)
 				{ rank = 1, userId = 11, name = "Ace", value = 88 },
 				{ rank = 2, userId = 900, name = "Officer", value = 41 },
 			},
-			["timeattack.beltway_sprint"] = { { rank = 1, userId = 11, name = "Ace", value = 62.34 } },
+			["timeattack.loop_sprint"] = { { rank = 1, userId = 11, name = "Ace", value = 62.34 } },
 			highway = {},
 		})
 		local Yard = ui.controller("YardController")
@@ -76,7 +85,7 @@ return function(t)
 		expect(ui.find(parts[3], "Note").Text).toContain("NOT AVAILABLE") -- the read failed
 		expect(ui.find(parts[4], "Root").Row1.Value.Text).toBe("1:02.3")
 		-- everything fits: ten rows, title and own line inside the panel
-		local height = ui.module("Config/YardConfig").boards.size.Y * ui.module("UI/YardBoards").PIXELS_PER_STUD
+		local height = BOARD_SIZE.Y * ui.module("UI/YardBoards").PIXELS_PER_STUD
 		local last = combos.Row10
 		expect(last.Position.Y.Offset + last.Size.Y.Offset).toBeLessThan(height - 26 - 28)
 		-- far away nothing is read again

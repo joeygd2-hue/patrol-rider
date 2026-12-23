@@ -5,7 +5,7 @@
 	built only from parts, neon, lights and beams.
 
 	A recipe fills a Pieces collector in the landmark's frame (origin on the
-	ground at the centre; local -Z faces the Beltway) and returns its
+	ground at the centre; local -Z faces the road) and returns its
 	animation groups. `P.near = true` marks detail pieces (built only within
 	DressingConfig.landmarkNear); the rest is the silhouette seen from afar.
 ]]
@@ -36,7 +36,7 @@ local function point(frame: CFrame, x: number, y: number, z: number): Vector3
 end
 
 -- Meridian Arena: a stadium bowl with an LED ribbon, floodlight masts, a
--- name board facing the Beltway and two sky searchlights at night.
+-- name board facing the road and two sky searchlights at night.
 Recipes.arena = {
 	half = Vector2.new(205, 205),
 	build = function(P: Collector, frame: CFrame, scale: number): { Anim }
@@ -72,7 +72,7 @@ Recipes.arena = {
 				item.light = "StadiumFlood"
 			end
 		end
-		-- name board on the Beltway side
+		-- name board on the road side
 		local board = P:box("Panel", frame * CFrame.new(0, H * 0.6, -(R + 4)), Vector3.new(76 * scale, 15 * scale, 1.2))
 		board.gui = {
 			face = Enum.NormalId.Front,
@@ -191,7 +191,7 @@ Recipes.tower = {
 	end,
 }
 
--- Windward Ridge: a row of turbines facing the Beltway, rotors turning,
+-- Windward Ridge: a row of turbines facing the road, rotors turning,
 -- synchronised red tip beacons.
 Recipes.windfarm = {
 	half = Vector2.new(830, 90),

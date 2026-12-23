@@ -81,6 +81,12 @@ local KINDS: { [string]: Kind } = {
 		colors = { C.Marking, C.Yellow },
 		tag = WorldConfig.Tags.RoadMarking,
 	},
+	PaintRamp = { -- the same on ramps: many short pieces, so only near by
+		material = Enum.Material.SmoothPlastic,
+		colors = { C.Marking, C.Yellow },
+		tag = WorldConfig.Tags.RoadMarking,
+		near = true,
+	},
 	PaintDash = {
 		material = Enum.Material.SmoothPlastic,
 		colors = { C.Marking },
@@ -97,7 +103,7 @@ local KINDS: { [string]: Kind } = {
 		values = { "amber" },
 		near = true,
 	},
-	WallRail = { material = Enum.Material.Metal, colors = { F.railColor }, blocks = true },
+	WallRail = { material = Enum.Material.Metal, colors = { F.railColor }, near = true, blocks = true },
 	BarrierFoot = { material = Enum.Material.Concrete, colors = { X.wallColor }, blocks = true },
 	TunnelDash = { material = Enum.Material.Neon, colors = { WorldConfig.Tunnel.lampColor } },
 	CatsEye = {
@@ -134,7 +140,7 @@ end
 -- Generators run by Decor.build, in order: each calls emit for its items.
 local generators: { (Plan, Emit) -> () } = { RoadPaint.decor, RoadKit.decor }
 
--- Adds a generator (e.g. vegetation) to Decor.build. Call at require time of
+-- Adds a generator to Decor.build. Call at require time of
 -- the generator's owner, before Decor.build.
 function Decor.addGenerator(generator: (Plan, Emit) -> ())
 	table.insert(generators, generator)

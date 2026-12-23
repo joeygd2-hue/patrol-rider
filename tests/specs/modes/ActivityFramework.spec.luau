@@ -169,7 +169,7 @@ return function(t)
 			expect(log[1]).toBe("begin")
 			-- deployed at the variant's spawn
 			local WorldService = world.service("WorldService")
-			local spawn = WorldService.getSpawn("beltway_north").cframe.Position
+			local spawn = WorldService.getSpawn("bay_straight").cframe.Position
 			expect((world.root(player).CFrame.Position - spawn).Magnitude).toBeLessThan(10)
 			expect(world.service("DispatchService").getStatus(player)).toBe("Available") -- enforcement keeps dispatch
 			expect(world.env.errors()).toEqual({})

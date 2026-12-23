@@ -259,32 +259,32 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 	}
 end
 
--- One district: a wash tinted by kind under the roads and its name above
--- them (min / max in map pixels).
-function MapViews.district(view: View, name: string, kind: string, x0: number, y0: number, x1: number, y1: number)
-	local tint = MAP.District[kind] or Color.Outline
-	local wash = make("Frame", {
-		Name = "District_" .. name,
-		BackgroundColor3 = tint,
-		BackgroundTransparency = MAP.DistrictTransparency,
+-- One strip of the harbour or the bay, canvas pixels.
+function MapViews.water(view: View, x0: number, y0: number, x1: number, y1: number)
+	make("Frame", {
+		Name = "Water",
+		BackgroundColor3 = MAP.Water,
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(x0, y0),
 		Size = UDim2.fromOffset(x1 - x0, y1 - y0),
 		Parent = view.districts,
 	})
-	Components.stroke(wash, tint, 0.7, 1)
+end
+
+-- The name of a stretch of road, above the road at x, y (canvas pixels).
+function MapViews.place(view: View, name: string, x: number, y: number)
 	local label = Components.label({
 		Name = "Label_" .. name,
 		Text = string.upper(name),
 		FontFace = Theme.Font.HeadingHeavy,
-		TextSize = 18,
+		TextSize = 16,
 		TextColor3 = Color.Text,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		BackgroundColor3 = MAP.Base,
 		BackgroundTransparency = 0.25,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset((x0 + x1) / 2, (y0 + y1) / 2),
-		Size = UDim2.fromOffset(0, 24),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(x, y - 8),
+		Size = UDim2.fromOffset(0, 22),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Parent = view.labels,
 	})

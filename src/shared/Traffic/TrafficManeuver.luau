@@ -76,7 +76,7 @@ local function exitAhead(M: any, i: number): (number?, number)
 		cuts = 2
 		right = lanes[right].right
 	end
-	if right and info.exitLane[right] then
+	if right and info.exitLane[right] and not lanes[right].private then
 		-- beside the exit lane already
 		return M.len[right] - M.graph:mapToNeighbour(laneId, s, right) - CONFIG.ExitReach, cuts
 	end

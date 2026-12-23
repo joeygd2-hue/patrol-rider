@@ -3,7 +3,7 @@
 	TutorialScript — the guided first shift as a pure state machine
 	(GAME_DESIGN §1 pillar 2: in a pursuit within 60 seconds of a first join).
 
-		drive    reach the marker on the Beltway
+		drive    reach the marker on the Bay Route
 		lights   light stage >= 2 (Code 2 / Code 3)       -> a speeder is placed ahead
 		radar    a SERVER-verified radar lock on the speeder -> the scripted stop is set up
 		stop     the stop is initiated (auto when close behind with lights, or the button)
@@ -30,7 +30,7 @@ export type StepText = { title: string, body: string, hint: string, action: stri
 TutorialScript.TEXT = {
 	drive = {
 		title = "Drive to the marker",
-		body = "Pull out onto the Beltway and drive through the blue gate.",
+		body = "Leave the lot, join the Bay Route and drive through the blue gate.",
 		hint = "Throttle with W / RT or the right pedal; steer with A D / the left stick / the steering pad.",
 		action = nil,
 	},

@@ -29,7 +29,7 @@ export type ZoneSpot = {
 }
 
 local YardConfig = {
-	name = "MHP Motor Pool",
+	name = "Patrol Yard",
 	tag = "StartArea", -- on the lot: the client knows the place has streamed in
 	width = 660,
 	depth = 330,

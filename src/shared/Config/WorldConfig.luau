@@ -8,15 +8,12 @@
 	`RoadY` (+ highway elevation profile).
 ]]
 
-local Units = require(script.Parent.Parent.Core.Units)
-
 local WorldConfig = {}
 
 -- The motor pool yard where every player starts (own file: it is long).
 WorldConfig.Staging = require(script.Parent.YardConfig)
 
 WorldConfig.LaneWidth = 14
-WorldConfig.RoadY = 1 -- road surface height on flat ground
 WorldConfig.Bounds = { minX = -13600, maxX = 13400, minZ = -18000, maxZ = 17600 }
 
 -- The expressway network (World/Map; its shape comes from tools/map). Built by
@@ -57,90 +54,6 @@ WorldConfig.Expressway = {
 		color = Color3.fromRGB(196, 200, 204),
 		cableColor = Color3.fromRGB(170, 174, 178),
 	},
-}
-
-WorldConfig.Speeds = {
-	HighwayStraight = Units.fromMph(75),
-	HighwayCurve = Units.fromMph(70),
-	HighwayTunnel = Units.fromMph(65),
-	Aux = Units.fromMph(55),
-	Ramp = Units.fromMph(45),
-	RestArea = Units.fromMph(25),
-	Arterial = Units.fromMph(35),
-	Downtown = Units.fromMph(30),
-	Street = Units.fromMph(30),
-	Residential = Units.fromMph(25),
-	TurnConnector = Units.fromMph(18),
-	TestTrack = Units.fromMph(150),
-}
-
--- The Meridian Beltway: a rounded rectangle driven clockwise (east along the
--- north side) by the inner carriageway and counter-clockwise by the outer.
-WorldConfig.Highway = {
-	name = "Meridian Beltway",
-	halfX = 6400,
-	halfZ = 4800,
-	-- Cars hold a corner up to about sqrt(98 x radius) studs/s (2.8 real g):
-	-- 2,000 studs = 274 mph on the inner carriageway. The straights must keep
-	-- every interchange lane (1,300 studs each way) and bridge ramp; moving a
-	-- corner moves every `s` below and in CorridorConfig.
-	cornerRadius = { ne = 2200, se = 2000, sw = 2100, nw = 2000 },
-	lanes = 4,
-	-- Measured by the local session in the owner's recording and tuned in the
-	-- engine (2026-12-22): 12 studs = 3.4 m. Real motorway lanes are 11.6 to
-	-- 13. City streets keep `WorldConfig.LaneWidth`.
-	laneWidth = 12,
-	medianHalf = 6, -- loop centre line to the inside edge of lane 1
-	shoulder = 8, -- right shoulder
-	curveStep = 30, -- lane sampling on curves
-	elevationStep = 20, -- lane sampling where the profile changes: 60 gave a 1.5 % kink at each piece, felt above 150 mph
-	straightStep = 240, -- lane sampling on flat straights
-	-- Interchange cross roads leave the loop at the clockwise distance `s`.
-	-- Terminals sit `terminalOffset` inside and outside the loop centre line.
-	terminalOffset = 520,
-	overpassHeight = 22,
-	offAux = { 1300, 950 }, -- deceleration lane from s - 1300 to s - 950
-	onAux = { 950, 1300 }, -- acceleration lane from s + 950 to s + 1300
-	auxTaper = 150,
-	mergeTaper = 200,
-	-- `side` names the straight; `at` is the x (north/south) or z (east/west)
-	-- coordinate where the cross road meets the loop.
-	interchanges = {
-		{ exit = 1, name = "Meridian Avenue", side = "north", at = -600 },
-		{ exit = 2, name = "Lakeshore Avenue", side = "north", at = 2800 },
-		{ exit = 3, name = "Central Boulevard", side = "east", at = 0 },
-		{ exit = 4, name = "Lakeshore Avenue", side = "south", at = 2800 },
-		{ exit = 5, name = "Meridian Avenue", side = "south", at = -600 },
-		{ exit = 6, name = "Central Boulevard", side = "west", at = 0 },
-	},
-	-- Elevation features along s: plateaus (bridges) and cosine crests.
-	bridges = {
-		{ name = "Meridian River Bridge", s = 1200, plateau = 300, ramp = 700, height = 24 },
-		{ name = "Harbor Bridge", s = 28197, plateau = 300, ramp = 700, height = 24 },
-	},
-	crests = {
-		{ s = 12696, halfWidth = 640, height = 7.5 },
-		{ s = 16706, halfWidth = 740, height = 9 },
-	},
-	tunnels = {
-		{ name = "Eastridge Tunnel", s0 = 9828, s1 = 10828 },
-		{ name = "Hollow Hill Tunnel", s0 = 18527, s1 = 19527 },
-	},
-	-- Rest areas: `carriageway` "cw" (inner side) or "ccw" (outer side); `u` is
-	-- the start of the deceleration lane in that carriageway's own distance.
-	restStops = {
-		{ name = "Northwest Rest Area", carriageway = "cw", u = 37885 },
-		{ name = "Southwest Rest Area", carriageway = "ccw", u = 8552 },
-	},
-	restOffset = 200, -- rest-area lane offset from the loop centre line
-	restLength = 2800, -- total length along the highway, aux lanes included
-}
-
-WorldConfig.River = {
-	name = "Meridian River",
-	x = -3200,
-	halfWidth = 150,
-	waterY = -5,
 }
 
 -- CollectionService tags owned by the world (the shared ones live in
@@ -337,20 +250,14 @@ WorldConfig.Furniture = {
 }
 
 -- Tunnels (graphics note 14, owner's second recording at 2:12): one closed tube
--- per carriageway, dark green ribbed walls on both sides, a nearly black
--- ceiling and a dashed line of cream lamps along the top of each wall; lamps every `lampSpacing` (every
--- `rampSpacing` in the `rampLength` entrance zones), a PointLight on every
--- `lightEvery`-th lamp (`rampLightEvery`-th in the ramps); the client enables
--- only the `maxLights` nearest within `lightDistance` (`lowMaxLights` on
--- graphicsLow) and lifts exposure by `exposureBoost` inside (blend seconds).
+-- per direction, dark green ribbed walls on both sides, a nearly black ceiling
+-- and a dashed line of cream lamps along the top of each wall. A light hangs
+-- every Expressway.tunnelLight studs; the client enables only the `maxLights`
+-- nearest within `lightDistance` (`lowMaxLights` on graphicsLow) and lifts
+-- exposure by `exposureBoost` inside (blend seconds).
 WorldConfig.Tunnel = {
-	lampSpacing = 9,
-	lampLength = 6,
-	rampLength = 50,
-	rampSpacing = 6,
-	rampLampLength = 4.5,
-	lightEvery = 2, -- 18 studs; at 36 the walls went black in between (engine-tested)
-	rampLightEvery = 2,
+	lampSpacing = 20, -- the dashes of the lamp lines
+	lampLength = 13,
 	lampColor = Color3.fromRGB(255, 232, 196),
 	-- Engine-tested on the local session's test road: the light hangs off the
 	-- wall; right on the lens it only lit the ceiling.
@@ -369,7 +276,7 @@ WorldConfig.Tunnel = {
 	ceilingColor = Color3.fromRGB(26, 25, 24),
 	innerWall = 3.5, -- face of the inner wall, studs from the lane 1 edge line
 	ribColor = Color3.fromRGB(34, 124, 106),
-	ribEvery = 2.2, -- client decor: long ribs up both walls
+	ribEvery = 4.8, -- client decor: long ribs up both walls
 	ribSize = Vector2.new(0.3, 0.55), -- depth, height
 	maxLights = 40,
 	lowMaxLights = 10,
@@ -378,18 +285,6 @@ WorldConfig.Tunnel = {
 	exposureBlend = 1.5,
 }
 
--- Bridges: fascia band under the deck edge, hammerhead caps on river piers,
--- one landmark steel arch over the median of each river crossing with
--- hangers and night up-lights; Terrain water colours by daylight.
-WorldConfig.Bridge = {
-	fasciaColor = Color3.fromRGB(150, 150, 146),
-	fasciaHeight = 3,
-	capSize = Vector3.new(24, 3, 6),
-	archHeight = 60,
-	archSegments = 14,
-	hangerEvery = 20,
-	archColors = { Color3.fromRGB(60, 110, 170), Color3.fromRGB(200, 80, 40) },
-}
 WorldConfig.Water = {
 	night = Color3.fromRGB(26, 52, 64),
 	day = Color3.fromRGB(40, 78, 102),
@@ -446,19 +341,6 @@ WorldConfig.Vegetation = {
 	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
 }
 
--- Persistent skyline (notes 13, 27): the `towers` tallest towers' massing,
--- port cranes and `hills` low hills at the map edge, always streamed in.
-WorldConfig.Skyline = {
-	maxParts = 300,
-	towers = 60,
-	towerColor = Color3.fromRGB(70, 78, 90),
-	craneColor = Color3.fromRGB(200, 112, 44),
-	hills = 16,
-	hillRadius = { 300, 480 },
-	hillRise = 0.28, -- visible cap = rise x radius
-	hillColor = Color3.fromRGB(58, 72, 60),
-}
-
 -- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
 -- generated from the plan on each client and built only in `cellSize` cells
 -- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
@@ -490,9 +372,6 @@ local lamps: { [string]: LampLook } = {
 	Green = { on = Color3.fromRGB(50, 255, 120), off = Color3.fromRGB(16, 64, 34) },
 }
 WorldConfig.SignalLamps = lamps
-
--- Fixed-time signal timing (seconds).
-WorldConfig.Signal = { green = 18, yellow = 3.5, allRed = 1.5 }
 
 -- Builder.
 WorldConfig.Build = {
@@ -777,23 +656,6 @@ WorldConfig.RoadGrain = {
 	wetSpeckle = 0.85, -- light speckle layer transparency on a wet road
 }
 
--- Roadside rhythm (owner target 5: a tree, post, barrier panel or structure
--- passes the camera at least once a second at highway speed, 75 mph = 120
--- studs/s). Reference recipe: dark green anti-glare panels on top of the
--- concrete median wall, and posts on the noise walls. Client decor (near
--- layer). rhythm too busy / strobing -> raise `glareEvery`; median looks bare
--- -> lower it; panels float above the wall -> check Furniture.barrierHeight.
-WorldConfig.Roadside = {
-	-- (blocks: only where the modelled screens are not available)
-	glareEvery = 9, -- studs between median glare-screen panels
-	glareSize = Vector3.new(1.7, 2.2, 0.22), -- width, height, thickness
-	glareYaw = 35, -- degrees the panel is turned from the road axis
-	glareColor = Color3.fromRGB(38, 70, 48),
-	noiseWallPostEvery = 20, -- studs between noise-wall posts (urban stretches)
-	noiseWallPostSize = Vector3.new(0.7, 0, 0.7), -- height = wall height + 0.6
-	noiseWallPostColor = Color3.fromRGB(62, 68, 66),
-}
-
 -- Rain where the light is (Studio 2026-12-22 shot 04: rain could not be
 -- seen from the chase camera at night). The engine's lighting of particles
 -- is not relied on: self-lit streak emitters (LightInfluence 0, Brightness)
@@ -1024,17 +886,6 @@ WorldConfig.Facades = {
 	nightBrightness = 2,
 }
 
--- Houses (first-run problem 3): plaster body, a gable roof of two wedges
--- pitched `roofPitch` along the longer side with `overhang`, an optional
--- front window panel (BuildingWindow subset at night, grid overlay near).
---   * roofs too tall / steep -> lower `roofPitch`;  too flat -> raise it
-WorldConfig.Houses = {
-	roofPitch = math.rad(30),
-	overhang = 2,
-	windowChance = 0.6,
-	windowHeight = 5,
-}
-
 -- Meridian Highway Patrol headquarters hub (target 9; owner-recording notes
 -- "structure worth matching" 4). The hub straddles Meridian Avenue just south
 -- of Exit 1: the main building (west block) and the Fleet Bay (east block)
@@ -1092,150 +943,6 @@ WorldConfig.Hub = {
 		ringColor = Color3.fromRGB(60, 220, 255),
 		wall = Color3.fromRGB(44, 48, 56),
 		floorColor = Color3.fromRGB(62, 64, 70),
-	},
-}
-
--- Tunnel earth cover and portals (first-run problem 6). Each tunnel run gets
--- a Terrain mound: a cap `capHeight` above the road over the whole bore plus
--- `sideWidth` beyond the outer wall, falling to the ground over `slopeRun`;
--- at each portal the side mass steps down along the road over `portalRun`
--- behind wing walls. Portals: a concrete headwall over the bore with a name
--- plate, wing walls flaring out at `wingAngle`. Terrain stays `clearance`
--- studs away from every lane corridor that is not inside the tunnel.
--- Terrain is the costly part of the server boot (~2.4 us a voxel, B-013):
--- these sizes give ~560k voxels (was ~1.05M with 56 / 60 / 170).
---   * hill looks like a lump      -> raise `slopeRun` (gentler; more voxels)
---   * hill too low over the bore  -> raise `capHeight`
---   * portals look thin           -> raise `headwallHeight` / `headwallDepth`
---   * world ready too late        -> lower `sideWidth` / `slopeRun` / `capHeight`
-WorldConfig.TunnelCover = {
-	capHeight = 50,
-	sideWidth = 36,
-	slopeRun = 100,
-	portalRun = 120,
-	clearance = 10,
-	material = Enum.Material.Grass,
-	rockMaterial = Enum.Material.Rock,
-	headwallHeight = 34, -- road to headwall top
-	headwallDepth = 4,
-	wingLength = 60,
-	wingAngle = math.rad(30),
-	color = Color3.fromRGB(150, 148, 142),
-	plateColor = Color3.fromRGB(28, 34, 40),
-}
-
--- Map edge (first-run problem 1): a flat ground skirt `skirt` studs beyond
--- the plan bounds on every side (river channel kept open), a ring of
--- `hills` broad hills centred `hillDistance` beyond the bounds and a second
--- lower ring further out, all in the persistent Horizon model.
---   * edge still visible from the Beltway -> raise `skirt`
---   * horizon flat                        -> raise `hillRise` / `hills`
---   * hills look like balls               -> lower `hillRise`
-WorldConfig.Horizon = {
-	-- Terrain water over the river bed beyond the bounds (studs; one voxel
-	-- layer). Bed showing through -> raise (more boot voxels).
-	waterDepth = 4,
-	skirt = 4000,
-	tile = 2000,
-	hills = 44,
-	hillDistance = { 900, 2600 },
-	hillRadius = { 600, 1000 },
-	hillRise = 0.22,
-	farHills = 28,
-	farDistance = 3600,
-	farRadius = 1000,
-	farRise = 0.3,
-	color = Color3.fromRGB(70, 96, 56),
-	farColor = Color3.fromRGB(58, 74, 62),
-	maxParts = 220,
-}
-
--- Street fronts the player sees first (owner, studio view 2026-12-22: "long
--- blank stucco walls with one blue stripe on both sides of Patrol Drive").
--- Commercial and civic blocks within `radius` of the headquarters deploy
--- spawn, or within `reach` (beyond half the block) of a street in `streets`,
--- get storefront rows / civic complexes (World/Build/Frontage); the others
--- keep the cheaper look (shopfront + window grid on the street face).
---   too few detailed blocks around the hub -> raise radius / reach
---   world over the part budget              -> lower radius, or drop a street
---   storefronts too wide / too narrow       -> storefrontWidth (2-4 per row)
---   skyline of the row too even             -> widen upperFloors
---   rows too flat along the pavement        -> raise setback
---   shop windows too bright at night        -> NightLooks.facadeWarm night
-WorldConfig.Frontage = {
-	radius = 1300,
-	streets = { "Patrol Drive", "Meridian Avenue" },
-	reach = 150,
-	storefrontWidth = 40,
-	groundFloor = 14, -- shop storey height
-	parapet = 2, -- above the top floor (Facades.topMargin)
-	upperFloors = { 0, 2 }, -- extra 12-stud floors per storefront
-	setback = 8, -- most a storefront steps back from the building line
-	setbackChance = 0.35,
-	shopfrontHeight = 9,
-	doorWidth = 5,
-	signHeight = 2.8,
-	cornice = 1.2,
-	shopLook = "facadeWarm", -- lit shop windows at night (CatsEye night look)
-	upperStyle = "house", -- flats over the shops (Facades style)
-	civicPodium = 16,
-	civicInset = 8, -- main mass set back from the podium front and sides
-	civicCanopy = 6, -- entrance canopy depth (reaches the block edge)
-	civicPenthouseFrom = 44, -- blocks at least this tall get a set-back top storey
-	civicLook = "facadeWhite",
-	civicStyles = { "ribbon", "office" },
-	signInk = {
-		Color3.fromRGB(250, 236, 200),
-		Color3.fromRGB(255, 196, 90),
-		Color3.fromRGB(120, 220, 255),
-		Color3.fromRGB(255, 120, 110),
-		Color3.fromRGB(150, 240, 150),
-	},
-	shopColors = {
-		{ color = Color3.fromRGB(150, 82, 64), material = Enum.Material.Brick },
-		{ color = Color3.fromRGB(120, 70, 58), material = Enum.Material.Brick },
-		{ color = Color3.fromRGB(196, 184, 160), material = Enum.Material.Plaster },
-		{ color = Color3.fromRGB(170, 176, 180), material = Enum.Material.Concrete },
-		{ color = Color3.fromRGB(206, 178, 140), material = Enum.Material.Sandstone },
-		{ color = Color3.fromRGB(96, 110, 120), material = Enum.Material.Concrete },
-	} :: { { color: Color3, material: Enum.Material } },
-	shopNames = {
-		"DONUTS",
-		"AUTO PARTS",
-		"LAUNDROMAT",
-		"PHARMACY",
-		"HARDWARE",
-		"DINER",
-		"PIZZA",
-		"BARBER",
-		"TACOS",
-		"COFFEE",
-		"BAIL BONDS",
-		"PAWN SHOP",
-		"INSURANCE",
-		"TIRES",
-		"BOOKS",
-		"FLOWERS",
-		"GYM",
-		"BAKERY",
-		"DRY CLEANING",
-		"ELECTRONICS",
-		"SUBS",
-		"VIDEO GAMES",
-	},
-	civicNames = {
-		"COUNTY COURTHOUSE",
-		"PUBLIC LIBRARY",
-		"CITY CLERK",
-		"MOTOR VEHICLES",
-		"WATER & POWER",
-		"PUBLIC WORKS",
-		"RECORDS OFFICE",
-		"TRANSIT AUTHORITY",
-		"POST OFFICE",
-		"COMMUNITY CENTER",
-		"TAX OFFICE",
-		"HALL OF JUSTICE",
 	},
 }
 

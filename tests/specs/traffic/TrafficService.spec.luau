@@ -36,14 +36,15 @@ return function(t)
 		TrafficService:Init()
 	end
 
+	-- 1: the wide bay straight; 2 and 3: far from it and from each other
 	local function highwaySpawn(index: number?): any
-		local found = {}
+		local id = ({ "bay_straight", "loop_north", "bay_south" })[index or 1]
 		for _, spawn in WorldData.get().plan.spawns do
-			if spawn.kind == "Highway" then
-				table.insert(found, spawn)
+			if spawn.id == id then
+				return spawn
 			end
 		end
-		return found[index or 1]
+		return nil
 	end
 
 	local function place(player, cframe, velocity)
@@ -219,6 +220,7 @@ return function(t)
 			setup()
 			TrafficConfig.Service.MaxCars = 120
 			TrafficConfig.Service.TargetPerPlayer = 120
+			TrafficConfig.Service.RelevanceRadius = 2400
 			local a = env.addPlayer("A", 51)
 			place(a, highwaySpawn(1).cframe)
 			steps(400)

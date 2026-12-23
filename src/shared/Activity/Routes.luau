@@ -8,10 +8,10 @@
 	A route starts at its variant's spawn (on the road, facing travel) and
 	walks the lane graph with a chooser for the variant's `walk`:
 
-		beltway   stay on the Meridian Beltway carriageway for `length` studs
-		tunnel    the Beltway, extended until a tunnel has been passed
+		road      stay on the road it starts on for `length` studs
+		tunnel    the same, extended until a tunnel has been passed
 		targets   shortest lane routes through the variant's `targets` in turn
-		          (off the Beltway down a ramp into the city; through Downtown)
+		          (over the interchanges from one road to another)
 
 	Gates are spaced evenly along the walked distance; the last is the finish.
 
@@ -32,17 +32,16 @@ export type Route = {
 
 local Routes = {}
 
-local BELTWAY = "Meridian Beltway"
 local MAX_STEPS = 400
 
 local cache: { [string]: Route } = {}
 
--- Beltway walks: at every split stay on the Beltway carriageway.
-local function beltwayChooser(graph: any): (from: any, options: { number }) -> number
+-- At every split stay on the road called `name`.
+local function roadChooser(graph: any, name: string): (from: any, options: { number }) -> number
 	return function(_from: any, options: { number }): number
 		for _, option in options do
 			local lane = graph:lane(option)
-			if lane.roadName == BELTWAY and lane.class == "Highway" then
+			if lane.roadName == name and lane.class == "Highway" then
 				return option
 			end
 		end
@@ -122,7 +121,7 @@ function Routes.build(graph: any, plan: any, variant: Activities.VariantDef, sta
 			end
 		end
 	else
-		local choose = beltwayChooser(graph)
+		local choose = roadChooser(graph, graph:lane(laneId).roadName)
 		local tunnelExitAt: number? = nil
 		local function done(): boolean
 			if spec.walk == "tunnel" then

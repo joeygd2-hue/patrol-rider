@@ -267,10 +267,11 @@ local function findSpawn(near: Vector3?, minDistance: number, maxDistance: numbe
 			local clearance = if attempt > 40 then 25 else SERVICE.SpawnClearance
 			local laneId, s, position =
 				TrafficPopulation.candidate(graph, spawnable, viewer, rng, minDistance, maxDistance, 0.8)
-			-- prefer an open road ahead (no queue, no junction right away) for the first tries
+			-- prefer an open road ahead (no ramp, no queue, no junction right away) for the first tries
 			local open = attempt > 30
 				or (
 					laneId ~= nil
+					and graph:lane(laneId).class ~= "Ramp"
 					and graph:length(laneId) - s >= 320
 					and m.isFree(graph:sample(laneId, s + 120), 70)
 					and m.isFree(graph:sample(laneId, s + 240), 70)

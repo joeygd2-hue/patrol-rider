@@ -14,7 +14,6 @@
 
 local Kit = require(script.Parent.Kit)
 local SiteKit = require(script.Parent.SiteKit)
-local Structures = require(script.Parent.Structures)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 local YardConfig = require(script.Parent.Parent.Parent.Config.YardConfig)
 
@@ -132,7 +131,7 @@ local function outfittingBay(kit: Kit, at: At, anchor: BasePart)
 		Enum.Material.SmoothPlastic,
 		{ collide = false, transparency = 1, shadow = false }
 	)
-	Structures.reverbZone({ roof, zone }, "garage")
+	SiteKit.reverbZone({ roof, zone }, "garage")
 	-- ceiling light grid (interior lighting, on day and night); the client's
 	-- Dressing/Workshop hangs trusses, more lines and the fittings around it
 	for index = 0, 4 do

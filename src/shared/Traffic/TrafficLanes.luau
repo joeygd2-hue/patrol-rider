@@ -46,6 +46,7 @@ export type LaneInfo = {
 	conflicts: { { number } },
 	rank: { number },
 	highwayStyle: { boolean },
+	shoulder: { number }, -- lateral offset of a car standing on the shoulder
 	exitLane: { boolean },
 	mergeLane: { boolean },
 	rightmost: { number },
@@ -199,6 +200,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 
 	local rank: { number } = {}
 	local highwayStyle: { boolean } = {}
+	local shoulder: { number } = {}
 	local exitLane: { boolean } = {}
 	local mergeLane: { boolean } = {}
 	local rightmost: { number } = {}
@@ -210,6 +212,8 @@ function TrafficLanes.build(graph: any): LaneInfo
 		rank[id] = if yielding then 1 else 0
 		highwayStyle[id] = not lane.connector
 			and (lane.class == "Highway" or (lane.class == "Ramp" and lane.speedLimit >= cfg.HighwayStyleMinLimit))
+		-- a narrow shoulder: as far over as the wall allows, partly in the lane
+		shoulder[id] = math.min(cfg.ShoulderOffset, lane.width / 2 + (lane.shoulder or 8) - cfg.ShoulderReach)
 		mergeLane[id] = lane.turn == "merge"
 		local fromHighway = false
 		for _, p in preds[id] do
@@ -222,6 +226,8 @@ function TrafficLanes.build(graph: any): LaneInfo
 			and fromHighway
 			and lane.left ~= nil
 			and not mergeLane[id]
+	end
+	for id, lane in lanes do -- needs the flags of every lane
 		local r = id
 		for _ = 1, 8 do
 			local right = lanes[r].right
@@ -237,6 +243,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 			and graph:length(id) >= 60
 			and not exitLane[id]
 			and not mergeLane[id]
+			and not lane.private
 		bend[id] = tightestBend(lane.points)
 		maxLength = math.max(maxLength, graph:length(id))
 	end
@@ -360,7 +367,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 				local cursorLane = lanes[cursor]
 				local hasExit = false
 				for _, option in cursorLane.next do
-					if exitLane[option] then
+					if exitLane[option] and not lanes[option].private then
 						hasExit = true
 					end
 				end
@@ -394,6 +401,7 @@ function TrafficLanes.build(graph: any): LaneInfo
 		conflicts = conflicts,
 		rank = rank,
 		highwayStyle = highwayStyle,
+		shoulder = shoulder,
 		exitLane = exitLane,
 		mergeLane = mergeLane,
 		rightmost = rightmost,

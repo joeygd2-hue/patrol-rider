@@ -9,6 +9,7 @@
 	    highway traffic on the highway.
 	  * Street choices are weighted by turn (straight > right > left); the
 	    Proving Grounds and rest areas are nearly never chosen.
+	  * Private lanes (the start lot) are never taken.
 	  * Overrides: routeBias "highway" / "streets" reweights options.
 	  * Fleeing cars pick the option that ends farthest from the nearest
 	    player vehicle (escape routes), with a little randomness.
@@ -53,6 +54,13 @@ function TrafficRouting.choose(M: any, i: number, laneId: number): number
 	local count = #options
 	if count == 1 then
 		return options[1]
+	end
+	if count == 2 then -- never into the start lot
+		for index, option in options do
+			if lanes[option].private then
+				return options[3 - index]
+			end
+		end
 	end
 	local info = M.info
 	local override = M.override[i]
@@ -115,7 +123,7 @@ function TrafficRouting.choose(M: any, i: number, laneId: number): number
 		elseif bias == "streets" then
 			w *= if isHighwayish(beyond) then 0.1 else 1
 		elseif isHighwayish(beyond) and not isHighwayish(lane) then
-			w *= 0.6 -- on-ramps: some city traffic joins the Beltway
+			w *= 0.6 -- on-ramps: some traffic joins
 		end
 		weights[index] = w
 		total += w

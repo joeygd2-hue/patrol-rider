@@ -11,6 +11,7 @@
 
 local Layout = require(script.Parent.Parent.Map.Layout)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local RoadMath = require(script.Parent.RoadMath)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Plan = PlanTypes.Plan
@@ -39,9 +40,10 @@ local function flat(kind: string, emit: Emit, a: Vector3, b: Vector3, width: num
 	emit(kind, CFrame.lookAt(centre, centre + delta), Vector3.new(width, THICK, length + extend), variant)
 end
 
-local function solid(emit: Emit, points: { Vector3 }, variant: number)
+local function solid(emit: Emit, all: { Vector3 }, variant: number, kind: string?)
+	local points = RoadMath.thin(all, 0.3, 240)
 	for index = 2, #points do
-		flat("PaintLine", emit, points[index - 1], points[index], LINE, variant, 0.12)
+		flat(kind or "PaintLine", emit, points[index - 1], points[index], LINE, variant, 0.12)
 	end
 end
 
@@ -157,7 +159,7 @@ local function ramps(emit: Emit, plan: Plan)
 			for k, point in ramp.points do
 				points[k] = point + right[k] * (sign * side)
 			end
-			solid(emit, points, if index == 1 then 2 else 1)
+			solid(emit, points, if index == 1 then 2 else 1, "PaintRamp")
 		end
 	end
 end

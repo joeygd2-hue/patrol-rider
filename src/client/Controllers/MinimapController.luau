@@ -290,7 +290,7 @@ function MinimapController.update(dt: number)
 	if label and districtTimer >= 1 / DISTRICT_HZ then
 		districtTimer = 0
 		local ok, name = pcall(function(): string
-			return WorldData.get().graph:districtAt(position)
+			return WorldData.get().graph:describe(position).district
 		end)
 		local text = if ok and type(name) == "string" then string.upper(name) else ""
 		if label.Text ~= text then

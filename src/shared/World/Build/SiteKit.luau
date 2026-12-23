@@ -7,6 +7,7 @@
 
 local Kit = require(script.Parent.Kit)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
+local AudioMix = require(script.Parent.Parent.Parent.Config.AudioMix)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
@@ -128,6 +129,15 @@ function SiteKit.terminal(kit: Kit, at: CFrame)
 	prompt.UIOffset = Vector2.new(0, 0)
 	prompt.Enabled = true
 	prompt.Parent = kiosk
+end
+
+-- Marks parts as an audio reverb zone for the client's Audio/Zones ("tunnel",
+-- "underpass", "garage").
+function SiteKit.reverbZone(parts: { BasePart }, preset: string)
+	for _, part in parts do
+		part:AddTag(AudioMix.ZONE_TAG)
+		part:SetAttribute(AudioMix.ZONE_ATTRIBUTE, preset)
+	end
 end
 
 return SiteKit

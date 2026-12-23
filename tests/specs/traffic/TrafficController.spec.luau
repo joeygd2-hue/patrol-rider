@@ -42,7 +42,7 @@ return function(t)
 		TrafficController:Init()
 		TrafficController:Start()
 		graph = WorldData.get().graph
-		laneId = 20 -- a long Beltway lane
+		laneId = t.load("specs/map/support/Stretch").find(graph, { lanes = 3, length = 4000 })[2]
 	end
 
 	local function info(id: number, body: number?, color: number?): any

@@ -49,7 +49,7 @@ local function dress(head: BasePart, arm: Vector3)
 end
 
 -- Poles whose housing and arms come with the modelled pole (World/Build/
--- RoadKit): the lamp kind of the Beltway median.
+-- RoadKit): the lamp kind of the median.
 local MODELLED = "highway"
 local modelled = false
 

@@ -104,7 +104,6 @@ return function(t)
 				samples += 1
 			end)
 			expect(samples).toBeGreaterOrEqual(60000)
-			print("samples", samples)
 		end)
 
 		t.it("builds without an error and inside the part budget", function()
@@ -135,7 +134,6 @@ return function(t)
 					end
 				end
 			end)
-			print("worst step", worst, "bad", bad)
 			expect(missing).toEqual({})
 		end)
 
@@ -157,7 +155,6 @@ return function(t)
 					end
 				end
 			end)
-			print("blocked", bad)
 			expect(found).toEqual({})
 		end)
 	end)

@@ -52,7 +52,8 @@ local function turnTan(from: Vector3?, to: Vector3): number
 end
 
 -- The runs of a polyline with the turns at their joints.
-local function linesOf(points: { Vector3 }, closed: boolean): { Line }
+local function linesOf(all: { Vector3 }, closed: boolean, tolerance: number?): { Line }
+	local points = RoadMath.thin(all, tolerance or 0.05, 200)
 	local lines: { Line } = {}
 	local count = #points - 1
 	for index = 1, count do
@@ -205,7 +206,7 @@ function RoadKit.decor(plan: Plan, emit: Emit)
 	end
 	for _, wall in Layout.walls do
 		local side = if wall.side < 0 then -1 else 1
-		for _, line in linesOf(wall.points, false) do
+		for _, line in linesOf(wall.points, false, 0.2) do
 			row(emit, "ParapetRail", line, side * X.wallThick / 2, X.wall, nil, nil, side < 0)
 			local at = (line.run.a + line.run.b) / 2 + line.right * (side * X.wallThick / 2)
 			at += Vector3.new(0, X.wall + 0.75, 0)

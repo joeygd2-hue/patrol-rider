@@ -191,7 +191,7 @@ local function situationalV0(M: any, i: number, dt: number): number
 	if M.pullState[i] >= 1 then
 		if edge then
 			local hw = M.info.highwayStyle[laneId]
-			local offset = if hw then MODEL.ShoulderOffset else MODEL.KerbOffset
+			local offset = if hw then M.info.shoulder[laneId] else MODEL.KerbOffset
 			if hw and not shoulderOk(M, i) then
 				offset = math.huge -- not here: keep rolling
 			end
@@ -325,7 +325,7 @@ local function laneTarget(M: any, i: number): number
 		if not hw then
 			return MODEL.KerbOffset
 		elseif shoulderOk(M, i) then
-			return MODEL.ShoulderOffset
+			return M.info.shoulder[laneId]
 		end
 		return 0 -- the shoulder ends here (ramp joins): keep going until it is clear
 	end
@@ -334,7 +334,7 @@ local function laneTarget(M: any, i: number): number
 	end
 	local shoulderLook = if M.lateral[i] > 6 then 450 else 220 -- hysteresis once on the shoulder
 	if M.fleeing[i] and shoulderOk(M, i) and laneBusyAhead(M, i, shoulderLook) and shoulderFree(M, i) then
-		return MODEL.ShoulderOffset -- suspects use the shoulder to pass
+		return M.info.shoulder[laneId] -- suspects use the shoulder to pass
 	end
 	if M.nudging[i] then
 		return MODEL.NudgeOffset
@@ -584,7 +584,8 @@ function TrafficStep.run(M: any, dt: number, now: number)
 		if M.pullState[i] == 1 and newV < 0.3 then
 			local lane = M.lanes[M.laneId[i]]
 			if lane.right == nil and not lane.connector then
-				local offset = if M.info.highwayStyle[M.laneId[i]] then MODEL.ShoulderOffset else MODEL.KerbOffset
+				local id = M.laneId[i]
+				local offset = if M.info.highwayStyle[id] then M.info.shoulder[id] else MODEL.KerbOffset
 				if math.abs(lateral - offset) < 0.5 then
 					M.pullState[i] = 2
 				end

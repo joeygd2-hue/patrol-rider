@@ -12,7 +12,7 @@ return function(t)
 
 	t.describe("the lane plan", function()
 		t.it("is a valid graph in which every lane reaches every other", function()
-			print("plan", took, "s", #plan.lanes, "lanes", #plan.roads, "roads")
+			expect(took).toBeLessThan(2)
 			expect(RoadGraph.validate(plan)).toEqual({})
 		end)
 
@@ -34,7 +34,6 @@ return function(t)
 					end
 				end
 			end
-			print("bend", worst, where, "slope", steep, steepAt)
 			expect(worst).toBeLessOrEqual(9)
 			expect(steep).toBeLessOrEqual(0.07)
 		end)
@@ -42,9 +41,51 @@ return function(t)
 		t.it("starts players on the lot and keeps every spawn on a road or the lot", function()
 			expect(plan.spawns[1].id).toBe("start")
 			for _, spawn in plan.spawns do
-				print(spawn.id, spawn.cframe.Position, spawn.cframe.LookVector)
+				local p = spawn.cframe.Position
+				if spawn.kind == "Highway" then
+					local hit = plan and RoadGraph.new(plan):nearest(p, 40, spawn.cframe.LookVector)
+					expect(hit).toBeTruthy()
+				else
+					local flat = env.roblox.Vector3.new(p.X - Layout.lot.centre.X, 0, p.Z - Layout.lot.centre.Z)
+					expect(math.abs(flat:Dot(Layout.lot.forward))).toBeLessThan(Layout.lot.length / 2)
+					expect(math.abs(flat:Dot(Layout.lot.right))).toBeLessThan(Layout.lot.depth / 2)
+				end
 			end
 			expect(#Layout.list).toBe(3)
+		end)
+
+		t.it("leaves room beside every lane for a car that is pulled over", function()
+			local Config = env.require("ReplicatedStorage/Shared/Config/TrafficConfig")
+			local info = env.require("ReplicatedStorage/Shared/Traffic/TrafficLanes").build(RoadGraph.new(plan))
+			local least = math.huge
+			for id, lane in plan.lanes do
+				if lane.right == nil then
+					expect(lane.shoulder).toBeTruthy()
+					-- the car's right side to the wall
+					least = math.min(least, lane.width / 2 + lane.shoulder - info.shoulder[id] - 3.5)
+					expect(info.shoulder[id]).toBeGreaterThan(6)
+				end
+			end
+			expect(least).toBeGreaterOrEqual(0.3)
+			expect(Config.Model.ShoulderOffset).toBe(11)
+		end)
+
+		t.it("keeps every lane short enough for the traffic snapshots", function()
+			local graph = RoadGraph.new(plan)
+			for id in plan.lanes do
+				expect(graph:length(id)).toBeLessThan(12000)
+			end
+		end)
+
+		t.it("marks the way into the start lot as private and nothing else", function()
+			local names = {}
+			for _, lane in plan.lanes do
+				if lane.private then
+					table.insert(names, lane.roadName)
+				end
+			end
+			table.sort(names)
+			expect(names).toEqual({ "Bay Route", "Patrol Yard", "Patrol Yard", "Patrol Yard" })
 		end)
 	end)
 end

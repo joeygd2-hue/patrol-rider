@@ -21,6 +21,7 @@ export type Lane = {
 	class: RoadClass,
 	points: { Vector3 }, -- centre line of the lane, at road surface height
 	width: number,
+	shoulder: number?, -- paved studs beyond the right edge of a rightmost lane
 	speedLimit: number, -- studs/second
 	roadName: string,
 	district: string,
@@ -40,6 +41,7 @@ export type Lane = {
 	-- Structure flags used by rendering and audio.
 	elevated: boolean?,
 	tunnel: boolean?,
+	private: boolean?, -- the start lot and the way into it: players only, no traffic
 }
 
 export type Road = {
