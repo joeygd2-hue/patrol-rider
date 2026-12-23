@@ -8,6 +8,9 @@ import fcntl, hashlib, html, os, re, sys, tempfile, time, urllib.error, urllib.p
 SENSOR = {'Canon EOS': 22.3, 'NIKON D': 23.5, 'ILCE-6': 23.5, 'PENTAX K': 23.5}   # crop-sensor width in mm; full frame: check the model yourself
 
 
+# Wikimedia asks automated clients to name a contact (https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy).
+# The owner agreed to the public project page (23 Dec 2026): this address only, no mail address or name.
+AGENT = 'carkit-reference-fetch/1.1 (https://github.com/joeygd2-hue/patrol-rider)'
 GAP = 6   # seconds between two requests, shared by every copy of this script on the machine
 QUEUE = os.path.join(tempfile.gettempdir(), 'carkit-refs.lock')
 
@@ -17,7 +20,7 @@ def fetch(url, tries=8):
     for k in range(tries):
         with open(QUEUE, 'a+') as q:
             fcntl.flock(q, fcntl.LOCK_EX); time.sleep(max(0., min(GAP, os.path.getmtime(QUEUE) + GAP - time.time())))
-            try: return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'reference-fetch/1.0'}), timeout=40).read()
+            try: return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=40).read()
             except urllib.error.HTTPError as e:
                 if e.code != 429: raise
                 time.sleep(max(int(e.headers.get('retry-after') or 0), 20 * (k + 1)))
