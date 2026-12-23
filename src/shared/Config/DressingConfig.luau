@@ -121,19 +121,13 @@ local looks: { [string]: Look } = {
 	Asphalt = { color = Color3.fromRGB(44, 46, 50), material = Enum.Material.Asphalt },
 	Paint = { color = Color3.fromRGB(214, 214, 206), material = Enum.Material.SmoothPlastic },
 	Grass = { color = Color3.fromRGB(62, 86, 52), material = Enum.Material.Grass },
-	Hay = { color = Color3.fromRGB(176, 150, 92), material = Enum.Material.Fabric },
 	Wood = { color = Color3.fromRGB(120, 92, 66), material = Enum.Material.WoodPlanks },
-	Picket = { color = Color3.fromRGB(222, 220, 212), material = Enum.Material.WoodPlanks },
-	ChainLink = { color = Color3.fromRGB(150, 156, 160), material = Enum.Material.DiamondPlate, transparency = 0.55 },
 	Glass = { color = Color3.fromRGB(40, 52, 64), material = Enum.Material.Glass, transparency = 0.25 },
 	Black = { color = Color3.fromRGB(22, 22, 25), material = Enum.Material.SmoothPlastic },
 	Rubber = { color = Color3.fromRGB(28, 28, 30), material = Enum.Material.Rubber },
 	Seats = { color = Color3.fromRGB(54, 66, 96), material = Enum.Material.SmoothPlastic },
-	-- buildings beside the road (CorridorKit; `tint` varies the wall)
-	--   "raised roads look black from below" -> lighten DeckConcrete
-	--   "car parks glow too hard"            -> darken SodiumDim's glow
-	DeckConcrete = { color = Color3.fromRGB(158, 154, 144), material = Enum.Material.Concrete },
 	FacadePanel = { color = Color3.fromRGB(56, 66, 78), material = Enum.Material.SmoothPlastic },
+	--   "car parks glow too hard" -> darken SodiumDim's glow
 	SodiumDim = {
 		color = Color3.fromRGB(54, 52, 48),
 		material = Enum.Material.SmoothPlastic,
@@ -141,9 +135,6 @@ local looks: { [string]: Look } = {
 	},
 	Invisible = { color = Color3.new(0, 0, 0), material = Enum.Material.SmoothPlastic, transparency = 1 },
 	-- painted equipment
-	SafetyOrange = { color = Color3.fromRGB(230, 110, 30), material = Enum.Material.SmoothPlastic },
-	SafetyYellow = { color = Color3.fromRGB(226, 182, 40), material = Enum.Material.SmoothPlastic },
-	CallBox = { color = Color3.fromRGB(232, 172, 36), material = Enum.Material.SmoothPlastic },
 	SignGreen = { color = Color3.fromRGB(0, 105, 62), material = Enum.Material.SmoothPlastic },
 	SignWhite = { color = Color3.fromRGB(230, 230, 226), material = Enum.Material.SmoothPlastic },
 	MhpNavy = { color = Color3.fromRGB(20, 32, 60), material = Enum.Material.SmoothPlastic },
@@ -271,31 +262,10 @@ local looks: { [string]: Look } = {
 		material = Enum.Material.SmoothPlastic,
 		glow = Color3.fromRGB(255, 226, 150),
 	},
-	ParkLens = {
-		color = Color3.fromRGB(150, 152, 156),
-		material = Enum.Material.SmoothPlastic,
-		glow = Color3.fromRGB(196, 206, 226),
-	},
 	-- outfitting bay (Workshop): lit day and night
 	BayNeon = { color = Color3.fromRGB(240, 244, 255), material = Enum.Material.Neon },
-	BayBlue = { color = Color3.fromRGB(50, 120, 255), material = Enum.Material.Neon },
-	BayWarm = { color = Color3.fromRGB(255, 214, 150), material = Enum.Material.Neon },
-	OfficeWall = { color = Color3.fromRGB(150, 124, 88), material = Enum.Material.Neon },
 	OfficeGlass = { color = Color3.fromRGB(150, 170, 186), material = Enum.Material.Glass, transparency = 0.65 },
-	BayLensRed = {
-		color = Color3.fromRGB(120, 16, 18),
-		material = Enum.Material.SmoothPlastic,
-		glow = Color3.fromRGB(255, 40, 40),
-	},
-	BayLensBlue = {
-		color = Color3.fromRGB(18, 34, 130),
-		material = Enum.Material.SmoothPlastic,
-		glow = Color3.fromRGB(50, 90, 255),
-	},
-	CladdingRib = { color = Color3.fromRGB(116, 125, 141), material = Enum.Material.Metal },
-	ToolRed = { color = Color3.fromRGB(168, 26, 30), material = Enum.Material.SmoothPlastic },
 	Chrome = { color = Color3.fromRGB(196, 200, 206), material = Enum.Material.Metal, reflectance = 0.2 },
-	FloorJoint = { color = Color3.fromRGB(70, 72, 78), material = Enum.Material.SmoothPlastic },
 	-- surfaces of billboard panels (the SurfaceGui covers the face)
 	Panel = { color = Color3.fromRGB(30, 32, 36), material = Enum.Material.SmoothPlastic },
 }
@@ -303,16 +273,6 @@ DressingConfig.Looks = looks
 
 -- Lights (only the nearest `budget.lights` are alive, at night).
 local lights: { [string]: LightDef } = {
-	-- under every piece of raised road, or its underside is a black slab over a
-	-- lit street (engine-tested: range 60, brightness 0.9)
-	--   "raised roads float like flat boxes" -> raise DeckUnder.brightness
-	DeckUnder = {
-		kind = "Point",
-		color = Color3.fromRGB(255, 218, 140),
-		range = 60,
-		brightness = 0.9,
-		drop = 11.5,
-	},
 	--   "stadium pitch too dark at night"     -> raise StadiumFlood.brightness
 	StadiumFlood = {
 		kind = "Spot",
@@ -321,24 +281,6 @@ local lights: { [string]: LightDef } = {
 		brightness = 3,
 		angle = 80,
 		face = Enum.NormalId.Front,
-	},
-	--   "billboard faces are dark" -> raise BillboardWash.brightness (the gui is self-lit anyway)
-	BillboardWash = {
-		kind = "Spot",
-		color = Color3.fromRGB(255, 236, 200),
-		range = 26,
-		brightness = 2,
-		angle = 100,
-		face = Enum.NormalId.Bottom,
-	},
-	--   "work zone too dark" -> raise WorkLight.range / brightness
-	WorkLight = {
-		kind = "Spot",
-		color = Color3.fromRGB(240, 244, 255),
-		range = 55,
-		brightness = 2.4,
-		angle = 110,
-		face = Enum.NormalId.Bottom,
 	},
 	YardSodium = {
 		kind = "Spot",
@@ -365,9 +307,6 @@ local lights: { [string]: LightDef } = {
 		angle = 50,
 		face = Enum.NormalId.Top,
 	},
-	--   "kiosk neon throws no colour on the pavement" -> raise SignNeon.brightness
-	SignNeon = { kind = "Point", color = Color3.fromRGB(255, 90, 150), range = 30, brightness = 1.4 },
-	WaterfrontLamp = { kind = "Point", color = Color3.fromRGB(170, 235, 230), range = 26, brightness = 1.2 },
 	ShipDeck = {
 		kind = "Spot",
 		color = Color3.fromRGB(255, 220, 170),
@@ -386,7 +325,6 @@ local blinks: { [string]: BlinkDef } = {
 	Beacon = { hz = 0.8, duty = 0.45, nightOnly = true },
 	Hazard = { hz = 1.4, duty = 0.5, nightOnly = false },
 	Chevron = { hz = 1.2, duty = 0.35, nightOnly = false },
-	WorkBeacon = { hz = 2, duty = 0.3, nightOnly = false },
 	Police = { hz = 2.6, duty = 0.5, nightOnly = false },
 	Vacancy = { hz = 0.5, duty = 0.8, nightOnly = true },
 	Chase = { hz = 1.6, duty = 0.5, nightOnly = true },
