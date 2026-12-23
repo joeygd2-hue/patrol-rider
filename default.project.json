@@ -41,6 +41,7 @@
         "StreamingEnabled": true,
         "StreamingMinRadius": 512,
         "StreamingTargetRadius": 3072,
+        "StreamOutBehavior": "Opportunistic",
         "StreamingIntegrityMode": "PauseOutsideLoadedArea",
         "ModelStreamingBehavior": "Improved",
         "PhysicsSteppingMethod": "Fixed",

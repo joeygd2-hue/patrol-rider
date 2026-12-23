@@ -47,7 +47,7 @@ local function emitterPart(name: string, size: Vector3): Part
 	part.CastShadow = false
 	part.Transparency = 1
 	part.Size = size
-	part.CFrame = CFrame.new(0, -500, 0)
+	part.CFrame = CFrame.new(0, -300, 0) -- above FallenPartsDestroyHeight
 	return part
 end
 

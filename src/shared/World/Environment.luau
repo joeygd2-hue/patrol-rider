@@ -119,6 +119,32 @@ function Environment.serverTimeFor(clock: number): number
 	return ((Environment.progressFor(clock) - START_PROGRESS) % 1) * TIME.DayLength
 end
 
+-- Where the sun stands for a clock time. The engine puts it under the horizon
+-- at 18:00 and before 06:00; then the painted sunset turns into one flat dark
+-- red and cars into black shapes (Studio, 23 Dec). So it waits just above the
+-- horizon while the sunset look is on and drops quickly after it.
+local SUN = {
+	{ 4.5, 4.5 },
+	{ 5.2, 5.6 },
+	{ 5.6, 6.2 },
+	{ 6.6, 6.6 },
+	{ 17.55, 17.55 },
+	{ 18.75, 17.75 },
+	{ 19.2, 18.6 },
+	{ 19.8, 19.8 },
+}
+Environment.SUN_UP, Environment.SUN_DOWN = 6.05, 17.95 -- on this clock
+
+function Environment.sunClock(clock: number): number
+	for index = 2, #SUN do
+		local a, b = SUN[index - 1], SUN[index]
+		if clock >= a[1] and clock < b[1] then
+			return a[2] + (b[2] - a[2]) * (clock - a[1]) / (b[1] - a[1])
+		end
+	end
+	return clock
+end
+
 -- True between dusk and dawn (street lights and windows on).
 function Environment.isNight(clock: number): boolean
 	return clock >= TIME.DuskClock or clock < TIME.DawnClock

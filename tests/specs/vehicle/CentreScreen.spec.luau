@@ -240,10 +240,28 @@ return function(t)
 			-- the picture faces the driver
 			local facing = s.root.CFrame:VectorToObjectSpace(-left.CFrame.LookVector)
 			expect(facing.Z).toBeGreaterThan(0.7)
-			expect(left.Mirror.RearView.Picture:FindFirstChildOfClass("Camera")).toBeTruthy()
+			local pictures = {}
+			for _, gui in s.env.game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui"):GetChildren() do
+				if gui.Name == "Mirror" then
+					pictures[gui.Adornee] = gui.RearView.Picture
+				end
+			end
+			expect(pictures[left]:FindFirstChildOfClass("Camera")).toBeTruthy()
+			-- nothing waits under the height where the engine deletes parts
+			local boxes = 0
+			for _, box in pictures[left]:GetChildren() do
+				if box:IsA("BasePart") then
+					boxes += 1
+					expect(box.CFrame.Position.Y).toBeGreaterThan(-400)
+				end
+			end
+			expect(boxes).toBeGreaterThan(50)
 			s.controllers.CameraController.setMode("chase")
 			s.env.advance(s.dt, 20)
 			expect(s.glass()).toBe(0)
+			expect(
+				s.env.game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui"):FindFirstChild("Mirror")
+			).toBeNil()
 			local Profile = s.controllers.ProfileController
 			local get = Profile.getSetting
 			Profile.getSetting = function(key)

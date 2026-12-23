@@ -32,7 +32,11 @@ export type View = {
 	flank: number?, -- slot kept out of the picture
 }
 
-local HIDDEN = CFrame.new(0, -5000, 0)
+-- Unused boxes wait far ahead of the car, behind every lens. Not below: a
+-- viewport on a screen in the car belongs to the Workspace, and whatever is
+-- under its FallenPartsDestroyHeight there is deleted (Studio, 23 Dec: three
+-- empty mirrors).
+local HIDDEN = CFrame.new(0, 0, -4000)
 
 -- Camera pose in the swapped scene for a lens on the car. Pure.
 function RearView.pose(lens: Lens): CFrame

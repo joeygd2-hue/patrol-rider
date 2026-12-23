@@ -95,7 +95,7 @@ function EnvironmentController.update(now: number, dt: number)
 	lightTimer += dt
 	weatherTimer += dt
 
-	Lighting.ClockTime = SkyView.clock(now)
+	Lighting.ClockTime = Environment.sunClock(SkyView.clock(now))
 
 	if lightTimer >= LIGHTS.cullInterval then
 		lightTimer = 0

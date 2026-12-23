@@ -43,16 +43,17 @@ local roofRay = RaycastParams.new()
 roofRay.FilterType = Enum.RaycastFilterType.Exclude
 roofRay.IgnoreWater = true
 
--- Painted skybox by clock. The sunset set is painted for a western sun; turned half round it
+-- Painted skybox by the sun's clock (Environment.sunClock): the sunset only
+-- while the sun is up, the engine darkens it to a flat red without. The sunset set is painted for a western sun; turned half round it
 -- serves the dawn. Returns the set's name and its turn about Y in degrees.
 local SKY_FACES: { [string]: string } =
 	{ SkyboxFt = "ft", SkyboxBk = "bk", SkyboxLf = "lf", SkyboxRt = "rt", SkyboxUp = "up", SkyboxDn = "dn" }
 local shownSkySet = ""
 
 local function skySetFor(clock: number): (string, number)
-	if clock >= 16.4 and clock < 19.3 then
+	if clock >= 16.4 and clock < Environment.SUN_DOWN then
 		return "sunset", 0
-	elseif clock >= 5.3 and clock < 7.2 then
+	elseif clock >= Environment.SUN_UP and clock < 7.2 then
 		return "sunset", 180
 	elseif clock >= 7.2 and clock < 16.4 then
 		return "noon", 0
@@ -134,7 +135,7 @@ function Sky.update(now: number, dt: number): Environment.LightingPreset
 		sky.StarCount = math.floor(target.stars)
 	end
 	if sky then
-		showSkySet(sky, SkyView.clock(now))
+		showSkySet(sky, Environment.sunClock(SkyView.clock(now)))
 	end
 	local wind = shownWind
 	if wind == nil or (wind - current.wind).Magnitude > 0.5 then

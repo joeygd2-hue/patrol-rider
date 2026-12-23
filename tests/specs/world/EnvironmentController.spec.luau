@@ -84,6 +84,35 @@ return function(t)
 		expect(lighting.ClockTime).toBeNear(20, 1e-3)
 	end)
 
+	t.it("keeps the sun over the horizon for as long as the sunset look is on", function()
+		local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
+		local last = Environment.sunClock(0)
+		for step = 1, 2399 do
+			local clock = step / 100
+			local sun = Environment.sunClock(clock)
+			expect(sun).toBeGreaterThan(last) -- never stands still or runs back
+			expect(sun - last).toBeLessThan(0.03)
+			last = sun
+			if (clock >= 5.6 and clock <= 6.6) or (clock >= 16.4 and clock <= 18.7) then
+				expect(sun).toBeBetween(Environment.SUN_UP, Environment.SUN_DOWN)
+			end
+		end
+		expect(Environment.sunClock(12)).toBe(12)
+		expect(Environment.sunClock(17.55)).toBe(17.55) -- the sunset a player picks
+		expect(Environment.sunClock(23)).toBe(23)
+		-- the sunset picture goes when the sun does
+		local sky = Instance.new("Sky")
+		sky.Name = "Sky"
+		sky.Parent = env.game:GetService("Lighting")
+		local Registry = env.require("ReplicatedStorage/Shared/Config/AssetRegistry")
+		Controller:Init()
+		Controller:Start()
+		for _, case in { { 18.3, "sunset" }, { 18.7, "sunset" }, { 19.1, "night" }, { 22, "night" }, { 13, "noon" } } do
+			Controller.update(Environment.serverTimeFor(case[1]), 1.1)
+			expect(sky.SkyboxFt).toBe(Registry.Sky[case[2]].ft)
+		end
+	end)
+
 	t.it("blends weather visuals and rains around the camera", function()
 		local lighting = env.game:GetService("Lighting")
 		local atmosphere = Instance.new("Atmosphere")

@@ -14,6 +14,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -43,7 +44,7 @@ Mirrors.LENSES = {
 }
 Mirrors.CAMERA = { pitch = 24, fov = 62 } -- the reversing camera over the rear plate
 
-type Mount = { part: Part, view: RearView.View }
+type Mount = { part: Part, gui: SurfaceGui, view: RearView.View }
 export type Mirrors = {
 	model: Model,
 	chassis: BasePart,
@@ -90,7 +91,10 @@ local function add(m: Mirrors, name: string, fit: { number }, chassisY: number)
 	gui.LightInfluence = 0
 	gui.ClipsDescendants = true
 	gui.MaxDistance = 20
-	gui.Parent = part
+	gui.ResetOnSpawn = false
+	gui.Adornee = part
+	local player = Players.LocalPlayer
+	gui.Parent = (player and player:FindFirstChildOfClass("PlayerGui")) or part
 	local view = RearView.new(gui, m.scene, {
 		from = centre,
 		yaw = lens.yaw,
@@ -99,7 +103,7 @@ local function add(m: Mirrors, name: string, fit: { number }, chassisY: number)
 		flank = lens.flank,
 	})
 	part.Parent = m.model
-	table.insert(m.mounts, { part = part, view = view })
+	table.insert(m.mounts, { part = part, gui = gui, view = view })
 end
 
 local shared: RearScene.Scene? = nil
@@ -274,6 +278,7 @@ end
 function Mirrors.destroy(m: Mirrors)
 	Mirrors.closeCamera(m)
 	for _, mount in m.mounts do
+		mount.gui:Destroy()
 		mount.part:Destroy()
 	end
 	table.clear(m.mounts)

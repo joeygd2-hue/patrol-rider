@@ -36,6 +36,9 @@ local CFG = CityscapeConfig
 local FLOOR = WorldConfig.Buildings.floor
 local F = WorldConfig.Facades
 
+-- All four: a tower behind one road is seen from the back on the next.
+local SIDES = { "front", "left", "right", "back" }
+
 local CityKit = {}
 
 local function solid(item: Pieces.Item, color: Color3?): Pieces.Item
@@ -106,7 +109,7 @@ local function tower(P: Collector, lot: Lot, rng: Rng.Rng, stepped: boolean)
 	local function shaft(sw: number, sd: number, floors: number, salt: number)
 		local h = floors * FLOOR + 4
 		solid(P:box("Concrete", base * CFrame.new(0, y + h / 2, 0), Vector3.new(sw, h, sd)), wall)
-		for index, face in { "front", "left", "right" } do
+		for index, face in SIDES do
 			windows(P, base, sw, sd, face, y, floors, style, look, lot.seed + salt + index, shade(wall, 0.8))
 		end
 		y += h
@@ -143,7 +146,7 @@ local function flats(P: Collector, lot: Lot, rng: Rng.Rng)
 	local base, w, d = lot.frame, lot.width, lot.depth
 	local h = lot.floors * FLOOR + 6
 	solid(P:box("Concrete", base * CFrame.new(0, h / 2, 0), Vector3.new(w, h, d)), wall)
-	for index, face in { "front", "left", "right" } do
+	for index, face in SIDES do
 		windows(P, base, w, d, face, 4, lot.floors, "flats", "flatsWarm", lot.seed + index, wall)
 	end
 	P:box("Concrete", base * CFrame.new(0, h + 0.8, 0), Vector3.new(w + 4, 2.6, d + 4)).tint = shade(wall, 1.12)
@@ -170,7 +173,7 @@ local function office(P: Collector, lot: Lot, rng: Rng.Rng, back: boolean)
 	local style = if rng:Chance(0.6) then "ribbon" else "strips"
 	local look = rng:Pick({ "facadeWhite", "facadeCool", "facadeWarm" }) :: string
 	solid(P:box("Concrete", base * CFrame.new(0, h / 2, 0), Vector3.new(w, h, d)), wall)
-	for index, face in { "front", "left", "right" } do
+	for index, face in SIDES do
 		windows(P, base, w, d, face, 2, lot.floors, style, look, lot.seed + index, shade(wall, 0.8))
 	end
 	P:box("Concrete", base * CFrame.new(w * 0.12, h + 4, 0), Vector3.new(w * 0.4, 8, d * 0.5)).tint = shade(wall, 0.8)
@@ -208,7 +211,7 @@ local function block(P: Collector, lot: Lot, rng: Rng.Rng): number
 	local h = lot.floors * FLOOR + 6
 	local look = rng:PickWeighted({ "facadeWhite", "facadeCool", "facadeWarm" }, { 4, 4, 3 }) :: string
 	P:box("Concrete", base * CFrame.new(0, h / 2, 0), Vector3.new(w, h, d)).tint = wall
-	for index, face in { "front", "left", "right" } do
+	for index, face in SIDES do
 		windows(P, base, w, d, face, 2 * FLOOR, lot.floors - 2, "strips", look, lot.seed + index, shade(wall, 0.8))
 	end
 	return h
