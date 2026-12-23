@@ -213,14 +213,20 @@ return function(t)
 			expect(w.WorldConfig.Lights.kinds.highway.range).toBeGreaterThan(F.medianPoleHeight * 2)
 		end)
 
-		t.it("hangs bordered 25 x 13 sign panels high over the lanes, floodlit", function()
+		t.it("hangs bordered sign panels high over the lanes, floodlit", function()
 			local w = built()
 			local F = w.WorldConfig.Furniture
-			local boards, borders, floods = 0, 0, 0
+			local boards, borders, floods, pairs_ = 0, 0, 0, 0
 			for _, part in partsIn(w.folder.Signs) do
 				if part.Name == "SignBorder" then
 					borders += 1
-					expect(part.Size).toEqual(F.gantryPanel)
+					if part.Size.Y == F.gantryPanel.Y then
+						expect(part.Size).toEqual(F.gantryPanel)
+					else -- one of the two on a sign bridge
+						pairs_ += 1
+						expect(part.Size.X).toBeBetween(18, 25)
+						expect(part.Size.Y).toBe(F.bridgePanel.Y)
+					end
 					-- lowest edge over the road beneath it
 					local hit = w.graph:nearest(part.CFrame.Position - Vector3.new(0, 26, 0), 60)
 					expect(hit).toBeTruthy()
@@ -235,6 +241,8 @@ return function(t)
 			end
 			expect(borders).toBeGreaterThan(8)
 			expect(floods).toBe(borders * 2)
+			expect(pairs_).toBeGreaterThan(5)
+			expect(pairs_ % 2).toBe(0)
 			expect(boards).toBeGreaterOrEqual(borders)
 		end)
 

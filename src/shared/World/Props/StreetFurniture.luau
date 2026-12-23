@@ -7,6 +7,7 @@
 local Kit = require(script.Parent.Parent.Build.Kit)
 local Layout = require(script.Parent.Parent.Map.Layout)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local StreetLights = require(script.Parent.StreetLights)
 local Units = require(script.Parent.Parent.Parent.Core.Units)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
@@ -17,6 +18,7 @@ export type Job = () -> ()
 
 local C = WorldConfig.Colors
 local F = WorldConfig.Furniture
+local SB = RoadKitConfig.signBridge
 
 local StreetFurniture = {}
 
@@ -52,7 +54,9 @@ export type Gantry = {
 	direction: Vector3, -- of the traffic that reads it
 	left: Vector3, -- feet: next to the median, and outside the wall
 	right: Vector3,
+	wide: boolean, -- a sign bridge with two panels (three lanes a side)
 	text: string,
+	through: string, -- the left panel of a wide one
 }
 
 -- Studs before the deceleration lane where an exit is announced, and the
@@ -92,7 +96,9 @@ function StreetFurniture.gantries(): { Gantry }
 					direction = direction,
 					left = (Layout.pose(road, aux.way, u, 1.2)),
 					right = (Layout.pose(road, aux.way, u, Layout.half(road, s) + 1.6)),
+					wide = road.lanes >= 3,
 					text = `{string.upper(title)}\n{sign.line}`,
+					through = `{string.upper(road.title)}\nSTRAIGHT ON`,
 				})
 			end
 		end
@@ -100,14 +106,58 @@ function StreetFurniture.gantries(): { Gantry }
 	return result
 end
 
+-- A panel over the road: white border plate, green face inside it, the words,
+-- and two lights below it aimed up at its face (on at night).
+local function panel(kit: Kit, centre: Vector3, direction: Vector3, size: Vector3, text: string)
+	local right = flatRight(direction)
+	local border = F.gantryBorder
+	local plate = kit:part("Signs", {
+		size = size,
+		cframe = CFrame.lookAt(centre, centre - direction),
+		color = Color3.fromRGB(240, 240, 236),
+		material = Enum.Material.SmoothPlastic,
+		name = "SignBorder",
+	})
+	signBoard(
+		kit,
+		centre - direction * (size.Z / 2 + 0.05),
+		-direction,
+		Vector3.new(size.X - border * 2, size.Y - border * 2, 0.1),
+		text,
+		F.signGreen,
+		plate.Parent
+	)
+	for _, offset in { -size.X / 4, size.X / 4 } do
+		local floodAt = centre - direction * 2 + right * offset - Vector3.new(0, size.Y / 2 + 0.6, 0)
+		local flood = kit:part("Signs", {
+			size = Vector3.new(0.8, 0.5, 0.8),
+			cframe = CFrame.lookAt(floodAt, floodAt - direction),
+			color = C.LampHousing,
+			material = Enum.Material.Metal,
+			name = "SignFlood",
+			parent = plate.Parent,
+		})
+		local light = Instance.new("SpotLight")
+		light.Face = Enum.NormalId.Top
+		light.Angle = 70
+		light.Range = F.signFloodRange
+		light.Brightness = 1
+		light.Color = Color3.fromRGB(235, 240, 255)
+		light.Shadows = false
+		light.Enabled = false
+		light.Parent = flood
+		flood:AddTag(WorldConfig.Tags.SignFlood)
+	end
+end
+
 local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 	table.insert(jobs, function()
 		for _, gantry in StreetFurniture.gantries() do
-			local text = gantry.text
 			local p, direction = gantry.at, gantry.direction
 			local right = flatRight(direction)
 			local leftFoot, rightFoot = gantry.left, gantry.right
-			local height = F.gantryHeight
+			local span = (rightFoot - leftFoot).Magnitude
+			local height = if gantry.wide then SB.chord else F.gantryHeight
 			for _, foot in { leftFoot, rightFoot } do
 				kit:part("Signs", {
 					size = Vector3.new(F.gantryThick, height, F.gantryThick),
@@ -118,57 +168,38 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 					name = "GantryPost",
 				})
 			end
-			local span = (rightFoot - leftFoot).Magnitude
-			local beamMid = (leftFoot + rightFoot) / 2 + Vector3.new(0, height - 1, 0)
+			local middle = (leftFoot + rightFoot) / 2
+			-- inside the upper chord of the modelled truss
+			local beamAt = if gantry.wide
+				then middle + Vector3.new(0, SB.chord, 0) - direction * 1.3
+				else middle + Vector3.new(0, height - 1, 0)
+			local thick = if gantry.wide then 0.25 else F.gantryThick
 			kit:part("Signs", {
-				size = Vector3.new(span, F.gantryThick, F.gantryThick),
-				cframe = CFrame.lookAt(beamMid, beamMid + direction),
+				size = Vector3.new(span, thick, thick),
+				cframe = CFrame.lookAt(beamAt, beamAt + direction),
 				color = C.Metal,
 				material = Enum.Material.Metal,
 				name = "GantryBeam",
 			})
-			-- 25 x 13 panel: white border plate, green face inside it, text
-			local panelSize = F.gantryPanel
-			local border = F.gantryBorder
-			local panelCentre = p - right * 6 + Vector3.new(0, height - 2 - panelSize.Y / 2, 0) - direction * 1.2
-			local plate = kit:part("Signs", {
-				size = panelSize,
-				cframe = CFrame.lookAt(panelCentre, panelCentre - direction),
-				color = Color3.fromRGB(240, 240, 236),
-				material = Enum.Material.SmoothPlastic,
-				name = "SignBorder",
-			})
-			local faceCentre = panelCentre - direction * (panelSize.Z / 2 + 0.05)
-			signBoard(
-				kit,
-				faceCentre,
-				-direction,
-				Vector3.new(panelSize.X - border * 2, panelSize.Y - border * 2, 0.1),
-				text,
-				F.signGreen,
-				plate.Parent
-			)
-			-- two flood lights below the panel aimed up at its face (on at night)
-			for _, offset in { -6, 6 } do
-				local floodAt = panelCentre - direction * 2 + right * offset - Vector3.new(0, panelSize.Y / 2 + 0.6, 0)
-				local flood = kit:part("Signs", {
-					size = Vector3.new(0.8, 0.5, 0.8),
-					cframe = CFrame.lookAt(floodAt, floodAt - direction),
-					color = C.LampHousing,
-					material = Enum.Material.Metal,
-					name = "SignFlood",
-					parent = plate.Parent,
-				})
-				local light = Instance.new("SpotLight")
-				light.Face = Enum.NormalId.Top
-				light.Angle = 70
-				light.Range = F.signFloodRange
-				light.Brightness = 1
-				light.Color = Color3.fromRGB(235, 240, 255)
-				light.Shadows = false
-				light.Enabled = false
-				light.Parent = flood
-				flood:AddTag(WorldConfig.Tags.SignFlood)
+			if gantry.wide then
+				local scale = span / SB.span
+				local size = Vector3.new(F.bridgePanel.X * scale, F.bridgePanel.Y, F.bridgePanel.Z)
+				for side, text in { [-1] = gantry.through, [1] = gantry.text } do
+					local centre = middle
+						+ right * (side * SB.panel * scale)
+						+ Vector3.new(0, SB.panelHeight, 0)
+						- direction * SB.panelOut
+					panel(kit, centre, direction, size, text)
+				end
+			else
+				local size = F.gantryPanel
+				panel(
+					kit,
+					p - right * 6 + Vector3.new(0, height - 2 - size.Y / 2, 0) - direction * 1.2,
+					direction,
+					size,
+					gantry.text
+				)
 			end
 		end
 	end)

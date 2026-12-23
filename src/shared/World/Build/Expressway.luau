@@ -18,6 +18,7 @@ local Decks = require(script.Parent.Parent.Map.Decks)
 local Kit = require(script.Parent.Kit)
 local Land = require(script.Parent.Parent.Map.Land)
 local Layout = require(script.Parent.Parent.Map.Layout)
+local Noses = require(script.Parent.Parent.Map.Noses)
 local RoadMath = require(script.Parent.RoadMath)
 local SiteKit = require(script.Parent.SiteKit)
 local AudioMix = require(script.Parent.Parent.Parent.Config.AudioMix)
@@ -38,6 +39,7 @@ local SMOOTH = Enum.Material.SmoothPlastic
 local SURFACE = WorldConfig.Tags.RoadSurface
 local JOB = WorldConfig.BootBudget.roadJobLength
 local KERB = RoadKitConfig.tunnel.depth
+local TOWER = RoadKitConfig.tower
 
 local Expressway = {}
 
@@ -152,12 +154,28 @@ local function wallJobs(kit: Kit, jobs: { Job })
 				material = CONCRETE,
 				collide = true,
 				lateral = side * X.wallThick / 2,
-				raise = X.wall,
+				raise = X.wall - 0.06, -- under the modelled wall's top
 				extend = reach,
 				shadow = true,
 				name = "OuterWall",
 			})
 		end)
+	end
+end
+
+-- Crash barrels where a road splits: what stops a car there (the clients
+-- draw them).
+local function noseJob(kit: Kit)
+	for _, nose in Noses.list() do
+		kit:part("Barriers", {
+			size = Vector3.new(5.6, 5, 9),
+			cframe = CFrame.lookAt(nose.at, nose.at + nose.direction) * CFrame.new(0, 2.5, 2),
+			color = X.wallColor,
+			material = CONCRETE,
+			collide = true,
+			transparency = 1,
+			name = "RampNose",
+		})
 	end
 end
 
@@ -248,16 +266,17 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 			end
 			each(jobs, points, half, half * 0.12 + 1, false, function(run: Run, reach: number)
 				local low = math.max(run.a.Y, run.b.Y) + 1
+				local lid = top + 0.5 -- above the modelled ceiling
 				for _, side in { -1, 1 } do
 					-- lined face in front of the road's own low wall
-					slab(run, "TunnelWall", 2, top + low, top, {
+					slab(run, "TunnelWall", 2, lid + low, lid, {
 						color = T.tileColor,
 						material = METAL,
 						lateral = side * (half + 0.7),
 						extend = reach,
 					})
 				end
-				slab(run, "TunnelInnerWall", 1.6, top + 1, top, { color = T.tileColor, material = METAL, extend = 0.3 })
+				slab(run, "TunnelInnerWall", 1.6, lid + 1, lid, { color = T.tileColor, material = METAL, extend = 0.3 })
 				-- the modelled cladding stands in front of both walls: cars stop at its kerb
 				for _, side in { -1, 1 } do
 					for _, lateral in { half - 0.3 - KERB / 2, 0.8 + KERB / 2 } do
@@ -269,7 +288,7 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 						})
 					end
 				end
-				local roof = slab(run, "TunnelRoof", half * 2 + 5, 1.5, top + 1.5, {
+				local roof = slab(run, "TunnelRoof", half * 2 + 5, 1.5, lid + 1.5, {
 					color = T.ceilingColor,
 					extend = reach,
 				})
@@ -277,18 +296,18 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 					part:AddTag(AudioMix.ZONE_TAG)
 					part:SetAttribute(AudioMix.ZONE_ATTRIBUTE, "tunnel")
 				end
-				slab(run, "TunnelCover", half * 2 + 9, 7, top + 8.4, {
+				slab(run, "TunnelCover", half * 2 + 9, 7, lid + 8.4, {
 					color = C.Grass,
 					material = Enum.Material.Grass,
 					extend = reach,
 					shadow = true,
 				})
-				slab(run, "TunnelFlank", 3, top + 6 + low, top + 6, {
+				slab(run, "TunnelFlank", 3, lid + 6 + low, lid + 6, {
 					color = X.portalColor,
 					lateral = half + 3.3,
 					extend = reach,
 				})
-				slab(run, "TunnelFlank", 3, top + 6 + low, top + 6, {
+				slab(run, "TunnelFlank", 3, lid + 6 + low, lid + 6, {
 					color = X.portalColor,
 					lateral = -half - 3.3,
 					extend = reach,
@@ -310,7 +329,7 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 						local s = span[1] + (k - 0.5) * X.tunnelLight
 						for _, way in { -1, 1 } do
 							local outer = k % 2 == 0
-							local lateral = if outer then half - 1.2 else 1.6
+							local lateral = if outer then half - 1.06 else 1.56
 							local p, direction = Layout.at(road, s, way * lateral)
 							p += Vector3.new(0, X.tunnelLamp, 0)
 							local lamp = kit:part("TunnelLights", {
@@ -318,6 +337,7 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 								cframe = CFrame.lookAt(p, p + direction),
 								color = T.lampColor,
 								material = Enum.Material.Neon,
+								transparency = 1, -- the light alone: the clients draw the lamp lines
 								name = "TunnelLamp",
 							})
 							local light = Instance.new("PointLight")
@@ -397,6 +417,18 @@ function Expressway.piers(): { Pier }
 	return list
 end
 
+-- Sizes of a pier: its head (under the girder), across and along the road,
+-- and its one column. The modelled pieces are stretched to them.
+function Expressway.pierLook(pier: Pier): { width: number, height: number, deep: number, shaft: number }
+	local wide = pier.half > 20
+	return {
+		width = pier.half * 1.7,
+		height = RoadKitConfig.pier.height * (if wide then 1.6 else 1),
+		deep = 9,
+		shaft = if wide then 14.4 else 9,
+	}
+end
+
 local function pierJobs(kit: Kit, jobs: { Job })
 	local piers: { Pier }? = nil
 	local function all(): { Pier }
@@ -415,10 +447,10 @@ local function pierJobs(kit: Kit, jobs: { Job })
 				local top = p.Y - X.girder + 0.5
 				local bottom = if Land.water(p.X, p.Z) then X.seaY - 6 else -1
 				local flat = Vector3.new(pier.direction.X, 0, pier.direction.Z).Unit
-				local wide = pier.half > 20
-				local cap = if wide then 5 else 3
+				local look = Expressway.pierLook(pier)
+				local cap = look.height * 0.3 -- the straight part of the modelled head
 				kit:part("Piers", {
-					size = Vector3.new(pier.half * 1.7, cap, X.pier * 0.8),
+					size = Vector3.new(look.width - 0.4, cap, look.deep - 0.4),
 					cframe = CFrame.lookAt(
 						Vector3.new(p.X, top - cap / 2, p.Z),
 						Vector3.new(p.X, top - cap / 2, p.Z) + flat
@@ -433,7 +465,7 @@ local function pierJobs(kit: Kit, jobs: { Job })
 				if height > 1 then
 					local middle = Vector3.new(p.X, bottom + height / 2, p.Z)
 					kit:part("Piers", {
-						size = Vector3.new(if wide then X.pier * 1.4 else X.pier * 0.7, height, X.pier * 0.7),
+						size = Vector3.new(look.shaft - 0.4, height, look.deep - 0.4),
 						cframe = CFrame.lookAt(middle, middle + flat),
 						color = X.pierColor,
 						material = CONCRETE,
@@ -445,6 +477,25 @@ local function pierJobs(kit: Kit, jobs: { Job })
 			end
 		end)
 	end
+end
+
+export type Tower = { at: CFrame, stretch: Vector3 }
+
+-- The bridge's towers: level frames on the road's middle, and how far the
+-- modelled tower is stretched to fit. Pure.
+function Expressway.towers(): { Tower }
+	local B = X.bridge
+	local road = Layout.roads[B.road]
+	local list: { Tower } = {}
+	for _, s in B.towers do
+		local p, direction = Layout.at(road, s, 0)
+		local lateral = Layout.half(road, s) + 5 + B.leg.X / 2
+		table.insert(list, {
+			at = CFrame.lookAt(p, p + Vector3.new(direction.X, 0, direction.Z)),
+			stretch = Vector3.new(lateral / TOWER.leg, (B.top - p.Y) / TOWER.top, 1),
+		})
+	end
+	return list
 end
 
 -- The suspension bridge: towers, main cables, hangers, anchorages. A model
@@ -503,8 +554,15 @@ local function bridgeJob(kit: Kit)
 			beacon.Material = SMOOTH
 			beacon:AddTag(WorldConfig.Tags.Beacon)
 		end
-		for _, beam in { -14, (B.top - y) * 0.5, B.top - y - 12 } do
-			part("BridgeBeam", Vector3.new(half * 2 + 2, 12, B.leg.Z * 0.7), at * CFrame.new(0, beam, 0), B.color, true)
+		local stretch = (B.top - y) / TOWER.top
+		for index, beam in TOWER.beams do
+			part(
+				"BridgeBeam",
+				Vector3.new(half * 2 + 2, TOWER.beamHeights[index] * stretch, 8),
+				at * CFrame.new(0, beam * stretch, 0),
+				B.color,
+				true
+			)
 		end
 	end
 	-- main cables: a parabola between the towers, straight to the anchorages
@@ -665,6 +723,9 @@ function Expressway.jobs(kit: Kit): { Job }
 	deckJobs(kit, jobs)
 	wallJobs(kit, jobs)
 	medianJobs(kit, jobs)
+	table.insert(jobs, function()
+		noseJob(kit)
+	end)
 	tunnelJobs(kit, jobs)
 	pierJobs(kit, jobs)
 	table.insert(jobs, function()

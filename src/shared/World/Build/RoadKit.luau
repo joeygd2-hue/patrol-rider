@@ -2,9 +2,10 @@
 --[[
 	RoadKit — where the modelled road furniture stands along the expressway
 	(Decor generator, client only): median barrier with its green anti-glare
-	blades, the steel rail on top of the outer walls, double-arm lamp poles,
-	sign gantries, and the kerbs, ribbed cladding and lamp lines of the
-	tunnels.
+	blades, the deck's edge with its wall and steel rail, piers, lamp poles on
+	the median and on the ramps' walls, sign gantries, crash barrels where a
+	road splits, the tiles, kerbs, ceiling and lamp lines of the tunnels, and
+	the towers of the bridge.
 
 	Pure; from the same geometry as the server's blocks (Build/Expressway), so
 	every piece covers the block built there. Mesh items carry a scale in
@@ -12,7 +13,9 @@
 ]]
 
 local Expressway = require(script.Parent.Expressway)
+local Land = require(script.Parent.Parent.Map.Land)
 local Layout = require(script.Parent.Parent.Map.Layout)
+local Noses = require(script.Parent.Parent.Map.Noses)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local RoadMath = require(script.Parent.RoadMath)
@@ -91,7 +94,8 @@ local function row(
 	lift: number,
 	from: number?,
 	to: number?,
-	turned: boolean?
+	turned: boolean?,
+	wide: number? -- scale across
 )
 	local first = if from and from > 0.01 then from else lateral * line.before
 	local last = if to and to < line.length - 0.01 then to else line.length - lateral * line.after
@@ -101,7 +105,7 @@ local function row(
 	end
 	local count = math.max(1, math.round(length / RoadKitConfig.length))
 	local each = length / count
-	local scale = Vector3.new(1, 1, (each + RoadKitConfig.overlap) / RoadKitConfig.length)
+	local scale = Vector3.new(wide or 1, 1, (each + RoadKitConfig.overlap) / RoadKitConfig.length)
 	local direction = line.direction
 	local shift = line.right * lateral + Vector3.new(0, lift, 0)
 	local facing = if turned then -direction else direction
@@ -111,30 +115,27 @@ local function row(
 	end
 end
 
--- Kerb, ribbed cladding and cable tray on all four walls of a tunnel, the
--- green escape signs on the outer ones, and the dashes of the lamp lines
--- between the server's lamps.
+-- Kerb, tiles and lamp line on all four walls of a tunnel, the ceiling of
+-- both tubes and the green escape signs on the outer walls.
 local function tunnel(emit: Emit, road: Layout.Road, span: { number })
 	local K = RoadKitConfig.tunnel
 	local half = Layout.half(road, span[1])
-	local outer, inner = half - 0.3 - K.depth, 0.8 + K.depth
+	local outer, inner = half - 0.3 - K.gap - K.depth, 0.8 + K.gap + K.depth
+	local tube = (half - 0.3 + 0.8) / 2 -- middle of one
 	for _, line in linesOf(Layout.line(road, span[1], span[2], 0), false) do
 		for _, side in { -1, 1 } do
-			row(emit, "TunnelWall", line, side * outer, 0, nil, nil, side < 0)
-			row(emit, "TunnelWall", line, side * inner, 0, nil, nil, side > 0)
-			for _, lateral in { outer + K.depth, inner - K.depth } do
-				local at = (line.run.a + line.run.b) / 2 + line.right * (side * lateral)
-				local y = T.ribEvery
-				while y < T.tileHeight do
-					local p = at + Vector3.new(0, y, 0)
-					emit(
-						"TunnelRib",
-						CFrame.lookAt(p, p + line.direction),
-						Vector3.new(T.ribSize.X, T.ribSize.Y, line.length + 0.4),
-						1
-					)
-					y += T.ribEvery
-				end
+			for _, piece in { "TunnelTile", "TunnelTileLens" } do
+				row(emit, piece, line, side * outer, 0, nil, nil, side < 0)
+				row(emit, piece, line, side * inner, 0, nil, nil, side > 0)
+			end
+			row(emit, "TunnelCeiling", line, side * tube, 0, nil, nil, false, (half - 1.1) / RoadKitConfig.ceiling)
+			-- without the kit: a blue band
+			for _, lateral in { half - 0.3, 0.8 } do
+				local p = (line.run.a + line.run.b) / 2
+					+ line.right * (side * lateral)
+					+ Vector3.new(0, T.bandHeight, 0)
+				local size = Vector3.new(T.ribSize.X, T.ribSize.Y, line.length + 0.4)
+				emit("TunnelRib", CFrame.lookAt(p, p + line.direction), size, 1)
 			end
 		end
 	end
@@ -150,9 +151,9 @@ local function tunnel(emit: Emit, road: Layout.Road, span: { number })
 		end
 		for index = 1, math.floor(length / T.lampSpacing) do
 			local s = (index - 0.5) * T.lampSpacing
-			for _, lateral in { half - 1.2, 1.6 } do
+			for _, lateral in { half - 1.06, 1.56 } do
 				local at, direction = Layout.at(road, span[1] + s, way * lateral)
-				at += Vector3.new(0, X.tunnelLamp + 0.02, 0)
+				at += Vector3.new(0, X.tunnelLamp, 0)
 				emit("TunnelDash", CFrame.lookAt(at, at + direction), Vector3.new(0.38, 0.26, T.lampLength), 1)
 			end
 		end
@@ -183,6 +184,62 @@ local function open(road: Layout.Road): { { number } }
 end
 RoadKit.open = open
 
+-- Is a point of an outer wall inside a tunnel? (Its wall stands behind the tiles.)
+local function tunnelWalls(): (at: Vector3) -> boolean
+	local CELL = 64
+	local cells: { [number]: { Vector3 } } = {}
+	local function key(cx: number, cz: number): number
+		return cx * 100000 + cz
+	end
+	for _, road in Layout.list do
+		for _, span in Expressway.tunnels(road) do
+			for s = span[1] + 6, span[2] - 6, 12 do
+				for _, way in { -1, 1 } do
+					local p = Layout.at(road, s, way * Layout.half(road, s))
+					local at = key(math.floor(p.X / CELL), math.floor(p.Z / CELL))
+					cells[at] = cells[at] or {}
+					table.insert(cells[at], p)
+				end
+			end
+		end
+	end
+	return function(at: Vector3): boolean
+		local cx, cz = math.floor(at.X / CELL), math.floor(at.Z / CELL)
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				for _, p in cells[key(cx + dx, cz + dz)] or {} do
+					if (p - at).Magnitude < 9 then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+end
+
+local function piers(emit: Emit)
+	local P = RoadKitConfig.pier
+	for _, pier in Expressway.piers() do
+		local look = Expressway.pierLook(pier)
+		local flat = Vector3.new(pier.direction.X, 0, pier.direction.Z)
+		local top = CFrame.lookAt(pier.foot, pier.foot + flat) * CFrame.new(0, 0.5 - X.girder, 0)
+		local deep = look.deep / 9
+		emit(RoadKit.kind("PierSingle"), top, Vector3.new(look.width / P.head, look.height / P.height, deep), 1)
+		local wet = Land.water(pier.foot.X, pier.foot.Z)
+		local shaftTop = top.Position.Y - look.height
+		local bottom = if wet then X.seaY - 1 else 0
+		if shaftTop > bottom + 1 then
+			local scale = Vector3.new(look.shaft / 9, (shaftTop - bottom) / P.shaft, deep)
+			emit(RoadKit.kind("PierSingleShaft"), top * CFrame.new(0, -look.height, 0), scale, 1)
+			if not wet and shaftTop > P.base + 1 then
+				local foot = top * CFrame.new(0, -top.Position.Y, 0)
+				emit(RoadKit.kind("PierSingleBase"), foot, Vector3.new(look.shaft / 9, 1, deep), 1)
+			end
+		end
+	end
+end
+
 function RoadKit.decor(plan: Plan, emit: Emit)
 	for _, road in Layout.list do
 		for _, span in Expressway.tunnels(road) do
@@ -204,26 +261,52 @@ function RoadKit.decor(plan: Plan, emit: Emit)
 			end
 		end
 	end
+	local EDGE = RoadKitConfig.edge
+	local covered = tunnelWalls()
 	for _, wall in Layout.walls do
 		local side = if wall.side < 0 then -1 else 1
-		for _, line in linesOf(wall.points, false, 0.2) do
-			row(emit, "ParapetRail", line, side * X.wallThick / 2, X.wall, nil, nil, side < 0)
+		for _, line in linesOf(wall.points, false, 0.12) do
+			if covered((line.run.a + line.run.b) / 2) then
+				continue
+			end
+			row(emit, "DeckEdge", line, -side * EDGE.inward, -EDGE.drop, nil, nil, side < 0, EDGE.wide)
 			local at = (line.run.a + line.run.b) / 2 + line.right * (side * X.wallThick / 2)
 			at += Vector3.new(0, X.wall + 0.75, 0)
 			emit("WallRail", CFrame.lookAt(at, at + line.direction), Vector3.new(0.25, 0.3, line.length + 0.2), 1)
 		end
 	end
+	piers(emit)
 	-- sign gantries: a truss between the two feet the server built
 	for _, gantry in StreetFurniture.gantries() do
 		local middle = (gantry.left + gantry.right) / 2
+		local span = (gantry.right - gantry.left).Magnitude
 		local G = RoadKitConfig.gantry
-		local scale = Vector3.new((gantry.right - gantry.left).Magnitude / G.span, F.gantryHeight / G.height, 1)
-		emit(RoadKit.kind("Gantry"), CFrame.lookAt(middle, middle + gantry.direction), scale, 1)
+		if gantry.wide then
+			local scale = Vector3.new(span / RoadKitConfig.signBridge.span, 1, 1)
+			emit(RoadKit.kind("SignBridge"), CFrame.lookAt(middle, middle + gantry.direction), scale, 1)
+		else
+			local scale = Vector3.new(span / G.span, F.gantryHeight / G.height, 1)
+			emit(RoadKit.kind("Gantry"), CFrame.lookAt(middle, middle + gantry.direction), scale, 1)
+		end
+	end
+	for _, nose in Noses.list() do
+		local cf = CFrame.lookAt(nose.at, nose.at + nose.direction)
+		emit(RoadKit.kind("RampNose"), cf, Vector3.one, 1)
+		emit("NoseBlock", cf * CFrame.new(0, 1.7, 3.6), Vector3.new(5.6, 3.4, 5.8), 1)
+	end
+	for _, tower in Expressway.towers() do
+		emit(RoadKit.kind("BridgeTower"), tower.at, tower.stretch, 1)
 	end
 	-- lamp poles: stretched so the modelled lenses sit on the server's lenses
 	local stretch = Vector3.new(1, (F.medianPoleHeight - StreetLights.LENS_DROP) / RoadKitConfig.poleLens, 1)
 	for _, pole in StreetLights.medianPoles(plan) do
 		emit(RoadKit.kind("LightPole"), CFrame.lookAt(pole.foot, pole.foot + pole.direction), stretch, 1)
+	end
+	for _, lamp in StreetLights.rampLamps(plan) do
+		-- the road is on the piece's -X side
+		local along = Vector3.new(-lamp.inward.Z, 0, lamp.inward.X)
+		local cf = CFrame.lookAt(lamp.base, lamp.base + along)
+		emit(RoadKit.kind("WallLamp"), cf, Vector3.new(1, lamp.height / F.rampLamp, 1), 1)
 	end
 end
 

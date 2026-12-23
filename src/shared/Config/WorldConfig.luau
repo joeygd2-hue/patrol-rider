@@ -26,9 +26,9 @@ WorldConfig.Expressway = {
 	wallThick = 0.9,
 	pierSpacing = 130,
 	pier = 11, -- width of a pier's shaft
-	tunnelHeight = 22, -- clear height
+	tunnelHeight = 18.5, -- clear height (real ones: 5 m and a little)
 	tunnelLight = 40, -- studs between two lamps that light, in each tube
-	tunnelLamp = 19.6, -- their height over the road
+	tunnelLamp = 17.07, -- their height over the road, on the modelled wall's lamps
 	tunnelNames = { -- by road, in the order of travel
 		inner = { "Palace Tunnel", "Market Tunnel", "Westgate Tunnel" },
 		outer = { "Port Tunnel" },
@@ -38,17 +38,19 @@ WorldConfig.Expressway = {
 	-- Bay by night or day too bright: darken seaColor first, then less reflectance
 	seaColor = Color3.fromRGB(34, 58, 72),
 	seaReflectance = 0.18,
-	groundColor = Color3.fromRGB(92, 92, 90),
-	wallColor = Color3.fromRGB(150, 150, 146),
-	pierColor = Color3.fromRGB(136, 136, 132),
-	portalColor = Color3.fromRGB(128, 126, 122),
+	groundColor = Color3.fromRGB(88, 92, 98),
+	-- Concrete with a neutral tint comes out sand-coloured in the engine: these
+	-- cool greys read as concrete (local session, 23 Dec)
+	wallColor = Color3.fromRGB(146, 152, 162),
+	pierColor = Color3.fromRGB(132, 138, 147),
+	portalColor = Color3.fromRGB(124, 129, 138),
 	-- The suspension bridge on the Harbor Link: stations along that road.
 	bridge = {
 		road = "bridge",
 		anchors = { 718, 3568 },
 		towers = { 1125, 3161 },
 		top = 440, -- height of the towers over the ground
-		leg = Vector3.new(12, 0, 18),
+		leg = Vector3.new(5, 0, 17), -- inside the modelled tower
 		sag = 10, -- lowest point of the cables over the deck
 		hangers = 44,
 		color = Color3.fromRGB(196, 200, 204),
@@ -242,6 +244,10 @@ WorldConfig.Furniture = {
 	gantryBorder = 0.2,
 	gantryHeight = 34, -- panel bottom 19 studs over the road (>= 18.6 clearance, note 12)
 	gantryThick = 0.7, -- posts and beam, inside the modelled truss
+	bridgePanel = Vector3.new(23, 10, 0.2), -- each of the two panels of a wide sign bridge
+	rampLamp = 30.36, -- height of the ramp lamps' lens over the wall they stand on
+	rampLampLow = 14.5, -- the same where another road passes above
+	rampLampReach = 8.52,
 	signGreen = Color3.fromRGB(0, 105, 62),
 	chevronSpacing = 150,
 	chevronPanel = Vector3.new(2.5, 3, 0.25),
@@ -256,28 +262,21 @@ WorldConfig.Furniture = {
 -- nearest within `lightDistance` (`lowMaxLights` on graphicsLow) and lifts
 -- exposure by `exposureBoost` inside (blend seconds).
 WorldConfig.Tunnel = {
-	lampSpacing = 23, -- the dashes of the lamp lines (measured in the reference)
+	lampSpacing = 25, -- the dashes of the lamp lines: one a modelled piece
 	lampLength = 12.5,
 	lampColor = Color3.fromRGB(255, 232, 196),
 	-- Engine-tested on the local session's test road: the light hangs off the
 	-- wall; right on the lens it only lit the ceiling.
 	lightColor = Color3.fromRGB(255, 214, 160),
 	lightRange = 46,
-	lightBrightness = 1.2,
-	lightOff = Vector3.new(5, -3.5, 0), -- from the lens: toward the road, down
-	-- Walls (their colour comes from the paint, NightLook.tunnelAmbient is neutral):
-	--   walls read black             -> raise tileColor / ribColor together
-	--   walls read grey, not green   -> more G/B in tileColor
-	--   ribs flicker at speed        -> ribEvery up, or ribColor closer to tileColor
-	--   lamps bloom / blown          -> darken lampColor
-	tileColor = Color3.fromRGB(24, 92, 80),
-	tileHeight = 16,
-	wallColor = Color3.fromRGB(26, 44, 42),
+	lightBrightness = 0.9, -- at 1.2 the light tiles washed out
+	lightOff = Vector3.new(3, -1.6, 0), -- from the lens: toward the road, down
+	-- The plain walls behind the modelled tiles: what shows far away
+	tileColor = Color3.fromRGB(196, 194, 184),
 	ceilingColor = Color3.fromRGB(26, 25, 24),
-	innerWall = 3.5, -- face of the inner wall, studs from the lane 1 edge line
-	ribColor = Color3.fromRGB(34, 124, 106),
-	ribEvery = 4.8, -- client decor: long ribs up both walls
-	ribSize = Vector2.new(0.3, 0.55), -- depth, height
+	ribColor = Color3.fromRGB(30, 70, 160), -- the blue band along them (client decor)
+	bandHeight = 6.8,
+	ribSize = Vector2.new(0.2, 1.2), -- depth, height
 	maxLights = 40,
 	lowMaxLights = 10,
 	lightDistance = 260,

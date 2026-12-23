@@ -105,7 +105,8 @@ local KINDS: { [string]: Kind } = {
 	},
 	WallRail = { material = Enum.Material.Metal, colors = { F.railColor }, near = true, blocks = true },
 	BarrierFoot = { material = Enum.Material.Concrete, colors = { X.wallColor }, blocks = true },
-	TunnelDash = { material = Enum.Material.Neon, colors = { WorldConfig.Tunnel.lampColor } },
+	NoseBlock = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(226, 176, 32) }, blocks = true },
+	TunnelDash = { material = Enum.Material.Neon, colors = { WorldConfig.Tunnel.lampColor }, blocks = true },
 	CatsEye = {
 		material = Enum.Material.SmoothPlastic,
 		colors = { CATS.white.day, CATS.amber.day },

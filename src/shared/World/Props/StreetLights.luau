@@ -1,7 +1,8 @@
 --!strict
 --[[
 	StreetLights — every lamp beside a road: double-arm poles on the median of
-	the expressway, single poles on the ramps. No open road is without one
+	the expressway, single ones on the outer walls of the ramps (low where
+	another road passes above). No open road is without one
 	(tests/specs/world/StreetLights.spec.luau).
 
 	The server builds a pole and the lens (tag StreetLight) with a switched-off
@@ -9,11 +10,13 @@
 	RoadY = road height under it, Arm = offset from the lens to its pole's top.
 	The client (Environment/Lamps) adds the dark housing and the arm, which are
 	never replicated, lights the lens at dusk and enables the nearest lights.
-	The median poles get a modelled pole over them (Build/RoadKit), which
-	reads their places from `medianPoles`.
+	Near the camera all of them get a modelled pole over them (Build/RoadKit),
+	which reads their places from `medianPoles` and `rampLamps`.
 ]]
 
+local Decks = require(script.Parent.Parent.Map.Decks)
 local Kit = require(script.Parent.Parent.Build.Kit)
+local Layout = require(script.Parent.Parent.Map.Layout)
 local PlanTypes = require(script.Parent.Parent.PlanTypes)
 local Staging = require(script.Parent.Parent.Build.Staging)
 local GameConfig = require(script.Parent.Parent.Parent.Config.GameConfig)
@@ -27,14 +30,11 @@ export type Job = () -> ()
 local C = WorldConfig.Colors
 local F = WorldConfig.Furniture
 local BUILD = WorldConfig.Build
+local X = WorldConfig.Expressway
 
 local StreetLights = {}
 
 StreetLights.LENS_DROP = 0.5 -- lens centre below the top of its pole
-
-local CITY_HEIGHT, CITY_REACH = 18, 5
-local CITY_LENS = Vector3.new(1.6, 0.35, 3.2)
-local LANE_CLEAR = 9 -- studs from a pole to the nearest lane centre
 
 local function flatRight(direction: Vector3): Vector3
 	local flat = Vector3.new(-direction.Z, 0, direction.X)
@@ -42,19 +42,11 @@ local function flatRight(direction: Vector3): Vector3
 end
 
 -- The lens under `top + arm`, where `top` is the pole's top.
-local function lampHead(
-	kit: Kit,
-	top: Vector3,
-	arm: Vector3,
-	kind: string,
-	roadY: number,
-	parent: Instance?,
-	lens: Vector3?
-)
+local function lampHead(kit: Kit, top: Vector3, arm: Vector3, kind: string, roadY: number, parent: Instance?)
 	local look = WorldConfig.Lights.kinds[kind]
 	local at = top + arm - Vector3.new(0, StreetLights.LENS_DROP, 0)
 	local head = kit:part("StreetLights", {
-		size = lens or CITY_LENS,
+		size = F.medianLens,
 		cframe = CFrame.lookAt(at, at + arm),
 		color = C.LampOff,
 		material = Enum.Material.SmoothPlastic,
@@ -86,12 +78,6 @@ local function pole(kit: Kit, foot: Vector3, height: number, thick: number): (Ve
 		name = "LightPole",
 	})
 	return foot + Vector3.new(0, height, 0), part.Parent
-end
-
--- One lamp on a pole at `foot`, its arm toward `toward` (sites).
-function StreetLights.post(kit: Kit, foot: Vector3, toward: Vector3, kind: string, roadY: number)
-	local top, parent = pole(kit, foot, CITY_HEIGHT, 0.8)
-	lampHead(kit, top, toward * CITY_REACH, kind, roadY, parent)
 end
 
 -- Calls fn(position, direction, index) every `spacing` studs along a polyline.
@@ -156,38 +142,6 @@ local function under(cells: { [number]: { Vector3 } }, p: Vector3): boolean
 	return false
 end
 
--- Lane centres every 6 studs in 16-stud cells: answers "is `foot` in a lane?".
-local function laneLookup(plan: Plan): (foot: Vector3) -> boolean
-	local cells: { [number]: { Vector3 } } = {}
-	for _, lane in plan.lanes do
-		if lane.class ~= "Highway" or lane.right == nil then
-			along(lane.points, 6, 0, function(p: Vector3)
-				local key = cellKey(math.floor(p.X / 16), math.floor(p.Z / 16))
-				local list = cells[key]
-				if not list then
-					list = {}
-					cells[key] = list
-				end
-				table.insert(list, p)
-			end)
-		end
-	end
-	return function(foot: Vector3): boolean
-		local cx, cz = math.floor(foot.X / 16), math.floor(foot.Z / 16)
-		for dx = -1, 1 do
-			for dz = -1, 1 do
-				for _, p in cells[cellKey(cx + dx, cz + dz)] or {} do
-					local flat = Vector3.new(p.X - foot.X, 0, p.Z - foot.Z)
-					if flat.Magnitude < LANE_CLEAR and math.abs(p.Y - foot.Y) < 16 then
-						return true
-					end
-				end
-			end
-		end
-		return false
-	end
-end
-
 export type MedianPole = { road: Road, foot: Vector3, direction: Vector3, right: Vector3 }
 
 -- The double-arm poles on the median: on the road's centre line at road
@@ -245,30 +199,85 @@ local function medianJob(kit: Kit, road: Road, poles: { MedianPole })
 		local top, parent = pole(kit, item.foot, F.medianPoleHeight, F.medianPoleThick)
 		for _, side in { 1, -1 } do
 			local arm = item.right * (side * F.medianArmReach)
-			lampHead(kit, top, arm, "highway", item.foot.Y, parent, F.medianLens)
+			lampHead(kit, top, arm, "highway", item.foot.Y, parent)
 		end
 	end
 end
 
-local function singleJob(kit: Kit, plan: Plan, road: Road, inLane: () -> (Vector3) -> boolean)
-	-- short ramps get their one lamp in the middle
-	local spacing = BUILD.rampLightSpacing
-	local first = math.min(spacing / 2, lengthOf(road.points) / 2)
-	along(road.points, spacing, first, function(p: Vector3, direction: Vector3)
-		if Staging.inside(plan, p) then
-			return -- the lot has its own masts
+export type RampLamp = {
+	road: Road,
+	base: Vector3, -- on top of the wall it stands on
+	inward: Vector3, -- toward the ramp
+	height: number, -- of the lens over the base
+	roadY: number,
+}
+
+-- The lamps on the outer walls of the ramps: on the right-hand wall, or the
+-- left one where the right side is open. Pure.
+function StreetLights.rampLamps(plan: Plan): { RampLamp }
+	local CELL = 16
+	local walls: { [number]: { Vector3 } } = {}
+	for _, wall in Layout.walls do
+		if wall.kind ~= "lot" then
+			along(wall.points, 6, 0, function(p: Vector3)
+				local key = cellKey(math.floor(p.X / CELL), math.floor(p.Z / CELL))
+				walls[key] = walls[key] or {}
+				table.insert(walls[key], p)
+			end)
 		end
-		-- inside the right-hand wall, unless a lane runs there
-		for _, side in { 1, -1 } do
-			local outward = flatRight(direction) * side
-			local foot = p + outward * (road.width / 2 - 0.4)
-			if not inLane()(foot) then
-				local top, parent = pole(kit, foot, CITY_HEIGHT, 0.8)
-				lampHead(kit, top, -outward * CITY_REACH, "sodium", p.Y, parent)
-				return
+	end
+	local function walled(at: Vector3): boolean
+		local cx, cz = math.floor(at.X / CELL), math.floor(at.Z / CELL)
+		for dx = -1, 1 do
+			for dz = -1, 1 do
+				for _, p in walls[cellKey(cx + dx, cz + dz)] or {} do
+					if (p - at).Magnitude < 4 then
+						return true
+					end
+				end
 			end
 		end
-	end)
+		return false
+	end
+	local list: { RampLamp } = {}
+	for _, road in plan.roads do
+		if road.class == "Highway" or road.tunnel then
+			continue
+		end
+		-- short ramps get their one lamp in the middle
+		local spacing = BUILD.rampLightSpacing
+		local first = math.min(spacing / 2, lengthOf(road.points) / 2)
+		along(road.points, spacing, first, function(p: Vector3, direction: Vector3)
+			if Staging.inside(plan, p) then
+				return -- the lot has its own masts
+			end
+			for _, side in { 1, -1 } do
+				local outward = flatRight(direction) * side
+				local edge = p + outward * (road.width / 2)
+				if walled(edge) then
+					local covered = Decks.over(p.X, p.Z, 12, p.Y, X.wall + F.rampLamp + 12)
+					table.insert(list, {
+						road = road,
+						base = edge + outward * (X.wallThick / 2) + Vector3.new(0, X.wall, 0),
+						inward = -outward,
+						height = if covered then F.rampLampLow else F.rampLamp,
+						roadY = p.Y,
+					})
+					return
+				end
+			end
+		end)
+	end
+	return list
+end
+
+local function rampJob(kit: Kit, road: Road, lamps: { RampLamp })
+	for _, lamp in lamps do
+		if lamp.road == road then
+			local top, parent = pole(kit, lamp.base, lamp.height + StreetLights.LENS_DROP, 0.24)
+			lampHead(kit, top, lamp.inward * F.rampLampReach, "sodium", lamp.roadY, parent)
+		end
+	end
 end
 
 -- Adds one job per road to `jobs`.
@@ -279,10 +288,10 @@ function StreetLights.jobs(kit: Kit, plan: Plan, jobs: { Job })
 		median = found
 		return found
 	end
-	local lookup: ((Vector3) -> boolean)? = nil
-	local function inLane(): (Vector3) -> boolean
-		local found = lookup or laneLookup(plan)
-		lookup = found
+	local ramps: { RampLamp }? = nil
+	local function lamps(): { RampLamp }
+		local found = ramps or StreetLights.rampLamps(plan)
+		ramps = found
 		return found
 	end
 	for _, road in plan.roads do
@@ -293,7 +302,7 @@ function StreetLights.jobs(kit: Kit, plan: Plan, jobs: { Job })
 			if road.class == "Highway" then
 				medianJob(kit, road, poles())
 			else
-				singleJob(kit, plan, road, inLane)
+				rampJob(kit, road, lamps())
 			end
 		end)
 	end

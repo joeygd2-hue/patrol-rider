@@ -5,6 +5,7 @@
 
 		Decks.near(x, z, clear)      -- a paved edge within `clear` studs of (x, z)
 		Decks.near(x, z, clear, y)   -- ... of a deck at least 9 studs lower than `y`
+		Decks.over(x, z, clear, y, height)   -- ... of one 9 to `height` studs above `y`
 ]]
 
 local Layout = require(script.Parent.Layout)
@@ -52,10 +53,10 @@ local function build(): { [number]: { Spot } }
 	return made
 end
 
-function Decks.near(x: number, z: number, clear: number, below: number?): boolean
+local function any(x: number, z: number, clear: number, widest: number, fits: (Spot) -> boolean): boolean
 	local all = cells or build()
 	cells = all
-	local reach = math.ceil((clear + (if below then WIDEST else 170)) / CELL)
+	local reach = math.ceil((clear + widest) / CELL)
 	local cx, cz = math.floor(x / CELL), math.floor(z / CELL)
 	for ox = -reach, reach do
 		for oz = -reach, reach do
@@ -64,7 +65,7 @@ function Decks.near(x: number, z: number, clear: number, below: number?): boolea
 				for _, spot in list do
 					local limit = spot.half + clear
 					local dx, dz = spot.x - x, spot.z - z
-					if dx * dx + dz * dz < limit * limit and (not below or spot.y < below - 9) then
+					if dx * dx + dz * dz < limit * limit and fits(spot) then
 						return true
 					end
 				end
@@ -72,6 +73,18 @@ function Decks.near(x: number, z: number, clear: number, below: number?): boolea
 		end
 	end
 	return false
+end
+
+function Decks.near(x: number, z: number, clear: number, below: number?): boolean
+	return any(x, z, clear, if below then WIDEST else 170, function(spot: Spot): boolean
+		return not below or spot.y < below - 9
+	end)
+end
+
+function Decks.over(x: number, z: number, clear: number, y: number, height: number): boolean
+	return any(x, z, clear, WIDEST, function(spot: Spot): boolean
+		return spot.y > y + 9 and spot.y < y + height
+	end)
 end
 
 return Decks

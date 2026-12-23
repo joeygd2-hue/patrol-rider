@@ -255,7 +255,7 @@ local used: { [string]: boolean } = {}
 local function emitPiece(name: string, cf: CFrame, scale: Vector3, color: Color3, material: string)
 	local n = { cf:GetComponents() }
 	for i, v in n do
-		n[i] = string.format("%.5g", v)
+		n[i] = string.format(if i <= 3 then "%.3f" else "%.6f", v)
 	end
 	local look = RoadKitConfig.looks[name]
 	used[name] = true

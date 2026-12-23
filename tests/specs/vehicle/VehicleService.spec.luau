@@ -233,7 +233,7 @@ return function(t)
 			local a = deploy()
 			local other = env.addPlayer("Second", 777)
 			env.advance(0.1, 2)
-			local id = "hq_downtown"
+			local id = "bay_straight"
 			expect((Service.deploy(player, "sentinel", id))).toBe(true)
 			expect((Service.deploy(other, "sentinel", id))).toBe(true)
 			a = Service.getVehicle(player).PrimaryPart

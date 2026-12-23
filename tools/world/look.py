@@ -63,14 +63,19 @@ if os.path.exists(a.csv + '.pieces'):
         if kind == 'p': cur = shapes[v[0]] = ([], [], [])
         elif kind == 'v': cur[0].append(tuple(map(float, v[:3]))); cur[1].append(tuple(map(float, v[3:])))
         else: cur[2].append([int(q) - 1 for q in v])
-    for order, line in enumerate(open(a.csv + '.pieces')):
+    made = {}  # one mesh per piece and tint, placed many times
+    for line in open(a.csv + '.pieces'):
         r = line.rstrip('\n').split(','); v = np.array(list(map(float, r[2:]))); pos, rot, scale = v[7:10], v[10:19].reshape(3, 3), v[4:7]
         d = pos - eye; dist = np.linalg.norm(d)
         if r[0] not in shapes or dist > a.far or (d @ fwd < -120 and dist > 250): continue
-        V, C, F = shapes[r[0]]; V = (np.array(V) * scale) @ rot.T + pos; look = 'Neon' if r[1] == 'Neon' else 'Clear' if v[0] > .3 else r[1] if r[1] in ROUGH else 'Matte'
-        me = bpy.data.meshes.new(r[0]); me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], F); me.update()
-        me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[(np.array(C) * v[1:4]) ** 2.2, np.ones(len(V))].ravel())
-        o = bpy.data.objects.new(r[0], me); bpy.context.collection.objects.link(o); mats[look] = mats.get(look) or material(look); me.materials.append(mats[look])
+        key = (r[0], r[1], *v[1:4])
+        if key not in made:
+            V, C, F = (np.array(q) for q in shapes[r[0]]); look = 'Neon' if r[1] == 'Neon' else 'Clear' if v[0] > .3 else r[1] if r[1] in ROUGH else 'Matte'
+            me = made[key] = bpy.data.meshes.new(r[0]); me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], F.tolist()); me.update()
+            me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[(C * v[1:4]) ** 2.2, np.ones(len(V))].ravel()); mats[look] = mats.get(look) or material(look); me.materials.append(mats[look])
+        # the same turn in Blender's axes: (x, y, z) -> (x, -z, y)
+        R = rot * scale; B3 = np.stack([R[0], -R[2], R[1]]); B3 = np.stack([B3[:, 0], -B3[:, 2], B3[:, 1]], 1)
+        o = bpy.data.objects.new(r[0], made[key]); o.matrix_world = Matrix([[*B3[k], c] for k, c in enumerate((pos[0], -pos[2], pos[1]))] + [[0, 0, 0, 1]]); bpy.context.collection.objects.link(o)
 # --- light: Roblox's flat outdoor ambient as a sky that only lights, a navy sky the camera sees, the nearest lamps
 w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bg = N['Background']; sky = N.new('ShaderNodeBackground'); path = N.new('ShaderNodeLightPath'); mix = N.new('ShaderNodeMixShader')
 bg.inputs[0].default_value = (.62, .72, .9, 1) if a.day else (*((np.array([165, 140, 80]) / 255) ** 2.2), 1); bg.inputs[1].default_value = 1 if a.day else .62
