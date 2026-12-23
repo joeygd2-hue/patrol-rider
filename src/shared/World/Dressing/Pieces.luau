@@ -163,15 +163,4 @@ function Pieces.car(self: any, spec: CarSpec, cframe: CFrame): Item
 	return self:add({ look = "Black", cframe = cframe, size = Vector3.new(7, 5, 18), car = spec })
 end
 
--- The axis-aligned half extents of an item's oriented box in world space.
-function Pieces.halfExtents(item: Item): Vector3
-	local cf, half = item.cframe, item.size / 2
-	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
-	return Vector3.new(
-		math.abs(r.X) * half.X + math.abs(u.X) * half.Y + math.abs(l.X) * half.Z,
-		math.abs(r.Y) * half.X + math.abs(u.Y) * half.Y + math.abs(l.Y) * half.Z,
-		math.abs(r.Z) * half.X + math.abs(u.Z) * half.Y + math.abs(l.Z) * half.Z
-	)
-end
-
 return Pieces

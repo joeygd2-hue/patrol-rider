@@ -120,13 +120,6 @@ function BayScene.new(
 	end
 	local bench = make("Folder", { Name = "UnderPanels" }) -- shown while a panel is up
 
-	-- the bay's own wall sign would show through the letters
-	local sign = if found then workspace:FindFirstChild("BayTitle", true) else nil
-	local signGui = if sign then sign:FindFirstChildOfClass("SurfaceGui") else nil
-	if signGui then
-		signGui.Enabled = false
-	end
-
 	local hinges: { [string]: Hinge } = {}
 	local spots: { [string]: BillboardGui } = {}
 	local scene = { folder = folder, car = car, spot = spot, spots = spots } :: any
@@ -393,9 +386,6 @@ function BayScene.new(
 		end
 		bench:Destroy()
 		folder:Destroy()
-		if signGui and signGui.Parent then
-			signGui.Enabled = true
-		end
 	end
 
 	folder.Parent = workspace

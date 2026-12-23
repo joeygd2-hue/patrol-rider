@@ -1,22 +1,44 @@
 --!strict
 --[[
-	YardConfig — the motor pool yard beside the Beltway: where every player
-	starts, the menu films their car and the working garage bay stands. Laid
-	out after the owner's recording 2 (44–59 s) and the local session's look
-	target (assets/studio/DevYard.server.luau).
+	YardConfig — the start lot beside the bay straight: a dealership and a
+	garage, nothing else. Every player starts here, the menu films their car
+	here and the working garage bay stands here.
 
-	Studs. `along` runs with the traffic from the middle of the yard, `deep`
-	from the paved edge of the road into the yard. Built by World/Build/Staging
-	and World/Build/Garage (server: floors, walls, lights, everything that
-	collides) and World/Dressing/StagingYard (client: the modelled pieces).
+	Studs. `along` runs with the traffic from the middle of the lot, `deep`
+	from the lot's edge next to the road, away from it. The lot's place and
+	its size come from the map (World/Map, tools/map/build_map.py `LOT`:
+	width and depth must agree). Built by World/Build/Staging and Garage
+	(server: floor, lights, everything that collides) and
+	World/Dressing/StagingYard (client: the modelled buildings of pack
+	`kit_spawn`, made by assets/blender/spawn).
 
 	Tuning by eye:
 	  * lot too dark / the asphalt glows  -> `wash.brightness` up / down
 	  * a white car glows under the masts -> `mast.brightness` down
 	  * lines bloom at night              -> darken `line`
-	  * frame rate drops in the yard      -> fewer `parkedShare`, wider `wash.spacing`
+	  * a white room blows out by day     -> that building's `light.brightness`
 ]]
 
+export type Block = {
+	name: string,
+	size: Vector3,
+	at: Vector3,
+	look: string, -- DressingConfig.Looks: how it looks while the meshes are missing
+}
+export type Strip = { at: Vector3, size: Vector3, brightness: number, range: number }
+export type Words = { text: string, at: Vector3, size: Vector2, color: Color3? }
+-- A building in its own space: origin on the ground in the middle of its
+-- front, +X into the building, Z along the front (upstream = +Z).
+export type Building = {
+	along: number, -- middle of the front, on the lot
+	deep: number,
+	pieces: { { name: string, look: string? } }, -- RoadKitConfig.looks
+	blocks: { Block }, -- what collides
+	light: Color3,
+	strips: { Strip }, -- lamps under the ceiling, shining down
+	words: { Words }, -- on the front
+	room: { size: Vector3, at: Vector3 }, -- inside: garage reverb
+}
 export type ZoneSpot = {
 	along: number,
 	deep: number?, -- `zones.deep` when absent
@@ -27,182 +49,148 @@ export type ZoneSpot = {
 	color: Color3,
 }
 
-local YardConfig = {
-	name = "MHP Motor Pool",
-	tag = "StartArea", -- on the lot: the client knows the place has streamed in
-	-- Centre, clockwise distance along the loop: the straight before Exit 1.
-	-- Towers on both sides, no ramp until the yard's far end, and nothing but
-	-- corridor buildings (which step aside) where it stands.
-	s = 2515,
-	width = 660,
-	depth = 520,
+local WHITE = Color3.fromRGB(236, 238, 240)
+local v = Vector3.new
 
-	-- Strip between the road and the yard's front: cars join the traffic here.
-	apron = {
-		deep = 44,
-		-- the road is a lane wider from `wideFrom` on (exit lane of Exit 1)
-		wideFrom = -15,
-		wide = 12,
-		taper = { behind = 70, ahead = 75 },
-		ahead = 325, -- where the strip ends before the exit ramp
+local dealership: Building = {
+	along = -100,
+	deep = 158,
+	pieces = { { name = "Dealership" }, { name = "DealershipGlass" }, { name = "DealershipLens" } },
+	blocks = {
+		{ name = "DealerFloor", size = v(72, 0.4, 150), at = v(36, 0, 0), look = "Concrete" },
+		{ name = "DealerBack", size = v(1, 20, 150), at = v(71.5, 10, 0), look = "Paint" },
+		{ name = "DealerSide", size = v(72, 20, 1), at = v(36, 10, 74.5), look = "Paint" },
+		{ name = "DealerSide", size = v(72, 20, 1), at = v(36, 10, -74.5), look = "Paint" },
+		{ name = "DealerGlass", size = v(0.6, 20, 62.5), at = v(0, 10, 43.75), look = "OfficeGlass" },
+		{ name = "DealerGlass", size = v(0.6, 20, 62.5), at = v(0, 10, -43.75), look = "OfficeGlass" },
+		{ name = "DealerDesk", size = v(4, 3.6, 18), at = v(63, 2, 0), look = "Paint" },
+		{ name = "DealerRoof", size = v(80, 2, 152), at = v(32, 21, 0), look = "MhpNavy" },
 	},
-	gate = { half = 45, deep = 46, text = "MERIDIAN HIGHWAY PATROL  ·  MOTOR POOL", out = "BELTWAY EASTBOUND  >>" },
-	wall = { deep = 46, inset = 1.5, size = Vector3.new(1.5, 3.4, 0) }, -- blocks slimmer than the kit's Barrier
+	light = Color3.fromRGB(255, 248, 236),
+	strips = {
+		{ at = v(8, 19.6, 0), size = v(1.2, 0.1, 136), brightness = 0.85, range = 26 },
+		{ at = v(22, 19.6, 0), size = v(1.2, 0.1, 136), brightness = 0.85, range = 26 },
+		{ at = v(36, 19.6, 0), size = v(1.2, 0.1, 136), brightness = 0.85, range = 26 },
+		{ at = v(50, 19.6, 0), size = v(1.2, 0.1, 136), brightness = 0.85, range = 26 },
+		{ at = v(63, 19.6, 0), size = v(1.2, 0.1, 136), brightness = 0.85, range = 26 },
+		{ at = v(-4.3, 19.6, 0), size = v(6, 0.1, 150), brightness = 0.7, range = 24 }, -- the canopy
+	},
+	words = {
+		{ text = "MERIDIAN HIGHWAY PATROL   ·   FLEET SALES", at = v(-8.6, 20.4, 0), size = Vector2.new(96, 3) },
+	},
+	room = { size = v(72, 20, 150), at = v(36, 10, 0) },
+}
+
+-- Three bays with doors 28 wide; the middle one is the working outfitting bay.
+local workshop: Building = {
+	along = 95,
+	deep = 158,
+	pieces = { { name = "Workshop" }, { name = "WorkshopGlass" }, { name = "WorkshopLens" } },
+	blocks = {
+		{ name = "ShopFloor", size = v(84, 0.4, 120), at = v(42, 0, 0), look = "Concrete" },
+		{ name = "ShopBack", size = v(1, 22, 120), at = v(83.5, 11, 0), look = "Paint" },
+		{ name = "ShopSide", size = v(84, 22, 1), at = v(42, 11, 59.5), look = "Paint" },
+		{ name = "ShopSide", size = v(84, 22, 1), at = v(42, 11, -59.5), look = "Paint" },
+		{ name = "ShopPier", size = v(1, 16, 8), at = v(0.5, 8, 56), look = "Paint" },
+		{ name = "ShopPier", size = v(1, 16, 8), at = v(0.5, 8, -56), look = "Paint" },
+		{ name = "ShopPier", size = v(1, 16, 10), at = v(0.5, 8, 19), look = "Paint" },
+		{ name = "ShopPier", size = v(1, 16, 10), at = v(0.5, 8, -19), look = "Paint" },
+		{ name = "ShopBand", size = v(1.2, 8, 120), at = v(0.5, 20, 0), look = "MhpNavy" },
+		{ name = "ShopRoof", size = v(86, 2, 122), at = v(42, 23, 0), look = "MhpNavy" },
+		{ name = "ShopBench", size = v(6, 3.4, 84), at = v(79.5, 1.9, 9), look = "MhpNavy" },
+		{ name = "ShopOffice", size = v(18, 10, 1), at = v(75, 5.2, -34.5), look = "Paint" },
+		{ name = "ShopOffice", size = v(1, 10, 25), at = v(66, 5.2, -47), look = "Paint" },
+		{ name = "ShopCabinet", size = v(6.2, 4.2, 2.8), at = v(8, 2.3, 19), look = "MhpNavy" },
+		{ name = "ShopCabinet", size = v(6.2, 4.2, 2.8), at = v(8, 2.3, -19), look = "MhpNavy" },
+		{ name = "ShopLift", size = v(1.5, 13, 1.3), at = v(36, 6.7, 32.4), look = "SteelDark" },
+		{ name = "ShopLift", size = v(1.5, 13, 1.3), at = v(36, 6.7, 43.6), look = "SteelDark" },
+		{ name = "ShopLift", size = v(1.5, 13, 1.3), at = v(36, 6.7, -32.4), look = "SteelDark" },
+		{ name = "ShopLift", size = v(1.5, 13, 1.3), at = v(36, 6.7, -43.6), look = "SteelDark" },
+	},
+	light = Color3.fromRGB(240, 246, 255),
+	strips = {
+		{ at = v(40, 21.6, 45), size = v(66, 0.1, 1), brightness = 0.9, range = 28 },
+		{ at = v(40, 21.6, 31), size = v(66, 0.1, 1), brightness = 0.9, range = 28 },
+		{ at = v(40, 21.6, 7), size = v(66, 0.1, 1), brightness = 0.9, range = 28 },
+		{ at = v(40, 21.6, -7), size = v(66, 0.1, 1), brightness = 0.9, range = 28 },
+		{ at = v(40, 21.6, -31), size = v(66, 0.1, 1), brightness = 0.9, range = 28 },
+		{ at = v(40, 21.6, -45), size = v(66, 0.1, 1), brightness = 0.9, range = 28 },
+	},
+	words = {
+		{ text = "MHP   ·   SERVICE AND OUTFITTING", at = v(-0.2, 20.6, 0), size = Vector2.new(60, 3) },
+		{ text = "1", at = v(-0.2, 17.6, -49), size = Vector2.new(3, 2.4), color = Color3.fromRGB(226, 184, 44) },
+		{ text = "2", at = v(-0.2, 17.6, -11), size = Vector2.new(3, 2.4), color = Color3.fromRGB(226, 184, 44) },
+		{ text = "3", at = v(-0.2, 17.6, 27), size = Vector2.new(3, 2.4), color = Color3.fromRGB(226, 184, 44) },
+	},
+	room = { size = v(84, 22, 120), at = v(42, 11, 0) },
+}
+
+local YardConfig = {
+	name = "Patrol Yard",
+	tag = "StartArea", -- on the lot: the client knows the place has streamed in
+	width = 540,
+	depth = 264,
+	through = 23, -- the lane from the way in to the way out
 
 	asphalt = Color3.fromRGB(58, 58, 62),
 	line = Color3.fromRGB(150, 150, 144),
-	concrete = Color3.fromRGB(132, 129, 122),
+	letters = WHITE,
 
-	-- Parking rows: kerbed islands either side of the middle aisle; `sides` =
-	-- which side has stalls (-1 toward the road, 1 toward the garage). The
-	-- garage side of the second row stays free so cars can swing out.
-	rows = {
-		{ deep = 170, sides = { -1, 1 } },
-		{ deep = 280, sides = { -1 } },
-	},
-	row = { from = 40, modules = 8 }, -- 25-stud modules each side of the aisle
-	stall = { width = 12.5, middle = 13.6 }, -- car centre from the island's middle
-	parkedShare = 0.17,
+	buildings = { dealership = dealership, workshop = workshop } :: { [string]: Building },
 
-	-- Start bays: one line on the forecourt, noses to the gate. The first two
-	-- have a straight way out; the middle stays free as the way into the garage.
-	starts = { count = 16, from = 21, spacing = 14, deep = 345 },
-	-- the menu's car: nose to the road, the lit garage behind it
-	show = { along = -58, deep = 345, turn = -14 },
-	-- where characters appear: beside the covered cars, behind the menu camera
-	home = { along = -132, deep = 345 },
-	exit = { along = 70, deep = 22 }, -- the pose on the strip that stands for "out of the gate"
+	-- Start bays: one line across the lot, noses to the road, in two halves
+	-- with a way through between them. Ahead of them is the lane to the way out.
+	starts = { count = 16, inner = 22, spacing = 14, deep = 62 },
+	-- the menu's car: nose to the road, the lit workshop behind it
+	show = { along = -16, deep = 116, turn = -14 },
+	-- where characters appear: in front of the dealership, beside its entrance
+	home = { along = -62, deep = 136 },
+	exit = { along = 276, deep = 23 }, -- on the way out, just off the lot
+	-- Patrol cars standing beside the workshop, noses to the road.
+	parked = { from = 178, spacing = 14, count = 4, deep = 226 },
+	-- Cars for sale, in the dealership's space: x, z, degrees.
+	pads = { { 17, 56, 24 }, { 17, 30, 24 }, { 17, -30, -24 }, { 17, -56, -24 }, { 46, 44, 12 }, { 46, -44, -12 } },
+	pylon = { along = -234, deep = 44, text = "MHP", sub = "FLEET SALES" },
 
-	-- Leaderboards on legs, on the kerbed islands either side of the way out:
-	-- the first thing a driver sees from the start bays. `turn` in degrees
-	-- toward the middle; `board` is a LeaderboardService id.
-	boards = {
-		tag = "YardBoard",
-		size = Vector3.new(29, 16.5, 0.7),
-		bottom = 5.6,
-		deep = 280,
-		list = {
-			{ along = -59, turn = 0, board = "highway_combo", title = "TOP COMBOS", unit = "PASSES" },
-			{ along = 59, turn = 0, board = "highway", title = "TOP HIGHWAY RUNS", unit = "POINTS" },
-			{ along = -104, turn = 9, board = "arrests", title = "MOST ARRESTS", unit = "ARRESTS" },
-			{ along = 104, turn = -9, board = "timeattack.beltway_sprint", title = "BELTWAY SPRINT", unit = "TIME" },
-		},
-	},
-	-- Glowing areas: stop in one to start its mode, or to open a page of the
-	-- menu (`menu`). By the gate, and in front of the showroom.
+	-- Glowing areas: stop in one to open a page of the menu (`menu`) or to
+	-- start a mode (`mode`, `variant`).
 	zones = {
 		tag = "ModeZone",
-		size = Vector3.new(26, 5, 34),
-		deep = 102,
+		size = Vector3.new(24, 5, 30),
+		deep = 115,
 		list = {
 			{
-				along = -62,
-				mode = "timeattack",
-				variant = "beltway_sprint",
-				title = "HIGHWAY RACE",
-				color = Color3.fromRGB(255, 196, 0),
-			},
-			{
-				along = 62,
-				mode = "challenge",
-				variant = "rush_hour",
-				title = "PURSUIT CHALLENGE",
-				color = Color3.fromRGB(64, 132, 255),
-			},
-			{
-				along = -249,
-				deep = 225, -- in front of the showroom, between the parking rows
+				along = -100, -- inside the dealership: drive in through the open front
+				deep = 190,
 				menu = "garage",
 				title = "MHP FLEET SALES",
 				color = Color3.fromRGB(92, 214, 110),
 			},
 		} :: { ZoneSpot },
 	},
+	-- (boards: Client/Controllers/YardController writes on any panel with this tag)
+	boards = { tag = "YardBoard" },
 
 	-- Tall thin masts. The light sits at the top; an engine light reaches 120
 	-- studs at most, so the even glow comes from the wash sheets.
 	mast = {
 		height = 60.8,
 		at = {
-			{ -202.5, 170 },
-			{ -77.5, 170 },
-			{ 77.5, 170 },
-			{ 202.5, 170 },
-			{ -202.5, 280 },
-			{ -77.5, 280 },
-			{ 77.5, 280 },
-			{ 202.5, 280 },
-			{ -150, 366 },
-			{ 150, 372 },
-			{ -110, 72 },
-			{ 110, 72 },
+			{ -138, 62 },
+			{ 138, 62 },
+			{ -205, 132 },
+			{ 5, 164 },
+			{ 200, 132 },
+			{ 245, 62 },
 		},
 	},
-	-- Invisible sheets shining straight down: the even sodium light of the lot.
+	-- Invisible sheets shining straight down: the even light of the lot.
 	wash = {
 		height = 46,
 		size = Vector3.new(92, 0.2, 82),
-		along = { -235, -141, -47, 47, 141, 235 },
-		deep = { 82, 165, 250, 335 },
+		along = { -220, -132, -44, 44, 132, 220 },
+		deep = { 42, 118 },
 	},
-
-	-- Garage: ribbed front with three open bays. The middle one is the working
-	-- outfitting bay (WorldConfig.Hub.bay is its room).
-	garage = {
-		deep = 380, -- the front
-		width = 250,
-		height = 36,
-		sideDepth = 90,
-		side = { along = 95, opening = 40, high = 22, names = { "PAINT & LIVERY", "SERVICE" } },
-		band = 24, -- the ribbed band with the name starts here
-		text = "MERIDIAN HIGHWAY PATROL  ·  MOTOR POOL",
-		wall = Color3.fromRGB(62, 65, 72),
-		inside = Color3.fromRGB(74, 77, 84),
-		dark = Color3.fromRGB(30, 32, 36),
-		roof = Color3.fromRGB(20, 21, 24),
-		floor = Color3.fromRGB(84, 86, 92),
-		light = { color = Color3.fromRGB(240, 244, 255), brightness = 1.6, range = 50, angle = 140 },
-	},
-	-- Covered cars on show, beside the garage.
-	plinths = { at = { { -172, 338 }, { -208, 338 }, { -244, 338 } }, turn = 24, size = Vector3.new(14, 0.8, 26) },
-	-- Glass showroom on the upstream side.
-	showroom = {
-		front = -270,
-		from = 145,
-		modules = 6,
-		depth = 58,
-		height = 16,
-		text = "MHP FLEET",
-		wall = Color3.fromRGB(34, 36, 40),
-		floor = Color3.fromRGB(150, 150, 147),
-		light = { color = Color3.fromRGB(240, 246, 255), brightness = 1.2, range = 30, angle = 150 },
-	},
-	-- Open car park on the downstream side, its decks lit at night.
-	carpark = {
-		front = 280,
-		from = 125,
-		modules = 10,
-		levels = 4,
-		depth = 48,
-		facade = 6.5, -- how deep the modelled decks are
-		wall = Color3.fromRGB(40, 41, 44),
-		roof = Color3.fromRGB(120, 118, 112),
-	},
-	-- Buildings behind and upstream of the yard, whose lot takes the place of
-	-- both corridor rows: without them the sky ends in a black field.
-	-- { kind, along, deep of the front }; at least 28 studs between neighbours.
-	backdrop = {
-		{ "tower", -392, 556 },
-		{ "flats", -280, 556 },
-		{ "step", -168, 556 },
-		{ "tower", -56, 556 },
-		{ "office", 56, 556 },
-		{ "step", 168, 556 },
-		{ "tower", 392, 556 }, -- (between them the car park hides what is low)
-		{ "tower", -416, 190 },
-		{ "step", -416, 310 },
-		{ "flats", -420, 430 },
-	} :: { { any } },
 }
 
 return YardConfig

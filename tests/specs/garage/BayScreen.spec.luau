@@ -508,9 +508,9 @@ return function(t)
 				expect(car:GetAttribute("CarId") ~= id).toBe(true)
 				expect(car:GetAttribute("Backdrop")).toBe(true)
 				local at = car.PrimaryPart.CFrame
-				expect(math.abs(at.Position.X + room.liftX)).toBeLessThan(0.01)
-				expect(at.Position.Y).toBeGreaterThan(room.liftRaise)
-				expect(at.LookVector.X).toBeGreaterThan(0.999) -- nose to the ring
+				expect(math.abs(at.Position.X - room.lift.X)).toBeLessThan(0.01)
+				expect(at.Position.Y).toBeGreaterThan(room.lift.Y)
+				expect(at.LookVector.Z).toBeLessThan(-0.999) -- nose into the workshop, like the ring's car
 				scene.destroy()
 			end
 			local plain = BayScene.new(Catalog.get("stratos"), { guest = false, onSpot = function() end })

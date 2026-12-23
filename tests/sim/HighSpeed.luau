@@ -241,16 +241,16 @@ function HighSpeed.handling(env: any, VehicleRig: any, id: string, speed: number
 	}
 end
 
--- The collidable road parts of the real game world (roads, barriers, bridge
--- decks), built by World/Build/Roads, as a RoadScene, plus the lane graph.
-function HighSpeed.beltway(env: any, RoadScene: any): (any, any)
+-- The collidable parts of the game's own expressway (World/Build/Expressway:
+-- decks, walls, tunnels) as a RoadScene, plus the lane graph.
+function HighSpeed.network(env: any, RoadScene: any): (any, any)
 	local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
-	local Roads = env.require("ReplicatedStorage/Shared/World/Build/Roads")
+	local Expressway = env.require("ReplicatedStorage/Shared/World/Build/Expressway")
 	local Kit = env.require("ReplicatedStorage/Shared/World/Build/Kit")
 	local world = WorldData.get()
 	local root = env.roblox.Instance.new("Folder")
 	local kit = Kit.new(root)
-	for _, job in Roads.jobs(kit, world.plan) do
+	for _, job in Expressway.jobs(kit) do
 		job()
 	end
 	local parts = {}
@@ -262,20 +262,25 @@ function HighSpeed.beltway(env: any, RoadScene: any): (any, any)
 	return RoadScene.fromParts(parts), world.graph
 end
 
--- A Beltway lane: `index` (1 = fast lane) of the clockwise carriageway, start
--- of the loop.
-function HighSpeed.beltwayLane(graph: any, index: number): number
-	for id, lane in graph.plan.lanes do
-		if lane.class == "Highway" then
-			return id + index - 1
-		end
-	end
-	error("no highway lane")
+-- The lane under a spot of a corridor, `fromS` studs along it with traffic
+-- `way` (1 or -1), in lane `index` (1 = beside the median).
+function HighSpeed.laneAt(
+	env: any,
+	graph: any,
+	road: string,
+	way: number,
+	fromS: number,
+	index: number
+): (number, number)
+	local Layout = env.require("ReplicatedStorage/Shared/World/Map/Layout")
+	local r = Layout.roads[road]
+	local p, d = Layout.pose(r, way, fromS, Layout.offset(r, index))
+	local hit = graph:nearest(p, 20, d)
+	return hit.laneId, hit.s
 end
 
 --[[
-	Drives `seconds` along the Beltway from `fromS` studs after the loop start
-	at `speed`, steering toward a point 0.55 s ahead on the lane (a calm
+	Drives `seconds` from the spot `from` { road, way, s, lane } at `speed`, steering toward a point 0.55 s ahead on the lane (a calm
 	driver, not a rail). Returns the same record as `straight` plus the worst
 	distance from the lane centre.
 ]]
@@ -285,13 +290,12 @@ function HighSpeed.lap(
 	id: string,
 	scene: any,
 	graph: any,
-	fromS: number,
+	from: { any },
 	speed: number,
 	fps: number,
 	seconds: number
 ): any
-	local laneId, s = HighSpeed.beltwayLane(graph, 2), 0
-	laneId, s = graph:advance(laneId, s, fromS)
+	local laneId, s = HighSpeed.laneAt(env, graph, from[1], from[2], from[3], from[4])
 	local position, direction = graph:sample(laneId, s)
 	local rig = VehicleRig.new(env, id, {
 		fps = fps,

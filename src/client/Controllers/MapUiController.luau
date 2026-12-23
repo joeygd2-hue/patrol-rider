@@ -4,7 +4,7 @@
 	tile / D-pad), while driving:
 
 		the whole city with district washes and names, every road (built once,
-		on the first open), the dispatch route in lime, HQ, the active call,
+		on the first open), the dispatch route in lime, the start lot, the active call,
 		the suspect and the player arrow; the dispatch calls board opens beside
 		it (DispatchUiController.toggleCalls) and closes with it
 
@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WorldConfig = require(Shared.Config.WorldConfig)
+local Land = require(Shared.World.Map.Land)
 local WorldData = require(Shared.World.WorldData)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -77,13 +78,50 @@ local function buildRoads(v: MapViews.View)
 	local world = WorldData.get()
 	local plan = world.plan
 	local b = bounds()
-	for _, district in plan.districts do
-		local x0, y0 = (district.min.X - b.minX) * scale, (district.min.Z - b.minZ) * scale
-		local x1, y1 = (district.max.X - b.minX) * scale, (district.max.Z - b.minZ) * scale
-		MapViews.district(v, district.name, district.kind, x0, y0, x1, y1)
+	-- the sea in strips of one land cell
+	local step = 256
+	for z = b.minZ, b.maxZ - 1, step do
+		local from: number? = nil
+		for x = b.minX, b.maxX + step, step do
+			local wet = x < b.maxX and Land.water(x + step / 2, z + step / 2)
+			if wet and not from then
+				from = x
+			elseif from and not wet then
+				local y0, y1 = (z - b.minZ) * scale, (math.min(z + step, b.maxZ) - b.minZ) * scale
+				MapViews.water(v, (from - b.minX) * scale, y0, (math.min(x, b.maxX) - b.minX) * scale, y1)
+				from = nil
+			end
+		end
 	end
-	-- one cell over the whole city: every segment at the full-map scale
-	local geometry = MinimapGeometry.build(plan, { scale = scale, cell = 100000, tolerance = 8, minWidth = 1.5 })
+	-- each name at the road point nearest to the middle of its stretch
+	for _, district in plan.districts do
+		local sum, count = Vector3.zero, 0
+		for _, road in plan.roads do
+			if road.class == "Highway" and road.district == district.name then
+				for _, point in road.points do
+					sum += point
+					count += 1
+				end
+			end
+		end
+		local best, at = math.huge, nil
+		for _, road in plan.roads do
+			if count > 0 and road.class == "Highway" and road.district == district.name then
+				for _, point in road.points do
+					local d = (point - sum / count).Magnitude
+					if d < best then
+						best, at = d, point
+					end
+				end
+			end
+		end
+		if at then
+			local x, y = MapUiController.toCanvas(at)
+			MapViews.place(v, district.name, x, y)
+		end
+	end
+	-- one cell over the whole map: every segment at the full-map scale
+	local geometry = MinimapGeometry.build(plan, { scale = scale, cell = 100000, tolerance = 12, minWidth = 2.5 })
 	local dx, dy = -b.minX * scale, -b.minZ * scale
 	for _, cell in geometry.cellList do
 		for _, segment in cell.segments do
@@ -100,7 +138,7 @@ local function buildRoads(v: MapViews.View)
 		end
 	end
 	for _, spawn in plan.spawns do
-		if spawn.kind == "HQ" then
+		if spawn.kind == "Staging" then
 			place(v.hq, spawn.cframe.Position)
 			v.hq.Visible = true
 			break
@@ -203,7 +241,7 @@ function MapUiController.step(dt: number)
 	if whereTimer >= 1 / MapUiController.WHERE_HZ then
 		whereTimer = 0
 		local ok, name = pcall(function(): string
-			return WorldData.get().graph:districtAt(pivot.Position)
+			return WorldData.get().graph:describe(pivot.Position).district
 		end)
 		local text = if ok and type(name) == "string" then "YOU ARE IN  " .. string.upper(name) else ""
 		if v.where.Text ~= text then

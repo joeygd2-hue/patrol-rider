@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MapViews — the full-screen city map (MapUiController fills it):
+	MapViews — the full-screen road map (MapUiController fills it):
 
 		backdrop    near-opaque night scrim over the whole screen
 		header      MERIDIAN, the
@@ -19,6 +19,7 @@ local Components = require(script.Parent.Components)
 local Glyphs = require(script.Parent.Glyphs)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
+local MapCredits = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MapCredits)
 
 local make = Components.make
 local Color = Theme.Color
@@ -151,6 +152,21 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 		Parent = area,
 	})
 	canvas:SetAttribute("Scale", scale)
+	-- (the licence of the road data asks for this line beside the map)
+	Components.label({
+		Name = "MapCredit",
+		Text = MapCredits.line,
+		FontFace = Theme.Font.Body,
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Color.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AutoLocalize = false,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -10, 1, -6),
+		Size = UDim2.fromOffset(360, 18),
+		ZIndex = 6,
+		Parent = area,
+	})
 	local districts =
 		make("Frame", { Name = "Districts", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = canvas })
 	local roads = make(
@@ -233,12 +249,12 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 	})
 	Components.padding(legend, 12, 10)
 	Components.list(legend, { Padding = UDim.new(0, 4) })
-	legendRow(legend, 1, MAP.Road.Highway, "MOTORWAY", true)
-	legendRow(legend, 2, MAP.Road.Arterial, "AVENUE", true)
+	legendRow(legend, 1, MAP.Road.Highway, "HIGHWAY", true)
+	legendRow(legend, 2, MAP.Road.Ramp, "EXIT, RAMP", true)
 	legendRow(legend, 3, MAP.Route, "YOUR ROUTE", true)
 	legendRow(legend, 4, Color.Warning, "CALL")
 	legendRow(legend, 5, Color.PoliceRed, "SUSPECT")
-	legendRow(legend, 6, Color.ProgressDeep, "MHP HEADQUARTERS")
+	legendRow(legend, 6, Color.ProgressDeep, "PATROL YARD")
 
 	return {
 		frame = frame,
@@ -259,32 +275,32 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 	}
 end
 
--- One district: a wash tinted by kind under the roads and its name above
--- them (min / max in map pixels).
-function MapViews.district(view: View, name: string, kind: string, x0: number, y0: number, x1: number, y1: number)
-	local tint = MAP.District[kind] or Color.Outline
-	local wash = make("Frame", {
-		Name = "District_" .. name,
-		BackgroundColor3 = tint,
-		BackgroundTransparency = MAP.DistrictTransparency,
+-- One strip of the harbour or the bay, canvas pixels.
+function MapViews.water(view: View, x0: number, y0: number, x1: number, y1: number)
+	make("Frame", {
+		Name = "Water",
+		BackgroundColor3 = MAP.Water,
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(x0, y0),
 		Size = UDim2.fromOffset(x1 - x0, y1 - y0),
 		Parent = view.districts,
 	})
-	Components.stroke(wash, tint, 0.7, 1)
+end
+
+-- The name of a stretch of road, above the road at x, y (canvas pixels).
+function MapViews.place(view: View, name: string, x: number, y: number)
 	local label = Components.label({
 		Name = "Label_" .. name,
 		Text = string.upper(name),
 		FontFace = Theme.Font.HeadingHeavy,
-		TextSize = 18,
+		TextSize = 16,
 		TextColor3 = Color.Text,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		BackgroundColor3 = MAP.Base,
 		BackgroundTransparency = 0.25,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset((x0 + x1) / 2, (y0 + y1) / 2),
-		Size = UDim2.fromOffset(0, 24),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(x, y - 8),
+		Size = UDim2.fromOffset(0, 22),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Parent = view.labels,
 	})

@@ -1,6 +1,6 @@
 --!strict
 --[[
-	GarageUiController — the motor pool: every car of the catalog, the
+	GarageUiController — the garage: every car of the catalog, the
 	player's own cars, buying, test drives and spawning.
 
 		browse      tier tabs (ALL first), brand and type filters and a search

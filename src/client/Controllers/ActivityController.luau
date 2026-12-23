@@ -95,7 +95,7 @@ function ActivityController.clearResult()
 	end
 end
 
--- All-time personal bests by board id ("timeattack.beltway_sprint" -> seconds).
+-- All-time personal bests by board id ("timeattack.loop_sprint" -> seconds).
 function ActivityController.getBests(): { [string]: number }
 	return bests
 end

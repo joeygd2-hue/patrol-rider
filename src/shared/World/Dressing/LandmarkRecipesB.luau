@@ -157,7 +157,7 @@ Recipes.ship = {
 	build = function(P: Collector, frame: CFrame, scale: number): { Anim }
 		local S = DressingConfig.Ship
 		local L, B = S.length * scale, S.beam * scale
-		local water = WorldConfig.River.waterY
+		local water = WorldConfig.Expressway.seaY
 		local hullL = L - 40
 		local deckY = water + 12
 		P:box("HullNavy", frame * CFrame.new(0, water + 2, 20), Vector3.new(B, 20, hullL))

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AudioCredits = require(Shared.Config.AudioCredits)
+local MapCredits = require(Shared.Config.MapCredits)
 
 local Components = require(script.Parent.Components)
 local Theme = require(script.Parent.Theme)
@@ -250,16 +251,16 @@ end
 -- recording whose licence asks for a visible credit (Config/AudioCredits).
 -- Selectable, so a gamepad can scroll down to it.
 function SettingsRows.credits(parent: Instance, credits: { AudioCredits.Credit }, order: number): TextLabel
-	local lines = {}
+	local lines = { `{MapCredits.line}\n{MapCredits.licence}\n{MapCredits.url}` }
 	for _, credit in credits do
 		table.insert(
 			lines,
 			string.format('"%s" by %s (%s)\n%s', credit.title, credit.author, credit.licence, credit.url)
 		)
 	end
-	SettingsRows.heading(parent, "SOUND CREDITS", order)
+	SettingsRows.heading(parent, "MAP AND SOUND CREDITS", order)
 	return Components.label({
-		Name = "SoundCredits",
+		Name = "Credits",
 		Text = table.concat(lines, "\n\n"),
 		FontFace = Theme.Font.Body,
 		TextSize = Theme.TextSize.Small,

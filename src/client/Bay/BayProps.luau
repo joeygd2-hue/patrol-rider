@@ -231,7 +231,7 @@ function BayProps.trunk(parent: Instance, cf: CFrame, size: Vector3)
 	end
 end
 
--- A patrol car up on the lift, nose to the ring; never the car being edited.
+-- A patrol car up on the lift, beside the ring; never the car being edited.
 BayProps.GUESTS = { "outrider", "sentinel" }
 function BayProps.guest(parent: Instance, spot: CFrame, id: string)
 	local guest = if BayProps.GUESTS[1] ~= id then BayProps.GUESTS[1] else BayProps.GUESTS[2]
@@ -247,14 +247,9 @@ function BayProps.guest(parent: Instance, spot: CFrame, id: string)
 		return
 	end
 	local car = result :: Model
-	local room = WorldConfig.Hub.bay
 	car.Name = "LiftCar"
 	car:SetAttribute("Backdrop", true) -- its meshes are built after all others
-	car:PivotTo(
-		spot
-			* CFrame.new(-room.liftX, room.liftRaise + Geometry.layout(def.body).chassisY, 0)
-			* CFrame.Angles(0, -math.pi / 2, 0)
-	)
+	car:PivotTo(spot * CFrame.new(WorldConfig.Hub.bay.lift + Vector3.new(0, Geometry.layout(def.body).chassisY, 0)))
 	car.Parent = parent
 end
 

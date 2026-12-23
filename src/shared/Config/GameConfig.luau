@@ -34,7 +34,6 @@ GameConfig.Folders = {
 GameConfig.Tags = {
 	PlayerVehicle = "PlayerVehicle",
 	TrafficCar = "TrafficCar",
-	TrafficLight = "TrafficLight",
 	StreetLight = "StreetLight",
 	GarageTerminal = "GarageTerminal",
 	Checkpoint = "Checkpoint",
@@ -91,7 +90,7 @@ GameConfig.Debug = {
 	-- Use in-memory data instead of DataStores when running in Studio
 	-- without API access.
 	MockDataInStudio = true,
-	-- Deploy each player's active vehicle at the headquarters spawn as soon
+	-- Deploy each player's active vehicle on the start lot as soon
 	-- as their profile and character are ready. The main menu's Patrol
 	-- button deploys through RequestDeploy instead, so this follows SkipMenu
 	-- (set below).

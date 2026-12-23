@@ -110,7 +110,7 @@ return function(t)
 			expect(model.count()).toBe(44)
 		end)
 
-		t.it("real city plan: 10 minutes, 70 cars, zero overlaps, nobody stuck, signals obeyed", function()
+		t.it("the real map: 10 minutes, 70 cars, zero overlaps, nobody stuck", function()
 			local env = t.newEnv({ side = "server" })
 			local m = load(env)
 			local Rng = env.require("ReplicatedStorage/Shared/Core/Rng")
@@ -136,7 +136,7 @@ return function(t)
 			end
 			expect(placed).toBe(70)
 			local stoppedFor, worstStop, transitions, lastLane = {}, 0, 0, {}
-			local overlaps, worst = 0, nil
+			local overlaps, worst, inLot = 0, nil, 0
 			local now = 1000
 			local started = os.clock()
 			for step = 1, 12000 do
@@ -147,6 +147,7 @@ return function(t)
 					stoppedFor[i] = if model.speed[i] < 0.5 then (stoppedFor[i] or 0) + DT else 0
 					worstStop = math.max(worstStop, stoppedFor[i])
 					if model.laneId[i] ~= lastLane[i] then
+						inLot += if graph:lane(model.laneId[i]).private then 1 else 0
 						transitions += 1
 						lastLane[i] = model.laneId[i]
 					end
@@ -163,7 +164,7 @@ return function(t)
 			end
 			print(
 				string.format(
-					"city: 70 cars x 600 s in %.2f s, overlaps %d (%s), lane transitions %d, lane changes %d, stop signs served %d, longest stop %.1f s, mean speed %.1f studs/s, hard clamps %d, red violations %d",
+					"map: 70 cars x 600 s in %.2f s, overlaps %d (%s), lane transitions %d, lane changes %d, stop signs served %d, longest stop %.1f s, mean speed %.1f studs/s, hard clamps %d, red violations %d",
 					os.clock() - started,
 					overlaps,
 					describeWorst(worst),
@@ -178,10 +179,10 @@ return function(t)
 			)
 			expect(overlaps).toBe(0)
 			expect(model.stats.redViolations).toBe(0)
-			expect(worstStop).toBeLessThan(90) -- longest single wait (signals, stops, queues)
-			expect(model.stats.stopsServed).toBeGreaterThan(20)
-			expect(transitions).toBeGreaterThan(2000)
-			expect(totalSpeed / model.count()).toBeGreaterThan(40)
+			expect(worstStop).toBeLessThan(5) -- nothing on the expressway makes a car wait
+			expect(inLot).toBe(0) -- the start lot is for players
+			expect(transitions).toBeGreaterThan(800)
+			expect(totalSpeed / model.count()).toBeGreaterThan(70)
 		end)
 	end)
 end

@@ -110,26 +110,24 @@ return function(t)
 			expect(white).toBeLessThan(look.bloomThreshold / 5)
 		end)
 
-		t.it("overlaps the pools of neighbouring lamps on the Beltway and in the city", function()
+		t.it("overlaps the pools of neighbouring lamps", function()
 			local B = WorldConfig.Build
 			local kinds = WorldConfig.Lights.kinds
 			local function reaches(kind, height, spacing)
 				return (kind.range ^ 2 - height ^ 2) ^ 0.5 > spacing / 2
 			end
 			expect(reaches(kinds.highway, WorldConfig.Furniture.medianPoleHeight, B.streetLightSpacing)).toBe(true)
-			expect(reaches(kinds.sodium, 24, B.cityLightSpacing)).toBe(true)
-			expect(reaches(kinds.led, 24, B.cityLightSpacing)).toBe(true)
-			expect(reaches(kinds.sodium, 24, B.rampLightSpacing)).toBe(true)
+			expect(reaches(kinds.sodium, 18, B.rampLightSpacing)).toBe(true)
 		end)
 	end)
 
 	t.describe("ground", function()
-		t.it("darkens tagged grass tiles at night and restores them by day", function()
+		t.it("darkens tagged ground tiles at night and restores them by day", function()
 			env.require("ReplicatedStorage/Shared/Progression/SettingsSchema").specs.sky.default = "live" -- the server's day, not a picked sky
 			local Environment = env.require("ReplicatedStorage/Shared/World/Environment")
 			local tile = Instance.new("Part")
-			tile.Name = "Ground"
-			tile.Color = WorldConfig.Colors.Grass
+			tile.Name = "GroundTile"
+			tile.Color = WorldConfig.Expressway.groundColor
 			tile.Parent = env.workspace
 			Controller:Init()
 			Controller:Start()
@@ -137,31 +135,8 @@ return function(t)
 			Controller.update(Environment.serverTimeFor(23), 1.1)
 			expect(tile.Color).toEqual(WorldConfig.NightLook.groundNight)
 			Controller.update(Environment.serverTimeFor(12), 1.1)
-			expect(tile.Color).toEqual(WorldConfig.Colors.Grass)
+			expect(tile.Color).toEqual(WorldConfig.Expressway.groundColor)
 			expect(env.errors()).toEqual({})
-		end)
-
-		t.it("tags every grass ground tile the server builds", function()
-			local senv = t.newEnv({ side = "server" })
-			local WorldData = senv.require("ReplicatedStorage/Shared/World/WorldData")
-			local Kit = senv.require("ReplicatedStorage/Shared/World/Build/Kit")
-			local Roads = senv.require("ReplicatedStorage/Shared/World/Build/Roads")
-			local folder = senv.roblox.Instance.new("Folder")
-			local kit = Kit.new(folder)
-			for _, job in Roads.groundJobs(kit, WorldData.get().plan, nil) do
-				job()
-			end
-			local tiles, tagged = 0, 0
-			for _, part in folder:GetDescendants() do
-				if part:IsA("BasePart") and part.Name == "Ground" then
-					tiles += 1
-					if part:HasTag(WorldConfig.Tags.Ground) then
-						tagged += 1
-					end
-				end
-			end
-			expect(tiles).toBeGreaterThan(10)
-			expect(tagged).toBe(tiles)
 		end)
 	end)
 

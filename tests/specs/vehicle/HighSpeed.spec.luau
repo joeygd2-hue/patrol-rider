@@ -4,7 +4,7 @@
 	Exact sphere casts over boxes (tests/sim/RoadScene), 240 Hz body.
 
 	These numbers validate the model's maths, not Roblox physics. The full
-	tables: tools/vehicle/highspeed.luau and tools/vehicle/beltway.luau.
+	tables: tools/vehicle/highspeed.luau and tools/vehicle/roadrun.luau.
 ]]
 
 return function(t)

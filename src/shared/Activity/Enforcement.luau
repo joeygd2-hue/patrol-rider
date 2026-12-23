@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Enforcement — Highway Enforcement: a timed radar shift on the Beltway.
+	Enforcement — Highway Enforcement: a timed radar shift on the expressway.
 
 	Scoring (Activities.Enforcement.points), all from server records:
 	  verified        +100  a radar lock (RadarService evidence record) on a car

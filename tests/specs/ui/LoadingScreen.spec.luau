@@ -30,13 +30,14 @@ return function(t)
 		return env.require(script)
 	end
 
-	t.it("draws the city's own motorway loop, the lap starting at the staging area", function()
+	t.it("draws a lap of the game's own roads, starting at the start lot", function()
 		local env, roblox, first = newEnv()
 		local Loading = module(env, roblox, first)
 		local plan = env.require("ReplicatedStorage/Shared/World/WorldData").get().plan
 		local WorldConfig = env.require("ReplicatedStorage/Shared/Config/WorldConfig")
 		local loop = Loading.LOOP
 		local count = #loop / 2
+		local off = 0 -- points inside the two interchanges
 		for index = 1, count do
 			local x, z = loop[index * 2 - 1] * 10, loop[index * 2] * 10
 			local nearest = math.huge
@@ -50,16 +51,18 @@ return function(t)
 					end
 				end
 			end
-			expect(nearest).toBeLessThan(40)
+			expect(nearest).toBeLessThan(400)
+			off += if nearest > 45 then 1 else 0 -- (road points sit beside the middle line)
 			-- equal steps, no gaps
 			local k = index % count + 1
 			local step = math.sqrt((loop[k * 2 - 1] * 10 - x) ^ 2 + (loop[k * 2] * 10 - z) ^ 2)
-			expect(step).toBeGreaterThan(500)
-			expect(step).toBeLessThan(620)
+			expect(step).toBeGreaterThan(700)
+			expect(step).toBeLessThan(1290)
 		end
+		expect(off).toBeLessOrEqual(4)
 		local start = plan.spawns[1].cframe.Position
 		expect(plan.spawns[1].kind).toBe("Staging")
-		expect(math.abs(start.X - loop[1] * 10)).toBeLessThan(WorldConfig.Staging.width)
+		expect((roblox.Vector3.new(loop[1] * 10, start.Y, loop[2] * 10) - start).Magnitude).toBeLessThan(600)
 	end)
 
 	t.it("builds a full-screen page with name, tip, percent and status without a blank frame", function()
@@ -137,7 +140,7 @@ return function(t)
 		for _, share in { 0, 0.3, 0.6, 1 } do
 			env.workspace:SetAttribute("WorldProgress", share)
 			env.advance(0.05, 40)
-			expect(status.Text).toBe("Building the city")
+			expect(status.Text).toBe("Building the expressway")
 			expect(tonumber(percent.Text)).toBeGreaterOrEqual(last)
 			last = tonumber(percent.Text)
 		end

@@ -34,6 +34,7 @@ local Lamps = require(Shared.Vehicle.Parts.Lamps)
 local Log = require(Shared.Core.Log)
 local MeshPack = require(Shared.Vehicle.Mesh.MeshPack)
 local PackLibrary = require(Shared.Vehicle.Mesh.PackLibrary)
+local RoadKitConfig = require(Shared.Config.RoadKitConfig)
 local PartRoles = require(Shared.Vehicle.Mesh.PartRoles)
 local VehicleCatalog = require(Shared.Config.VehicleCatalog)
 local WorldConfig = require(Shared.Config.WorldConfig)
@@ -304,7 +305,11 @@ local function buildTraffic(pack: Pack, draft: Draft)
 end
 
 local function buildKit(pack: Pack, draft: Draft)
+	local world = table.find(RoadKitConfig.packs, pack.id) ~= nil
 	for _, info in pack.data.parts do
+		if world and not RoadKitConfig.looks[info.name] then
+			continue -- not on the map (RoadKitConfig.looks)
+		end
 		local piece = string.match(info.name, "%.(.+)$") or info.name
 		local mesh = MeshPack.read(pack, info.name, pace) :: Mesh
 		addPiece(draft, info.name, PartRoles.equipment(piece), mesh)

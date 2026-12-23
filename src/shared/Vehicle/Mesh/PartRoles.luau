@@ -130,7 +130,7 @@ function PartRoles.equipment(piece: string): Role
 		return role("body", "vertex", { near = true })
 	end
 	local road = RoadKitConfig.looks[piece]
-	if road then -- road furniture and trees (packs `kit_road`, `kit_trees`)
+	if road then -- road furniture and buildings (RoadKitConfig.packs)
 		return role("body", "vertex", {
 			material = road.material,
 			color = road.color,

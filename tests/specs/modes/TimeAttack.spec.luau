@@ -49,26 +49,18 @@ return function(t)
 						route.par
 					)
 				)
-				if variant.id == "tunnel_run" or variant.id == "beltway_sprint" then
+				if variant.id == "tunnel_run" then
 					expect(route.tunnel).toBe(true)
 				end
-				if variant.id == "interchange_run" then
-					local ramp = false
-					for _, laneId in route.lanes do
-						ramp = ramp or graph:lane(laneId).class == "Ramp"
-					end
-					expect(ramp).toBe(true)
-					local last = graph:lane(graph:nearest(route.gates[#route.gates], 3, nil).laneId)
-					expect(last.class).never.toBe("Highway")
+				local ramp = false
+				for _, laneId in route.lanes do
+					ramp = ramp or graph:lane(laneId).class == "Ramp"
+					expect(graph:lane(laneId).private).toBeNil() -- never through the start lot
 				end
-				if variant.id == "downtown_circuit" then
-					local downtown = 0
-					for _, gate in route.gates do
-						if graph:districtAt(gate) == "Downtown" then
-							downtown += 1
-						end
-					end
-					expect(downtown).toBeGreaterOrEqual(3)
+				expect(ramp).toBe(variant.id == "bridge_run")
+				if variant.id == "bridge_run" then
+					local last = graph:lane(graph:nearest(route.gates[#route.gates], 3, nil).laneId)
+					expect(last.roadName).toBe("Bay Route")
 				end
 			end
 		end)
@@ -182,7 +174,7 @@ return function(t)
 		t.it("a clean run posts a time, a grade and a personal best", function()
 			boot()
 			local player = world.officer("Racer", 1001, 0)
-			expect(world.start(player, "timeattack", "beltway_sprint")).toBe(true)
+			expect(world.start(player, "timeattack", "loop_sprint")).toBe(true)
 			world.env.advance(0.1, 31)
 			expect(ActivityService.getRun(player).phase).toBe("running")
 			local seconds = drive(player, 0.85, true)
@@ -192,10 +184,10 @@ return function(t)
 			expect(state.score).toBeBetween(seconds - 3, seconds + 1)
 			expect(state.grade).toBeTruthy()
 			expect(state.newBest).toBe(true)
-			expect(LeaderboardService.getOwn(player, "timeattack.beltway_sprint")).toBeNear(state.score, 0.01)
+			expect(LeaderboardService.getOwn(player, "timeattack.loop_sprint")).toBeNear(state.score, 0.01)
 			print(
 				string.format(
-					"[measure] time attack beltway_sprint at 85%% of the starter's top speed: %.1f s, grade %s, paid %d cr",
+					"[measure] time attack loop_sprint at 85%% of the starter's top speed: %.1f s, grade %s, paid %d cr",
 					state.score,
 					state.grade,
 					state.reward.totalCredits

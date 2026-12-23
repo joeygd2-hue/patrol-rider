@@ -1,7 +1,7 @@
 # Vehicle dynamics report
 
 Status: **offline-tested only, not yet run in the engine.** Every number below comes from
-`tools/check.sh build && lune run tools/vehicle/{report,highspeed,beltway,stalls}.luau` (2026-12-22) or
+`tools/check.sh build && lune run tools/vehicle/{report,highspeed,roadrun,stalls}.luau` (2026-12-22) or
 from `tests/specs/vehicle/*`. They check the model's maths against a 240 Hz rigid body
 (`tests/sim/RigidBody.luau`), **not** Roblox physics.
 
@@ -111,6 +111,10 @@ Lane change on a flat road, 60 FPS, keyboard:
 
 The new roster also changed these cars' data sheets, so a small part of the difference is the car.
 
+**The map was rebuilt on 2026-12-23** (`docs/reports/world.md`): what follows about the Beltway was measured on the old
+road. On the new one: contact stays smooth at 100 mph everywhere and at 200 mph in the bay tunnel and on the bridge; the
+plain test driver, who never brakes for a bend, leaves its lane at 200 to 280 mph in the bends of the Inner Loop.
+
 The game's own Beltway parts (peak load change: 1 = momentarily weightless or doubled weight; speed
 lost over the stretch while the driver tries to hold it):
 
@@ -135,7 +139,7 @@ car after 18.3 s, 0.3 s after 2.3 s; now none up to 0.5 s and 263 mph.
 ### Still open
 
 - Beltway corners, widened on 2026-12-22 (radii 2,200 / 2,000 / 2,100 / 2,000 studs; the tables above are from
-  before). Driven again at 60 FPS with `tools/vehicle/beltway.luau`: every car holds all lanes at 200 mph (at most
+  before). Driven again at 60 FPS with `tools/vehicle/beltway.luau` (now `roadrun.luau`, on the new map): every car holds all lanes at 200 mph (at most
   10.7 studs off its line). At 263 mph `apex` holds the north-east curve (0 hull strikes, 18 studs off its line; before:
   35 strikes and off the road) but still runs wide in the south-east one, and `sentinel` and `warden` run wide in both.
   Nobody holds 280 mph. This is meant: the fastest cars must lift in the corners.

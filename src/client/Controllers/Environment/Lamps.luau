@@ -48,9 +48,9 @@ local function dress(head: BasePart, arm: Vector3)
 	piece("LightArm", Vector3.new(0.5, 0.5, (tip - top).Magnitude), CFrame.lookAt((tip + top) / 2, tip), colors.Metal)
 end
 
--- Poles whose housing and arms come with the modelled pole (World/Build/
--- RoadKit): the lamp kind of the Beltway median.
-local MODELLED = "highway"
+-- Lamps whose housing and arm come with the modelled pole (World/Build/
+-- RoadKit): the kinds of the median and of the ramps.
+local MODELLED = { highway = true, sodium = true }
 local modelled = false
 
 -- A street-light lens; `position` is cached (anchored), `mark` = last cull
@@ -84,7 +84,7 @@ local night = false
 
 local function applyLampLook(lamp: Lamp)
 	if lamp.head.Transparency >= 1 then
-		return -- the light alone (motor pool yard): its lamp is a modelled piece
+		return -- the light alone (start lot): its lamp is a modelled piece
 	end
 	local look = LIGHTS.kinds[lamp.kind] or LIGHTS.kinds.sodium
 	lamp.head.Material = if night then Enum.Material.Neon else Enum.Material.SmoothPlastic
@@ -139,7 +139,7 @@ function Lamps.track(head: Instance)
 	end
 	applyLightSettings(lamp)
 	local arm = head:GetAttribute("Arm")
-	local covered = modelled and lamp.kind == MODELLED
+	local covered = modelled and MODELLED[lamp.kind]
 	if typeof(arm) == "Vector3" and not covered and not head:FindFirstChild("LampHousing") then
 		dress(head, arm)
 	end
@@ -148,12 +148,12 @@ function Lamps.track(head: Instance)
 	applyLampLook(lamp)
 end
 
--- The modelled median poles are up: drops the plain housings and arms there,
+-- The modelled poles are up: drops the plain housings and arms there,
 -- also for lamps that stream in later.
 function Lamps.useModelledPoles()
 	modelled = true
 	for _, lamp in lamps do
-		if lamp.kind == MODELLED then
+		if MODELLED[lamp.kind] then
 			for _, name in { "LampHousing", "LightArm" } do
 				local part = lamp.head:FindFirstChild(name)
 				if part then

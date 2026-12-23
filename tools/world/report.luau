@@ -1,294 +1,173 @@
 --[[
-	World report: generates Meridian City through the offline harness,
-	builds its geometry, prints statistics and writes the overview map.
+	World report: builds the whole expressway offline, prints statistics and
+	draws the overview map.
 
 		tools/check.sh build && lune run tools/world/report.luau
 
-	Writes docs/reports/world-map.svg. Statistics go to stdout (they are
-	copied into docs/reports/world.md).
+	Writes docs/reports/world-map.svg. The numbers go to stdout (they are copied
+	into docs/reports/world.md).
 ]]
 
 local fs = require("@lune/fs")
 
 local Env = require("../../tests/harness/Env")
-local worldShims = require("../../tests/harness/ext/world")
-worldShims.install(Env)
+require("../../tests/harness/ext/world").install(Env)
 
 local env = Env.new({ side = "server" })
-local CityPlan = env.require("ReplicatedStorage/Shared/World/CityPlan")
-local RoadGraph = env.require("ReplicatedStorage/Shared/World/RoadGraph")
-local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
-local GameConfig = env.require("ReplicatedStorage/Shared/Config/GameConfig")
-local Units = env.require("ReplicatedStorage/Shared/Core/Units")
+local function shared(path: string): any
+	return env.require("ReplicatedStorage/Shared/" .. path)
+end
+local Layout = shared("World/Map/Layout")
+local Land = shared("World/Map/Land")
+local WorldConfig = shared("Config/WorldConfig")
+local STUD = 0.28
 
--- generation (first call includes nothing but generation; modules are loaded)
-local t0 = os.clock()
-local plan = CityPlan.generate(GameConfig.WorldSeed)
-local generateSeconds = os.clock() - t0
-local runs = {}
-for _ = 1, 5 do
-	local t = os.clock()
-	CityPlan.generate(GameConfig.WorldSeed)
-	table.insert(runs, os.clock() - t)
-end
-table.sort(runs)
-t0 = os.clock()
-local graph = RoadGraph.new(plan)
-local graphSeconds = os.clock() - t0
-local problems = RoadGraph.validate(plan)
+local started = os.clock()
+local data = shared("World/WorldData").get()
+local plan, graph = data.plan, data.graph
+print(string.format("plan and lane graph: %.2f s, problems: %d", os.clock() - started, #graph.validate(plan)))
 
-local folder = env.roblox.Instance.new("Folder")
-folder.Name = "World"
-folder.Parent = env.workspace
-t0 = os.clock()
-local builder = WorldBuilder.new(plan, folder, env.workspace.Terrain)
-builder:buildAll()
-local buildSeconds = os.clock() - t0
-
--- statistics ------------------------------------------------------------
-local classes, connectors, turns = {}, 0, { straight = 0, left = 0, right = 0 }
-local controls = { signal = 0, stop = 0, yield = 0 }
-local points = 0
-for _, lane in plan.lanes do
-	classes[lane.class] = (classes[lane.class] or 0) + 1
-	points += #lane.points
-	if lane.connector then
-		connectors += 1
-		if lane.turn and turns[lane.turn] then
-			turns[lane.turn] += 1
-		end
-	end
-	if lane.control then
-		controls[lane.control] += 1
-	end
-end
--- loop length per carriageway (lane 1 chain)
-local loops = {}
-local seen = {}
-for _, lane in plan.lanes do
-	if lane.class == "Highway" and not lane.left and not seen[lane.id] then
-		local total, cursor = 0, lane.id
-		repeat
-			seen[cursor] = true
-			total += graph:length(cursor)
-			cursor = plan.lanes[cursor].next[1]
-		until cursor == lane.id
-		table.insert(loops, total)
-	end
-end
-local blockKinds = {}
-for _, block in plan.blocks do
-	blockKinds[block.kind] = (blockKinds[block.kind] or 0) + 1
-end
-
-local function sortedKeys(map)
-	local keys = {}
-	for key in map do
-		table.insert(keys, key)
-	end
-	table.sort(keys)
-	return keys
-end
-
-print(string.format("seed %d, RoadGraph.validate problems: %d", plan.seed, #problems))
-print(
-	string.format(
-		"generation: %.3f s (first), %.3f s median of 5; RoadGraph.new %.3f s",
-		generateSeconds,
-		runs[3],
-		graphSeconds
-	)
-)
-print(
-	string.format(
-		"lanes %d (connectors %d, points %d), roads %d, intersections %d, signals %d",
-		#plan.lanes,
-		connectors,
-		points,
-		#plan.roads,
-		#plan.intersections,
-		#plan.signals
-	)
-)
-for _, key in sortedKeys(classes) do
-	print(string.format("  lanes %-8s %d", key, classes[key]))
-end
-print(string.format("turn connectors: straight %d, left %d, right %d", turns.straight, turns.left, turns.right))
-print(
-	string.format("controlled approaches: signal %d, stop %d, yield %d", controls.signal, controls.stop, controls.yield)
-)
-for index, total in loops do
+print("| Road | Length studs | km | Lanes each way | Lane width | Limit mph |")
+print("|---|---|---|---|---|---|")
+for _, road in Layout.list do
 	print(
 		string.format(
-			"Beltway carriageway %d (lane 1 chain): %.0f studs = %.2f km = %.2f mi",
-			index,
-			total,
-			total * 0.28 / 1000,
-			total * 0.28 / 1609.34
+			"| %s | %.0f | %.1f | %d | %.1f | %d |",
+			road.title,
+			road.length,
+			road.length * STUD / 1000,
+			road.lanes,
+			road.laneWidth,
+			road.mph
 		)
 	)
-end
-print(
-	string.format(
-		"districts %d, blocks %d, POIs %d, spawns %d",
-		#plan.districts,
-		#plan.blocks,
-		#plan.pois,
-		#plan.spawns
-	)
-)
-for _, key in sortedKeys(blockKinds) do
-	print(string.format("  blocks %-12s %d", key, blockKinds[key]))
-end
-print(string.format("build: %d parts in %.3f s", builder.kit.total, buildSeconds))
-for _, key in sortedKeys(builder.kit.counts) do
-	print(string.format("  %-13s %d", key, builder.kit.counts[key]))
 end
 
--- SVG map ----------------------------------------------------------------
-local scale = 0.1
-local minX, minZ = plan.min.X, plan.min.Z
-local width, height = (plan.max.X - minX) * scale, (plan.max.Z - minZ) * scale
-local out = {}
-local function emit(line)
-	table.insert(out, line)
+local lanes, studs = {}, {}
+for id, lane in plan.lanes do
+	lanes[lane.class] = (lanes[lane.class] or 0) + 1
+	studs[lane.class] = (studs[lane.class] or 0) + graph:length(id)
 end
-local function px(x)
-	return string.format("%.1f", (x - minX) * scale)
+for class, count in lanes do
+	print(string.format("lanes %s: %d, %.0f studs", class, count, studs[class]))
 end
-local function pz(z)
-	return string.format("%.1f", (z - minZ) * scale)
-end
-local function escape(text)
-	return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
-end
-emit(
-	string.format(
-		'<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="sans-serif">',
-		width,
-		height + 40,
-		width,
-		height + 40
-	)
-)
-emit(string.format('<rect width="%d" height="%d" fill="#3f5a36"/>', width, height + 40))
-local districtFill = {
-	Downtown = "#59606b",
-	Commercial = "#6b6352",
-	Residential = "#55684a",
-	Industrial = "#5e5a55",
-	Civic = "#4d5f72",
-	Highway = "none",
-}
-for _, district in plan.districts do
-	local fill = districtFill[district.kind] or "none"
-	emit(
-		string.format(
-			'<rect x="%s" y="%s" width="%.1f" height="%.1f" fill="%s" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.15"/>',
-			px(district.min.X),
-			pz(district.min.Z),
-			(district.max.X - district.min.X) * scale,
-			(district.max.Z - district.min.Z) * scale,
-			fill
-		)
-	)
-end
-local river = env.require("ReplicatedStorage/Shared/Config/WorldConfig").River
-emit(
-	string.format(
-		'<rect x="%s" y="0" width="%.1f" height="%.1f" fill="#2b5d7c"/>',
-		px(river.x - river.halfWidth),
-		river.halfWidth * 2 * scale,
-		height
-	)
-)
-for _, block in plan.blocks do
-	emit(
-		string.format(
-			'<rect x="%s" y="%s" width="%.1f" height="%.1f" fill="#c9c4b8" fill-opacity="0.5"/>',
-			px(block.center.X - block.size.X / 2),
-			pz(block.center.Z - block.size.Z / 2),
-			block.size.X * scale,
-			block.size.Z * scale
-		)
-	)
-end
-local roadColor = { Highway = "#f2c14e", Ramp = "#e8e2d0", Arterial = "#ffffff", Street = "#d8d8d8" }
-local order = { Street = 1, Ramp = 2, Arterial = 3, Highway = 4 }
-local roads = table.clone(plan.roads)
-table.sort(roads, function(a, b)
-	return order[a.class] < order[b.class]
-end)
-for _, road in roads do
-	local coords = {}
-	for _, point in road.points do
-		table.insert(coords, px(point.X) .. "," .. pz(point.Z))
+print(string.format("ramps %d, spawns %d, districts %d", #Layout.ramps, #plan.spawns, #plan.districts))
+
+started = os.clock()
+local folder = env.roblox.Instance.new("Folder")
+folder.Parent = env.workspace
+shared("World/WorldBuilder").new(plan, folder, nil):buildAll()
+print(string.format("built in %.2f s (budget %d parts)", os.clock() - started, WorldConfig.Build.partBudget))
+local total = 0
+local rows = {}
+for _, category in folder:GetChildren() do
+	local count = 0
+	for _, item in category:GetDescendants() do
+		if item:IsA("BasePart") then
+			count += 1
+		end
 	end
-	local dash = if road.tunnel then ' stroke-dasharray="6,4"' else ""
-	local strokeWidth = math.max(road.width * scale, 1.2)
-	emit(
+	total += count
+	table.insert(rows, { category.Name, count })
+end
+table.sort(rows, function(a, b)
+	return a[2] > b[2]
+end)
+print("| Server parts | Count |")
+print("|---|---|")
+for _, entry in rows do
+	print(string.format("| %s | %d |", entry[1], entry[2]))
+end
+print(string.format("| **Total** | **%d** |", total))
+
+-- the map: water, roads by corridor, ramps, tunnels, start lot. 1 px = 25 studs
+local bounds = WorldConfig.Bounds
+local SCALE = 25
+local function px(x: number, z: number): string
+	return string.format("%.1f,%.1f", (x - bounds.minX) / SCALE, (z - bounds.minZ) / SCALE)
+end
+local width, height = (bounds.maxX - bounds.minX) / SCALE, (bounds.maxZ - bounds.minZ) / SCALE
+local out = {
+	string.format(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.0f %.0f" font-family="sans-serif">',
+		width,
+		height
+	),
+	'<rect width="100%" height="100%" fill="#2b2f33"/>',
+}
+for _, tile in Land.tiles() do
+	if tile.water then
+		local x0, x1 = math.max(tile.x0, bounds.minX), math.min(tile.x1, bounds.maxX)
+		local z0, z1 = math.max(tile.z0, bounds.minZ), math.min(tile.z1, bounds.maxZ)
+		if x1 > x0 and z1 > z0 then
+			table.insert(
+				out,
+				string.format(
+					'<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#1c3a52"/>',
+					(x0 - bounds.minX) / SCALE,
+					(z0 - bounds.minZ) / SCALE,
+					(x1 - x0) / SCALE + 0.3,
+					(z1 - z0) / SCALE + 0.3
+				)
+			)
+		end
+	end
+end
+local function line(points: { any }, color: string, thick: number, dash: string?)
+	local list = {}
+	for _, p in points do
+		table.insert(list, px(p.X, p.Z))
+	end
+	table.insert(
+		out,
 		string.format(
 			'<polyline points="%s" fill="none" stroke="%s" stroke-width="%.1f"%s/>',
-			table.concat(coords, " "),
-			roadColor[road.class] or "#ffffff",
-			strokeWidth,
-			dash
+			table.concat(list, " "),
+			color,
+			thick,
+			if dash then ` stroke-dasharray="{dash}"` else ""
 		)
 	)
-	if road.elevated then
-		emit(
-			string.format(
-				'<polyline points="%s" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="%.1f"/>',
-				table.concat(coords, " "),
-				strokeWidth + 2.5
-			)
-		)
+end
+for _, ramp in Layout.ramps do
+	line(ramp.points, "#c9b27a", 1.6)
+end
+local COLORS = { inner = "#f2c14e", outer = "#7fc8f8", bridge = "#f78154" }
+for _, road in Layout.list do
+	line(Layout.line(road, 0, road.length, 0), COLORS[road.name], if road.lanes > 2 then 4 else 3)
+	for _, tunnel in road.tunnels do
+		line(Layout.line(road, tunnel[1], tunnel[2], 0), "#111418", 1.4, "4 3")
 	end
-end
-for _, signal in plan.signals do
-	emit(string.format('<circle cx="%s" cy="%s" r="3" fill="#e04040"/>', px(signal.position.X), pz(signal.position.Z)))
-end
-for _, poi in plan.pois do
-	local p = poi.cframe.Position
-	emit(string.format('<circle cx="%s" cy="%s" r="4" fill="#4fc3f7" stroke="#002"/>', px(p.X), pz(p.Z)))
-	emit(
+	local at = Layout.at(road, road.length * 0.3, 0)
+	table.insert(
+		out,
 		string.format(
-			'<text x="%.1f" y="%s" font-size="9" fill="#ffffff">%s</text>',
-			(p.X - minX) * scale + 5,
-			pz(p.Z),
-			escape(poi.name)
+			'<text x="%.0f" y="%.0f" font-size="20" fill="%s">%s</text>',
+			(at.X - bounds.minX) / SCALE + 14,
+			(at.Z - bounds.minZ) / SCALE - 8,
+			COLORS[road.name],
+			road.title
 		)
 	)
 end
-for _, spawn in plan.spawns do
-	local p = spawn.cframe.Position
-	emit(
-		string.format(
-			'<rect x="%.1f" y="%.1f" width="5" height="5" fill="#7cfc00"/>',
-			(p.X - minX) * scale - 2.5,
-			(p.Z - minZ) * scale - 2.5
-		)
-	)
-end
-for _, district in plan.districts do
-	if district.kind ~= "Highway" then
-		emit(
-			string.format(
-				'<text x="%.1f" y="%.1f" font-size="13" font-weight="bold" fill="#ffffff" fill-opacity="0.8">%s</text>',
-				(district.min.X - minX) * scale + 4,
-				(district.min.Z - minZ) * scale + 15,
-				escape(district.name)
-			)
-		)
-	end
-end
-emit(
+local lot = Layout.lot.centre
+table.insert(
+	out,
 	string.format(
-		'<text x="8" y="%.1f" font-size="13" fill="#ffffff">Meridian City (seed %d): Beltway yellow, ramps cream, arterials white, streets grey; tunnels dashed; red = signals; blue = POIs; green = spawns. 1 px = 10 studs, north up.</text>',
-		height + 26,
-		plan.seed
+		'<circle cx="%.1f" cy="%.1f" r="7" fill="#5cd66e"/><text x="%.0f" y="%.0f" font-size="20" fill="#5cd66e">Patrol Yard (start)</text>',
+		(lot.X - bounds.minX) / SCALE,
+		(lot.Z - bounds.minZ) / SCALE,
+		(lot.X - bounds.minX) / SCALE - 190,
+		(lot.Z - bounds.minZ) / SCALE - 12
 	)
 )
-emit("</svg>")
+table.insert(
+	out,
+	string.format(
+		'<text x="10" y="%.0f" font-size="14" fill="#dddddd">North up, 1 px = %d studs, dashed = tunnel. Road layout: © OpenStreetMap contributors (ODbL)</text></svg>',
+		height - 10,
+		SCALE
+	)
+)
 fs.writeFile("docs/reports/world-map.svg", table.concat(out, "\n"))
-print("wrote docs/reports/world-map.svg")
+print("docs/reports/world-map.svg written")

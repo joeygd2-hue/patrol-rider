@@ -76,7 +76,7 @@ end
 local function markerFor(graph: any, cframe: CFrame): Vector3
 	local hit = graph:nearest(cframe.Position, 80, cframe.LookVector)
 	if not hit then
-		-- still in the motor pool yard: count from its gate
+		-- still on the start lot: count from its exit
 		local plan = graph.plan
 		local block = if plan and Staging.inside(plan, cframe.Position) then Staging.find(plan) else nil
 		if block then

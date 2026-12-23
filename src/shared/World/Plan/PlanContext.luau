@@ -21,7 +21,9 @@ export type LaneSpec = {
 	turn: ("straight" | "left" | "right" | "merge")?,
 	elevated: boolean?,
 	tunnel: boolean?,
+	private: boolean?,
 	width: number?,
+	shoulder: number?,
 }
 
 export type SignalTiming = { green: number, yellow: number, allRed: number }
@@ -84,6 +86,7 @@ function PlanContext.addLane(self: Context, spec: LaneSpec): Lane
 		class = spec.class,
 		points = points,
 		width = spec.width or self.laneWidth,
+		shoulder = spec.shoulder,
 		speedLimit = spec.speedLimit,
 		roadName = spec.roadName,
 		district = district :: string,
@@ -97,6 +100,7 @@ function PlanContext.addLane(self: Context, spec: LaneSpec): Lane
 		signalGroup = nil,
 		elevated = spec.elevated,
 		tunnel = spec.tunnel,
+		private = spec.private,
 	}
 	table.insert(plan.lanes, lane)
 	return lane

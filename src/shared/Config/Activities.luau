@@ -20,6 +20,9 @@
 
 local Units = require(script.Parent.Parent.Core.Units)
 
+-- Over the harbor bridge, onto the Bay Route and along it.
+local BRIDGE_RUN = { Vector3.new(1922, 39, 5882), Vector3.new(180, 32, 9053) }
+
 export type Pay = { credits: number, xp: number }
 
 -- Grade thresholds: a score at or above `S` is S, ... ; times (lower is
@@ -34,8 +37,8 @@ export type VariantDef = {
 	reward: Pay?, -- overrides the mode's base reward
 	-- Time Attack: route generation (Activity/Routes)
 	route: {
-		walk: "beltway" | "tunnel" | "targets",
-		length: number, -- studs along the road (beltway / tunnel; a cap for target walks)
+		walk: "road" | "tunnel" | "targets",
+		length: number, -- studs along the road (road / tunnel; a cap for target walks)
 		gates: number, -- checkpoints including the finish
 		targets: { Vector3 }?, -- "targets" walks: points visited in order
 		parSpeed: number, -- studs/s average that earns an S
@@ -160,7 +163,7 @@ local modes: { ModeDef } = {
 		id = "timeattack",
 		title = "Time Attack",
 		short = "Checkpoint routes against the clock",
-		description = "Hit every gate in order on real Meridian roads. Personal bests and a weekly board per route.",
+		description = "Hit every gate in order on the Meridian expressways. Personal bests and a weekly board per route.",
 		kind = "timeattack",
 		order = 2,
 		rankGate = 1,
@@ -173,52 +176,39 @@ local modes: { ModeDef } = {
 		busy = true,
 		variants = {
 			{
-				id = "beltway_sprint",
-				title = "Beltway Sprint",
-				description = "Flat out along the northern Beltway.",
-				spawn = "beltway_north",
+				id = "loop_sprint",
+				title = "Inner Loop Sprint",
+				description = "The bends of the Inner Loop, between the towers.",
+				spawn = "loop_north",
 				reward = { credits = 340, xp = 70 },
-				route = { walk = "beltway", length = 7200, gates = 6, parSpeed = 185 },
+				route = { walk = "road", length = 9600, gates = 7, parSpeed = 185 },
+			},
+			{
+				id = "bay_straight",
+				title = "Bay Straight",
+				description = "Three wide lanes beside the water. Top speed decides.",
+				spawn = "bay_east",
+				reward = { credits = 340, xp = 70 },
+				route = { walk = "road", length = 14000, gates = 6, parSpeed = 260 },
 			},
 			{
 				id = "tunnel_run",
-				title = "Tunnel Run",
-				description = "Through the Eastridge tunnel and out the other side.",
-				spawn = "beltway_east",
-				route = { walk = "tunnel", length = 6400, gates = 6, parSpeed = 175 },
+				title = "Harbor Tunnel Run",
+				description = "Under the harbor and out the other side.",
+				spawn = "tunnel_east",
+				route = { walk = "tunnel", length = 6400, gates = 6, parSpeed = 210 },
 			},
 			{
-				id = "interchange_run",
-				title = "Interchange Run",
-				description = "Off the Beltway, down the ramp and into the city.",
-				spawn = "beltway_west",
-				-- off at the Central Boulevard West exit and into Harborside
+				id = "bridge_run",
+				title = "Bridge Run",
+				description = "Over the harbor bridge and round the ramp onto the Bay Route.",
+				spawn = "bridge_west",
 				route = {
 					walk = "targets",
-					targets = { Vector3.new(-5000, 0, 0) },
-					length = 6000,
-					gates = 5,
-					parSpeed = 120,
-				},
-			},
-			{
-				id = "downtown_circuit",
-				title = "Downtown Circuit",
-				description = "Signals, corners and the Downtown grid.",
-				spawn = "hq_downtown", -- southbound at headquarters, toward Downtown
-				reward = { credits = 300, xp = 65 },
-				-- Meridian Ave -> North St -> Grand Ave -> Union St -> Federal Ave
-				route = {
-					walk = "targets",
-					targets = {
-						Vector3.new(0, 0, -1393),
-						Vector3.new(479, 0, -1000),
-						Vector3.new(1000, 0, -700),
-						Vector3.new(1593, 0, -300),
-					},
-					length = 9000,
-					gates = 6,
-					parSpeed = 70,
+					targets = BRIDGE_RUN,
+					length = 14000,
+					gates = 7,
+					parSpeed = 170,
 				},
 			},
 		},
@@ -226,7 +216,7 @@ local modes: { ModeDef } = {
 	{
 		id = "enforcement",
 		title = "Highway Enforcement",
-		short = "Six-minute radar shift on the Beltway",
+		short = "Six-minute radar shift on the Bay Route",
 		description = "Verify speeders with radar and stop them. Arrests score big; stops without radar evidence and false readings cost points.",
 		kind = "enforcement",
 		order = 3,
@@ -240,10 +230,10 @@ local modes: { ModeDef } = {
 		busy = false,
 		variants = {
 			{
-				id = "beltway",
-				title = "Beltway Shift",
-				description = "Six minutes on the northern Beltway.",
-				spawn = "beltway_north",
+				id = "bay",
+				title = "Bay Route Shift",
+				description = "Six minutes on the long straight beside the water.",
+				spawn = "bay_straight",
 				duration = 360,
 			},
 		},
@@ -267,22 +257,22 @@ local modes: { ModeDef } = {
 			{
 				id = "rush_hour",
 				title = "Rush Hour Runner",
-				description = "A speeder bolts on the southern Beltway.",
-				spawn = "beltway_south",
+				description = "A speeder bolts on the Inner Loop.",
+				spawn = "loop_south",
 				scenario = { kind = "speeding", difficulty = 2, timeLimit = 150 },
 			},
 			{
 				id = "stolen_wheels",
 				title = "Stolen Wheels",
-				description = "A stolen car on the eastern Beltway, already running.",
-				spawn = "beltway_east",
+				description = "A stolen car on the Bay Route, already running.",
+				spawn = "bay_east",
 				scenario = { kind = "stolen_vehicle", difficulty = 3, timeLimit = 180 },
 			},
 			{
-				id = "downtown_dash",
-				title = "Downtown Dash",
-				description = "A reckless driver weaving out of the Civic Center.",
-				spawn = "hq",
+				id = "bridge_dash",
+				title = "Bridge Dash",
+				description = "A reckless driver weaving across the harbor bridge.",
+				spawn = "bridge_west",
 				scenario = { kind = "reckless", difficulty = 2, timeLimit = 150 },
 			},
 		},
@@ -306,15 +296,15 @@ local modes: { ModeDef } = {
 			{
 				id = "vault_run",
 				title = "Vault Run",
-				description = "A getaway van leaves the South Bay at speed.",
-				spawn = "beltway_south",
+				description = "A getaway van leaves Southline at speed.",
+				spawn = "bay_south",
 				scenario = { kind = "robbery_getaway", difficulty = 4, startLevel = 4, timeLimit = 240 },
 			},
 			{
 				id = "midnight_express",
 				title = "Midnight Express",
 				description = "The fastest getaway car in the city. Level 5 from the first second.",
-				spawn = "beltway_east",
+				spawn = "loop_north",
 				scenario = { kind = "robbery_getaway", difficulty = 5, startLevel = 5, timeLimit = 240 },
 			},
 		},

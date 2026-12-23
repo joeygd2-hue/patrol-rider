@@ -35,7 +35,9 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | ONE MAP: the Beltway with the look of the hand-laid expressway (lanes, lamps, road colour, road kit pieces) | ready-for-test | lanes, lamps, night look and the road kit pieces are in; offline only, see from-cloud.md, "the Beltway in modelled pieces" and "modelled trees" |
 | First minute: loading screen, staging area beside the Beltway, menu scene, spawn | ready-for-test | offline only; see the last entry in from-cloud.md |
 | UI without the "vibe coded" look, smaller HUD, camera at speed | ready-for-test | offline only; see from-cloud.md, "plain HUD and menus" and "the jolt of speed" |
-| Pursuit AI harder and more fun | doing | |
+| **NEW MAP from the ground up**: highway only, after the real Tokyo expressways at true scale; start lot with dealership and workshop; replaces every older map row above | ready-for-test | `docs/reports/world.md`, checklist at its end |
+| Chase cameras at the references' scale (near 27–31 % of the width, far 10 % from 65 mph up) | ready-for-test | `VehicleLooks.Camera` |
+| Pursuit AI harder and more fun | done | see "suspects fight back" |
 | Phases 10–12: polish, monetization ids, QA, release prep | todo | waits on in-engine reports |
 
 ## Local session (Studio, Blender, assets)
@@ -53,6 +55,7 @@ Status words: todo · doing · ready-for-test · verified · blocked.
 | Blender: wheels, lightbars, push bar | todo | |
 | Blender: civilian traffic set | dropped | done by the cloud session (`civ.py`, `big.py`); do not start on it |
 | Blender: road kit | done | 19 pieces, in the game since 2026-12-22 (`kit_road`) |
-| Blender: building kit | todo | |
+| Blender: highway pieces (`kit_highway`), start lot buildings (`kit_spawn`) | done | in the game on the new map |
+| Blender: tunnel portal for both tubes, background buildings, far versions | todo | see from-cloud.md, "the new map can be driven" |
 | Import, upload (owner approval), `.rbxm` export, asset registry | todo | 64 sound files waiting in `assets/audio/` |
 | Real-car quality: models, working interiors, physics at speed, real engine sound, garage | doing | `coordination/LOCAL_DIRECTIVE.md` |

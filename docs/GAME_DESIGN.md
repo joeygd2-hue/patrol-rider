@@ -42,7 +42,7 @@ rank up / buy / customise at the station → back out. Target median session ≥
 
 ### 2.1 Patrol
 
-- Free roam on a long divided highway loop with interchanges, tunnels and bridges, plus city districts.
+- Free roam on a real-scale expressway network: city loop, bay straight, tunnels and a suspension bridge.
 - **Radar** shows TARGET / LOCK / PATROL speeds for a front and a rear antenna. The target is the nearest
   vehicle in the beam. Auto-lock fires when a target exceeds the lane limit by the player's threshold
   (default +15 mph). The server owns every speed; the client only displays.
@@ -168,10 +168,10 @@ trades one attribute for another and is never sold for Robux.
 
 ## 4. World
 
-Meridian City: a long divided **highway loop** (4 lanes each way, 65–75 mph limits) with interchanges,
-two tunnels, river bridges, overpasses and rest stops is the spine. Inside and around it: Downtown
-(signalised grid, 30 mph), Commercial strip, Residential, Industrial/port, a Civic district with the MHP
-headquarters, gas stations, parking, and a vehicle test track.
+Meridian's expressways, highway only: a tight two-lane **Inner Loop** through the city, the three-lane **Bay Route**
+along the water for top speed, and the **Harbor Link** suspension bridge between them, joined by four interchanges.
+Laid out after the real Tokyo expressways at true scale (`docs/reports/world.md`), with our own names, signs and
+buildings. Players start on the **Patrol Yard** beside the bay straight: a dealership and a workshop, nothing else.
 
 Sixteen-player servers (expect about eleven). Traffic density is the content; other players are company.
 Night, rain and emergency light on wet asphalt carry the look; a day/night cycle and weather presets ship
@@ -228,7 +228,7 @@ top centre only during a pursuit; toasts centre-low. Location cluster: street, h
 speed-limit sign. Everything works on touch (joystick or slider steering, large context buttons) and
 controller; HUD scale is a setting.
 
-Menus: main menu, mode select, garage/motor pool with live stat deltas and a cart, customization,
+Menus: main menu, mode select, garage with live stat deltas and a cart, customization,
 career file, settings (audio buses: master, engine, siren, radio, ambient, UI), tutorial.
 
 ## 9. Audio

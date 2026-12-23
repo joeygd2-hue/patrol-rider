@@ -328,7 +328,7 @@ return function(t)
 			bootWorld()
 			for index = 1, 3 do
 				local player = officer("Cadet" .. index, 800 + index, 2)
-				-- on the northern Beltway (no signals or queues to hold the speeder back;
+				-- on the open road (no signals or queues to hold the speeder back;
 				-- downtown spawns depended on the traffic RNG, which moves with the HQ spawn)
 				local carId =
 					TrafficService.spawnSuspect({ near = Vector3.new(index * 900, 0, -4800), minDistance = 200 })

@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Tier3Highway — Tier 3, Highway: built for the Beltway, from sideways to steadfast.
+	Tier3Highway — Tier 3, Highway: built for the expressway, from sideways to steadfast.
 	Shapes follow a real car of the class (dimensions, weight, power, gears
 	from public data sheets, 1 stud = 0.28 m); makers and names are ours.
 	Tune fields: Vehicle/ChassisTypes. `launch` is fitted by

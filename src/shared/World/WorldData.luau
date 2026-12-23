@@ -1,13 +1,13 @@
 --!strict
 --[[
-	WorldData — the Meridian City plan and its lane graph, generated once per
-	peer from GameConfig.WorldSeed. Because CityPlan is pure and
+	WorldData — the plan of the road network and its lane graph, generated once per
+	peer from GameConfig.WorldSeed. Because MapPlan is pure and
 	deterministic, the server and every client hold identical data without
 	any replication.
 ]]
 
-local CityPlan = require(script.Parent.CityPlan)
 local GameConfig = require(script.Parent.Parent.Config.GameConfig)
+local MapPlan = require(script.Parent.Map.MapPlan)
 local PlanTypes = require(script.Parent.PlanTypes)
 local RoadGraph = require(script.Parent.RoadGraph)
 
@@ -23,7 +23,7 @@ function WorldData.get(): World
 	if cached then
 		return cached
 	end
-	local plan = CityPlan.generate(GameConfig.WorldSeed)
+	local plan = MapPlan.generate(GameConfig.WorldSeed)
 	local world: World = { plan = plan, graph = RoadGraph.new(plan) }
 	cached = world
 	return world

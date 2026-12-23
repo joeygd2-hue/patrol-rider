@@ -127,15 +127,7 @@ Theme.Map = {
 	RoadTransparency = { Highway = 0, Ramp = 0.05, Arterial = 0.1, Street = 0.2 } :: { [string]: number },
 	Route = rgb(56, 150, 255),
 	-- district washes on the full map, by district kind
-	District = {
-		Downtown = rgb(56, 150, 255),
-		Commercial = rgb(146, 96, 255),
-		Residential = rgb(92, 228, 118),
-		Industrial = rgb(255, 150, 44),
-		Civic = rgb(240, 196, 96),
-		Highway = rgb(70, 198, 206),
-	} :: { [string]: Color3 },
-	DistrictTransparency = 0.9,
+	Water = rgb(20, 42, 62),
 }
 
 -- Brand (logo, lime button) is the only italic face: if Studio shows upright text, the family has no italic face

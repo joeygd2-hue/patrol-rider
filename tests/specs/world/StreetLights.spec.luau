@@ -8,7 +8,7 @@ return function(t)
 		local function shared(path)
 			return env.require("ReplicatedStorage/Shared/" .. path)
 		end
-		local plan = shared("World/CityPlan").generate(shared("Config/GameConfig").WorldSeed)
+		local plan = shared("World/WorldData").get().plan
 		local Kit = shared("World/Build/Kit")
 		local folder = env.roblox.Instance.new("Folder")
 		folder.Parent = env.workspace
@@ -56,7 +56,7 @@ return function(t)
 				for step = 0, steps do
 					local p = a + (b - a) * (step / steps)
 					samples += 1
-					if nearest(lamps, p, 45) > 150 then
+					if nearest(lamps, p, 60) > 150 then
 						dark += 1
 					end
 					closest = math.min(closest, nearest(poles, p, 6))

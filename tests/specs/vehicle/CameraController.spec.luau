@@ -38,7 +38,19 @@ return function(t)
 		local s = scene()
 		local camera = s.env.workspace.CurrentCamera
 		s:sit()
-		for mode, more in { near = 5, chase = 10, bumper = 10 } do
+		local Chase = s.env.require("ReplicatedStorage/Shared/Vehicle/ChaseCamera")
+		local Looks = s.env.require("ReplicatedStorage/Shared/Config/VehicleLooks")
+		local Units = s.env.require("ReplicatedStorage/Shared/Core/Units")
+		local top = Units.toMph(s.def.topSpeed)
+		-- the two chase views widen as their tables say (the far one little: the
+		-- car keeps its size on the screen there, see ChaseCamera.spec)
+		local function widening(keys: any): number
+			return Chase.frame(s.def.body, top, keys).fov - Chase.frame(s.def.body, 0, keys).fov
+		end
+		local expected = { near = widening(Looks.Camera.near), chase = widening(Looks.Camera.chase) }
+		expect(expected.near).toBeGreaterThan(4)
+		expect(expected.chase).toBeGreaterThan(1)
+		for mode, more in { near = expected.near - 0.2, chase = expected.chase - 0.2, bumper = 10 } do
 			s.Camera.setMode(mode)
 			s.root.AssemblyLinearVelocity = s.env.roblox.Vector3.zero
 			s.env.advance(s.dt, 180)

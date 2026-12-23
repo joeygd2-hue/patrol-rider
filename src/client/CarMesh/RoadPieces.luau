@@ -1,6 +1,6 @@
 --!strict
 --[[
-	RoadPieces — clones of the modelled road furniture and trees (the packs in
+	RoadPieces — clones of the modelled road furniture and buildings (the packs in
 	RoadKitConfig.packs) for everything that builds world decoration on the
 	client.
 

@@ -74,13 +74,8 @@ end
 
 local function applyGround(tile: Instance)
 	if tile:IsA("BasePart") then
-		tile.Color = if night then WorldConfig.NightLook.groundNight else WorldConfig.Colors.Grass
+		tile.Color = if night then WorldConfig.NightLook.groundNight else WorldConfig.Expressway.groundColor
 	end
-end
-
-local function applyTerrainGrass()
-	local color = if night then WorldConfig.NightLook.groundNight else WorldConfig.Vegetation.grassColor
-	workspace.Terrain:SetMaterialColor(Enum.Material.Grass, color)
 end
 
 -- Starts tracking every tag through `watchTag(tag, added, removed)`.
@@ -136,7 +131,6 @@ function NightDressing.setNight(isNight: boolean, low: boolean)
 	for tile in grounds do
 		applyGround(tile)
 	end
-	applyTerrainGrass()
 end
 
 function NightDressing.update(now: number, dt: number)

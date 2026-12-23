@@ -7,8 +7,9 @@
 	  * Highway lanes keep going (`next[1]`) unless the car decided to take
 	    this exit (TrafficConfig.Model.ExitChance per interchange), which keeps
 	    highway traffic on the highway.
-	  * Street choices are weighted by turn (straight > right > left); the
-	    Proving Grounds and rest areas are nearly never chosen.
+	  * Street choices are weighted by turn (straight > right > left); rest
+	    areas are nearly never chosen.
+	  * Private lanes (the start lot) are never taken.
 	  * Overrides: routeBias "highway" / "streets" reweights options.
 	  * Fleeing cars pick the option that ends farthest from the nearest
 	    player vehicle (escape routes), with a little randomness.
@@ -53,6 +54,13 @@ function TrafficRouting.choose(M: any, i: number, laneId: number): number
 	local count = #options
 	if count == 1 then
 		return options[1]
+	end
+	if count == 2 then -- never into the start lot
+		for index, option in options do
+			if lanes[option].private then
+				return options[3 - index]
+			end
+		end
 	end
 	local info = M.info
 	local override = M.override[i]
@@ -104,9 +112,6 @@ function TrafficRouting.choose(M: any, i: number, laneId: number): number
 		if optionLane.connector and #optionLane.next > 0 then
 			beyond = lanes[optionLane.next[1]]
 		end
-		if beyond.district == "Proving Grounds" or optionLane.district == "Proving Grounds" then
-			w *= 0.002
-		end
 		if string.find(beyond.roadName, "Rest Area", 1, true) then
 			w *= 0.1
 		end
@@ -115,7 +120,7 @@ function TrafficRouting.choose(M: any, i: number, laneId: number): number
 		elseif bias == "streets" then
 			w *= if isHighwayish(beyond) then 0.1 else 1
 		elseif isHighwayish(beyond) and not isHighwayish(lane) then
-			w *= 0.6 -- on-ramps: some city traffic joins the Beltway
+			w *= 0.6 -- on-ramps: some traffic joins
 		end
 		weights[index] = w
 		total += w
@@ -157,9 +162,6 @@ function TrafficRouting.escape(M: any, i: number, options: { number }): number
 		end
 		local dx, dz = finish.X - ox, finish.Z - oz
 		local score = math.sqrt(dx * dx + dz * dz) + M.rng:NextNumber() * 40
-		if M.lanes[option].district == "Proving Grounds" then
-			score -= 1e6
-		end
 		if score > bestScore then
 			bestScore = score
 			best = option

@@ -29,7 +29,7 @@ return function(t)
 		return cache
 	end
 
-	local function beltwaySeparatorLength(plan)
+	local function separatorLength(plan)
 		local total = 0
 		for _, road in plan.roads do
 			if road.class == "Highway" then
@@ -71,7 +71,7 @@ return function(t)
 		t.it("puts white cat's eyes in every second separator gap and amber ones on the median line", function()
 			local g = generated()
 			local MARK = g.WorldConfig.Markings
-			local beltway = beltwaySeparatorLength(g.plan)
+			local lined = separatorLength(g.plan)
 			local white, amber, worstHeight = 0, 0, 0
 			for _, cell in g.set.cells do
 				for _, item in cell.items do
@@ -92,122 +92,55 @@ return function(t)
 				end
 			end
 			print(string.format("cat's eyes: %d white, %d amber, worst height error %.3f", white, amber, worstHeight))
-			expect(white).toBeNear(beltway / MARK.catsEyeEvery, beltway / MARK.catsEyeEvery * 0.03)
+			expect(white).toBeNear(lined / MARK.catsEyeEvery, lined / MARK.catsEyeEvery * 0.03)
 			expect(amber).toBeGreaterThan(500)
 			expect(worstHeight).toBeLessThan(0.1)
 		end)
 	end)
 
-	t.describe("guardrail posts", function()
-		t.it("stand every 13.6 studs along the server-built rails", function()
+	t.describe("roadside rhythm", function()
+		t.it("passes a dash or a reflector at least once a second at 75 mph, so speed can be seen", function()
 			local g = generated()
-			local F = g.WorldConfig.Furniture
-			local posts = 0
+			local Layout = g.env.require("ReplicatedStorage/Shared/World/Map/Layout")
+			local maxGap = 110 -- studs in one second at 75 mph
+			-- everything that repeats, by 64-stud square
+			local CELL, marks = 64, {}
 			for _, cell in g.set.cells do
 				for _, item in cell.items do
-					if item.kind == "GuardrailPost" then
-						posts += 1
-						expect(item.size).toEqual(F.postSize)
+					if item.kind == "PaintDash" or item.kind == "Reflector" or item.kind == "TunnelDash" then
+						local p = item.cframe.Position
+						local key = math.floor(p.X / CELL) * 100000 + math.floor(p.Z / CELL)
+						marks[key] = marks[key] or {}
+						table.insert(marks[key], p)
 					end
 				end
 			end
-			-- rail length from a server build
-			local env = t.newEnv({ side = "server" })
-			local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
-			local WorldData = env.require("ReplicatedStorage/Shared/World/WorldData")
-			local folder = env.roblox.Instance.new("Folder")
-			folder.Parent = env.workspace
-			WorldBuilder.new(WorldData.get().plan, folder, nil):buildAll()
-			local railLength = 0
-			for _, part in folder.Guardrails:GetDescendants() do
-				if part:IsA("BasePart") and part.Name == "GuardRail" then
-					railLength += part.Size.Z
-				end
-			end
-			print(string.format("guardrail: %.0f studs of rail, %d client posts", railLength, posts))
-			expect(posts).toBeNear(railLength / F.postSpacing, railLength / F.postSpacing * 0.05)
-		end)
-	end)
-
-	t.describe("roadside rhythm", function()
-		t.it(
-			"passes a post, panel or delineator at least once a second at 75 mph on every Beltway carriageway",
-			function()
-				local g = generated()
-				local Roads = g.env.require("ReplicatedStorage/Shared/World/Build/Roads")
-				local Units = g.env.require("ReplicatedStorage/Shared/Core/Units")
-				local HW = g.WorldConfig.Highway
-				local RHYTHM = { GlareScreen = true, GuardrailPost = true, Delineator = true, NoiseWallPost = true }
-				local maxGap = Units.fromMph(75) -- studs passed in one second
-				local size = g.set.cellSize
-				local worst, roads, glare = 0, 0, 0
-				for _, road in g.plan.roads do
-					if road.class ~= "Highway" or road.tunnel or road.lanesPerDirection ~= HW.lanes then
-						continue
-					end
-					roads += 1
-					local half = road.width / 2
-					local stations = {}
-					local travelled = 0
-					for _, run in Roads.runs(road.points, 0.6) do
-						local a, b = run.a, run.b
-						local delta = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-						local length = delta.Magnitude
-						if length < 1e-6 then
-							continue
-						end
-						local direction = delta / length
-						local seen = {}
-						local lowX, highX = math.min(a.X, b.X) - half - 20, math.max(a.X, b.X) + half + 20
-						local lowZ, highZ = math.min(a.Z, b.Z) - half - 20, math.max(a.Z, b.Z) + half + 20
-						for cx = math.floor(lowX / size), math.floor(highX / size) do
-							for cz = math.floor(lowZ / size), math.floor(highZ / size) do
-								local cell = g.set.cells[g.Decor.key(cx, cz)]
-								if cell and not seen[cell] then
-									seen[cell] = true
-									for _, item in cell.items do
-										if RHYTHM[item.kind] then
-											local p = item.cframe.Position
-											local offset = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
-											local along = offset:Dot(direction)
-											local lateral = (offset - direction * along).Magnitude
-											if along >= 0 and along <= length and lateral <= half + 8 then
-												table.insert(stations, travelled + along)
-												if item.kind == "GlareScreen" then
-													glare += 1
-												end
-											end
-										end
-									end
+			for _, road in Layout.list do
+				local empty, worst = 0, 0
+				for s = 0, road.length, 20 do
+					local at = Layout.at(road, s, Layout.half(road, s) / 2)
+					local found = false
+					for dx = -1, 1 do
+						for dz = -1, 1 do
+							local key = (math.floor(at.X / CELL) + dx) * 100000 + math.floor(at.Z / CELL) + dz
+							for _, p in marks[key] or {} do
+								if (p - at).Magnitude < 60 then
+									found = true
 								end
 							end
 						end
-						travelled += length
 					end
-					table.sort(stations)
-					expect(#stations).toBeGreaterThan(0)
-					for index = 2, #stations do
-						worst = math.max(worst, stations[index] - stations[index - 1])
-					end
+					empty = if found then 0 else empty + 20
+					worst = math.max(worst, empty)
 				end
-				print(
-					string.format(
-						"roadside rhythm: %d carriageways, worst gap %.1f studs (%.2f s at 75 mph), %d glare panels counted",
-						roads,
-						worst,
-						worst / maxGap,
-						glare
-					)
-				)
-				expect(roads).toBeGreaterThan(2)
-				expect(glare).toBeGreaterThan(1000)
+				print(string.format("%s: longest stretch without a mark %d studs", road.name, worst))
 				expect(worst).toBeLessOrEqual(maxGap)
 			end
-		)
+		end)
 	end)
 
 	t.describe("client cost", function()
-		t.it("keeps the decor near any Beltway camera position within a few thousand parts", function()
+		t.it("keeps the decor near any camera on the road within about a thousand parts", function()
 			local g = generated()
 			local CONFIG = g.WorldConfig.Decor
 			local size = g.set.cellSize
@@ -238,14 +171,15 @@ return function(t)
 			end
 			print(
 				string.format(
-					"decor parts near a Beltway camera: mean %.0f, worst %d (%d samples)",
+					"decor parts near a camera on the road: mean %.0f, worst %d (%d samples)",
 					total / samples,
 					worst,
 					samples
 				)
 			)
-			-- ARCHITECTURE §9: client decor about 800 parts near the camera
-			expect(worst).toBeLessOrEqual(900)
+			-- ARCHITECTURE §9: client decor about 800 parts near the camera; the
+			-- interchanges, where four ramps meet, may take a little more
+			expect(worst).toBeLessOrEqual(1050)
 			expect(total / samples).toBeLessOrEqual(800)
 		end)
 
@@ -255,66 +189,6 @@ return function(t)
 				for index, item in cell.items do
 					local near = g.Decor.KINDS[item.kind].near == true
 					expect(near).toBe(index > cell.farCount)
-				end
-			end
-		end)
-	end)
-
-	t.describe("vegetation", function()
-		t.it("plants 1,200-2,500 trees in clumps, clear of roads, blocks and the river", function()
-			local g = generated()
-			local V = g.WorldConfig.Vegetation
-			local trunks = {}
-			local canopy, far = 0, 0
-			for _, cell in g.set.cells do
-				for _, item in cell.items do
-					if item.kind == "TreeTrunk" then
-						local p = item.cframe.Position
-						table.insert(trunks, Vector3.new(p.X, 0, p.Z))
-						expect(p.Y - item.size.Y / 2).toBeNear(0, 1e-6) -- stands on the ground
-					elseif item.kind == "Canopy" or item.kind == "Conifer" then
-						canopy += 1
-						expect(item.size.X).toBe(item.size.Y) -- balls stay round
-					elseif item.kind == "CanopyFar" or item.kind == "ConiferFar" then
-						far += 1
-					end
-				end
-			end
-			print(string.format("trees: %d (%d near canopies, %d far)", #trunks, canopy, far))
-			expect(#trunks).toBeBetween(1200, 2500)
-			expect(far).toBeGreaterThan(0)
-			-- clear of every road (the graph's nearest lane is beyond the clear zone)
-			local Vegetation = g.env.require("ReplicatedStorage/Shared/World/Build/Vegetation")
-			local blocked = Vegetation.blocked(g.plan)
-			local closest = math.huge
-			for _, p in trunks do
-				local hit = g.graph:nearest(Vector3.new(p.X, 1, p.Z), 60)
-				if hit then
-					closest = math.min(closest, hit.distance)
-				end
-				expect(math.abs(p.X - g.WorldConfig.River.x)).toBeGreaterThan(g.WorldConfig.River.halfWidth)
-				local cx, cz = math.floor(p.X / 16), math.floor(p.Z / 16)
-				expect(blocked[(cx + 32768) * 65536 + (cz + 32768)]).toBeNil()
-			end
-			print(string.format("closest tree to a lane centre: %.1f studs", closest))
-			expect(closest).toBeGreaterThan(g.WorldConfig.LaneWidth / 2 + 8)
-			-- minimum spacing between trunks
-			local grid = {}
-			for _, p in trunks do
-				local k = math.floor(p.X / 16) * 100000 + math.floor(p.Z / 16)
-				grid[k] = grid[k] or {}
-				table.insert(grid[k], p)
-			end
-			for _, p in trunks do
-				local cx, cz = math.floor(p.X / 16), math.floor(p.Z / 16)
-				for dx = -1, 1 do
-					for dz = -1, 1 do
-						for _, other in grid[(cx + dx) * 100000 + (cz + dz)] or {} do
-							if other ~= p then
-								expect((other - p).Magnitude).toBeGreaterOrEqual(V.minGap - 1e-6)
-							end
-						end
-					end
 				end
 			end
 		end)
@@ -346,7 +220,7 @@ return function(t)
 			Controller:Init()
 			Controller:Start()
 			local set = Controller.getSet()
-			-- stand on the Beltway at the first cat's eye
+			-- stand on the road at the first cat's eye
 			local origin
 			for _, cell in set.cells do
 				for _, item in cell.items do
@@ -404,15 +278,17 @@ return function(t)
 				expect(kind).toBeTruthy()
 				if kind.tag then
 					expect(part:HasTag(kind.tag)).toBe(true)
-					expect(part:GetAttribute(kind.attribute) ~= nil).toBe(true)
+					if kind.attribute then
+						expect(part:GetAttribute(kind.attribute) ~= nil).toBe(true)
+					end
 				else
-					expect(#part:GetTags()).toBe(0) -- posts and trees carry no tag
+					expect(#part:GetTags()).toBe(0)
 				end
 				expect(part.Shape).toBe(kind.shape or env.roblox.Enum.PartType.Block)
 				expect(part.CastShadow).toBe(kind.shadow == true)
 			end
 			expect(kinds.CatsEye).toBeGreaterThan(0)
-			expect((kinds.GuardrailPost or 0) + (kinds.GlareScreen or 0)).toBeGreaterThan(0)
+			expect(kinds.PaintDash).toBeGreaterThan(0)
 			-- near-layer parts only within the near radius
 			for _, part in parts do
 				if Decor.KINDS[part.Name].near then

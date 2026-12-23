@@ -3,10 +3,10 @@
 	LoadingScreen — the first thing a player sees (ReplicatedFirst), replacing
 	Roblox's default loading screen until the main menu's picture is complete:
 
-		the Beltway   the city's motorway loop as a line on black. The progress
+		the lap       a lap of the expressway as a line on black. The progress
 		              is one lap of it: the driven part is white, a patrol dot
 		              (red / blue) is at its end. The lap starts and ends at the
-		              staging area, where the player will stand.
+		              start lot, where the player will stand.
 		percent, status   inside the loop: how far, and what is loading
 		name, tip     bottom left
 
@@ -15,11 +15,11 @@
 
 		1  game assets          game:IsLoaded()
 		2  shared code          ReplicatedStorage.Shared
-		3  the city             the server's WorldReady, moved by its real
+		3  the expressway       the server's WorldReady, moved by its real
 		                        WorldProgress (GameConfig.WorldAttributes)
 		4  the first picture    the client sets the LocalPlayer attribute
 		                        PatrolriderUiReady when the menu, the car and
-		                        the streets around it stand (UI/SceneReady)
+		                        the road around it stand (UI/SceneReady)
 
 	Self-contained on purpose: ReplicatedFirst runs before the rest of the
 	game replicates, so names, colours and the loop's shape are repeated here
@@ -42,7 +42,7 @@ local WORLD_READY = "WorldReady"
 local STAGES = {
 	{ text = "Connecting", share = 0.12, timeout = 20 },
 	{ text = "Loading the game", share = 0.2, timeout = 10 },
-	{ text = "Building the city", share = 0.75, timeout = 35 },
+	{ text = "Building the expressway", share = 0.75, timeout = 35 },
 	{ text = "Bringing your car round", share = 1, timeout = 20 },
 }
 
@@ -60,21 +60,24 @@ local TIPS = {
 }
 local TIP_SECONDS = 7
 
--- The Beltway's centre, clockwise from the motor pool yard, equal steps: x, z in
--- tens of studs (World/Plan/Highway).
+-- One lap of the map, equal steps from the start lot: down the Bay Route, round
+-- the Inner Loop and back. x, z in tens of studs (World/Map/Layout).
 -- stylua: ignore
 local LOOP = {
-	-187, -477, -130, -477, -73, -477, -16, -477, 41, -477, 98, -477, 155, -477, 212, -477,
-	269, -477, 326, -477, 383, -477, 440, -476, 495, -463, 546, -437, 587, -398, 617, -350,
-	634, -295, 637, -239, 637, -182, 637, -125, 637, -68, 637, -11, 637, 46, 637, 103,
-	637, 160, 637, 217, 637, 274, 630, 331, 608, 383, 571, 427, 524, 458, 470, 475,
-	413, 477, 356, 477, 299, 477, 242, 477, 185, 477, 128, 477, 71, 477, 14, 477,
-	-43, 477, -100, 477, -157, 477, -214, 477, -271, 477, -328, 477, -385, 477, -442, 477,
-	-498, 465, -548, 440, -590, 401, -620, 352, -635, 298, -637, 241, -637, 184, -637, 127,
-	-637, 70, -637, 13, -637, -44, -637, -101, -637, -158, -637, -215, -637, -272, -631, -329,
-	-609, -381, -573, -425, -526, -457, -472, -474, -415, -477, -358, -477, -301, -477, -244, -477,
+	709, 449, 604, 518, 499, 588, 394, 658, 289, 728, 184, 798, 79, 867, -26, 938,
+	-119, 1022, -211, 1109, -303, 1195, -395, 1281, -487, 1368, -576, 1456, -627, 1570, -731, 1612,
+	-774, 1504, -757, 1380, -747, 1254, -744, 1129, -800, 1016, -798, 891, -789, 765, -781, 639,
+	-742, 520, -694, 404, -646, 287, -632, 164, -634, 38, -634, -88, -697, -160, -818, -152,
+	-927, -199, -1047, -227, -1170, -253, -1237, -351, -1195, -468, -1168, -591, -1143, -714, -1069, -816,
+	-976, -898, -876, -967, -825, -1081, -896, -1182, -980, -1270, -979, -1393, -955, -1517, -872, -1590,
+	-749, -1602, -636, -1658, -513, -1663, -395, -1629, -284, -1575, -176, -1517, -114, -1408, 7, -1379,
+	103, -1345, 50, -1231, 55, -1156, 180, -1164, 285, -1232, 397, -1246, 488, -1164, 601, -1107,
+	667, -1007, 775, -951, 898, -925, 971, -847, 986, -724, 987, -598, 1025, -479, 1087, -370,
+	1163, -270, 1186, -146, 1201, -21, 1208, 104, 1153, 214, 1041, 271, 924, 318, 814, 379,
 }
-local HALF_X, HALF_Z = 637, 477
+
+local MIDDLE_X, MIDDLE_Z = -14, -26
+local HALF_X, HALF_Z = 1223, 1638
 local STEPS = #LOOP / 2
 
 -- Look.
@@ -126,7 +129,7 @@ function LoadingScreen.point(share: number): Vector2
 	local a, b = index % STEPS, (index + 1) % STEPS
 	local x = LOOP[a * 2 + 1] * (1 - t) + LOOP[b * 2 + 1] * t
 	local z = LOOP[a * 2 + 2] * (1 - t) + LOOP[b * 2 + 2] * t
-	return Vector2.new((x / HALF_X + 1) / 2, (z / HALF_Z + 1) / 2)
+	return Vector2.new(((x - MIDDLE_X) / HALF_X + 1) / 2, ((z - MIDDLE_Z) / HALF_Z + 1) / 2)
 end
 
 local function label(parent: Instance, name: string, text: string, font: Font, size: number, props: { [string]: any })
@@ -180,11 +183,11 @@ function LoadingScreen.build(parent: Instance?, tipIndex: number): View
 	end
 
 	local map = make("Frame", {
-		Name = "Beltway",
+		Name = "Lap",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -80, 0, 72),
-		Size = UDim2.fromOffset(580, 580 * HALF_Z / HALF_X),
+		Size = UDim2.fromOffset(500 * HALF_X / HALF_Z, 500),
 		Parent = page,
 	})
 	local road: { Frame } = {}

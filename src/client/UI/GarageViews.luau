@@ -1,6 +1,6 @@
 --!strict
 --[[
-	GarageViews — the motor pool screen (inside MenuViews.screenShell, which
+	GarageViews — the garage screen (inside MenuViews.screenShell, which
 	brings the title bar and the red BACK), laid out like the garage panel of
 	the owner's recording:
 

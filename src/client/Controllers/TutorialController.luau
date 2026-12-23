@@ -5,7 +5,7 @@
 
 	A new recruit (profile tutorial not completed and not skipped) goes
 	straight from the menu into the first shift: PATROL deploys the car at
-	headquarters and this controller starts the "training" activity once the
+	start lot and this controller starts the "training" activity once the
 	car is entered (once per session). The server runs and validates every
 	step; this controller only mirrors the step and sends TutorialStep hints
 	when its own view thinks a step is done (the server never trusts them).

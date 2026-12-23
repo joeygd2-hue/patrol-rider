@@ -1,6 +1,6 @@
 --!strict
 --[[
-	WorldService — builds Meridian City at boot, owns lighting, the day/night
+	WorldService — builds the expressway at boot, owns lighting, the day/night
 	clock, the weather state machine and the collision-group matrix.
 
 	  * Init: registers collision groups, creates Workspace.World and
@@ -163,14 +163,6 @@ local function configureLighting()
 	rays.Parent = Lighting
 	clouds.Parent = workspace.Terrain
 	workspace.GlobalWind = Environment.WEATHER.clear.wind
-	-- river water (note 14); the client tints WaterColor by daylight
-	local water = WorldConfig.Water
-	local terrain = workspace.Terrain
-	terrain.WaterColor = water.night
-	terrain.WaterReflectance = water.reflectance
-	terrain.WaterTransparency = water.transparency
-	terrain.WaterWaveSize = water.waveSize
-	terrain.WaterWaveSpeed = water.waveSpeed
 end
 
 -- Publishes clock and weather as Workspace attributes. Lighting is each
@@ -257,9 +249,9 @@ function WorldService.Start(_self: any)
 	local folder = worldFolder :: Folder
 	local plan = WorldData.get().plan
 	local started = os.clock()
-	local current = WorldBuilder.new(plan, folder, workspace.Terrain)
+	local current = WorldBuilder.new(plan, folder)
 	builder = current
-	log.info("building Meridian City: %d lanes, %d blocks, %d build jobs", #plan.lanes, #plan.blocks, current.jobCount)
+	log.info("building the expressway: %d lanes, %d blocks, %d build jobs", #plan.lanes, #plan.blocks, current.jobCount)
 
 	local nextReport = 0.2
 	local reportedFailures = 0
@@ -292,7 +284,7 @@ function WorldService.Start(_self: any)
 			WorldService.Ready:Fire()
 		end
 	end
-	-- one budgeted step in the boot frame (skyline, headquarters spawn, ground
+	-- one budgeted step in the boot frame (start lot, ground
 	-- tiles), the rest on later Heartbeats (B-013)
 	step()
 	if not ready then

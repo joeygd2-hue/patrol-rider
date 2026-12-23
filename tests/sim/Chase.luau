@@ -83,7 +83,7 @@ function Chase.new(env: any, options: any): any
 		self.state.driver.exitPause = math.huge
 	end
 
-	-- traffic: the suspect on the Beltway, others around it
+	-- traffic: the suspect on the main road, others around it
 	local model = TrafficModel.new(self.graph, { seed = seed })
 	self.model = model
 	local info = model.info
