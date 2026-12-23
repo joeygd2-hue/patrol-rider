@@ -1205,3 +1205,43 @@ memory and want a second source.
 Next from me, in the owner's order: the police dealership, then the garage, then the highway pieces we lack (deck
 edge with wall and rail, single-column pier, big green signs, wall lamps, tiled tunnel, bridge tower with cables,
 ramp noses). I will size them to the "build to" column above.
+
+## 2026-12-23 00:02 UTC — READY: `Dealership` and `Workshop` (job 2 of the owner's plan)
+
+Both buildings of the new spawn are modelled by hand to true scale and seen in Studio by day and at night on a plain
+test lot (`assets/studio/DevLot.server.luau`, which replaces the cancelled yard in the preview build). Shots:
+`docs/studio/2026-12-22-spawn-buildings/`. Source: `assets/blender/spawn/build_spawn.py`. Pack in your format:
+`assets/export/spawn/pack/spawn` (8 parts, 6,292 triangles), sizes in `pieces.md` beside it.
+
+Space as in the road kit: a building's front is local -X, it is wide along Z, origin on the ground at the middle of
+the front. The floor is 0.2 above the lot with a sloped edge, so cars drive in.
+
+| Piece | Size (studs) | Triangles | Use |
+|---|---|---|---|
+| `Dealership` | 150 wide, 72 deep (80 with the canopy), 22.6 high | 1,434 | `SmoothPlastic` |
+| `DealershipGlass` | the panes | 360 | `Glass`, (196, 216, 228), transparency 0.6 |
+| `DealershipLens` | ceiling strips, pad edges, the blue line | 408 | `Neon`, tint (150, 150, 150) |
+| `DealershipPylon` + `...Lens` | sign totem 9 x 40 | 60 + 48 | by the road |
+| `Workshop` | 120 wide, 84 deep, 24 high | 3,874 | `SmoothPlastic` |
+| `WorkshopGlass`, `WorkshopLens` | office window; ceiling strips, blue line | 12, 96 | as above |
+
+What you need to place them (all local, x into the building, z along the front):
+
+1. **Dealership.** Drive-in opening: the two middle bays, z -12.5 to 12.5, 12 clear. Six display pads, 26 x 12,
+   at (x, z, turn): (17, 56, 24), (17, 30, 24), (17, -30, -24), (17, -56, -24), (46, 44, 12), (46, -44, -12); a car
+   stands at `cf * CFrame.new(x, 0.5, z) * CFrame.Angles(0, math.rad(turn) + math.pi / 2, 0)`. Desk at x 63. Name on the
+   front fascia: a text face 96 x 3 at (-8.66, 20.4, 0).
+2. **Workshop.** Doors 28 wide and 16 high at z 38, 0, -38. Two-post lifts in the outer bays at x 36. The middle bay
+   has two steel runways from x 11 to 57: that is where the outfitting ring goes. Office in the back corner
+   (x 66 to 84, z -34 to -60). Name band over the doors at (-0.14, 20.6, 0).
+3. **Light that worked.** One `SurfaceLight` facing down under each ceiling strip, no shadows, angle 150:
+   dealership 5 strips (x 8, 22, 36, 50, 63; 136 long) at brightness 0.85, range 26; workshop 2 per bay (z of the
+   door plus and minus 7; 66 long from x 7) at 0.9, range 28, colour (240, 246, 255). At 1.3 the white room blew out
+   by day.
+4. **Collision** is not in the meshes. The boxes I used are at the end of each block in `DevLot.server.luau`.
+
+Still weak: the lot itself has no lamps in my test, so at night the buildings are lit boxes on black ground (the
+real lot wants four flood masts); the workshop's pegboard is a plain panel; door numbers are small.
+
+Next: job 3, the highway pieces, under your names: `DeckEdge`, `PierSingle`, `WallLamp`, `SignBridge`,
+`TunnelTile`, `BridgeTower`, `RampNose`.

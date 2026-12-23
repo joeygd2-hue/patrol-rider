@@ -166,18 +166,18 @@ end
 --------------------------------------------------------------------------
 do
 	local cf = at(-90, 0.3, -30) * FACE_SOUTH
-	mesh("Dealer", cf, Enum.Material.SmoothPlastic)
-	local glass = mesh("DealerGlass", cf, Enum.Material.Glass, Color3.fromRGB(196, 216, 228), 0.6)
+	mesh("Dealership", cf, Enum.Material.SmoothPlastic)
+	local glass = mesh("DealershipGlass", cf, Enum.Material.Glass, Color3.fromRGB(196, 216, 228), 0.6)
 	if glass then
 		glass.CastShadow = false
 	end
-	local lens = mesh("DealerLens", cf, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
+	local lens = mesh("DealershipLens", cf, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
 	if lens then
 		lens.CastShadow = false
 	end
 	-- five ceiling strips (local x 8, 22, 36, 50, 63), 136 long, and the canopy
 	for _, x in { 8, 22, 36, 50, 63 } do
-		downlight(cf * CFrame.new(x, 19.6, 0), Vector3.new(1.2, 0.1, 136), 1.3, 26)
+		downlight(cf * CFrame.new(x, 19.6, 0), Vector3.new(1.2, 0.1, 136), 0.85, 26)
 	end
 	downlight(cf * CFrame.new(-4.3, 19.6, 0), Vector3.new(6, 0.1, 150), 0.7, 24)
 	text(Vector3.new(0.1, 3.0, 96), cf * CFrame.new(-8.66, 20.4, 0), "MERIDIAN HIGHWAY PATROL   ·   FLEET SALES", Color3.fromRGB(236, 238, 240))
@@ -200,8 +200,8 @@ do
 	end
 
 	local pylon = at(-190, 0.3, 150) * FACE_SOUTH
-	mesh("DealerPylon", pylon, Enum.Material.SmoothPlastic)
-	local pl = mesh("DealerPylonLens", pylon, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
+	mesh("DealershipPylon", pylon, Enum.Material.SmoothPlastic)
+	local pl = mesh("DealershipPylonLens", pylon, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
 	if pl then
 		pl.CastShadow = false
 	end
@@ -210,6 +210,41 @@ do
 		text(Vector3.new(0.1, 2.2, 8), pylon * CFrame.new(side * 1.16, 28.6, 0), "FLEET SALES", Color3.fromRGB(200, 206, 216), if side == -1 then Enum.NormalId.Left else Enum.NormalId.Right)
 	end
 	part("PylonBox", Vector3.new(4.4, 40, 11), pylon * CFrame.new(0, 20, 0)).Transparency = 1
+end
+
+--------------------------------------------------------------------------
+-- the garage: 120 wide, 84 deep, three open doors, a workshop inside
+--------------------------------------------------------------------------
+do
+	local cf = at(105, 0.3, -30) * FACE_SOUTH
+	mesh("Workshop", cf, Enum.Material.SmoothPlastic)
+	local glass = mesh("WorkshopGlass", cf, Enum.Material.Glass, Color3.fromRGB(196, 216, 228), 0.6)
+	if glass then
+		glass.CastShadow = false
+	end
+	local lens = mesh("WorkshopLens", cf, Enum.Material.Neon, Color3.fromRGB(150, 150, 150))
+	if lens then
+		lens.CastShadow = false
+	end
+	-- two ceiling strips over each bay (door centres at local z 38, 0, -38)
+	for _, z in { -38, 0, 38 } do
+		for _, side in { -7, 7 } do
+			downlight(cf * CFrame.new(40, 21.6, z + side), Vector3.new(66, 0.1, 1), 0.9, 28, Color3.fromRGB(240, 246, 255))
+		end
+	end
+	text(Vector3.new(0.1, 3.0, 60), cf * CFrame.new(-0.14, 20.6, 0), "MHP   ·   SERVICE AND OUTFITTING", Color3.fromRGB(236, 238, 240))
+	for i, z in { 38, 0, -38 } do
+		text(Vector3.new(0.1, 2.4, 3), cf * CFrame.new(-0.14, 17.6, z - 11), tostring(i), Color3.fromRGB(226, 184, 44), nil, Enum.Font.GothamBlack)
+	end
+	-- collision: back, sides, the four piers, the band over the doors, the roof
+	part("ShopBack", Vector3.new(1, 22, 120), cf * CFrame.new(83.5, 11, 0)).Transparency = 1
+	for _, side in { -1, 1 } do
+		part("ShopSide", Vector3.new(84, 22, 1), cf * CFrame.new(42, 11, side * 59.5)).Transparency = 1
+		part("ShopPier", Vector3.new(1, 16, 8), cf * CFrame.new(0.5, 8, side * 56)).Transparency = 1
+		part("ShopPier", Vector3.new(1, 16, 10), cf * CFrame.new(0.5, 8, side * 19)).Transparency = 1
+	end
+	part("ShopBand", Vector3.new(1.2, 8, 120), cf * CFrame.new(0.5, 20, 0)).Transparency = 1
+	part("ShopRoof", Vector3.new(86, 2, 122), cf * CFrame.new(42, 23, 0)).Transparency = 1
 end
 
 root.Parent = workspace
