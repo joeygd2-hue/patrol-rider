@@ -216,22 +216,19 @@ return function(t)
 		t.it("hangs bordered sign panels high over the lanes, floodlit", function()
 			local w = built()
 			local F = w.WorldConfig.Furniture
-			local boards, borders, floods, pairs_ = 0, 0, 0, 0
+			local boards, borders, floods, backs = 0, 0, 0, 0
 			for _, part in partsIn(w.folder.Signs) do
 				if part.Name == "SignBorder" then
 					borders += 1
-					if part.Size.Y == F.gantryPanel.Y then
-						expect(part.Size).toEqual(F.gantryPanel)
-					else -- one of the two on a sign bridge
-						pairs_ += 1
-						expect(part.Size.X).toBeBetween(18, 25)
-						expect(part.Size.Y).toBe(F.bridgePanel.Y)
-					end
+					expect(part.Size.X).toBeBetween(18, 25)
+					expect(part.Size.Y).toBe(F.bridgePanel.Y)
 					-- lowest edge over the road beneath it
 					local hit = w.graph:nearest(part.CFrame.Position - Vector3.new(0, 26, 0), 60)
 					expect(hit).toBeTruthy()
 					local road = w.graph:sample(hit.laneId, hit.s)
 					expect(part.CFrame.Position.Y - part.Size.Y / 2 - road.Y).toBeGreaterThan(17)
+				elseif part.Name == "SignBack" then
+					backs += 1
 				elseif part.Name == "SignFlood" then
 					floods += 1
 					expect(part:FindFirstChildOfClass("SpotLight").Enabled).toBe(false)
@@ -241,8 +238,7 @@ return function(t)
 			end
 			expect(borders).toBeGreaterThan(8)
 			expect(floods).toBe(borders * 2)
-			expect(pairs_).toBeGreaterThan(5)
-			expect(pairs_ % 2).toBe(0)
+			expect(backs).toBe(borders) -- bare metal for the other carriageway
 			expect(boards).toBeGreaterOrEqual(borders)
 		end)
 

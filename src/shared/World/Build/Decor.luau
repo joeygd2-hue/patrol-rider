@@ -92,8 +92,9 @@ local KINDS: { [string]: Kind } = {
 		colors = { C.Marking },
 		tag = WorldConfig.Tags.RoadMarking,
 	},
-	RoadJoint = { material = Enum.Material.Metal, colors = { Color3.fromRGB(38, 38, 40) }, near = true },
+	RoadJoint = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(52, 52, 54) }, near = true },
 	ArrowBoard = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(16, 16, 18) } },
+	ArrowBack = { material = Enum.Material.Metal, colors = { F.signBack } },
 	ArrowBar = { material = Enum.Material.SmoothPlastic, colors = { Color3.fromRGB(236, 190, 40) } },
 	Reflector = { -- glows like an amber cat's eye at night
 		material = Enum.Material.SmoothPlastic,

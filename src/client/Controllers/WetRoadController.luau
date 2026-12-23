@@ -7,11 +7,13 @@
 	    with the Workspace `Wetness` attribute and lighten with the daylight of
 	    the sky shown (WorldConfig.RoadDay) in quantised steps, restyled a
 	    few hundred parts per frame (never a burst on ~10,000 parts);
-	  * a pool of flat Neon reflection streaks under workspace.CurrentCamera:
-	    each lies on the road under one of the nearest lit sources ahead of
-	    the camera — glowing street-light lenses (EnvironmentController) and
-	    any Neon part tagged WetReflect (vehicle tail lamps, lightbars) —
-	    stretched toward the camera, transparency 1 - 0.45 x wetness.
+	  * a pool of soft reflections (beams on one holder part under
+	    workspace.CurrentCamera): each lies on the road from the foot of one
+	    of the nearest lit sources ahead of the camera to its mirror point
+	    (Environment.reflection) — glowing street-light lenses
+	    (EnvironmentController) and any Neon part tagged WetReflect (vehicle
+	    tail lamps, lightbars). A few beams of different widths inside each
+	    other, light added to the road, fading at both ends.
 
 	graphicsLow keeps the look with fewer streaks at a lower rate.
 ]]
@@ -30,6 +32,7 @@ local EnvironmentController = require(script.Parent.EnvironmentController)
 local ProfileController = require(script.Parent.ProfileController)
 
 type Surface = { part: BasePart, dry: Color3, factor: number, lift: Vector3, index: number }
+export type Streak = { foot: Attachment, tip: Attachment, beams: { Beam }, shown: boolean, color: Color3 }
 type Source = { position: Vector3, roadY: number, color: Color3, strength: number, distance: number }
 
 local WetRoadController = {
@@ -48,7 +51,8 @@ local dayStep = 0
 local restyleCursor = 0 -- 0 = idle, else next surface index to restyle
 
 local reflectors: { [BasePart]: boolean } = {}
-local streaks: { Part } = {}
+local streaks: { Streak } = {}
+local holder: BasePart? = nil -- carries the beams
 local sourcePool: { Source } = {} -- reused records
 local chosen: { Source } = {} -- scratch: sources picked this pass
 local streakTimer = 0
@@ -103,21 +107,79 @@ local function stepRestyle(budget: number)
 	restyleCursor = if index > #surfaces then 0 else index
 end
 
+-- Transparency along a streak: nothing at the lamp's foot, strongest near the
+-- mirror point, gone at the camera's end. One sequence per strength, kept.
+local fades: { [number]: NumberSequence } = {}
+local function fade(alpha: number): NumberSequence
+	local key = math.round(alpha * 100)
+	local known = fades[key]
+	if not known then
+		local a = key / 100
+		known = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 1 - a * 0.35),
+			NumberSequenceKeypoint.new(0.7, 1 - a),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fades[key] = known
+	end
+	return known
+end
+
+local function attachment(name: string, parent: Instance): Attachment
+	local made = Instance.new("Attachment")
+	made.Name = name
+	made.Parent = parent
+	return made
+end
+
 local function ensureStreaks(count: number, parent: Instance)
-	while #streaks < count do
+	local base = holder
+	if not base or base.Parent == nil then
+		table.clear(streaks)
 		local part = Instance.new("Part")
-		part.Name = "WetStreak"
+		part.Name = "WetReflections"
 		part.Anchored = true
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = false
-		part.Material = Enum.Material.Neon
-		part.Size = Vector3.new(2, 0.05, 20)
+		part.Size = Vector3.one
 		part.Transparency = 1
+		part.CFrame = CFrame.new()
 		part.Parent = parent
-		table.insert(streaks, part)
 		trove:Add(part)
+		holder = part
+		base = part
+	end
+	while #streaks < count do
+		local foot, tip = attachment("Foot", base :: BasePart), attachment("Tip", base :: BasePart)
+		local beams: { Beam } = {}
+		for index in WET.streakLayers do
+			local beam = Instance.new("Beam")
+			beam.Name = "WetStreak"
+			beam.Attachment0 = foot
+			beam.Attachment1 = tip
+			beam.FaceCamera = true
+			beam.CurveSize0 = 0
+			beam.CurveSize1 = 0
+			beam.Segments = 8
+			beam.LightEmission = 1
+			beam.LightInfluence = 0
+			beam.Enabled = false
+			beam.Parent = base
+			beams[index] = beam
+		end
+		table.insert(streaks, { foot = foot, tip = tip, beams = beams, shown = false, color = Color3.new() })
+	end
+end
+
+local function hide(streak: Streak)
+	if streak.shown then
+		streak.shown = false
+		for _, beam in streak.beams do
+			beam.Enabled = false
+		end
 	end
 end
 
@@ -182,7 +244,7 @@ local function gatherSources(cameraCFrame: CFrame): number
 end
 
 -- Lays the pool's streaks under the chosen sources; hides the rest.
-local function updateStreaks(wet: number, count: number)
+local function updateStreaks(wet: number, count: number, layers: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -191,30 +253,33 @@ local function updateStreaks(wet: number, count: number)
 	local visible = 0
 	local cameraCFrame = camera.CFrame
 	local sources = if wet >= WET.minWetness then gatherSources(cameraCFrame) else 0
-	local cameraPosition = cameraCFrame.Position
-	for index, part in streaks do
+	for index, streak in streaks do
 		local source = if index <= count and index <= sources then chosen[index] else nil
 		if not source then
-			if part.Transparency < 1 then
-				part.Transparency = 1
+			hide(streak)
+			continue
+		end
+		local foot, tip, wide, narrow = Environment.reflection(cameraCFrame.Position, source.position, source.roadY)
+		if not foot then
+			hide(streak)
+			continue
+		end
+		streak.foot.WorldPosition = foot
+		streak.tip.WorldPosition = tip
+		local alpha = 1 - Environment.streakTransparency(wet, source.strength)
+		local recolour = not streak.shown or streak.color ~= source.color
+		streak.color = source.color
+		streak.shown = true
+		for layer, beam in streak.beams do
+			local look = WET.streakLayers[layer]
+			beam.Width0 = wide * look.width
+			beam.Width1 = narrow * look.width
+			beam.Transparency = fade(alpha * look.share)
+			if recolour then
+				beam.Color = ColorSequence.new(source.color)
 			end
-			continue
+			beam.Enabled = layer <= layers
 		end
-		local foot = Vector3.new(source.position.X, source.roadY + 0.03, source.position.Z)
-		local toCamera = Vector3.new(cameraPosition.X - foot.X, 0, cameraPosition.Z - foot.Z)
-		local distance = toCamera.Magnitude
-		if distance < 1 then
-			part.Transparency = 1
-			continue
-		end
-		local direction = toCamera / distance
-		local height = math.max(source.position.Y - source.roadY, 1)
-		local length = math.clamp(height * 1.6 + distance * 0.05, 6, 60)
-		local width = math.clamp(height * 0.12, 0.8, 3)
-		part.Size = Vector3.new(width, 0.05, length)
-		part.CFrame = CFrame.lookAt(foot + direction * (length * 0.5), foot + direction * length)
-		part.Color = source.color
-		part.Transparency = Environment.streakTransparency(wet, source.strength)
 		visible += 1
 	end
 	visibleStreaks = visible
@@ -237,7 +302,11 @@ function WetRoadController.update(dt: number)
 	if streakTimer >= 1 / (if low then WET.lowStreakHz else WET.streakHz) then
 		streakTimer = 0
 		if wet >= WET.minWetness or visibleStreaks > 0 then
-			updateStreaks(wet, if low then WET.lowStreaks else WET.streaks)
+			if low then
+				updateStreaks(wet, WET.lowStreaks, WET.lowStreakLayers)
+			else
+				updateStreaks(wet, WET.streaks, #WET.streakLayers)
+			end
 		end
 	end
 end
@@ -248,7 +317,7 @@ function WetRoadController.visibleStreaks(): number
 end
 
 -- The streak pool (read-only; tests).
-function WetRoadController.getStreaks(): { Part }
+function WetRoadController.getStreaks(): { Streak }
 	return streaks
 end
 

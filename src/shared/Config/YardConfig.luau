@@ -138,8 +138,9 @@ local YardConfig = {
 
 	buildings = { dealership = dealership, workshop = workshop } :: { [string]: Building },
 
-	-- Start bays: one line across the lot, noses to the road, in two halves
-	-- with a way through between them. Ahead of them is the lane to the way out.
+	-- Start bays: one line across the lot in two halves with a way through
+	-- between them. Noses to the buildings: the first thing a player sees is
+	-- the dealership and the garage. Behind them is the lane to the way out.
 	starts = { count = 16, inner = 22, spacing = 14, deep = 62 },
 	-- the menu's car: nose to the road, the lit workshop behind it
 	show = { along = -16, deep = 116, turn = -14 },

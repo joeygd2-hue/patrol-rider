@@ -57,6 +57,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from meshbuilder import Builder, material  # noqa: E402
 
 PIECE = 25.0
+SLATS = 10  # of the glare screen in one piece
 CONC = (0.50, 0.49, 0.46, 1)
 CONC_DARK = (0.30, 0.295, 0.28, 1)
 CONC_TOP = (0.56, 0.55, 0.52, 1)
@@ -169,12 +170,13 @@ def parapet_rail(b):
 
 
 def glare_screen(b):
-    b.box((0.22, PIECE, 0.14), (0, 0, 0.07), STEEL, 0.0)
+    """Slats across the median, 0.7 m apart, turned 20 degrees: they hide the headlights of the other side
+    at the flat angle they come from and leave the view open to the side."""
+    b.box((0.30, PIECE, 0.14), (0, 0, 0.07), STEEL, 0.0)
     rot = Matrix.Rotation(math.radians(20), 4, "Z")
-    for k in range(4):
-        y = -PIECE / 2 + PIECE * (k + 0.5) / 4
-        b.box((0.30, 3.3, 2.05), (0, y, 1.25), GREEN, 0.0, rot=rot)
-        b.box((0.16, 0.16, 0.5), (0, y, 0.25), STEEL, 0.0)
+    for k in range(SLATS):
+        y = -PIECE / 2 + PIECE * (k + 0.5) / SLATS
+        b.box((0.86, 0.14, 2.1), (0, y, 1.2), GREEN, 0.0, rot=rot)
 
 
 def light_pole(b):

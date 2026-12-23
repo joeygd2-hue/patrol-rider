@@ -432,8 +432,30 @@ function Environment.wetColor(dry: Color3, factor: number, step: number): Color3
 	return dry:Lerp(Color3.new(dry.R * factor, dry.G * factor, dry.B * factor), step)
 end
 
+-- Where a lamp at `source` shows in a wet road at height `roadY` for an eye at
+-- `eye`: rough asphalt draws its mirror image out from the lamp's foot to a
+-- little short of the mirror point. Returns both ends (on the road), and the
+-- width at each: as seen by the eye it stays the same, so it narrows toward
+-- the camera. nil = the lamp is overhead or the eye is under the road.
+function Environment.reflection(eye: Vector3, source: Vector3, roadY: number): (Vector3?, Vector3, number, number)
+	local level = roadY + 0.06
+	local foot = Vector3.new(source.X, level, source.Z)
+	local toEye = Vector3.new(eye.X - source.X, 0, eye.Z - source.Z)
+	local distance = toEye.Magnitude
+	local above = eye.Y - roadY
+	if distance < 4 or above < 0.5 then
+		return nil, foot, 0, 0
+	end
+	local height = math.max(source.Y - roadY, 0.5)
+	local mirror = distance * above / (above + height) -- from the eye
+	local last = mirror * WET.streakPast
+	local wide = math.clamp(height * WET.streakSpread, WET.streakWidth[1], WET.streakWidth[2])
+	local narrow = math.max(wide * last / distance, WET.streakWidth[1] * 0.3)
+	return foot, foot + toEye * ((distance - last) / distance), wide, narrow
+end
+
 -- Transparency of a reflection streak: 1 when dry, 1 - strength x wetness
--- (0.55 at full wetness for a full-strength source).
+-- (times the share of each of its layers).
 function Environment.streakTransparency(wetness: number, strength: number): number
 	if wetness < WET.minWetness then
 		return 1

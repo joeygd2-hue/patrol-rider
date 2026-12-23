@@ -92,7 +92,16 @@ WorldConfig.Wet = {
 	streakHz = 20,
 	lowStreakHz = 10,
 	streakRange = 250,
+	-- One reflection = beams inside each other, `width` x the streak's own and
+	-- `share` of `streakStrength`, so its sides fade out instead of ending.
+	--   * reflections too bright / still slabs -> lower `streakStrength`
+	--   * their edges show as steps            -> bring the shares closer
 	streakStrength = 0.65,
+	streakLayers = { { width = 2.2, share = 0.16 }, { width = 1.1, share = 0.2 }, { width = 0.45, share = 0.26 } },
+	lowStreakLayers = 2,
+	streakSpread = 0.07, -- width under the lamp, per stud of its height
+	streakWidth = { 0.7, 2.4 }, -- narrowest and widest
+	streakPast = 0.55, -- ends at this share of the way from the eye to the mirror point
 	minWetness = 0.05,
 	reflectorReach = 30, -- raycast depth below a WetReflect part to find the road
 }
@@ -199,11 +208,10 @@ WorldConfig.Furniture = {
 	medianPoleThick = 0.44,
 	medianArmReach = 10.95,
 	medianLens = Vector3.new(0.96, 0.3, 2.9),
-	gantryPanel = Vector3.new(25, 13, 0.5),
 	gantryBorder = 0.2,
-	gantryHeight = 34, -- panel bottom 19 studs over the road (>= 18.6 clearance, note 12)
 	gantryThick = 0.7, -- posts and beam, inside the modelled truss
-	bridgePanel = Vector3.new(23, 10, 0.2), -- each of the two panels of a wide sign bridge
+	bridgePanel = Vector3.new(23, 10, 0.2), -- each panel of a sign bridge
+	signBack = Color3.fromRGB(104, 108, 112), -- what the other carriageway sees of it
 	rampLamp = 30.36, -- height of the ramp lamps' lens over the wall they stand on
 	rampLampLow = 14.5, -- the same where another road passes above
 	rampLampReach = 8.52,

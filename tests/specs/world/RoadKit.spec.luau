@@ -243,37 +243,87 @@ return function(t)
 		local gantries = w.env.require(SHARED .. "World/Props/StreetFurniture").gantries(w.plan)
 		w.Decor.choose(w.set, true)
 		expect(#gantries).toBeGreaterThan(5)
-		expect(w.set.counts.KitGantry + w.set.counts.KitSignBridge).toBe(#gantries)
-		local mesh = w.MeshPack.read(w.pack, "Gantry")
-		local bridge = w.MeshPack.read(w.road, "SignBridge")
+		expect(w.set.counts.KitSignBridgeSingle + w.set.counts.KitSignBridge).toBe(#gantries)
+		local SB = w.KIT.signBridge
+		local pieces =
+			{ [true] = w.MeshPack.read(w.road, "SignBridge"), [false] = w.MeshPack.read(w.road, "SignBridgeSingle") }
 		for _, gantry in gantries do
-			if gantry.wide then
-				-- the legs of the sign bridge stand on the server's posts
-				local scale = (gantry.right - gantry.left).Magnitude / w.KIT.signBridge.span
-				local inner, outer = math.huge, -math.huge
-				for _, v in bridge.vertices do
-					if v.Y > 5 and v.Y < 17 and v.X > 0 then
-						inner, outer = math.min(inner, v.X * scale), math.max(outer, v.X * scale)
-					end
+			-- the legs of the sign bridge stand on the server's posts
+			local foot = (gantry.right - gantry.left).Magnitude / 2
+			local scale = foot * 2 / (if gantry.wide then SB.span else SB.single)
+			local inner, outer = math.huge, -math.huge
+			for _, v in pieces[gantry.wide].vertices do
+				if v.Y > 5 and v.Y < 17 and v.X > 0 then
+					inner, outer = math.min(inner, v.X * scale), math.max(outer, v.X * scale)
 				end
-				if outer > 0 then
-					local foot = (gantry.right - gantry.left).Magnitude / 2
-					expect(inner).toBeLessThan(foot - F.gantryThick / 2)
-					expect(outer).toBeGreaterThan(foot + F.gantryThick / 2)
+			end
+			if outer > 0 then
+				expect(inner).toBeLessThan(foot - F.gantryThick / 2)
+				expect(outer).toBeGreaterThan(foot + F.gantryThick / 2)
+			end
+		end
+	end)
+
+	t.it("sets the modelled mouths at both ends of every tunnel, over the server's blocks", function()
+		local w = world()
+		local env = t.newEnv({ side = "server" })
+		local Layout = env.require(SHARED .. "World/Map/Layout")
+		local spans = 0
+		for _, road in Layout.list do
+			spans += #env.require(SHARED .. "World/Build/Expressway").tunnels(road)
+		end
+		w.Decor.choose(w.set, true)
+		expect(w.set.counts.KitTunnelPortal70 + w.set.counts.KitTunnelPortal106).toBe(spans * 2)
+		local mouths = {}
+		for _, cell in w.set.cells do
+			for _, item in cell.items do
+				local width = string.match(item.kind, "^KitTunnelPortal(%d+)$")
+				if width then
+					table.insert(mouths, { width = tonumber(width), cframe = item.cframe })
 				end
+			end
+		end
+		expect(#mouths).toBe(spans * 2)
+		local folder = env.roblox.Instance.new("Folder")
+		folder.Parent = env.workspace
+		local plan = env.require(SHARED .. "World/WorldData").get().plan
+		env.require(SHARED .. "World/WorldBuilder").new(plan, folder, nil):buildAll()
+		local seen = 0
+		for _, part in folder.Tunnels:GetDescendants() do
+			local name = part.Name
+			if name ~= "PortalHead" and name ~= "PortalSide" and name ~= "TunnelName" then
 				continue
 			end
-			local span = (gantry.right - gantry.left).Magnitude / w.KIT.gantry.span
-			local low, high = math.huge, -math.huge
-			for _, v in mesh.vertices do
-				if v.Y * F.gantryHeight / w.KIT.gantry.height < 24 and v.X > 0 then
-					low, high = math.min(low, v.X * span), math.max(high, v.X * span)
+			seen += 1
+			local near, mouth = math.huge, nil
+			for _, entry in mouths do
+				local distance = (entry.cframe.Position - part.CFrame.Position).Magnitude
+				if distance < near then
+					near, mouth = distance, entry
 				end
 			end
-			local foot = (gantry.right - gantry.left).Magnitude / 2
-			expect(low).toBeLessThan(foot - F.gantryThick / 2)
-			expect(high).toBeGreaterThan(foot + F.gantryThick / 2)
+			-- corners in the piece's own space: +Z faces the traffic coming in
+			for _, x in { -0.5, 0.5 } do
+				for _, y in { -0.5, 0.5 } do
+					for _, z in { -0.5, 0.5 } do
+						local corner = Vector3.new(part.Size.X * x, part.Size.Y * y, part.Size.Z * z)
+						local at = mouth.cframe:PointToObjectSpace(part.CFrame * corner)
+						if name == "TunnelName" then
+							expect(at.Z).toBeBetween(0.3, 0.45) -- on the board, in front of it
+							expect(at.Y).toBeBetween(21.3, 25.5)
+						else
+							expect(at.Z).toBeBetween(-4.9, -0.1) -- inside the wall
+							expect(at.Y).toBeLessThan(27)
+							expect(math.abs(at.X)).toBeBetween(0, mouth.width / 2 + 13)
+							if name == "PortalSide" then
+								expect(math.abs(at.X)).toBeGreaterThan(mouth.width / 2)
+							end
+						end
+					end
+				end
+			end
 		end
+		expect(seen).toBe(spans * 2 * 4)
 	end)
 
 	t.it("stands crash barrels where the road splits, clear of every lane", function()

@@ -175,7 +175,7 @@ local function joints(emit: Emit)
 				continue
 			end
 			at += Vector3.new(0, 0.03 - THICK / 2, 0)
-			local size = Vector3.new(Layout.half(road, s) * 2 - 1, THICK, 0.9)
+			local size = Vector3.new(Layout.half(road, s) * 2 - 1, THICK, 0.45)
 			emit("RoadJoint", CFrame.lookAt(at, at + direction), size, 1)
 		end
 	end
@@ -212,6 +212,7 @@ local function bends(emit: Emit)
 							+ Vector3.new(0, (if left then X.wall else F.barrierHeight) + 1.9, 0)
 						local facing = CFrame.lookAt(at, at - along)
 						emit("ArrowBoard", facing, Vector3.new(3.4, 3.4, 0.25), 1)
+						emit("ArrowBack", facing * CFrame.new(0, 0, 0.18), Vector3.new(3.5, 3.5, 0.12), 1)
 						local point = if left then 1 else -1 -- seen from the front
 						for _, bar in { -1, 1 } do
 							emit(

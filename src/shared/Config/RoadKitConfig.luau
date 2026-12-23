@@ -61,8 +61,10 @@ local looks: { [string]: Look } = {
 	PierSingleBase = { material = Enum.Material.Concrete, color = CONCRETE, shadow = false, near = true },
 	LightPole = { material = Enum.Material.Metal, color = METAL, shadow = false },
 	WallLamp = { material = Enum.Material.Metal, color = METAL, shadow = false },
-	Gantry = { material = Enum.Material.Metal, color = METAL, shadow = false },
 	SignBridge = { material = Enum.Material.Metal, color = METAL, shadow = false },
+	SignBridgeSingle = { material = Enum.Material.Metal, color = METAL, shadow = false },
+	TunnelPortal70 = { material = Enum.Material.Concrete, color = CONCRETE, shadow = true },
+	TunnelPortal106 = { material = Enum.Material.Concrete, color = CONCRETE, shadow = true },
 	RampNose = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(230, 230, 230), shadow = true },
 	TunnelTile = { material = Enum.Material.SmoothPlastic, color = WHITE, shadow = false },
 	TunnelTileLens = { material = Enum.Material.Neon, color = Color3.fromRGB(255, 232, 196), shadow = false },
@@ -113,7 +115,9 @@ RoadKitConfig.looks = looks
 -- Heights above the road surface, offsets from the lane edge (studs).
 RoadKitConfig.glareLift = 3.55 -- on top of the median barrier
 RoadKitConfig.poleLens = 29.6 -- height of the lamp lenses on the modelled pole
-RoadKitConfig.gantry = { span = 100, height = 28.6 } -- between the leg centres, top of the truss
+-- Tunnel mouth: the front stands `out` studs before the tunnel; the middle of
+-- its name board over the road.
+RoadKitConfig.portal = { out = 0.8, board = 23.4, boardColor = Color3.fromRGB(30, 32, 36) }
 -- Deck edge: made a little thicker and set toward the road, so that the
 -- server's wall stays inside it in every bend; a hair under the asphalt,
 -- whose edge it shares.
@@ -130,7 +134,9 @@ RoadKitConfig.noise = {
 	color = Color3.fromRGB(122, 130, 136),
 }
 RoadKitConfig.pier = { head = 30, height = 7, shaft = 10, base = 3 } -- sizes of the pier's pieces
-RoadKitConfig.signBridge = { span = 64, panel = 13.5, panelHeight = 23.5, panelOut = 2.12, chord = 24 }
+-- Sign bridges: between the leg centres (two panels `panel` left and right of
+-- the middle, or one in the middle), the panels' height and distance, the truss.
+RoadKitConfig.signBridge = { span = 64, single = 40, panel = 13.5, panelHeight = 23.5, panelOut = 2.12, chord = 24 }
 RoadKitConfig.ceiling = 38 -- width of a ceiling piece
 -- Bridge tower: from the road's middle to a leg's, its top and its foot over
 -- the deck, and the middle heights of its three beams.

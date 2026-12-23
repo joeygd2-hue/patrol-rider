@@ -247,8 +247,10 @@ local function medianJobs(kit: Kit, jobs: { Job })
 end
 
 local function portal(kit: Kit, at: CFrame, half: number, name: string)
-	-- `at`: on the road at the mouth, looking out of the tunnel
-	local top = X.tunnelHeight
+	-- `at`: on the road at the mouth, looking out of the tunnel. The blocks
+	-- stand inside the modelled mouth (RoadKit), whose front is a little nearer.
+	local top, high = X.tunnelHeight, 26.8
+	local back = 2.5 - RoadKitConfig.portal.out
 	local function block(kind: string, x: number, y: number, size: Vector3, z: number?)
 		kit:part("Tunnels", {
 			size = size,
@@ -260,14 +262,14 @@ local function portal(kit: Kit, at: CFrame, half: number, name: string)
 			name = kind,
 		})
 	end
-	block("PortalHead", 0, top + 7, Vector3.new(half * 2 + 36, 14, 6))
+	block("PortalHead", 0, (top + high) / 2, Vector3.new(half * 2 + 25, high - top, 4.4), back)
 	for _, side in { -1, 1 } do
-		block("PortalSide", side * (half + 9.5), (top - 9) / 2, Vector3.new(17, top + 9, 6))
+		block("PortalSide", side * (half + 6.75), (top - 9) / 2, Vector3.new(11.5, top + 9, 4.4), back)
 	end
 	local plate = kit:part("Tunnels", {
-		size = Vector3.new(58, 7, 0.4),
-		cframe = at * CFrame.new(0, top + 7, -3.2),
-		color = F.signGreen,
+		size = Vector3.new(55.6, 3.9, 0.1),
+		cframe = at * CFrame.new(0, RoadKitConfig.portal.board, -RoadKitConfig.portal.out - 0.36),
+		color = RoadKitConfig.portal.boardColor,
 		material = SMOOTH,
 		name = "TunnelName",
 	})

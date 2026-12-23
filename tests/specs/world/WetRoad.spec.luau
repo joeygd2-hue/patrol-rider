@@ -203,30 +203,55 @@ return function(t)
 			Wet.update(0.1)
 			local visible = Wet.visibleStreaks()
 			expect(visible).toBe(math.min(20, WorldConfig.Wet.streaks)) -- lamps within 250 studs ahead: 12..240
+			local eye = camera.CFrame.Position
+			local LAYERS = WorldConfig.Wet.streakLayers
+			local shown = 0
 			for _, streak in Wet.getStreaks() do
-				expect(streak.CanCollide).toBe(false)
-				expect(streak.CanQuery).toBe(false)
-				expect(streak.Parent).toBe(camera)
-				if streak.Transparency < 1 then
-					expect(streak.Transparency).toBeNear(1 - WorldConfig.Wet.streakStrength, 1e-3)
-					local p = streak.CFrame.Position
-					expect(p.Y).toBeNear(1.03, 1e-3) -- lies on the road
-					-- points at the camera: its long axis runs from the lamp's foot toward (0, 0)
-					local look = streak.CFrame.LookVector
-					local foot = p - look * (streak.Size.Z / 2)
+				expect(#streak.beams).toBe(#LAYERS)
+				if streak.shown then
+					shown += 1
+					local foot, tip = streak.foot.WorldPosition, streak.tip.WorldPosition
+					expect(foot.Y).toBeNear(1.06, 1e-3) -- lies on the road
+					expect(tip.Y).toBeNear(1.06, 1e-3)
 					expect(foot.Z).toBeLessThan(0) -- under a lamp ahead, never behind
 					expect(foot.X).toBeNear(10, 1e-3)
-					local toCamera = (Vector3.new(0, foot.Y, 0) - foot).Unit
-					expect(look:Dot(toCamera)).toBeGreaterThan(0.999)
-					expect(streak.Color).toEqual(WorldConfig.Lights.kinds.sodium.lens)
+					-- runs straight at the camera, past the point where a mirror shows the lamp, and stops before it
+					local flat = Vector3.new(eye.X, foot.Y, eye.Z)
+					expect((tip - foot).Unit:Dot((flat - foot).Unit)).toBeGreaterThan(0.999)
+					local mirror = (flat - foot).Magnitude * 5 / (5 + 24)
+					expect((flat - tip).Magnitude).toBeBetween(0.3 * mirror, 0.9 * mirror)
+					for layer, beam in streak.beams do
+						expect(beam.Enabled).toBe(true)
+						expect(beam.FaceCamera).toBe(true)
+						expect(beam.Width1).toBeLessThan(beam.Width0) -- never a slab in front of the car
+						expect(beam.Width0).toBeLessOrEqual(WorldConfig.Wet.streakWidth[2] * LAYERS[1].width)
+						expect(beam.Color.Keypoints[1].Value).toEqual(WorldConfig.Lights.kinds.sodium.lens)
+						local keys = beam.Transparency.Keypoints
+						expect(keys[1].Value).toBe(1) -- soft at both ends
+						expect(keys[#keys].Value).toBe(1)
+						expect(keys[3].Value).toBeNear(1 - WorldConfig.Wet.streakStrength * LAYERS[layer].share, 0.006)
+					end
 				end
 			end
+			expect(shown).toBe(visible)
+			-- all layers together stay a sheen on the road
+			local sum = 0
+			for _, layer in LAYERS do
+				sum += layer.share * WorldConfig.Wet.streakStrength
+			end
+			expect(sum).toBeBetween(0.25, 0.5)
+			local holder = camera:FindFirstChild("WetReflections")
+			expect(holder.CanCollide).toBe(false)
+			expect(holder.CanQuery).toBe(false)
+			expect(holder.Transparency).toBe(1)
 			-- dry: everything hidden
 			env.workspace:SetAttribute("Wetness", 0)
 			Wet.update(0.1)
 			expect(Wet.visibleStreaks()).toBe(0)
 			for _, streak in Wet.getStreaks() do
-				expect(streak.Transparency).toBe(1)
+				for _, beam in streak.beams do
+					expect(beam.Enabled).toBe(false)
+				end
 			end
 			-- graphicsLow: fewer streaks
 			local ProfileController =
@@ -237,6 +262,8 @@ return function(t)
 			env.workspace:SetAttribute("Wetness", 1)
 			Wet.update(0.2)
 			expect(Wet.visibleStreaks()).toBe(WorldConfig.Wet.lowStreaks)
+			expect(Wet.getStreaks()[1].beams[1].Enabled).toBe(true)
+			expect(Wet.getStreaks()[1].beams[#LAYERS].Enabled).toBe(false) -- and fewer beams in each
 			expect(env.errors()).toEqual({})
 		end)
 
@@ -260,13 +287,15 @@ return function(t)
 			expect(Wet.visibleStreaks()).toBe(1)
 			local shown
 			for _, streak in Wet.getStreaks() do
-				if streak.Transparency < 1 then
+				if streak.shown then
 					shown = streak
 				end
 			end
-			expect(shown.Color).toEqual(tail.Color)
-			expect(shown.CFrame.Position.Y).toBeNear(0.03, 1e-3) -- harness ground plane at y = 0
-			expect(shown.Transparency).toBeNear(Environment.streakTransparency(0.8, 0.8), 1e-3)
+			expect(shown.color).toEqual(tail.Color)
+			expect(shown.foot.WorldPosition.Y).toBeNear(0.06, 1e-3) -- harness ground plane at y = 0
+			local alpha = 1 - Environment.streakTransparency(0.8, 0.8)
+			local share = WorldConfig.Wet.streakLayers[1].share
+			expect(shown.beams[1].Transparency.Keypoints[3].Value).toBeNear(1 - alpha * share, 0.006)
 			expect(env.errors()).toEqual({})
 		end)
 

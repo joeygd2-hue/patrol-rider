@@ -23,10 +23,13 @@
 	transparent, LightInfluence 1) by day; at night the `_night_cool` atlas
 	for cool looks (else `_night`), unlit (LightInfluence 0, Brightness
 	`nightBrightness`). No id for the current time of day = the drawn grid.
-	Overlays are rebuilt when day turns to night and back.
+	Overlays are rebuilt when day turns to night and back. The atlases are
+	loaded at the start; until one has arrived its panels keep the drawn grid
+	(Studio 2026-12-23: at the first nightfall the bare Neon faces showed).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -68,6 +71,13 @@ local nightSource: () -> boolean = EnvironmentController.isNight
 local wasNight: boolean? = nil
 local timer = math.huge
 local created = 0
+local loaded: { [string]: boolean } = {} -- atlas ids that have arrived
+
+-- The id of an atlas once it can be shown.
+local function atlas(name: string): string?
+	local id = AssetRegistry.get("Images", name)
+	return if id and loaded[id] then id else nil
+end
 
 local function cameraPosition(): Vector3
 	local camera = workspace.CurrentCamera
@@ -146,16 +156,16 @@ local function textureFor(panel: BasePart, night: boolean): (string?, Texture?)
 		return nil, nil
 	end
 	if not night then
-		return AssetRegistry.get("Images", texture.atlas), texture
+		return atlas(texture.atlas), texture
 	end
 	local look = panel:GetAttribute("CatsEye")
 	if type(look) == "string" and F.coolLooks[look] then
-		local cool = AssetRegistry.get("Images", texture.atlas .. "_night_cool")
+		local cool = atlas(texture.atlas .. "_night_cool")
 		if cool then
 			return cool, texture
 		end
 	end
-	return AssetRegistry.get("Images", texture.atlas .. "_night"), texture
+	return atlas(texture.atlas .. "_night"), texture
 end
 
 local function routeFor(panel: BasePart, night: boolean): string
@@ -365,6 +375,36 @@ function FacadeController.getStats(): {
 	return { panels = count, full = full, far = far, frames = frames, created = created, images = images }
 end
 
+-- Loads every atlas the styles name, day and night. Yields.
+local function load()
+	local wanted: { [string]: boolean } = {}
+	local images: { Instance } = {}
+	for _, texture in F.textures do
+		for _, suffix in { "", "_night", "_night_cool" } do
+			local id = AssetRegistry.get("Images", texture.atlas .. suffix)
+			if id and not wanted[id] then
+				wanted[id] = true
+				local image = Instance.new("ImageLabel")
+				image.Image = id
+				table.insert(images, image)
+			end
+		end
+	end
+	local ok, problem = pcall(function()
+		ContentProvider:PreloadAsync(images, function(id: string, status: Enum.AssetFetchStatus)
+			if wanted[id] and status == Enum.AssetFetchStatus.Success then
+				loaded[id] = true
+			end
+		end)
+	end)
+	if not ok then
+		warn(`[FacadeController] window pictures not loaded, drawing the windows: {problem}`)
+	end
+	for _, image in images do
+		image:Destroy()
+	end
+end
+
 function FacadeController.Init(_self: any) end
 
 function FacadeController.Start(_self: any)
@@ -384,6 +424,7 @@ function FacadeController.Start(_self: any)
 		added(instance)
 	end
 	trove:Add(RunService.Heartbeat:Connect(FacadeController.update))
+	task.spawn(load)
 end
 
 return FacadeController

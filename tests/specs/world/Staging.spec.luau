@@ -94,14 +94,14 @@ return function(t)
 		return frame * w.env.roblox.CFrame.new(x, 0, z)
 	end
 
-	t.it("has a bay for most of a full server, noses to the road, none in another's way", function()
+	t.it("has a bay for most of a full server, noses to the buildings, none in another's way", function()
 		local w = world()
 		local starts = w.Staging.starts(w.block)
 		expect(#starts).toBe(w.Y.starts.count)
 		expect(#starts).toBeGreaterOrEqual(16)
 		for i, start in starts do
 			local pose = w.base:ToObjectSpace(start)
-			expect(pose.LookVector.Z).toBeLessThan(-0.99) -- toward the road
+			expect(pose.LookVector.Z).toBeGreaterThan(0.99) -- toward the dealership and the garage
 			expect(math.abs(pose.Position.X) + 10).toBeLessThan(w.Y.width / 2)
 			expect(hits(pose, CAR, 0.3)).toEqual({}) -- nothing stands in the bay
 			-- and there is room to swing out in front of it

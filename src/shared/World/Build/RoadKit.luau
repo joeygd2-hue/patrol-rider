@@ -245,6 +245,13 @@ function RoadKit.decor(plan: Plan, emit: Emit)
 	for _, road in Layout.list do
 		for _, span in Expressway.tunnels(road) do
 			tunnel(emit, road, span)
+			-- the mouths: the opening faces the traffic coming in
+			local mouth = RoadKit.kind(`TunnelPortal{math.round(Layout.half(road, span[1]) * 2)}`)
+			for index, s in span do
+				local at, along = Layout.at(road, s, 0)
+				local inward = if index == 1 then along else -along
+				emit(mouth, CFrame.lookAt(at, at + inward) * CFrame.new(0, 0, RoadKitConfig.portal.out), Vector3.one, 1)
+			end
 		end
 		for _, span in open(road) do
 			local whole = road.closed and span[1] == 0 and span[2] == road.length
@@ -289,14 +296,10 @@ function RoadKit.decor(plan: Plan, emit: Emit)
 	for _, gantry in StreetFurniture.gantries() do
 		local middle = (gantry.left + gantry.right) / 2
 		local span = (gantry.right - gantry.left).Magnitude
-		local G = RoadKitConfig.gantry
-		if gantry.wide then
-			local scale = Vector3.new(span / RoadKitConfig.signBridge.span, 1, 1)
-			emit(RoadKit.kind("SignBridge"), CFrame.lookAt(middle, middle + gantry.direction), scale, 1)
-		else
-			local scale = Vector3.new(span / G.span, F.gantryHeight / G.height, 1)
-			emit(RoadKit.kind("Gantry"), CFrame.lookAt(middle, middle + gantry.direction), scale, 1)
-		end
+		local SB = RoadKitConfig.signBridge
+		local piece = if gantry.wide then "SignBridge" else "SignBridgeSingle"
+		local scale = Vector3.new(span / (if gantry.wide then SB.span else SB.single), 1, 1)
+		emit(RoadKit.kind(piece), CFrame.lookAt(middle, middle + gantry.direction), scale, 1)
 	end
 	for _, nose in Noses.list() do
 		local cf = CFrame.lookAt(nose.at, nose.at + nose.direction)

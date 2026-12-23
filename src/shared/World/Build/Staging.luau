@@ -6,7 +6,7 @@
 	the map (World/Build/Expressway). The main menu films the player's car in
 	front of the workshop.
 
-		Staging.starts(block)              -- start poses on the surface, first = nearest the middle
+		Staging.starts(block)              -- start poses on the surface, first = nearest the middle, nose to the buildings
 		Staging.exit(block)                -- pose on the lane out of the lot, with the traffic
 		Staging.show(plan): CFrame?        -- where the menu's car stands
 		Staging.home(plan): CFrame?        -- where characters stand (the SpawnLocation)
@@ -57,7 +57,7 @@ function Staging.starts(block: Block): { CFrame }
 	for index = 0, starts.count - 1 do
 		local side = if index % 2 == 0 then 1 else -1
 		local along = side * (starts.inner + index // 2 * starts.spacing)
-		table.insert(list, Staging.at(block, along, starts.deep))
+		table.insert(list, Staging.at(block, along, starts.deep, math.pi))
 	end
 	return list
 end

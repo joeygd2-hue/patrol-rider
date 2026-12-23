@@ -1037,6 +1037,22 @@ local function installShims()
 			end)
 		end,
 	})
+	-- Assets arrive at once; a spec that wants them late sets
+	-- `env.state.preload = function(list, callback) ... end`.
+	defineMethods("ContentProvider", {
+		PreloadAsync = function(_service: any, list: { any }, callback: ((string, any) -> ())?)
+			if state.preload then
+				state.preload(list, callback)
+				return
+			end
+			for _, item in list do
+				local id = if type(item) == "string" then item elseif item:IsA("ImageLabel") then item.Image else nil
+				if callback and id then
+					callback(id, roblox.Enum.AssetFetchStatus.Success)
+				end
+			end
+		end,
+	})
 	local guidCounter = 0
 	defineMethods("HttpService", {
 		GenerateGUID = function(_service: any, wrap: boolean?): string

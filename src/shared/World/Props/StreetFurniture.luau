@@ -55,7 +55,7 @@ export type Gantry = {
 	direction: Vector3, -- of the traffic that reads it
 	left: Vector3, -- feet: next to the median, and outside the wall
 	right: Vector3,
-	wide: boolean, -- a sign bridge with two panels (three lanes a side)
+	wide: boolean, -- two panels side by side (three lanes a side)
 	text: string,
 	through: string, -- the left panel of a wide one
 }
@@ -80,7 +80,8 @@ function StreetFurniture.gantries(): { Gantry }
 end
 
 -- A panel over the road: white border plate, green face inside it, the words,
--- and two lights below it aimed up at its face (on at night).
+-- a bare metal back for the other carriageway, and two lights below it aimed
+-- up at its face (on at night).
 local function panel(kit: Kit, centre: Vector3, direction: Vector3, size: Vector3, text: string)
 	local right = flatRight(direction)
 	local border = F.gantryBorder
@@ -100,6 +101,15 @@ local function panel(kit: Kit, centre: Vector3, direction: Vector3, size: Vector
 		F.signGreen,
 		plate.Parent
 	)
+	local behind = centre + direction * (size.Z / 2 + 0.08)
+	kit:part("Signs", {
+		size = Vector3.new(size.X + 0.1, size.Y + 0.1, 0.16),
+		cframe = CFrame.lookAt(behind, behind + direction),
+		color = F.signBack,
+		material = Enum.Material.Metal,
+		name = "SignBack",
+		parent = plate.Parent,
+	})
 	for _, offset in { -size.X / 4, size.X / 4 } do
 		local floodAt = centre - direction * 2 + right * offset - Vector3.new(0, size.Y / 2 + 0.6, 0)
 		local flood = kit:part("Signs", {
@@ -126,11 +136,11 @@ end
 local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 	table.insert(jobs, function()
 		for _, gantry in StreetFurniture.gantries() do
-			local p, direction = gantry.at, gantry.direction
+			local direction = gantry.direction
 			local right = flatRight(direction)
 			local leftFoot, rightFoot = gantry.left, gantry.right
 			local span = (rightFoot - leftFoot).Magnitude
-			local height = if gantry.wide then SB.chord else F.gantryHeight
+			local height = SB.chord
 			for _, foot in { leftFoot, rightFoot } do
 				kit:part("Signs", {
 					size = Vector3.new(F.gantryThick, height, F.gantryThick),
@@ -143,36 +153,23 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 			end
 			local middle = (leftFoot + rightFoot) / 2
 			-- inside the upper chord of the modelled truss
-			local beamAt = if gantry.wide
-				then middle + Vector3.new(0, SB.chord, 0) - direction * 1.3
-				else middle + Vector3.new(0, height - 1, 0)
-			local thick = if gantry.wide then 0.25 else F.gantryThick
+			local beamAt = middle + Vector3.new(0, SB.chord, 0) - direction * 1.3
 			kit:part("Signs", {
-				size = Vector3.new(span, thick, thick),
+				size = Vector3.new(span, 0.25, 0.25),
 				cframe = CFrame.lookAt(beamAt, beamAt + direction),
 				color = C.Metal,
 				material = Enum.Material.Metal,
 				name = "GantryBeam",
 			})
-			if gantry.wide then
-				local scale = span / SB.span
-				local size = Vector3.new(F.bridgePanel.X * scale, F.bridgePanel.Y, F.bridgePanel.Z)
-				for side, text in { [-1] = gantry.through, [1] = gantry.text } do
-					local centre = middle
-						+ right * (side * SB.panel * scale)
-						+ Vector3.new(0, SB.panelHeight, 0)
-						- direction * SB.panelOut
-					panel(kit, centre, direction, size, text)
-				end
-			else
-				local size = F.gantryPanel
-				panel(
-					kit,
-					p - right * 6 + Vector3.new(0, height - 2 - size.Y / 2, 0) - direction * 1.2,
-					direction,
-					size,
-					gantry.text
-				)
+			local scale = span / (if gantry.wide then SB.span else SB.single)
+			local size = Vector3.new(F.bridgePanel.X * scale, F.bridgePanel.Y, F.bridgePanel.Z)
+			local texts = if gantry.wide then { [-1] = gantry.through, [1] = gantry.text } else { [0] = gantry.text }
+			for side, text in texts do
+				local centre = middle
+					+ right * (side * SB.panel * scale)
+					+ Vector3.new(0, SB.panelHeight, 0)
+					- direction * SB.panelOut
+				panel(kit, centre, direction, size, text)
 			end
 		end
 	end)
