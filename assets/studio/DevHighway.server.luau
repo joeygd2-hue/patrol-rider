@@ -151,11 +151,11 @@ do
 		mesh("PierSingleBase", at(0, 0, z))
 	end
 	-- lamps on the wall, alternate sides, each with one light where the head is
-	local function lamp(x, z, turned)
+	local function lamp(x, z, turned, tall)
 		local cf = at(x, DECK + 3.5, z) * (if turned then TURN else CFrame.identity)
-		mesh("WallLamp", cf, Enum.Material.Metal)
-		lens("WallLampLens", cf)
-		local aim = ghost(part("LampAim", Vector3.new(0.4, 0.4, 0.4), cf * CFrame.new(-8.5, 30.2, 0)))
+		mesh(if tall then "WallLampTall" else "WallLamp", cf, Enum.Material.Metal)
+		lens(if tall then "WallLampTallLens" else "WallLampLens", cf)
+		local aim = ghost(part("LampAim", Vector3.new(0.4, 0.4, 0.4), cf * CFrame.new(-8.5, if tall then 41.7 else 30.2, 0)))
 		local l = Instance.new("SpotLight")
 		l.Face = Enum.NormalId.Bottom
 		l.Color = SODIUM
@@ -167,8 +167,18 @@ do
 		table.insert(lampLights, l)
 	end
 	for k = 0, 5 do
-		lamp(HALF + 0.85, -25 - k * 100, false)
-		lamp(-HALF - 0.85, -75 - k * 100, true)
+		lamp(HALF + 0.85, -25 - k * 100, false, false)
+		lamp(-HALF - 0.85, -75 - k * 100, true, true) -- the tall lamp on the left, to compare
+	end
+	-- an 18-high noise wall on the right for the last 200 studs: it stands on the wall
+	for k = 0, 7 do
+		local cf = at(HALF + 0.85, DECK + 3.5, -400 - 12.5 - k * 25)
+		mesh("NoiseWall18", cf, Enum.Material.Metal)
+		local pane = mesh("NoiseWall18Glass", cf, Enum.Material.Glass, Color3.fromRGB(196, 216, 228))
+		if pane then
+			pane.Transparency = 0.6
+			pane.CastShadow = false
+		end
 	end
 	-- one sign bridge: its legs stand just outside the walls
 	local sign = at(0, DECK, -300)
@@ -176,6 +186,20 @@ do
 	local face = mesh("SignBridgeLens", sign, Enum.Material.SmoothPlastic)
 	if face then
 		face.CastShadow = false
+	end
+	-- the light bar over each panel shines back on its face
+	for _, x in { -13.5, 13.5 } do
+		local bar = ghost(part("SignLight", Vector3.new(21, 0.2, 0.2), sign * CFrame.new(x, 29.4, 4.2)))
+		local l = Instance.new("SurfaceLight")
+		l.Face = Enum.NormalId.Front
+		l.Color = Color3.fromRGB(255, 244, 224)
+		l.Brightness = 1.4
+		l.Range = 16
+		l.Angle = 120
+		l.Shadows = false
+		l.Parent = bar
+		bar.CFrame = sign * CFrame.new(x, 29.4, 4.2) * CFrame.Angles(math.rad(-55), 0, 0)
+		table.insert(lampLights, l)
 	end
 	text(Vector3.new(21.5, 8.6, 0.1), sign * CFrame.new(-13.5, 23.5, 2.2), "BAY ROUTE\nHARBOR   AIRPORT", nil, Enum.NormalId.Back)
 	text(Vector3.new(21.5, 8.6, 0.1), sign * CFrame.new(13.5, 23.5, 2.2), "INNER LOOP\nEXIT 12   1 MILE", nil, Enum.NormalId.Back)
@@ -221,13 +245,78 @@ do
 end
 
 --------------------------------------------------------------------------
--- one bridge tower with a piece of deck through it
+-- the bridge: two towers 2,000 apart, a main cable each side on a parabola, hangers every 54
 --------------------------------------------------------------------------
 do
-	local BX = 700
-	mesh("BridgeTower", at(BX, 180, -300), Enum.Material.SmoothPlastic)
-	lens("BridgeTowerLens", at(BX, 180, -300))
-	part("BridgeDeck", Vector3.new(90, 6, 900), at(BX, 177, -300), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
+	local BX, Z0, Z1, DECK_Y, TOP, LOW = 700, -300, -2300, 180, 457, 198
+	local function strung(name, p0, p1)
+		local src = kit:FindFirstChild(name)
+		if not src then
+			return
+		end
+		local p = src:Clone()
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Size = Vector3.new(p.Size.X, p.Size.Y, (p1 - p0).Magnitude + 0.3)
+		p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+		p.Parent = root
+		count += 1
+	end
+	for _, z in { Z0, Z1 } do
+		mesh("BridgeTower", at(BX, DECK_Y, z), Enum.Material.SmoothPlastic)
+		lens("BridgeTowerLens", at(BX, DECK_Y, z))
+	end
+	part("BridgeDeck", Vector3.new(90, 6, 2040), at(BX, DECK_Y - 3, (Z0 + Z1) / 2), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
+	for _, zc in { Z0 + 420, Z1 - 420 } do
+		part("BridgeDeck", Vector3.new(90, 6, 800), at(BX, DECK_Y - 3, zc), Color3.fromRGB(58, 58, 62), Enum.Material.Asphalt)
+	end
+	for _, side in { -1, 1 } do
+		part("BridgeWall", Vector3.new(1.3, 3.5, 3640), at(BX + side * 44.35, DECK_Y + 1.75, (Z0 + Z1) / 2), Color3.fromRGB(150, 156, 166), Enum.Material.Concrete)
+	end
+	local mid, halfSpan = (Z0 + Z1) / 2, math.abs(Z1 - Z0) / 2
+	local function cableY(z)
+		local t = (z - mid) / halfSpan
+		return LOW + (TOP - LOW) * t * t
+	end
+	local hanger = kit:FindFirstChild("BridgeHanger")
+	for _, side in { -1, 1 } do
+		local x = BX + side * 52
+		local n = 80
+		for k = 0, n - 1 do
+			local za, zb = Z0 + (Z1 - Z0) * k / n, Z0 + (Z1 - Z0) * (k + 1) / n
+			strung("BridgeCable", SITE + Vector3.new(x, cableY(za), za), SITE + Vector3.new(x, cableY(zb), zb))
+		end
+		for _, span in { { Z0, Z0 + 700 }, { Z1, Z1 - 700 } } do -- the back spans down to the anchorages
+			local m = 26
+			for k = 0, m - 1 do
+				local ta, tb = k / m, (k + 1) / m
+				local function point(t)
+					return SITE + Vector3.new(x, TOP + (DECK_Y + 4 - TOP) * t, span[1] + (span[2] - span[1]) * t)
+				end
+				strung("BridgeCable", point(ta), point(tb))
+			end
+			part("Anchorage", Vector3.new(26, 30, 60), at(x, DECK_Y - 9, span[2]), Color3.fromRGB(150, 156, 166), Enum.Material.Concrete)
+		end
+		if hanger then
+			for z = Z0 - 54, Z1 + 54, -54 do
+				local top = cableY(z) - 1
+				local len = top - (DECK_Y + 3.5)
+				local p = hanger:Clone()
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.Material = Enum.Material.SmoothPlastic
+				p.Size = Vector3.new(p.Size.X, len, p.Size.Z)
+				p.CFrame = at(x - side * 7.6, top - len / 2, z)
+				p.Parent = root
+				count += 1
+			end
+		end
+	end
 end
 
 -- road lamps burn from dusk to dawn only (by day they lit the piers under the deck yellow)

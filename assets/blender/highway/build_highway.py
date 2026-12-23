@@ -12,9 +12,13 @@ PierSingle      The flared head of a single-column pier, 30 wide, 9 deep, 7 tall
                 top, stretch it in height. PierSingleBase: plinth and footing, origin on the ground.
 WallLamp        A lamp that stands on the wall: pole and arm, the light 30 above the wall's top and 8.5 out
                 over the road. Road on -X; origin on the middle of the wall's top. WallLampLens: its glass.
+                WallLampTall (+Lens): the same with the light 41.5 above the wall, for the bay road.
+NoiseWall18     25 long noise wall that stands on the wall (origin on the middle of the wall's top, road
+                on -X) and ends 18 above the road: steel posts every 6.25, louvred panels to 6.5, a clear
+                band to 11.5 (NoiseWall18Glass), a top that leans 2.5 in over the road.
 SignBridge      Sign bridge for a 3 to 4 lane road: 60 clear between the legs, truss from 19.5 to 24.
                 Faces -Y; origin on the road surface in the middle. SignBridgeLens: two green panels
-                23 x 10 with a white edge, bottom at 18.5.
+                23 x 10 with a white edge, bottom at 18.5, and the strip of a light bar over each.
 TunnelTile      25 long tunnel wall: walkway kerb, cream tiles to 14 with a blue course, dark band to
                 18.5, a cable tray and one 12.5-long light. Road on -X; origin on the road surface at
                 the kerb's edge. TunnelTileLens: the light. TunnelCeiling: 25 long, 36 wide slab with
@@ -188,24 +192,81 @@ def pier_single_base(b):
     prism(b, octagon(4.5, 1.3), 2.7, 3.0, CONC)
 
 
-def wall_lamp(b):
-    """Stands on the wall's top (origin), arm over the road on -X, light at 30 up and 8.5 out."""
+def lamp_shape(b, top):
+    """Stands on the wall's top (origin), arm over the road on -X; `top` = height of the arm's end."""
     b.box((1.5, 1.1, 0.12), (0, 0, 0.06), STEEL, 0.0)
     b.box((0.2, 1.1, 1.0), (-0.55, 0, -0.5), STEEL, 0.0)  # the clamp plates down both faces of the wall
     b.box((0.2, 1.1, 1.0), (0.55, 0, -0.5), STEEL, 0.0)
     b.cylinder(0.42, 2.0, (0, 0, 1.1), "Z", STEEL, 8)
-    b.cylinder(0.34, 24.0, (0, 0, 14.0), "Z", GALV, 8, radius2=0.22)
+    pole = top - 4.7 - 2.0
+    b.cylinder(0.34 + (pole - 24.0) * 0.004, pole, (0, 0, 2.0 + pole / 2), "Z", GALV, 8, radius2=0.22)
     b.box((0.5, 0.36, 0.9), (0.3, 0, 3.0), STEEL, 0.0)  # the door of the gear tray
-    arm = [(0, 0, 26.0), (-0.3, 0, 28.0), (-1.6, 0, 29.6), (-4.0, 0, 30.5), (-7.0, 0, 30.7)]
+    arm = [(0, 0, top - 4.7), (-0.3, 0, top - 2.7), (-1.6, 0, top - 1.1), (-4.0, 0, top - 0.2), (-7.0, 0, top)]
     tube(b, arm, 0.2, GALV, 6, r_end=0.15)
     tilt = Matrix.Rotation(math.radians(-6), 4, "Y")
-    b.box((3.4, 1.3, 0.42), (-8.5, 0, 30.6), STEEL, 0.0, rot=tilt)
-    b.box((1.0, 0.9, 0.3), (-7.2, 0, 30.86), DARK, 0.0, rot=tilt)
+    b.box((3.4, 1.3, 0.42), (-8.5, 0, top - 0.1), STEEL, 0.0, rot=tilt)
+    b.box((1.0, 0.9, 0.3), (-7.2, 0, top + 0.16), DARK, 0.0, rot=tilt)
+
+
+def lamp_lens_shape(b, top):
+    tilt = Matrix.Rotation(math.radians(-6), 4, "Y")
+    b.box((2.9, 1.0, 0.06), (-8.52, 0, top - 0.34), LIGHT, 0.0, rot=tilt)
+
+
+LAMP_TOP, LAMP_TALL_TOP = 30.7, 42.2
+
+
+def wall_lamp(b):
+    lamp_shape(b, LAMP_TOP)
 
 
 def wall_lamp_lens(b):
-    tilt = Matrix.Rotation(math.radians(-6), 4, "Y")
-    b.box((2.9, 1.0, 0.06), (-8.52, 0, 30.36), LIGHT, 0.0, rot=tilt)
+    lamp_lens_shape(b, LAMP_TOP)
+
+
+def wall_lamp_tall(b):
+    lamp_shape(b, LAMP_TALL_TOP)
+
+
+def wall_lamp_tall_lens(b):
+    lamp_lens_shape(b, LAMP_TALL_TOP)
+
+
+NOISE_PANEL = srgb(166, 170, 164)
+NOISE_LOUVRE = srgb(118, 122, 118)
+NOISE_TOP = srgb(148, 153, 150)
+GLASS = srgb(190, 214, 226)
+NOISE_H = 18.0 - WALL_H  # height above the wall's top
+
+
+def noise_wall_18(b):
+    half = PIECE / 2
+    low, clear = 6.5, 11.5
+    for k in range(4):
+        y = -half + 3.125 + k * 6.25
+        b.box((0.5, 0.6, clear + 0.6), (0.35, y, (clear - 0.6) / 2), STEEL, 0.0)  # post, clamped a little down the wall
+        b.box((0.9, 0.9, 0.12), (0.35, y, 0.06), STEEL, 0.0)
+        member(b, (0.35, y, clear), (-2.15, y, NOISE_H - 0.15), 0.5, STEEL)  # the leaning top of the post
+    # louvred lower panels
+    b.box((0.4, PIECE, low), (-0.05, 0, low / 2), NOISE_PANEL, 0.0)
+    for k in range(1, 10):
+        b.box((0.06, PIECE, 0.14), (-0.27, 0, k * 0.65), NOISE_LOUVRE, 0.0)
+    b.box((0.5, PIECE, 0.25), (-0.05, 0, low + 0.02), STEEL, 0.0)
+    b.box((0.5, PIECE, 0.25), (-0.05, 0, clear - 0.02), STEEL, 0.0)
+    for k in range(5):  # slim frames round the clear panes
+        b.box((0.3, 0.2, clear - low), (-0.05, -half + k * 6.25, (clear + low) / 2), STEEL, 0.0)
+    # the leaning top panel and its round edge
+    lean = math.atan2(2.5, NOISE_H - clear - 0.15)
+    rot = Matrix.Rotation(-lean, 4, "Y")
+    mid = Vector((0.1 - 1.25, 0, (clear + NOISE_H - 0.15) / 2))
+    b.box((0.3, PIECE, math.hypot(2.5, NOISE_H - clear - 0.15)), mid, NOISE_TOP, 0.0, rot=rot)
+    b.cylinder(0.24, PIECE, (-2.4, 0, NOISE_H - 0.1), "Y", STEEL, 8)
+
+
+def noise_wall_18_glass(b):
+    half = PIECE / 2
+    for k in range(4):
+        b.box((0.1, 6.05, 11.5 - 6.5 - 0.25), (-0.05, -half + 3.125 + k * 6.25, 9.0), GLASS, 0.0)
 
 
 SIGN_HALF = 32.0  # legs stand 2 outside the 60 clear width
@@ -249,6 +310,9 @@ def sign_bridge(b):
             b.box((0.36, 0.5, PANEL_H + 0.8), (px + dx, PANEL_Y + 0.5, PANEL_Z0 + PANEL_H / 2), STEEL, 0.0)
             for z in (TRUSS_Z0, TRUSS_Z1):
                 member(b, (px + dx, PANEL_Y + 0.6, z), (px + dx, -1.3, z), 0.2, STEEL)
+            # an arm out to the light bar that shines back on the face
+            member(b, (px + dx, PANEL_Y + 0.4, PANEL_Z0 + PANEL_H + 0.3), (px + dx, PANEL_Y - 2.2, PANEL_Z0 + PANEL_H + 1.1), 0.16, STEEL)
+        b.box((PANEL_W - 1.0, 0.6, 0.36), (px, PANEL_Y - 2.3, PANEL_Z0 + PANEL_H + 1.1), DARK, 0.0)
 
 
 def sign_bridge_lens(b):
@@ -260,6 +324,7 @@ def sign_bridge_lens(b):
             b.box((PANEL_W - 0.6, 0.03, 0.22), (px, PANEL_Y - 0.03, z), WHITE, 0.0)
         for side in (-1, 1):
             b.box((0.22, 0.03, PANEL_H - 0.9), (px + side * (PANEL_W / 2 - 0.41), PANEL_Y - 0.03, zc), WHITE, 0.0)
+        b.box((PANEL_W - 1.6, 0.3, 0.05), (px, PANEL_Y - 2.2, PANEL_Z0 + PANEL_H + 0.9), LIGHT, 0.0)
 
 
 TUNNEL_CLEAR = 18.5
@@ -423,11 +488,14 @@ def main():
         "concrete": material("HighwayConcrete", roughness=0.8),
         "steel": material("HighwaySteel", roughness=0.45, metallic=0.5),
         "lens": material("HighwayLens", roughness=0.2, emission=(1, 0.9, 0.7, 1)),
+        "glass": material("HighwayGlass", roughness=0.08, alpha=0.35),
     }
     pieces = [
         ("DeckEdge", deck_edge, "concrete"),
         ("PierSingle", pier_single, "concrete"), ("PierSingleShaft", pier_single_shaft, "concrete"), ("PierSingleBase", pier_single_base, "concrete"),
         ("WallLamp", wall_lamp, "steel"), ("WallLampLens", wall_lamp_lens, "lens"),
+        ("WallLampTall", wall_lamp_tall, "steel"), ("WallLampTallLens", wall_lamp_tall_lens, "lens"),
+        ("NoiseWall18", noise_wall_18, "steel"), ("NoiseWall18Glass", noise_wall_18_glass, "glass"),
         ("SignBridge", sign_bridge, "steel"), ("SignBridgeLens", sign_bridge_lens, "lens"),
         ("TunnelTile", tunnel_tile, "concrete"), ("TunnelTileLens", tunnel_tile_lens, "lens"),
         ("TunnelCeiling", tunnel_ceiling, "concrete"), ("TunnelPortal", tunnel_portal, "concrete"),

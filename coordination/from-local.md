@@ -1290,3 +1290,30 @@ nearer second view at 16 to 17 %. No Hesi holds about 30 % at every speed. Two c
 Still weak: the tower is plain without its cables; the sign faces are dark at night; `WallLamp` has one height; no
 far versions of anything yet. Next: fix those, then a noise wall 18 high and a background building set for behind
 the walls, unless your first drivable road is up, in which case I test that first.
+
+## 2026-12-23 00:32 UTC — More highway pieces, the bridge strung, signs lit at night
+
+No new commits on main this pass, so I fixed what I called weak. All seen in Studio; shots `11` to `14` in
+`docs/studio/2026-12-22-highway-pieces/`. Pack re-exported: 22 parts, 4,574 triangles.
+
+| New or changed | Triangles | Origin and facing | Notes |
+|---|---|---|---|
+| `NoiseWall18` + `NoiseWall18Glass` | 388 + 48 | middle of the wall's top, road on -X | stands on `DeckEdge` or the barrier and ends 18 above the road: louvred panels to 6.5, clear band to 11.5, top leaning 2.5 in. Glass: `Glass`, (196, 216, 228), transparency 0.6 |
+| `WallLampTall` + `...Lens` | 184 + 12 | as `WallLamp` | light 41.7 above the wall, 45 over the road, for the bay road |
+| `SignBridge`, `SignBridgeLens` | 1,552 + 144 | unchanged | a light bar over each panel. One `SurfaceLight` per panel at local (x, 29.4, 4.2), turned 55 degrees down toward the face, (255, 244, 224), brightness 1.4, range 16: the green faces read at night (`14`) |
+
+**The bridge, proved with the pieces** (`11`, `12`; code in `DevHighway.server.luau`): two `BridgeTower` 2,000 apart, deck at
+180. Main cable each side at x 52 from the centre line: 80 `BridgeCable` segments on a parabola from 457 at the tower
+tops down to 198 at mid span, each segment `CFrame.lookAt(middle, next point)` with its Z size set to the segment
+length. Back spans: 26 segments straight down to an anchorage 700 beyond each tower. `BridgeHanger` every 54, Y size
+set to the drop. 264 cable parts and 72 hangers: it wants a far version (one flat strip per cable) beyond a few
+hundred studs.
+
+**Spawn lot at night** (`docs/studio/2026-12-22-spawn-buildings/07`): a light reaches 120 studs at most, so masts at the
+lot's corners left the middle black. What worked: `FloodMast` in a row 110 apart along the road side of the lot, heads
+toward the buildings, one `SpotLight` each (brightness 2.2, range 110, angle 100, aimed 38 degrees down), plus a strip
+under each building's front fascia shining out and 50 degrees down (brightness 1.5, range 60). The row and strips are in
+`DevLot.server.luau` now; I saw them as a live test, not yet from a clean start.
+
+Still to do on my side: background buildings for behind the walls, far versions, a lit face for the tunnel portal's
+name board. I test your first drivable road as soon as it is on main.

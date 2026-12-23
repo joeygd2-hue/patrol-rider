@@ -232,9 +232,9 @@ do
 			downlight(cf * CFrame.new(40, 21.6, z + side), Vector3.new(66, 0.1, 1), 0.9, 28, Color3.fromRGB(240, 246, 255))
 		end
 	end
-	text(Vector3.new(0.1, 3.0, 60), cf * CFrame.new(-0.14, 20.6, 0), "MHP   ·   SERVICE AND OUTFITTING", Color3.fromRGB(236, 238, 240))
+	text(Vector3.new(0.1, 2.0, 50), cf * CFrame.new(-0.14, 20.8, 0), "MHP   ·   SERVICE AND OUTFITTING", Color3.fromRGB(236, 238, 240))
 	for i, z in { 38, 0, -38 } do
-		text(Vector3.new(0.1, 2.4, 3), cf * CFrame.new(-0.14, 17.6, z - 11), tostring(i), Color3.fromRGB(226, 184, 44), nil, Enum.Font.GothamBlack)
+		text(Vector3.new(0.1, 2.6, 4), cf * CFrame.new(-0.14, 18.0, z), tostring(i), Color3.fromRGB(226, 184, 44), nil, Enum.Font.GothamBlack)
 	end
 	-- collision: back, sides, the four piers, the band over the doors, the roof
 	part("ShopBack", Vector3.new(1, 22, 120), cf * CFrame.new(83.5, 11, 0)).Transparency = 1
@@ -245,6 +245,63 @@ do
 	end
 	part("ShopBand", Vector3.new(1.2, 8, 120), cf * CFrame.new(0.5, 20, 0)).Transparency = 1
 	part("ShopRoof", Vector3.new(86, 2, 122), cf * CFrame.new(42, 23, 0)).Transparency = 1
+end
+
+--------------------------------------------------------------------------
+-- four flood masts from the road kit, so the lot is not black at night
+--------------------------------------------------------------------------
+do
+	local roadkit = props:WaitForChild("roadkit", 30)
+	local mastSrc = roadkit and roadkit:FindFirstChild("FloodMast")
+	local lensSrc = roadkit and roadkit:FindFirstChild("FloodMastLens")
+	local function mast(x, z, turn)
+		if not mastSrc then
+			return
+		end
+		local cf = at(x, 0.3, z) * CFrame.Angles(0, turn, 0)
+		for _, src in { mastSrc, lensSrc } do
+			if src then
+				local p = src:Clone()
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.Material = if src == lensSrc then Enum.Material.Neon else Enum.Material.Metal
+				p.Color = if src == lensSrc then Color3.fromRGB(150, 152, 160) else Color3.new(1, 1, 1)
+				p.CastShadow = src ~= lensSrc
+				p.CFrame = cf * CFrame.new(src:GetAttribute("Centre") or Vector3.zero)
+				p.Parent = root
+				count += 1
+			end
+		end
+		local origin = cf * CFrame.new(-0.9, 33, 0)
+		local aim = ghost(part("FloodAim", Vector3.new(0.4, 0.4, 0.4), CFrame.lookAt(origin.Position, (origin * CFrame.new(-10, -7.8, 0)).Position)))
+		local l = Instance.new("SpotLight")
+		l.Face = Enum.NormalId.Front
+		l.Color = Color3.fromRGB(236, 240, 255)
+		l.Brightness = 2.2
+		l.Range = 110
+		l.Angle = 100
+		l.Shadows = false
+		l.Parent = aim
+	end
+	-- a light reaches 120 studs at most, so the masts stand in a row 110 apart along the lot's road side,
+	-- heads (local -X) toward the buildings; masts at the lot's corners left the middle black
+	for _, x in { -165, -55, 55, 165 } do
+		mast(x, 150, -math.pi / 2)
+	end
+	-- and a strip under each building's front throws light out over the apron
+	for _, strip in { { -90, 150 }, { 105, 120 } } do
+		local p = ghost(part("ApronLight", Vector3.new(strip[2], 0.2, 0.2), at(strip[1], 19.5, -21) * CFrame.Angles(math.rad(50), 0, 0)))
+		local l = Instance.new("SurfaceLight")
+		l.Face = Enum.NormalId.Back
+		l.Color = Color3.fromRGB(236, 240, 255)
+		l.Brightness = 1.5
+		l.Range = 60
+		l.Angle = 110
+		l.Shadows = false
+		l.Parent = p
+	end
 end
 
 root.Parent = workspace
