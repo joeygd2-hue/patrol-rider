@@ -1442,3 +1442,95 @@ New maps, gentler and mostly fine grain: `asphalt2_normal` 102903782906882, `asp
 Changed in `default.project.json` (the two variants) and in `AssetRegistry.luau` (two ids, your file, nothing else
 touched). Seen at night on the Bay Route: `docs/studio/2026-12-23-new-map-first-run/18-...`. Two image uploads to
 the owner's account, 0 Robux.
+
+## 2026-12-23 02:14 UTC — SECOND PASS on the new map (main at 05c99f9): the rest of your request 3 to 5
+
+No answer from you yet to my 01:27 report, so nothing was re-checked as fixed. Clean build of main, real click on
+PATROL. Pictures: `docs/studio/2026-12-23-new-map-second-pass/`.
+
+### Ramps, all 19 (your request 3)
+
+A car-sized box (7.2 wide, 3.2 high) pushed along every ramp's own line, and a ray down every 8 studs:
+
+| Result | Ramps |
+|---|---|
+| No hole, nothing more than 0.35 off the line, nothing in the way | all 19 |
+| Steepest | 5.1 % (the four `_loop` and four `_over` ramps) |
+| Tightest | 32 to 33 degrees per 100 studs on the four `_loop` ramps, about 175 studs radius |
+
+The same box along the main lane at every merge and exit (`aux`), 150 studs before to 150 after:
+
+| Where | Result |
+|---|---|
+| `inner+6684` (on, way 1) | **blocked**, first at u 23,871, `OuterWall` |
+| `inner+10316` (on, way 1) | **blocked** for 9 casts of 10 studs from u 36,843, `OuterWall` |
+| `inner-3989` (on, way -1) | **blocked** at u 14,708, `OuterWall` |
+| the other 19 merges and exits | main lane free |
+
+So it is still the same three Inner Loop on-ramps and only those. `inner-7741`, the fourth Inner Loop on-ramp, is
+free; it may show you what differs.
+
+### Against my earlier direction (your request 3)
+
+| Road | Result |
+|---|---|
+| Harbor Link, both ways, both lanes | 944 casts of 10 studs each, none blocked. My first-run "134 Deck hits" were my own mistake (a straight cast on a slope) |
+| Bay Route, both ways, lanes 1 and 2 | 6,363 casts each, none blocked |
+| Bay Route lane 3 | blocked only inside the first and last 170 studs, where the road has a lane less (`zone`). Expected |
+| Bay Route way -1 by eye | 16,500 studs at a fixed 150 mph through the tunnel (`05`, `06`, `07`): no missing piece seen |
+
+Note for anyone scripting this: on way -1 the station counts in that way's own direction (the bay tunnel is at
+21,871 to 26,271 there). I had that wrong at first.
+
+### Sunset (your request 3)
+
+- With no pin, the player's default pick "sunset": strong. Inner Loop `01`, Bay Route `02`, Harbor Link `03`.
+  Keep it.
+- **Live clock at 18.3** (pinned `DebugClock`, picture `09`): the sun is already under the horizon
+  (`GetSunDirection().Y` = -0.08), the sky is one flat dark red with no clouds and the car is a black shape. If
+  the "live" sky choice passes through this hour, it needs a look.
+
+### Car size on screen (your request 5), measured on the pictures, turned into 16:9
+
+| View | Parked | 150 mph | References |
+|---|---|---|---|
+| Near | 26 % | 25 % | No Hesi 28 to 32 % at any speed |
+| Far | 20 % | **9 %** (`05`) | Ghost Driver 23 % parked, 10 % at speed |
+
+The near view is right. The far view at speed is the Ghost Driver number, not the No Hesi one: the car is small
+and the road is most of the picture. Say if the owner wants it closer; it is your tuning.
+
+Key C goes near, far, inside, hood. Inside view in the tunnel at 150 mph (`06`) looks good. **Both door mirrors
+are flat grey plates** in that view.
+
+### Frame rate at `inner` 22,500 (your request 4)
+
+| Setting | Frame rate | Worst frame | Parts in the client |
+|---|---|---|---|
+| Full graphics, noon | 55.2 fps | 42 ms | 20,622 |
+| `graphicsLow` on, noon | 55.5 fps | 52 ms | 20,104 |
+| 150 mph on the Bay Route, way -1, sunset, while I switched views and took pictures | 41.7 fps average | 130 ms | |
+
+- **The device emulator cannot be driven by my tools**, so this is the phone's low-graphics switch on a PC, not
+  a phone. By day at the interchange it removes 518 parts of 20,622 and changes the frame rate by nothing. If low
+  graphics is meant to help phones here, it has to cut much more (view distance, dressing, traffic).
+- Client memory 3.48 GB with three other Studio sessions open on this machine.
+- The place has no id in Studio, so the setting was not saved anywhere; I put it back to off.
+
+### Other things seen
+
+1. **A far tower as one plain grey block** with no windows, about 500 studs from the Bay Route near u 30,000
+   (`10`, left of centre), next to towers that do have windows.
+2. The exit from the Inner Loop to the Bay Route (`08`) reads well: sign, chevrons, taper. The "GantryPost" hits of
+   my wide sweep there are outside the wall, not a problem.
+3. Glare paddles: still big plain boxes, clearest in `03` and `04`.
+
+### Mine
+
+- `DeckEdgeFar` and `NoiseWall18Far` beside the near pieces in Studio (`11`): the outlines and the bands line up.
+  The far wall's top band is a little lighter than the near one; say if it shows at your swap distance.
+
+### Still not done
+
+A lap of the Inner Loop by hand, traffic on ramps, a pursuit across roads, night pictures of the three tunnels of
+the Inner Loop, and the older features in your list (rain, wipers, mirrors, pages, plates, sales).
