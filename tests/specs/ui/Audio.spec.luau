@@ -68,8 +68,15 @@ return function(t)
 				if bus ~= "master" then
 					local fader = root:FindFirstChild("Bus_" .. bus)
 					expect(fader.ClassName).toBe("AudioFader")
-					local into = if AudioMix.WORLD_BUSES[bus] then world else master
-					expect(wiresFrom(root, fader)[1].TargetInstance).toBe(into)
+					local into = wiresFrom(root, fader)[1].TargetInstance
+					if AudioMix.WORLD_BUSES[bus] then
+						-- through the cabin's shelf
+						expect(into.Name).toBe(if bus == "engine" then "Cabin_engine" else "Cabin_outside")
+						into = wiresFrom(root, into)[1].TargetInstance
+						expect(into).toBe(world)
+					else
+						expect(into).toBe(master)
+					end
 				end
 			end
 			-- our own listener on the camera feeds the world bus
@@ -78,7 +85,28 @@ return function(t)
 			expect(listener.ClassName).toBe("AudioListener")
 			expect(listener.AudioInteractionGroup).toBe(AudioMix.INTERACTION_GROUP)
 			expect(listener.Parent).toBe(ui.env.workspace.CurrentCamera)
-			expect(wiresFrom(root, listener)[1].TargetInstance).toBe(world)
+			expect(wiresFrom(root, listener)[1].TargetInstance.Name).toBe("Cabin_outside")
+		end)
+
+		t.it("keeps the highs outside in the cockpit view, the engine's less than the rest", function()
+			local ui, Audio = setup()
+			local CABIN = ui.module("Config/AudioMix").CABIN
+			local root = audioRoot(ui)
+			local own, outside = root:FindFirstChild("Cabin_engine"), root:FindFirstChild("Cabin_outside")
+			expect(own.Bypass and outside.Bypass).toBe(true)
+			Audio.setCabin(true)
+			ui.env.advance(1 / 60, 6)
+			expect(outside.Bypass).toBe(false)
+			expect(outside.Gain).toBeLessThan(-2) -- under way, not at once
+			expect(outside.Gain).toBeGreaterThan(CABIN.outside + 2)
+			ui.env.advance(1 / 60, 90)
+			expect(outside.Gain).toBe(CABIN.outside)
+			expect(own.Gain).toBe(CABIN.engine)
+			expect(own.Gain).toBeGreaterThan(outside.Gain)
+			Audio.setCabin(false)
+			ui.env.advance(1 / 60, 90)
+			expect(own.Gain).toBe(0)
+			expect(own.Bypass and outside.Bypass).toBe(true)
 		end)
 
 		t.it("mixes the engine loudest and ducks under the radio", function()
@@ -523,6 +551,58 @@ return function(t)
 			Audio.setManifest({})
 			expect(EngineVoice.new("fury", "v8_muscle", 750, 6500, 250)).toBeNil()
 			expect(audioRoot(ui):FindFirstChild("EngineIn")).toBeNil()
+		end)
+
+		t.it("steps the engine back for a hit and muffles the cockpit view", function()
+			local ui = UiEnv.new(t, { drive = "sentinel", controllers = CONTROLLERS })
+			ui.profile()
+			fakeManifest(ui)
+			ui.sit()
+			ui.env.advance(1 / 60, 60)
+			local root = audioRoot(ui)
+			local bus = root:FindFirstChild("Bus_engine")
+			local HIT = ui.module("Config/AudioMix").HIT
+			local Vehicle = ui.controller("VehicleController")
+			local before = bus.Volume
+			local function hit(speed: number): (number, number) -- lowest share, seconds below 90 %
+				Vehicle.Impact:Fire(speed, ui.env.roblox.Vector3.zero)
+				local low, below = 1, 0
+				for _ = 1, 180 do
+					ui.env.advance(1 / 60, 1)
+					local share = bus.Volume / before
+					low = math.min(low, share)
+					if share < 0.9 then
+						below += 1 / 60
+					end
+				end
+				expect(bus.Volume).toBeNear(before, 1e-3)
+				return low, below
+			end
+			local hardLow, hardTime = hit(HIT.full)
+			local softLow, softTime = hit(35)
+			print(
+				string.format(
+					"[measure] engine during a hit: %.2f for %.2f s (hard), %.2f for %.2f s (35 studs/s)",
+					hardLow,
+					hardTime,
+					softLow,
+					softTime
+				)
+			)
+			expect(hardLow).toBeLessThan(HIT.engine + 0.05)
+			expect(hardTime).toBeLessThan(1.1)
+			expect(softLow).toBeGreaterThan(hardLow + 0.2)
+			expect(softTime).toBeLessThan(hardTime)
+
+			local Camera = ui.controller("CameraController")
+			local outside = root:FindFirstChild("Cabin_outside")
+			expect(outside.Bypass).toBe(true)
+			Camera.setMode("cockpit")
+			ui.env.advance(1 / 60, 90)
+			expect(outside.Gain).toBeLessThan(-6)
+			Camera.setMode("chase")
+			ui.env.advance(1 / 60, 90)
+			expect(outside.Gain).toBe(0)
 		end)
 
 		t.it("plays the local engine 2D and remote cars 3D, swaps siren tones and ducks for the air horn", function()

@@ -48,6 +48,7 @@ local VehicleStyle = require(Shared.Config.VehicleStyle)
 local Voicing = require(Shared.Audio.Voicing)
 
 local AudioController = require(script.Parent.AudioController)
+local CameraController = require(script.Parent.CameraController)
 local CarEffects = require(script.Parent.Audio.CarEffects)
 local EngineVoice = require(script.Parent.Audio.EngineVoice)
 local VehicleController = require(script.Parent.VehicleController)
@@ -497,6 +498,28 @@ local function updateScene()
 	AudioController.setDuck("menu", open and driving)
 end
 
+-- The engine steps back for a moment, so the hit is heard (AudioMix.HIT).
+local hitLeft = 0
+
+local function hit(speed: number)
+	local config = AudioMix.HIT
+	local share = math.clamp((speed - config.from) / (config.full - config.from), 0, 1)
+	if share <= 0 or hitLeft > share * config.hold then
+		return -- a scrape, or a harder hit is still ringing
+	end
+	hitLeft = share * config.hold
+	AudioController.duckFor("hit", "engine", 1 - (1 - config.engine) * share)
+end
+
+local function stepHit(dt: number)
+	if hitLeft > 0 then
+		hitLeft -= dt
+		if hitLeft <= 0 then
+			AudioController.duckFor("hit", "engine", 1)
+		end
+	end
+end
+
 -- Per-frame driver: the local engine every frame, the rest at UPDATE_HZ.
 -- `dt` seconds; does not yield.
 function VehicleAudioController.step(dt: number)
@@ -506,6 +529,7 @@ function VehicleAudioController.step(dt: number)
 			updateLocalEffects(voice, dt)
 		end
 	end
+	stepHit(dt)
 	accumulator += dt
 	if accumulator < 1 / VehicleAudioController.UPDATE_HZ then
 		return
@@ -514,6 +538,7 @@ function VehicleAudioController.step(dt: number)
 	accumulator = 0
 	updateListener(elapsed)
 	updateScene()
+	AudioController.setCabin(VehicleController.getModel() ~= nil and CameraController.getMode() == "cockpit")
 	VehicleAudioController.refresh()
 	for _, voice in voices do
 		local staged = readStages(voice.model, voice.stages :: any)
@@ -558,6 +583,7 @@ function VehicleAudioController.Start(_self: any)
 		local model = VehicleController.getModel()
 		if model and voices[model] then
 			CarEffects.impact(speed)
+			hit(speed)
 		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(GameConfig.Tags.PlayerVehicle):Connect(function(instance: Instance)

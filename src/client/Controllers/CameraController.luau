@@ -195,7 +195,7 @@ function CameraController.computePose(
 	local position = carFrame.Position
 	local forward = flat(carFrame.LookVector, Vector3.new(0, 0, -1))
 	local boost = if boosting then CameraController.BOOST_FOV else 0
-	chaseMph.Target = Units.toMph(math.abs(speed))
+	chaseMph.Target = math.max(Units.toMph(math.abs(speed)), chaseMph.Target - LOOKS.speedFall * dt)
 	local near = mode == "near"
 	local keys = if near then LOOKS.near else LOOKS.chase
 	local framing = ChaseCamera.frame(feel.body, math.max(chaseMph:Step(dt), 0), keys)

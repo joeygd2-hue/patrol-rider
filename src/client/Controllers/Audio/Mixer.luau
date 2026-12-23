@@ -53,6 +53,8 @@ local groups: { [string]: { [Group]: boolean } } = {}
 local zone = "open"
 local sendValue = 0
 local sendIdle = 0
+local cabins: { [string]: AudioFilter } = {} -- "engine" / "outside"
+local cabinTarget, cabinValue = 0, 0
 
 for _, bus in AudioMix.BUSES do
 	userVolume[bus] = AudioMix.DEFAULT_USER_VOLUME
@@ -186,13 +188,25 @@ function Mixer.root(): Folder
 	wire(room, master, container)
 	reverbSend = send
 	reverb = room
+	for _, path in { "engine", "outside" } do
+		local shelf = Instance.new("AudioFilter")
+		shelf.Name = "Cabin_" .. path
+		shelf.FilterType = Enum.AudioFilterType.HighShelf
+		shelf.Frequency = AudioMix.CABIN.hz
+		shelf.Gain = 0
+		shelf.Bypass = true
+		shelf.Parent = container
+		wire(shelf, worldFader, container)
+		cabins[path] = shelf
+	end
 
 	for _, bus in AudioMix.BUSES do
 		if bus ~= "master" then
 			local fader = Instance.new("AudioFader")
 			fader.Name = "Bus_" .. bus
 			fader.Parent = container
-			wire(fader, if AudioMix.WORLD_BUSES[bus] then worldFader else master, container)
+			local into: Instance = if not AudioMix.WORLD_BUSES[bus] then master else cabins[bus] or cabins.outside
+			wire(fader, into, container)
 			faders[bus] = fader
 		end
 	end
@@ -201,7 +215,7 @@ function Mixer.root(): Folder
 		ear.Name = "PatrolriderListener"
 		ear.AudioInteractionGroup = AudioMix.INTERACTION_GROUP
 		listener = ear
-		listenerWire = wire(ear, worldFader, container)
+		listenerWire = wire(ear, cabins.outside, container)
 		attachListener()
 		Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(attachListener)
 	end
@@ -407,7 +421,24 @@ function Mixer.zoneAmount(): number
 	return math.clamp(sendValue / target, 0, 1)
 end
 
--- Eases ducks and the reverb send. `dt` seconds; does not yield.
+-- Heard from inside the car (cockpit view) or from outside.
+function Mixer.setCabin(inside: boolean)
+	cabinTarget = if inside then 1 else 0
+end
+
+local function stepCabin(dt: number)
+	if cabinValue == cabinTarget then
+		return
+	end
+	local value = cabinValue + (cabinTarget - cabinValue) * (1 - math.exp(-AudioMix.CABIN.rate * dt))
+	cabinValue = if math.abs(value - cabinTarget) < 1e-3 then cabinTarget else value
+	for path, shelf in cabins do
+		shelf.Gain = cabinValue * (if path == "engine" then AudioMix.CABIN.engine else AudioMix.CABIN.outside)
+		shelf.Bypass = cabinValue == 0
+	end
+end
+
+-- Eases ducks, the cabin and the reverb send. `dt` seconds; does not yield.
 function Mixer.step(dt: number)
 	for bus, current in duckValue do
 		local target = duckTarget(bus)
@@ -423,6 +454,7 @@ function Mixer.step(dt: number)
 			end
 		end
 	end
+	stepCabin(dt)
 	local target = AudioMix.REVERB[zone].send
 	if sendValue ~= target then
 		sendValue += (target - sendValue) * (1 - math.exp(-AudioMix.REVERB_FADE * dt))

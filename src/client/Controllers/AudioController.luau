@@ -427,6 +427,11 @@ function AudioController.setDuck(source: string, active: boolean)
 	Mixer.setDuckSource(source, active)
 end
 
+-- Heard from inside the car (cockpit view): the highs stay outside.
+function AudioController.setCabin(inside: boolean)
+	Mixer.setCabin(inside)
+end
+
 -- The AudioFader a custom 2D chain should end in (e.g. radio TTS effects).
 function AudioController.busInput(bus: string): AudioFader?
 	return Mixer.busInput(bus)

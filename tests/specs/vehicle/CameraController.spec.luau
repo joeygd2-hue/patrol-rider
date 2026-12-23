@@ -164,6 +164,54 @@ return function(t)
 		end
 	end)
 
+	t.it("lets the car grow back slowly after a dead stop, and follows full braking", function()
+		local Vector3, CFrame = nil, nil
+		-- distance from the car over time while its speed falls by `fall` mph a second
+		local function run(fall: number): ({ number }, number)
+			local s = scene()
+			Vector3, CFrame = s.env.roblox.Vector3, s.env.roblox.CFrame
+			local Units = s.env.require("ReplicatedStorage/Shared/Core/Units")
+			local perMph = 1 / Units.toMph(1)
+			s:sit()
+			s.Camera.setMode("chase")
+			local car = CFrame.new(0, 3, 0)
+			local mph, dt = 140, 1 / 60
+			local distances = {}
+			for frame = -240, 240 do
+				if frame > 0 then
+					mph = math.max(mph - fall * dt, 0)
+				end
+				local pose = s.Camera.computePose(car, mph * perMph, dt, false, Vector3.new(0, 0, -1))
+				if frame >= 0 then
+					table.insert(distances, (pose.Position - car.Position).Magnitude)
+				end
+			end
+			return distances, math.abs(distances[#distances] / distances[1])
+		end
+		local crash, settled = run(1e6)
+		local brake = run(35)
+		expect(settled).toBeLessThan(0.8) -- it does come closer in the end
+		local function at(list: { number }, seconds: number): number
+			return list[1 + math.floor(seconds * 60)] / list[1]
+		end
+		print(
+			string.format(
+				"[measure] far view after a dead stop from 140 mph: %.2f at 0.5 s, %.2f at 1 s, %.2f at 2 s, %.2f at 4 s; full braking %.2f at 2 s",
+				at(crash, 0.5),
+				at(crash, 1),
+				at(crash, 2),
+				at(crash, 4),
+				at(brake, 2)
+			)
+		)
+		expect(at(crash, 0.5)).toBeGreaterThan(0.93)
+		local most = 0
+		for index = 2, #crash do
+			most = math.max(most, (crash[index - 1] - crash[index]) / crash[1] * 60)
+		end
+		expect(most).toBeLessThan(0.6) -- never rushes at the player
+	end)
+
 	t.it("shakes on impact and settles", function()
 		local s = scene()
 		local camera = s.env.workspace.CurrentCamera

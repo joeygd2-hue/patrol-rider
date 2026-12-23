@@ -3,8 +3,8 @@
 	AudioMix — the mixer's settings (owner: audio). AudioController builds
 	this graph under SoundService on every client:
 
-	  engine  effects  siren ──┐                     ┌─> reverb send ─> AudioReverb ─┐
-	  3D listener (camera) ────┴─> world ────────────┴─────────────────────────────┴─> master
+	  engine ─> cabin ─────────────────────┐            ┌─> reverb send ─> AudioReverb ─┐
+	  effects  siren  3D listener ─> cabin ┴─> world ───┴───────────────────────────────┴─> master
 	  radio  ui  music  ambient ──────────────────────────────────────────────────────> master
 	  master ─> glue compressor ─> limiter ─> AudioDeviceOutput
 
@@ -77,6 +77,18 @@ AudioMix.DUCK = {
 } :: { [string]: { [string]: number } }
 AudioMix.DUCK_ATTACK = 14
 AudioMix.DUCK_RELEASE = 3.5
+
+-- A hit is heard through the engine: for a moment the engine steps back, the
+-- harder the hit the further and the longer. `from` / `full` studs/s of the
+-- hit; the engine's factor and the seconds it is held at `full`.
+-- "Crashes sound weak" -> lower engine; "engine cuts out on every scrape"
+-- -> raise from.
+AudioMix.HIT = { from = 14, full = 90, engine = 0.35, hold = 0.35 }
+
+-- Inside the car (cockpit view) the highs stay outside: a high shelf at `hz`,
+-- in dB, eased at `rate` 1/s. The own engine loses less, it should still
+-- bark. "Cockpit sounds like the chase view" -> further down; "dull" -> up.
+AudioMix.CABIN = { hz = 1800, engine = -5, outside = -12, rate = 9 }
 
 -- Master chain. The glue compressor evens out peaks (several cars, impacts);
 -- the limiter keeps the output under MAX_LEVEL dBFS so nothing clips (the

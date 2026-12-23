@@ -119,6 +119,7 @@ export type Camera = {
 	boostFov: number,
 	fovMax: number,
 	speedFrequency: number,
+	speedFall: number,
 	fovFrequency: number,
 	heightFrequency: number,
 	heightSnap: number,
@@ -176,6 +177,10 @@ VehicleLooks.Camera = {
 	-- How fast the framing follows a speed change (Hz). Camera pumps in and
 	-- out on every throttle lift -> lower. Car shrinks too late after a launch -> raise.
 	speedFrequency = 0.9,
+	-- The most mph a second the framing slows down by. Full braking is under
+	-- 40, so only a crash meets it: without it the car jumps at the camera
+	-- when it is stopped dead. Still jumps -> lower.
+	speedFall = 55,
 	fovFrequency = 2,
 	-- The eye follows the car's height through this spring (Hz), so seams and
 	-- bumps move the car on the screen, not the whole view. View still shakes
