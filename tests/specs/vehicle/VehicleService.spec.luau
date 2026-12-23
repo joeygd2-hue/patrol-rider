@@ -217,7 +217,7 @@ return function(t)
 			size = Vector3.new(size.width, 0, size.depth)
 			for i, a in roots do
 				expect(a.CFrame.LookVector:Dot(first.LookVector)).toBeGreaterThan(0.999)
-				-- on the lot of the motor pool yard
+				-- on the start lot
 				local spot = pad:PointToObjectSpace(a.CFrame.Position)
 				expect(math.abs(spot.X) < size.X / 2 and math.abs(spot.Z) < size.Z / 2).toBe(true)
 				for j = i + 1, #roots do
@@ -241,7 +241,9 @@ return function(t)
 			expect(a.CFrame:PointToObjectSpace(b.CFrame.Position).Z).toBeNear(25, 0.1) -- behind
 			b.Parent:PivotTo(a.CFrame * CFrame.new(3, 6, 0))
 			env.fireRemote("RequestRecover", other)
-			expect((a.CFrame.Position - b.CFrame.Position).Magnitude).toBeGreaterThan(20)
+			-- clear by more than a car's width or a car's length
+			local offset = a.CFrame:PointToObjectSpace(b.CFrame.Position)
+			expect(math.abs(offset.X) > 7.5 or math.abs(offset.Z) > 20).toBe(true)
 		end)
 
 		t.it("puts the officer back on the staging area when they leave the road", function()

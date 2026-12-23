@@ -238,7 +238,6 @@ function TrafficLanes.build(graph: any): LaneInfo
 		end
 		rightmost[id] = r
 		spawnable[id] = not lane.connector
-			and lane.district ~= "Proving Grounds"
 			and string.find(lane.roadName, "Rest Area", 1, true) == nil
 			and graph:length(id) >= 60
 			and not exitLane[id]

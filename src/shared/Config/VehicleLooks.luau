@@ -110,12 +110,10 @@ export type SpeedFeel = {
 export type Camera = {
 	feel: SpeedFeel,
 	reference: { width: number, length: number, height: number, rideHeight: number },
-	referenceAspect: number,
 	chase: { ChaseKey },
 	near: { ChaseKey },
 	nearKick: number,
 	targets: { ShareTarget },
-	pitchRange: { number },
 	horizonRange: { number },
 	carBottomMax: number,
 	boostFov: number,
@@ -134,55 +132,44 @@ VehicleLooks.Camera = {
 	-- framing: the gap behind the rear bumper and the height above the roof
 	-- scale with the car's width.
 	reference = { width = 6.8, length = 18.6, height = 5.2, rideHeight = 0.75 },
-	-- The owner recording's game view (1027 x 680). View shares are quoted at
-	-- this aspect; a 16:9 screen shows the same car a little smaller (x 0.85).
-	referenceAspect = 1027 / 680,
-	-- Linear in mph between keys; held flat past the last key. The car sits
-	-- with its rear bumper at ~78 % of the screen height parked and ~60 % at
-	-- speed (recording 2 frames t092, t125), the road behind it filling the
-	-- bottom third (where the tail-light pool lands).
-	-- Car too big / too small on screen at a speed -> raise / lower `distance`
-	-- there (share ~ 1 / (distance - 9.3)). Car too low on screen (plate under
-	-- the radar panel) -> raise `height` or lower `pitch`. Horizon too high
-	-- (sky fills the top half) -> raise `pitch`. Speed feels slow -> widen
-	-- `fov` at the fast keys (keep <= 100: fish-eye past that, note 28).
+	-- The far view. Linear in mph between keys; held flat past the last key.
+	-- Measured in Ghost Driver (docs/studio/2026-12-22-ghost-driver-live): the
+	-- car takes 23 % of the picture's width parked and 10 % from 65 mph up,
+	-- where the view stops pulling back; horizon 42 % from the top, the car's
+	-- rear at 55-60 %. Pulling back and up at every speed (as before) made the
+	-- road look wide and the walls low.
+	-- Car too big / too small at a speed -> raise / lower `distance` there
+	-- (share ~ 1 / (distance - 9.3)). Speed feels slow -> widen `fov` at the
+	-- fast keys and shorten `distance` with it, so the car keeps its size.
 	chase = {
-		{ mph = 0, distance = 17.5, height = 6.8, pitch = 15, fov = 70 },
-		{ mph = 30, distance = 22.4, height = 8.8, pitch = 15, fov = 73 },
-		{ mph = 55, distance = 28.3, height = 10.6, pitch = 15, fov = 76 },
-		{ mph = 100, distance = 31.1, height = 11.3, pitch = 15, fov = 82 },
-		{ mph = 150, distance = 32.0, height = 11.8, pitch = 15, fov = 88 },
-		{ mph = 220, distance = 33.7, height = 12.8, pitch = 15, fov = 90 },
-		{ mph = 280, distance = 35.0, height = 13.3, pitch = 15, fov = 95 },
+		{ mph = 0, distance = 21.0, height = 6.6, pitch = 6.5, fov = 70 },
+		{ mph = 30, distance = 29.0, height = 6.8, pitch = 6.5, fov = 70 },
+		{ mph = 65, distance = 36.4, height = 7.2, pitch = 6.5, fov = 70 },
+		{ mph = 150, distance = 35.4, height = 7.2, pitch = 6.5, fov = 72 },
+		{ mph = 280, distance = 33.5, height = 7.2, pitch = 6.5, fov = 76 },
 	},
 	-- The near view (the default): low and close behind the car, which keeps
-	-- its size on the screen at every speed. Owner recording of 2026-12-22,
-	-- 1046 x 588: car 31 % of the picture's width parked, 28-32 % at 116-127
-	-- mph, horizon just above the roof line. Same reading as above; the car
-	-- hides the road ahead -> raise `height` and `pitch` together.
+	-- its size on the screen at every speed, the eye just over the roof. Owner
+	-- recording of 2026-12-22, 1046 x 588: car 31 % of the picture's width
+	-- parked, 28-32 % at 116-127 mph, horizon 43 %, just above the roof line.
+	-- The car hides the road ahead -> raise `height` and `pitch` together.
 	near = {
-		{ mph = 0, distance = 20.4, height = 6.3, pitch = 7.5, fov = 56 },
-		{ mph = 55, distance = 20.4, height = 6.3, pitch = 7.5, fov = 58 },
-		{ mph = 125, distance = 20.6, height = 6.4, pitch = 7.5, fov = 62 },
-		{ mph = 200, distance = 21, height = 6.5, pitch = 7.5, fov = 68 },
-		{ mph = 280, distance = 21.4, height = 6.6, pitch = 7.5, fov = 73 },
+		{ mph = 0, distance = 20.4, height = 6.1, pitch = 6, fov = 56 },
+		{ mph = 55, distance = 20.4, height = 6.1, pitch = 6, fov = 58 },
+		{ mph = 125, distance = 20.4, height = 6.1, pitch = 6, fov = 61 },
+		{ mph = 200, distance = 19.8, height = 6.1, pitch = 6, fov = 65 },
+		{ mph = 280, distance = 19.4, height = 6.1, pitch = 6, fov = 69 },
 	},
 	nearKick = 0.35, -- share of the jolt's distance in the near view (the car stays steady)
-	-- Lens check on recording 2 at 187 mph (mirror width against rear width):
-	-- eye 7.6 m behind the bumper, 86 degrees vertical; ours there: 6.8 m, 89.
-	-- Car width as a share of the view width (reference aspect). Recording 1:
-	-- 35 % parked, 14 % at 55 mph, 9-10 % at 154-163 mph; recording 2
-	-- (docs/studio/2026-12-22-owner-recording-2): 9 % at 188 mph in its far
-	-- chase view.
+	-- Car width as a share of a 16:9 picture in the far view (Ghost Driver).
 	targets = {
-		{ mph = 0, share = 0.35, tolerance = 0.03 },
-		{ mph = 55, share = 0.14, tolerance = 0.015 },
-		{ mph = 150, share = 0.095, tolerance = 0.005 },
-		{ mph = 188, share = 0.09, tolerance = 0.006 },
+		{ mph = 0, share = 0.23, tolerance = 0.015 },
+		{ mph = 34, share = 0.135, tolerance = 0.012 },
+		{ mph = 65, share = 0.1, tolerance = 0.005 },
+		{ mph = 150, share = 0.1, tolerance = 0.005 },
+		{ mph = 280, share = 0.1, tolerance = 0.005 },
 	},
-	-- Degrees down. Recording 1 says 15-20, recording 2 says 10-15: 15 suits both.
-	pitchRange = { 15, 20 },
-	horizonRange = { 0.28, 0.37 }, -- horizon line, fraction of the screen height from the top
+	horizonRange = { 0.4, 0.44 }, -- horizon line in the far view, fraction of the screen height from the top
 	carBottomMax = 0.84, -- rear bumper stays above this line (the radar panel starts at ~0.855)
 	boostFov = 5, -- extra degrees while the Focus boost adds power
 	fovMax = 108, -- never wider, with boost and a launch together (fish-eye)

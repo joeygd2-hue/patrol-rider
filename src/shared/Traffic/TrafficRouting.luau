@@ -7,8 +7,8 @@
 	  * Highway lanes keep going (`next[1]`) unless the car decided to take
 	    this exit (TrafficConfig.Model.ExitChance per interchange), which keeps
 	    highway traffic on the highway.
-	  * Street choices are weighted by turn (straight > right > left); the
-	    Proving Grounds and rest areas are nearly never chosen.
+	  * Street choices are weighted by turn (straight > right > left); rest
+	    areas are nearly never chosen.
 	  * Private lanes (the start lot) are never taken.
 	  * Overrides: routeBias "highway" / "streets" reweights options.
 	  * Fleeing cars pick the option that ends farthest from the nearest
@@ -112,9 +112,6 @@ function TrafficRouting.choose(M: any, i: number, laneId: number): number
 		if optionLane.connector and #optionLane.next > 0 then
 			beyond = lanes[optionLane.next[1]]
 		end
-		if beyond.district == "Proving Grounds" or optionLane.district == "Proving Grounds" then
-			w *= 0.002
-		end
 		if string.find(beyond.roadName, "Rest Area", 1, true) then
 			w *= 0.1
 		end
@@ -165,9 +162,6 @@ function TrafficRouting.escape(M: any, i: number, options: { number }): number
 		end
 		local dx, dz = finish.X - ox, finish.Z - oz
 		local score = math.sqrt(dx * dx + dz * dz) + M.rng:NextNumber() * 40
-		if M.lanes[option].district == "Proving Grounds" then
-			score -= 1e6
-		end
 		if score > bestScore then
 			bestScore = score
 			best = option

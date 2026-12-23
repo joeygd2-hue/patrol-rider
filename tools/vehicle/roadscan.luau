@@ -3,9 +3,10 @@
 	surface has a height step or a sudden change of slope: the places a driver
 	would feel as a bump.
 
-		tools/check.sh build && lune run tools/vehicle/roadscan.luau [all] [selftest]
+		tools/check.sh build && lune run tools/vehicle/roadscan.luau [all] [selftest] [part=1/4]
 
 	`all` builds the whole world, so anything solid lying on a lane counts too.
+	`part=1/4` scans every fourth lane, so four runs side by side do them all.
 	`selftest` first scans slabs with known 0.05-stud lips and must find them.
 
 	Method: rays straight down every STEP studs at both wheel tracks. A height
@@ -21,8 +22,13 @@ local STEP = 0.5
 local KINK = 6
 local LIP = 0.015 -- studs; smaller steps are lost in the suspension
 local flags = {}
+local part, parts = 0, 1
 for _, name in require("@lune/process").args do
 	flags[name] = true
+	local a, b = string.match(name, "^part=(%d+)/(%d+)$")
+	if a then
+		part, parts = tonumber(a) :: number % tonumber(b) :: number, tonumber(b) :: number
+	end
 end
 
 -- Steps in a list of heights taken every STEP studs: { index, size }.
@@ -60,7 +66,7 @@ if flags.selftest then
 end
 
 local env = Env.new({ side = "server" })
-local scene, graph = HighSpeed.beltway(env, RoadScene)
+local scene, graph = HighSpeed.network(env, RoadScene)
 if flags.all then
 	local WorldBuilder = env.require("ReplicatedStorage/Shared/World/WorldBuilder")
 	local folder = env.roblox.Instance.new("Folder")
@@ -77,7 +83,7 @@ end
 
 local steps, kinks, holes, total = {}, {}, {}, 0
 for laneId, lane in graph.plan.lanes do
-	if lane.class ~= "Highway" and lane.class ~= "Ramp" then
+	if (lane.class ~= "Highway" and lane.class ~= "Ramp") or laneId % parts ~= part then
 		continue
 	end
 	local length = graph:length(laneId)

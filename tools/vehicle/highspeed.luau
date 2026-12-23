@@ -1,7 +1,7 @@
 --[[
 	High-speed report: drives the real ChassisSim over box-built road profiles
 	(tests/sim/RoadScene: exact sphere casts, seams, facets, banks) and over
-	the game's own Beltway parts, at 150 / 200 / 263 mph and 30 / 60 / 144 FPS.
+	the game's own road parts, at 150 / 200 / 263 mph and 30 / 60 / 144 FPS.
 
 		tools/check.sh build && lune run tools/vehicle/highspeed.luau [quick]
 

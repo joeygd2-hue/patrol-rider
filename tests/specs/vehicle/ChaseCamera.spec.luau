@@ -16,19 +16,17 @@ return function(t)
 		Units = env.require("ReplicatedStorage/Shared/Core/Units")
 	end)
 
-	t.it("the Sentinel fills 35 % of the view parked, 14 % at 55 mph, 9-10 % at 150 mph", function()
+	t.it("the far view shows the Sentinel at 23 % parked and at 10 % from 65 mph up", function()
 		local body = VehicleCatalog.get("sentinel").body
-		local cam = VehicleLooks.Camera
-		for _, target in cam.targets do
+		for _, target in VehicleLooks.Camera.targets do
 			local framing = ChaseCamera.frame(body, target.mph)
 			local share = ChaseCamera.viewShare(body, framing)
 			print(
 				string.format(
-					"[measure] sentinel %3d mph: share %.3f (target %.3f), 16:9 %.3f, distance %.1f, height %.1f, fov %.0f",
+					"[measure] far %3d mph: share %.3f (target %.3f), distance %.1f, height %.1f, fov %.0f",
 					target.mph,
 					share,
 					target.share,
-					ChaseCamera.viewShare(body, framing, 16 / 9),
 					framing.distance,
 					framing.height,
 					framing.fov
@@ -36,55 +34,43 @@ return function(t)
 			)
 			expect(share).toBeNear(target.share, target.tolerance)
 		end
-		local top = ChaseCamera.viewShare(body, ChaseCamera.frame(body, 150))
-		expect(top).toBeBetween(0.09, 0.10)
+		-- it stops pulling back: the car keeps its size at speed
+		for mph = 65, 280, 5 do
+			expect(ChaseCamera.viewShare(body, ChaseCamera.frame(body, mph))).toBeBetween(0.095, 0.106)
+		end
 	end)
 
-	t.it("looks down 15-20 degrees with the horizon about a third from the top and the car above the HUD", function()
+	t.it("the far view looks along the road from low behind the car, above the HUD's band", function()
 		local body = VehicleCatalog.get("sentinel").body
 		local cam = VehicleLooks.Camera
-		for mph = 0, 220, 5 do
+		for mph = 0, 280, 5 do
 			local framing = ChaseCamera.frame(body, mph)
-			local pitch = math.deg(framing.pitch)
 			local horizon = ChaseCamera.horizon(framing)
 			local bumper = ChaseCamera.screenY(framing, body.length / 2, body.rideHeight)
 			local roof = ChaseCamera.screenY(framing, 0, body.height)
-			if mph % 50 == 0 then
+			if mph % 70 == 0 then
 				print(
 					string.format(
-						"[measure] %3d mph: pitch %.1f, horizon %.3f, car from %.3f to %.3f of the screen height",
+						"[measure] far %3d mph: horizon %.3f, car from %.3f to %.3f of the screen height",
 						mph,
-						pitch,
 						horizon,
 						roof,
 						bumper
 					)
 				)
 			end
-			expect(pitch).toBeBetween(cam.pitchRange[1] - 1e-9, cam.pitchRange[2] + 1e-9)
+			expect(framing.height).toBeLessOrEqual(8)
+			expect(framing.fov).toBeLessOrEqual(80)
 			expect(horizon).toBeBetween(cam.horizonRange[1], cam.horizonRange[2])
-			-- the rear bumper stays above the radar panel, the roof below the horizon
 			expect(bumper).toBeLessOrEqual(cam.carBottomMax)
+			if mph >= 65 then
+				expect(bumper).toBeBetween(0.54, 0.62)
+			end
 			expect(roof).toBeGreaterThan(horizon)
 		end
 	end)
 
-	t.it("pulls back and widens monotonically with speed, never fish-eye", function()
-		local body = VehicleCatalog.get("sentinel").body
-		local last = ChaseCamera.frame(body, 0)
-		local lastShare = ChaseCamera.viewShare(body, last)
-		for mph = 1, 240 do
-			local framing = ChaseCamera.frame(body, mph)
-			local share = ChaseCamera.viewShare(body, framing)
-			expect(framing.distance).toBeGreaterOrEqual(last.distance - 1e-9)
-			expect(framing.fov).toBeGreaterOrEqual(last.fov - 1e-9)
-			expect(framing.fov).toBeLessOrEqual(100)
-			expect(share).toBeLessOrEqual(lastShare + 1e-9)
-			last, lastShare = framing, share
-		end
-	end)
-
-	t.it("the near view keeps every car at 20-33 % of a 16:9 picture, low, above the HUD's band", function()
+	t.it("the near view keeps every car at 26-34 % of a 16:9 picture, low, above the HUD's band", function()
 		local keys = VehicleLooks.Camera.near
 		for _, def in VehicleCatalog.all() do
 			local body = def.body
@@ -107,8 +93,8 @@ return function(t)
 						)
 					)
 				end
-				expect(share).toBeBetween(0.2, 0.33)
-				expect(horizon).toBeBetween(0.36, 0.42)
+				expect(share).toBeBetween(0.26, 0.34)
+				expect(horizon).toBeBetween(0.39, 0.45)
 				expect(bumper).toBeLessOrEqual(0.92) -- 0.89 to 0.94 in the recording
 				expect(roof).toBeGreaterThan(horizon) -- the road ahead shows over the roof
 			end
@@ -127,7 +113,7 @@ return function(t)
 			end
 			table.insert(rows, def.id .. " " .. table.concat(cells, "/"))
 		end
-		print("[measure] share at 0/55/150/188 mph: " .. table.concat(rows, ", "))
+		print("[measure] share at 0/34/65/150/280 mph: " .. table.concat(rows, ", "))
 	end)
 
 	t.it("CameraController flies the configured framing parked and at 55 mph", function()

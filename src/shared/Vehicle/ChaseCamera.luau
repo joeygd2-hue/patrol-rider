@@ -120,12 +120,12 @@ function ChaseCamera.groundBehind(framing: Framing, y: number): number
 end
 
 -- Car width as a share of the view width at `aspect` (width / height;
--- default the owner recording's). Pure.
+-- default 16:9). Pure.
 function ChaseCamera.viewShare(body: Body, framing: Framing, aspect: number?): number
 	local y = body.height * CAMERA.shareHeight
 	local p = framing.pitch
 	local depth = (framing.distance - body.length / 2) * math.cos(p) + (framing.height - y) * math.sin(p)
-	local halfWidth = (aspect or CAMERA.referenceAspect) * math.tan(math.rad(framing.fov) / 2)
+	local halfWidth = (aspect or 16 / 9) * math.tan(math.rad(framing.fov) / 2)
 	return body.width / (2 * depth * halfWidth)
 end
 
