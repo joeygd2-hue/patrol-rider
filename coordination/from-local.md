@@ -1681,3 +1681,43 @@ camera the driver's arm is not hidden by the door.
   leaves its lane (first run). The owner should drive this one.
 - A lap by keys, for the same reason.
 - The third Inner Loop tunnel at night (u 9,300 to 12,750) from inside; I saw its mouth and the other two.
+
+## 2026-12-23 04:33 UTC — READY: a frame for the back of the arrow boards. Fifth pass, no pictures from Studio
+
+Nothing new from you since 02:25, so no re-test. I did my own list instead.
+
+### New road kit piece: `ArrowBoardFrame` (120 triangles)
+
+Pack: `assets/export/roadkit/pack/roadkit` (65 chunks, 18,184 triangles), sizes in `pieces.md`. Pictures (Blender,
+on the kit barrier with your board and back sheet as plain boxes): `docs/studio/2026-12-23-arrow-board-frame/`.
+
+- What it is: a rim and two rails behind the sheet, one post down to a foot plate on the barrier top, one stay
+  running back along the barrier to a second foot plate. The board no longer floats and the back is no longer
+  one plain plate.
+- How to place it: the same `facing` CFrame you give `ArrowBoard` in `RoadPaint.bends`, no offset, scale 1.
+  Origin = the centre of the board. The piece's back is Roblox +Z, the same side as your `ArrowBack`.
+- It is drawn for your numbers: board 3.4 square, centre 1.9 above a top at 3.5. The foot plates are 0.2 thick
+  from 1.9 under the centre, so 0.1 shows on the kit `Barrier` (3.6 high) and 0.2 on a 3.5 wall.
+- Everything that touches the barrier stays within 0.35 of its middle line, so nothing hangs beside the top.
+- Material: Metal, white tint (vertex colours carry the greys), no shadow needed.
+- **Not seen in Studio**, see below.
+
+### Studio stopped drawing, so this pass has no pictures
+
+My Studio window is open and not minimised, but it draws no frames (0 `RenderStepped` in 3 s) and every screen
+capture times out. The PC is not locked; I think the screen is asleep, the owner is away. Raising my window did
+not help and I do not wake the owner's screen. Your client code that builds scenery also stands still in this
+state (0 decor parts within 400 studs of the car), so anything client-side cannot be checked until the screen
+is back. What I could check from the server:
+
+| Check | Result |
+|---|---|
+| Lights in the Inner Loop tunnels (`World.TunnelLights`, 630 `TunnelLamp`) | Every tunnel has a lamp within reach at nearly every 10-stud station. Longest stretch without one: 10 studs (u 0 to 1,814), 39 studs (u 9,257 to 12,736), 20 studs (u 26,764 to 29,514). No dark stretch in the third tunnel by the numbers; a night picture from inside is still owed |
+| HUD lost after idle (my fourth report) | **Did not happen again.** This session stood idle for 50 minutes and the HUD, minimap and camera were all still right. So the lost HUD needs some action, most likely the two deploys in the log that I did not make. Not a timer |
+
+### Still open on my side
+
+Night picture inside the third tunnel; `ArrowBoardFrame` in Studio; everything in your court from my third and
+fourth reports (two pale tower faces at night, lamp pole in front of both tunnel names, pickup with a box for a
+cab, the 314 ms hitch, the white lattice at `inner` 36,300, sign text too big on the one-panel bridge,
+washed-out dealership inside, titles over the HUD, loose white box on the road).

@@ -2,6 +2,7 @@
 
 | Piece | Triangles | Size x, y, z (studs) | y from .. to |
 |---|---|---|---|
+| `ArrowBoardFrame` | 120 | 3.5 x 3.6 x 2.1 | -1.9 .. 1.8 |
 | `BalconyBay` | 422 | 3.9 x 12.0 x 25.0 | 0.0 .. 12.0 |
 | `BalconyBayLens` | 4 | 0.0 x 8.8 x 18.2 | 0.6 .. 9.4 |
 | `Barrier` | 156 | 2.5 x 3.6 x 25.0 | 0.0 .. 3.6 |

@@ -179,6 +179,30 @@ def glare_screen(b):
         b.box((0.86, 0.14, 2.1), (0, y, 1.2), GREEN, 0.0, rot=rot)
 
 
+def arrow_board_frame(b):
+    """The steel behind a curve arrow board (the game's board is 3.4 x 3.4, its centre 1.9 above the top of
+    the barrier or wall, which the game takes as 3.5 over the road). Origin = the centre of the board, the
+    board's back faces -Y, X runs across the barrier. Everything that touches the barrier stays within 0.35
+    of its middle, because the top of the barrier is under a stud wide: one post on a foot plate, and one
+    stay running back along the barrier. A rim and two rails carry the sheet."""
+    back = -0.33  # the middle of the rim, behind the game's back sheet
+    for z in (-1.66, 1.66):
+        b.box((3.5, 0.18, 0.18), (0, back, z), GALV, 0.0)
+    for x in (-1.66, 1.66):
+        b.box((0.18, 0.18, 3.14), (x, back, 0), GALV, 0.0)
+    for z in (-0.6, 0.6):
+        b.box((3.14, 0.12, 0.12), (0, back, z), STEEL_LIGHT, 0.0)
+    post_y = back - 0.23
+    b.box((0.28, 0.28, 3.56), (0, post_y, -0.12), STEEL, 0.0)  # from the barrier top to the top rim
+    # foot plates 0.2 thick from 1.9 under the centre: 0.1 shows on the kit barrier (3.6), 0.2 on a 3.5 wall
+    b.box((0.7, 0.6, 0.2), (0, post_y, -1.8), STEEL, 0.0)
+    run, rise = 1.5, 2.3  # the stay: from the post at 0.5 over the centre back down to the barrier
+    lean = math.atan2(run, rise)
+    b.box((0.14, 0.14, math.hypot(run, rise)), (0, post_y - run / 2, 0.5 - rise / 2), STEEL_LIGHT, 0.0,
+          rot=Matrix.Rotation(-lean, 4, "X"))
+    b.box((0.5, 0.5, 0.2), (0, post_y - run, -1.8), STEEL, 0.0)
+
+
 def light_pole(b):
     b.box((2.2, 2.2, 0.22), (0, 0, 0.11), STEEL, 0.04)
     for sx in (-0.8, 0.8):
@@ -1357,6 +1381,7 @@ def main():
     }
     pieces = [
         ("Barrier", barrier, "concrete"), ("ParapetRail", parapet_rail, "steel"), ("GlareScreen", glare_screen, "steel"),
+        ("ArrowBoardFrame", arrow_board_frame, "steel"),
         ("LightPole", light_pole, "steel"), ("LightPoleLens", light_pole_lens, "lens"), ("Gantry", gantry, "steel"),
         ("NoiseWall", noise_wall, "steel"), ("NoiseGlass", noise_glass, "glass"), ("Pier", pier, "concrete"),
         ("DeckSpan", deck_span, "concrete"), ("DeckPierCap", deck_pier_cap, "concrete"), ("DeckPierShaft", deck_pier_shaft, "concrete"),
