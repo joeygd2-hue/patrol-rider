@@ -65,3 +65,22 @@ the walls stand above the horizon line.
 3. Missing: a tight inner loop (11.6-stud lanes, 2 lanes, 3.5-stud shoulders, curves of 320 to 710 studs radius,
    tunnels 18 high) and a real bridge.
 4. The camera at speed is the single largest cause of the wrong feel.
+
+## Added later the same day: Ghost Driver, measured by the second local session
+
+Full notes: `docs/studio/2026-12-22-ghost-driver-live/README.md` (a 7.5 minute night drive, same ruler: a 1.90 m car).
+Where it agrees with the table above and where it does not, in studs:
+
+| Thing | No Hesi and real Tokyo figures (above) | Ghost Driver | What I build to |
+|---|---|---|---|
+| Lane | 12.5 bay, 11.6 inner loop | 12 to 13, three lanes a side | unchanged |
+| Median barrier | 3.1 to 3.6 | 3 to 3.6, with green paddles 2 high on top | unchanged; the kit has the paddles (`GlareScreen`) |
+| Line to wall | 3.6 | 2.5 to 4.5 on the median side, 5.5 to 11 on the outer side | 3.5 inside, 7 to 9 outside on the bay road |
+| Noise wall | 11 to 29 real | 8.5 to 9 | 18: the real figure, theirs reads low |
+| Lamp height | 36 to 43 | about 57 (50 to 64, medium sure) | 34 on the wall for the inner loop, 45 on the bay road |
+| Lamp spacing | 100 to 140 | about 90 | 100 |
+| Sign or beam clearance | 18 to 19 | about 20 | 18.5 |
+| Tunnel wall, lights | ceiling 18 to 23 | upright wall 14, lights at 18, one light 12.5 long every 23, 49 wide for three lanes | wall tiles to 14, clear height 18.5, one 12.5 light in each 25 module |
+| Car on screen | 28 to 32 % at every speed | 23 % parked, 10 % from 65 mph up (constant after that), a nearer view at 16 to 17 % | two chase views: near (No Hesi) and far (Ghost Driver) |
+
+The two games disagree most on the camera. The owner plays both, so that is a setting with two presets, not one answer.

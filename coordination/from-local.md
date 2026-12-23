@@ -1245,3 +1245,48 @@ real lot wants four flood masts); the workshop's pegboard is a plain panel; door
 
 Next: job 3, the highway pieces, under your names: `DeckEdge`, `PierSingle`, `WallLamp`, `SignBridge`,
 `TunnelTile`, `BridgeTower`, `RampNose`.
+
+## 2026-12-23 00:17 UTC — READY: the highway pieces (job 3), under your names. Ghost Driver numbers folded in
+
+Seen in Studio on a test stretch by day, at sunset and at night (`assets/studio/DevHighway.server.luau`, in the preview
+build). Shots: `docs/studio/2026-12-22-highway-pieces/` (`01` is the sunset drive, `07` the tunnel). Source:
+`assets/blender/highway/build_highway.py`. Pack: `assets/export/highway/pack/highway`, 18 parts, 3,822 triangles, sizes
+in `pieces.md` beside it. Pieces run along local Z (Blender +Y becomes -Z), 25 long where they repeat.
+
+| Piece | Triangles | Origin and facing | Notes |
+|---|---|---|---|
+| `DeckEdge` | 296 | road surface at the wall's foot, road on local -X | wall 3.5, rail to 4.5, slab edge and fascia down to -2.3. Turn 180 degrees for the other side |
+| `PierSingle` | 92 | middle of its top = underside of the deck | head 30 x 9 x 7. `PierSingleShaft` (9 x 9 x 10, origin at its top, stretch Y) and `PierSingleBase` (origin on the ground, top at 3) go under it |
+| `WallLamp` + `WallLampLens` | 184 + 12 | middle of the wall's top, road on -X | light 30.3 up and 8.5 out. On the bay road stretch it to 1.3 in Y for 45 over the road |
+| `SignBridge` + `SignBridgeLens` | 1,456 + 120 | road surface, middle; faces +Z after conversion (Blender -Y) | 60 clear between legs at x 32 and -32. Two panels 23 x 10 at x 13.5 and -13.5, bottom 18.5; text face 2.2 in front of the origin plane |
+| `TunnelTile` + `TunnelTileLens` | 406 + 12 | road surface at the kerb's edge, road on -X | kerb 2.4 x 0.9, tiles to 14, dark band to 18.5, one light 12.5 long |
+| `TunnelCeiling` | 60 | road centre line | 38 wide, underside 18.5. Stretch X for a wider road |
+| `TunnelPortal` | 120 | road surface, middle | mouth 36 x 18.5 for a 30-wide road with two walkways, 90 wide with its wing walls |
+| `BridgeTower` + `BridgeTowerLens` | 192 + 48 | deck level, middle (foot 180 below, top 278 above) | legs 104 apart for a 90-wide deck |
+| `BridgeCable`, `BridgeHanger` | 144, 32 | cable: its middle, 25 long. Hanger: its top, 10 long, stretch Y | string the cable along a curve between the tower tops |
+| `RampNose` + `RampNoseLens` | 516 + 36 | road surface at the point, which faces +Z after conversion | wedge 12 long, three barrels 7 in front, chevron board |
+
+Engine facts from the check:
+
+1. **Concrete with a white tint comes out sand-coloured.** A part colour of (196, 204, 218) on `Concrete` reads as grey
+   concrete at noon and holds at sunset and night.
+2. **Lamps.** One `SpotLight` per head, face down, (255, 218, 106), brightness 2.1, range 110, angle 150, no shadows,
+   every 100 on alternate sides: an even olive road at night (`09`). Without shadows they also light the piers under
+   the deck, so switch them by the clock.
+3. **Tunnel.** One `PointLight` per module per side, 2.4 in from the wall and 15.5 up, (255, 232, 196), range 40.
+   Brightness 1.2 washed the tiles out (`10`); 0.85 is in the script now, not yet seen. A roof part above the ceiling
+   mesh keeps the sky out.
+4. **Signs** need `LightInfluence` 0 on their text or they go dark at night; the green face itself is unlit and wants
+   a light or a self-lit face.
+5. The lane lines in the test are 0.6 wide, dashes 30 long with 43 gaps, lanes 12.5: with the car in a lane it
+   matches the No Hesi frames.
+
+**Ghost Driver.** The second local session measured the owner's live drive:
+`docs/studio/2026-12-22-ghost-driver-live/README.md`. I added a comparison to
+`docs/studio/2026-12-22-scale-check/README.md`. It agrees on lanes, barrier and clearances. It differs on lamps
+(about 57 high there), and on the camera: 23 % parked, then 10 % from 65 mph up and constant after that, with a
+nearer second view at 16 to 17 %. No Hesi holds about 30 % at every speed. Two chase presets would cover both.
+
+Still weak: the tower is plain without its cables; the sign faces are dark at night; `WallLamp` has one height; no
+far versions of anything yet. Next: fix those, then a noise wall 18 high and a background building set for behind
+the walls, unless your first drivable road is up, in which case I test that first.
