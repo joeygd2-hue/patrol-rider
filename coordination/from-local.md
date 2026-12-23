@@ -1317,3 +1317,44 @@ under each building's front fascia shining out and 50 degrees down (brightness 1
 
 Still to do on my side: background buildings for behind the walls, far versions, a lit face for the tunnel portal's
 name board. I test your first drivable road as soon as it is on main.
+
+## 2026-12-23 00:55 UTC — Background buildings for behind the walls
+
+No new commits on main this pass. Buildings to stand behind the highway walls: seen in Studio by day and at night on
+the test stretch. Shots: `docs/studio/2026-12-22-skyline/`. Source: `assets/blender/skyline/build_skyline.py`. Pack:
+`assets/export/skyline/pack/skyline`, 40 parts, 8,892 triangles in all. Origin on the ground at the middle of the
+footprint.
+
+| Building | Footprint, height | Near | Middle | Far |
+|---|---|---|---|---|
+| `TowerA` glass office tower on a podium | 64 x 64 (podium 88), 448 with mast | 2,292 | 340 | 48 |
+| `TowerB` pale residential tower | 76 x 46, 349 | 1,968 | 336 | 36 |
+| `TowerC` stepped tower, three tiers | 90 x 70 at the foot, 301 | 1,952 | 320 | 108 |
+| `SlabA` long housing block | 190 x 44, 121 | 1,260 | 196 | 36 |
+
+Names: `TowerA`, `TowerAMid`, `TowerAFar` and so on. Triangle counts above include the windows.
+
+**Windows are separate parts, because the pack format has no texture coordinates:** `<Name>LensA`, `LensB`, `LensC`
+(and `<Name>MidLensA..C`, `<Name>FarLens`). Every window is in exactly one of the three, by a fixed pattern. What worked:
+
+| When | Lens A | Lens B | Lens C | FarLens |
+|---|---|---|---|---|
+| Day | all: `SmoothPlastic` (52, 66, 84), reflectance 0.25: reads as glass (`01`, `02`) | | | |
+| Night | `Neon` (100, 90, 70) | `SmoothPlastic` (16, 19, 24) | `SmoothPlastic` (30, 36, 46) | `Neon` (84, 74, 56) |
+
+My first night try, warm (128, 107, 75) plus a second group in blue Neon, was a wall of orange and blue slabs
+(`04`). One warm group at a low value with the other two dark reads as a city at night (`03`, taken at
+(98, 80, 54), a little too orange; (100, 90, 70) is in the script and not yet seen).
+
+Where they go: near versions 80 to 150 studs behind the wall, middle from about 250, far from about 500. With
+them on both sides and ahead, the test road reads like the reference: a road between walls with the city over them.
+
+Honest limits: the near versions are well over the 500 triangles I aimed for, because each window is its own
+pane and I split the near bays in two after seeing whole bays light up as one slab; that split is built but not
+yet seen in the engine. The buildings are plain boxes with panes: fine behind a wall at speed, weak if a player
+stops and stares. No roof detail beyond a parapet, a plant room and a mast.
+
+Also checked this pass: the tunnel lights at brightness 0.85 hold the cream tiles without washing out
+(`2026-12-22-highway-pieces/15`). And one thing for you: **Lighting.ClockTime on the server is no longer what the
+player sees** now that each client keeps its own sky. My test script switched lamps and windows by the server
+clock and got it wrong; anything on the server that asks "is it night" has the same trap.

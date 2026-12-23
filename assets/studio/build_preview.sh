@@ -17,6 +17,9 @@ fi
 # the highway pieces
 mkdir -p "$OUT/highway"
 "$BLENDER" -b assets/blender/highway/highway.blend -P assets/blender/preview_export.py -- highway "$OUT/highway" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
+# the background buildings
+mkdir -p "$OUT/skyline"
+"$BLENDER" -b assets/blender/skyline/skyline.blend -P assets/blender/preview_export.py -- skyline "$OUT/skyline" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true
 # the two buildings of the new spawn lot
 mkdir -p "$OUT/spawn"
 "$BLENDER" -b assets/blender/spawn/spawn.blend -P assets/blender/preview_export.py -- spawn "$OUT/spawn" props 2>&1 | grep -E "PREVIEW|Error|Traceback" || true

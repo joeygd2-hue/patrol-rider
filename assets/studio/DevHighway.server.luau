@@ -319,13 +319,105 @@ do
 	end
 end
 
--- road lamps burn from dusk to dawn only (by day they lit the piers under the deck yellow)
+--------------------------------------------------------------------------
+-- background buildings: near ones just behind the walls, middle and far ones for the horizon
+--------------------------------------------------------------------------
+local windowParts = { A = {}, B = {}, C = {}, Far = {} }
+do
+	local skyline = props:WaitForChild("skyline", 30)
+	local function piece(name, cf)
+		local src = skyline and skyline:FindFirstChild(name)
+		if not src then
+			return nil
+		end
+		local p = src:Clone()
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = cf * CFrame.new(src:GetAttribute("Centre") or Vector3.zero)
+		p.Parent = root
+		count += 1
+		return p
+	end
+	local function building(name, level, x, z, turn)
+		local cf = at(x, 0, z) * CFrame.Angles(0, turn or 0, 0)
+		local full = name .. (if level == "near" then "" else if level == "mid" then "Mid" else "Far")
+		piece(full, cf)
+		if level == "far" then
+			local w = piece(name .. "FarLens", cf)
+			if w then
+				w.CastShadow = false
+				table.insert(windowParts.Far, w)
+			end
+		else
+			for _, letter in { "A", "B", "C" } do
+				local w = piece(full .. "Lens" .. letter, cf)
+				if w then
+					w.CastShadow = false
+					table.insert(windowParts[letter], w)
+				end
+			end
+		end
+	end
+	local Q = math.pi / 2
+	-- right of the road, close behind the wall
+	building("TowerB", "near", 125, -80)
+	building("SlabA", "near", 110, -240, Q)
+	building("TowerC", "near", 135, -410)
+	building("TowerA", "near", 130, -545)
+	-- left of the road beyond the tunnel stub: near, then middle, then far
+	building("TowerA", "near", -130, -430)
+	building("SlabA", "near", -115, -575, Q)
+	building("TowerC", "mid", -300, -480)
+	building("TowerB", "mid", -330, -640, Q)
+	building("TowerA", "mid", -430, -390)
+	building("TowerA", "far", -660, -500)
+	building("TowerC", "far", -720, -660)
+	building("TowerB", "far", -620, -360)
+	building("SlabA", "far", -560, -610, Q)
+	-- ahead of the driver, past the end of the test road
+	building("TowerA", "mid", 70, -900)
+	building("TowerB", "mid", -95, -1010, Q)
+	building("TowerC", "mid", 190, -1040)
+	building("TowerC", "far", 150, -1260)
+	building("TowerA", "far", -210, -1330)
+	building("TowerB", "far", -20, -1420)
+end
+
+-- by the clock: road lamps and sign lights burn from dusk to dawn (by day they lit the piers under the
+-- deck yellow); windows are dark glass by day and about a third of them burn at night
 task.spawn(function()
 	local Lighting = game:GetService("Lighting")
+	local shown: boolean? = nil
+	local DAY_GLASS = Color3.fromRGB(52, 66, 84)
+	local looks = { -- night look of each window group: material and colour (Neon at half value does not bloom)
+		-- seen in Studio: (128, 107, 75) warm with a blue Neon second group was loud, a wall of orange and
+		-- blue slabs. One warm group at a lower value, the other two dark, reads as a city at night.
+		A = { Enum.Material.Neon, Color3.fromRGB(100, 90, 70) },
+		B = { Enum.Material.SmoothPlastic, Color3.fromRGB(16, 19, 24) },
+		C = { Enum.Material.SmoothPlastic, Color3.fromRGB(30, 36, 46) },
+		Far = { Enum.Material.Neon, Color3.fromRGB(84, 74, 56) },
+	}
 	while root.Parent do
-		local on = Lighting.ClockTime >= 18.4 or Lighting.ClockTime < 6.4
-		for _, l in lampLights do
-			l.Enabled = on
+		-- the game keeps the shown clock on each client now, so the server's ClockTime is not what the
+		-- player sees; a pinned DebugClock (how I test) wins
+		local pin = workspace:GetAttribute("DebugClock")
+		local clock = if type(pin) == "number" then pin else Lighting.ClockTime
+		local on = clock >= 18.4 or clock < 6.4
+		if on ~= shown then
+			shown = on
+			for _, l in lampLights do
+				l.Enabled = on
+			end
+			for group, parts in windowParts do
+				for _, w in parts do
+					w.Material = if on then looks[group][1] else Enum.Material.SmoothPlastic
+					w.Color = if on then looks[group][2] else DAY_GLASS
+					w.Reflectance = if on then 0 else 0.25
+				end
+			end
 		end
 		task.wait(2)
 	end
