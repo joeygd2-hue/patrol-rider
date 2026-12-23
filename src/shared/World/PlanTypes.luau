@@ -1,6 +1,6 @@
 --!strict
 --[[
-	PlanTypes — the data contract between the city generator (CityPlan), the
+	PlanTypes — the data contract between the road map (World/Map/MapPlan), the
 	geometry builder (WorldBuilder), the lane graph (RoadGraph), traffic AI,
 	dispatch and the minimap. Types only.
 

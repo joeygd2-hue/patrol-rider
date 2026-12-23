@@ -73,9 +73,12 @@ return function(t)
 		expect(Settings.getFocused()).toBe("speedUnit")
 	end)
 
-	t.it("credits every recording whose licence asks for it, below the last setting", function()
+	t.it("credits the map data and every recording whose licence asks for it, below the last setting", function()
 		local ui, Settings, gui = setup()
-		local label = ui.find(gui, "SoundCredits")
+		local label = ui.find(gui, "Credits")
+		for _, words in { "© OpenStreetMap contributors", "ODbL", "openstreetmap.org/copyright" } do
+			expect(string.find(label.Text, words, 1, true) ~= nil).toBe(true)
+		end
 		local credits = ui.module("Config/AudioCredits")
 		expect(#credits >= 1).toBe(true)
 		for _, credit in credits do

@@ -150,28 +150,6 @@ function Facades.overlayFar(rows: number, style: WorldConfig.FacadeStyle, maxLin
 	return rects
 end
 
--- Share of the face's cells left lit by an overlay (1 - dark cells / all
--- cells), for specs and tuning. Pure.
-function Facades.litShare(cols: number, rows: number, rects: { Rect }): number
-	local covered: { [number]: boolean } = {}
-	local dark = 0
-	for _, rect in rects do
-		if rect.dark then
-			local c0 = math.floor(rect.x * cols + 0.5)
-			local r0 = math.floor(rect.y * rows + 0.5)
-			for c = c0, c0 + math.floor(rect.w * cols + 0.5) - 1 do
-				for r = r0, r0 + math.floor(rect.h * rows + 0.5) - 1 do
-					if not covered[r * cols + c] then
-						covered[r * cols + c] = true
-						dark += 1
-					end
-				end
-			end
-		end
-	end
-	return 1 - dark / math.max(cols * rows, 1)
-end
-
 -- Builds a glass panel on faces of a box (centre `base` at ground level,
 -- footprint x by z) between heights y0 and y1: one per face, rows = whole
 -- floors from y0, cols = bays across. Returns the panels. Does not yield.

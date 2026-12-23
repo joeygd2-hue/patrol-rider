@@ -54,7 +54,7 @@ local DressingConfig = {}
 --   "frame drops when entering downtown"            -> lower radius.medium
 --   "billboards appear late at highway speed"       -> raise radius.large
 DressingConfig.cellSize = 256
---   "towers beside the Beltway appear late"          -> raise radius.skyline
+--   "towers beside the road appear late"          -> raise radius.skyline
 DressingConfig.radius = { small = 280, medium = 560, large = 1150, skyline = 2400 }
 DressingConfig.lowRadius = { small = 160, medium = 320, large = 700, skyline = 1150 }
 DressingConfig.hysteresis = 140 -- extra distance before a built cell is released
@@ -84,7 +84,7 @@ DressingConfig.animHz = 30 -- animation updates per second (cost: one PivotTo pe
 --   "spec fails: too many instances near X" -> lower kits.chance / parked.occupancy
 DressingConfig.budget = {
 	cellInstances = 800, -- small + medium + large items around any camera on a road
-	skylineInstances = 1100, -- buildings and raised roads beside the Beltway in range
+	skylineInstances = 1100, -- buildings beside the road in range
 	lowSkylineInstances = 700,
 	landmarkInstances = 320, -- far + near pieces of every landmark in range
 	lights = 16, -- lights alive at once (the pool size; nearest carriers win)
@@ -129,7 +129,7 @@ local looks: { [string]: Look } = {
 	Black = { color = Color3.fromRGB(22, 22, 25), material = Enum.Material.SmoothPlastic },
 	Rubber = { color = Color3.fromRGB(28, 28, 30), material = Enum.Material.Rubber },
 	Seats = { color = Color3.fromRGB(54, 66, 96), material = Enum.Material.SmoothPlastic },
-	-- buildings and raised roads beside the Beltway (CorridorKit; `tint` varies the wall)
+	-- buildings beside the road (CorridorKit; `tint` varies the wall)
 	--   "raised roads look black from below" -> lighten DeckConcrete
 	--   "car parks glow too hard"            -> darken SodiumDim's glow
 	DeckConcrete = { color = Color3.fromRGB(158, 154, 144), material = Enum.Material.Concrete },
@@ -248,7 +248,7 @@ local looks: { [string]: Look } = {
 		glow = Color3.fromRGB(255, 140, 40),
 		transparency = 0.15,
 	},
-	-- motor pool yard: mast lenses and the tubes in the car park
+	-- start lot: mast lenses
 	YardLens = {
 		color = Color3.fromRGB(120, 120, 116),
 		material = Enum.Material.SmoothPlastic,

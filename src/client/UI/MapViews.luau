@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MapViews — the full-screen city map (MapUiController fills it):
+	MapViews — the full-screen road map (MapUiController fills it):
 
 		backdrop    near-opaque night scrim over the whole screen
 		header      MERIDIAN, the
@@ -19,6 +19,7 @@ local Components = require(script.Parent.Components)
 local Glyphs = require(script.Parent.Glyphs)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
+local MapCredits = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.MapCredits)
 
 local make = Components.make
 local Color = Theme.Color
@@ -151,6 +152,21 @@ function MapViews.build(root: Instance, width: number, height: number, bounds: {
 		Parent = area,
 	})
 	canvas:SetAttribute("Scale", scale)
+	-- (the licence of the road data asks for this line beside the map)
+	Components.label({
+		Name = "MapCredit",
+		Text = MapCredits.line,
+		FontFace = Theme.Font.Body,
+		TextSize = Theme.TextSize.Small,
+		TextColor3 = Color.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AutoLocalize = false,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -10, 1, -6),
+		Size = UDim2.fromOffset(360, 18),
+		ZIndex = 6,
+		Parent = area,
+	})
 	local districts =
 		make("Frame", { Name = "Districts", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = canvas })
 	local roads = make(

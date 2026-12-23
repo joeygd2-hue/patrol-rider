@@ -1,6 +1,6 @@
 --!strict
 --[[
-	YardController — the live parts of the motor pool yard: the leaderboards on
+	YardController — the live parts of the start lot: the leaderboards on
 	the islands (UI/YardBoards) and the glowing areas that start a mode, or open
 	the car list in front of the showroom, when the player stops their car in
 	one (Config/YardConfig boards and zones).

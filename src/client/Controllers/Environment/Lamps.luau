@@ -84,7 +84,7 @@ local night = false
 
 local function applyLampLook(lamp: Lamp)
 	if lamp.head.Transparency >= 1 then
-		return -- the light alone (motor pool yard): its lamp is a modelled piece
+		return -- the light alone (start lot): its lamp is a modelled piece
 	end
 	local look = LIGHTS.kinds[lamp.kind] or LIGHTS.kinds.sodium
 	lamp.head.Material = if night then Enum.Material.Neon else Enum.Material.SmoothPlastic

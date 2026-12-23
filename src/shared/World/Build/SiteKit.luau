@@ -1,8 +1,7 @@
 --!strict
 --[[
-	SiteKit — small helpers for the hand-laid sites (headquarters, the motor
-	pool yard and its garage): a named part, a part that glows at night, an
-	attachment slot for client dressing, and the garage terminal.
+	SiteKit — small helpers for the start lot: a named part, an attachment slot
+	for client dressing, the garage terminal and its reverb zone.
 ]]
 
 local Kit = require(script.Parent.Kit)
@@ -11,8 +10,6 @@ local AudioMix = require(script.Parent.Parent.Parent.Config.AudioMix)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
-
-local LOOKS = WorldConfig.NightLooks
 
 local SiteKit = {}
 
@@ -49,14 +46,6 @@ function SiteKit.put(
 		className = o.className,
 		name = name,
 	})
-	return p
-end
-
--- Painted (day) / Neon (night) part through the CatsEye night-look hook.
-function SiteKit.nightNeon(kit: Kit, name: string, cframe: CFrame, size: Vector3, look: string): BasePart
-	local p = SiteKit.put(kit, name, cframe, size, LOOKS[look].day, Enum.Material.SmoothPlastic, { shadow = false })
-	p:SetAttribute("CatsEye", look)
-	p:AddTag(WorldConfig.Tags.CatsEye)
 	return p
 end
 
@@ -116,7 +105,7 @@ function SiteKit.terminal(kit: Kit, at: CFrame)
 	)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "GaragePrompt"
-	prompt.ActionText = "Open Motor Pool"
+	prompt.ActionText = "Open Garage"
 	prompt.ObjectText = "Garage Terminal"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 12

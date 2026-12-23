@@ -34,7 +34,7 @@ AudioMix.WORLD_BUSES = { engine = true, effects = true, siren = true } :: { [str
 --   siren    own siren (2D) and other cars' sirens (3D). "Own siren masks
 --            the engine" -> lower.
 --   radio    dispatcher voice and radio cues. "Voice hard to follow" -> raise.
---   ambient  city, rain, headquarters beds. "Hub too empty" -> raise.
+--   ambient  road, rain, start lot beds. "Hub too empty" -> raise.
 --   music    menu / loading music. "Music too loud in the menu" -> lower.
 --   ui       clicks and cues. "Clicks too sharp" -> lower.
 AudioMix.LEVEL_DB = {

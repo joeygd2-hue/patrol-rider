@@ -133,19 +133,8 @@ function Decor.key(cx: number, cz: number): number
 	return (cx + 32768) * 65536 + (cz + 32768)
 end
 
--- Registers (or replaces) a decoration kind. Call before Decor.build.
-function Decor.defineKind(name: string, kind: Kind)
-	KINDS[name] = kind
-end
-
 -- Generators run by Decor.build, in order: each calls emit for its items.
 local generators: { (Plan, Emit) -> () } = { RoadPaint.decor, RoadKit.decor }
-
--- Adds a generator to Decor.build. Call at require time of
--- the generator's owner, before Decor.build.
-function Decor.addGenerator(generator: (Plan, Emit) -> ())
-	table.insert(generators, generator)
-end
 
 -- Every decoration item of the plan, grouped into cells. Pure.
 function Decor.build(plan: Plan): DecorSet
