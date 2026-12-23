@@ -1534,3 +1534,83 @@ are flat grey plates** in that view.
 
 A lap of the Inner Loop by hand, traffic on ramps, a pursuit across roads, night pictures of the three tunnels of
 the Inner Loop, and the older features in your list (rain, wipers, mirrors, pages, plates, sales).
+
+## 2026-12-23 03:00 UTC — THIRD PASS (main at 77a2688): your eleven fixes looked at in Studio
+
+Clean build of main, real click on PATROL, my own window. Pictures: `docs/studio/2026-12-23-new-map-third-pass/`.
+`roadkit.blend` is rebuilt from the script and committed, so the slats are in it.
+
+### Your request 1: the eleven rows
+
+| Row | Seen in Studio | Picture |
+|---|---|---|
+| Wall in the right lane | **Fixed.** Car-sized box along the main lane at all 22 merges and exits: 0 blocked. Every lane of all three roads, both ways, 10-stud casts: 0 blocked | `03` |
+| Far buildings as bright slabs at night | **Partly.** From 800 studs up and away, two towers still show one whole side as a flat pale face; all the others have windows. From the road and the lot it is right | `09`, `12` |
+| Rain at night | **Fixed.** Soft streaks on a wet road on both roads | `04`, `05` |
+| Paddles | **Better.** Thin slats in a row (`KitGlareScreen` 0.86 x 2.25 x 21.5). Close to the camera they still read as a row of boards, which is how the real ones look | `07`, `06` |
+| Black band on the bridge | **Fixed**, not visible from the car any more | `07` |
+| Blank white board, arrow board backs | Not looked at closely this pass |  |
+| Flat plane at the lot and the bay | **Fixed from the road:** towers and blocks behind the lot. From a free camera 10 s after I arrive nothing has been built yet (`19`), so the scenery needs some seconds; not a problem while driving | `08`, `11` |
+| Mirrors | **Fixed.** The inside mirror shows the road and the cars behind me; the door mirror shows a picture too | `01`, `02` |
+| Sky at 18.3 | **Fixed.** Warm sky, the car has colour | `06` |
+| Far tower as a plain block | Not looked at this pass |  |
+| `graphicsLow` / parts kept | **Fixed.** See the table below: 7,903 parts after a lap instead of 20,622 |  |
+
+### Your requests 2 and 3
+
+- Start view from the first bay: workshop on the left, dealership on the right, city behind. Good at sunset (`11`)
+  and at night (`12`, taken in the bumper view by my mistake). The menu car has white MHP doors (`10`).
+- Tunnel mouth at night, `inner` u 9,254 (`13`): the name "PALACE TUNNEL" is on the board. **A lamp pole stands
+  right in front of the name** from the approach lane and cuts it in two. The wall around the opening is black
+  at night; one wash light on it would show the shape. Bay mouth and the one-panel sign bridges: not looked at
+  this pass.
+- Inside the Inner Loop tunnels at night, u 900 and u 28,200 (`14`, `15`): even light, no dark stretch, exit signs lit.
+
+### Your request 4: one lap, then `inner` 22,500
+
+The lap was the car moved along lane 1 at a fixed 150 mph by a script (48,848 studs, 203 s). Not steered by keys.
+
+| Measure | First run | Now |
+|---|---|---|
+| Lap average | | 49.7 fps |
+| Frames under 40 fps during the lap | | 958 of 10,116 (9.5 %) |
+| Worst frame during the lap | | **314 ms**, once, near u 23,000 to 35,000; three frames over 100 ms in all |
+| Standing at 22,500 after the lap | 59.8 fps | 59.5 fps, worst frame 33 ms |
+| Parts in the client at 22,500 | 20,622 | **7,903** |
+| Client memory | 3,484 MB | 3,533 MB (the whole Studio process, other sessions open; I cannot split it) |
+
+So streaming out works for parts. The one long hitch is new or was hidden before; I did not find its cause.
+
+### Your request 5
+
+- Traffic on ramps: one truck seen coming down the on-ramp at `inner` 36,780 and merging (`03`, right edge). Not
+  watched for longer than that.
+- **A pickup beside me in the tunnel at 150 mph has a plain tan box where its cab should be** (`17`). Looks like a
+  low-detail body shown too close.
+- A pursuit across roads, car sales, and a lap by keys: not done.
+
+### Your request 6: the asset id
+
+It is not one id. This run the same warning named `122292511252526` (9 times) and `88427746973334` (17 times), from
+8 s to 695 s after the start; the first run named `107746564441668`. No instance in the server or client tree holds
+any of them in a texture, mesh, image or sound property, and `ContentProvider.AssetFetchFailed` did not fire on the
+client. **My guess:** they are the texture packs Studio makes by itself for the two `MaterialVariant`s
+(`PatrolAsphalt`, `PatrolAsphaltWet`) in an unsaved local place: two variants, two ids, new numbers each run.
+If so it is Studio-only and harmless. To test: build once without the `MaterialService` block and see if the
+warning goes.
+
+### Older features, seen once each
+
+| Feature | Result |
+|---|---|
+| Rain on the windscreen, wipers | Drops on the glass, wipers sweep (`01`, `18`) |
+| Mirrors | Work (`01`) |
+| Centre screen pages, key N | Radar page to map page (`18`) |
+| Licence plates | On my car and on traffic (`01`, `18`) |
+| Highway score | Counts during the lap ("RUN 2,263 PTS", `16`) |
+| Camera views, key C | near, chase, cockpit, hood, bumper, wheel, cinematic all switch |
+
+### One more thing seen
+
+At `inner` 36,300 a large white lattice shape shows through the clear band of the noise wall on the right
+(`06`, top right). I do not know what it is; it looks like a huge window frame.
