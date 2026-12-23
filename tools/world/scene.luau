@@ -5,7 +5,10 @@
 
 		tools/check.sh build && lune run tools/world/scene.luau out.csv night x,z x,z ...
 
-	`out.csv.lights` and `out.csv.texts` list the lamps and the words on signs within 300 studs of the spots. The run prints where the bay's ring is.
+	The modelled pieces (road kit, start lot) go into `out.csv.pieces` (name,
+	material, transparency, r, g, b, 3 scales, 12 CFrame numbers) and their
+	triangles into `out.csv.shapes`; `PLAIN=1` in the environment exports the
+	blocks shown without them. `out.csv.lights` and `out.csv.texts` list the lamps and the words on signs within 300 studs of the spots. The run prints where the bay's ring is.
 	Row: shape, material, transparency, r, g, b, sx, sy, sz, 12 CFrame numbers, name.
 ]]
 
@@ -15,7 +18,7 @@ local process = require("@lune/process")
 local Env = require("../../tests/harness/Env")
 require("../../tests/harness/ext/world").install(Env)
 local env = Env.new({ side = "server" })
-local Vector3, CFrame = env.roblox.Vector3, env.roblox.CFrame
+local Vector3, CFrame, Color3 = env.roblox.Vector3, env.roblox.CFrame, env.roblox.Color3
 local function shared(path: string): any
 	return env.require("ReplicatedStorage/Shared/" .. path)
 end
@@ -34,6 +37,7 @@ local Facades = shared("World/Build/Facades")
 local Decor = shared("World/Build/Decor")
 local Dressing = shared("World/Dressing/All")
 local Instancer = shared("World/Dressing/Instancer")
+local Pieces = shared("World/Dressing/Pieces")
 local Environment = shared("World/Environment")
 local plan = shared("World/WorldData").get().plan
 
@@ -243,14 +247,49 @@ if bay then
 	print("bay ring", bay.Position, "nose", bay.LookVector)
 end
 
+-- modelled pieces
+local KIT = process.env.PLAIN ~= "1"
+local RoadKitConfig = shared("Config/RoadKitConfig")
+local pieces: { string } = {}
+local used: { [string]: boolean } = {}
+local function emitPiece(name: string, cf: CFrame, scale: Vector3, color: Color3, material: string)
+	local n = { cf:GetComponents() }
+	for i, v in n do
+		n[i] = string.format("%.5g", v)
+	end
+	local look = RoadKitConfig.looks[name]
+	used[name] = true
+	table.insert(
+		pieces,
+		string.format(
+			"%s,%s,%.2f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%s",
+			name,
+			material,
+			look.transparency or 0,
+			color.R,
+			color.G,
+			color.B,
+			scale.X,
+			scale.Y,
+			scale.Z,
+			table.concat(n, ",")
+		)
+	)
+end
+
 -- paint, rails, cat's eyes
 local set = Decor.build(plan)
+Decor.choose(set, KIT)
 for _, cell in set.cells do
 	for _, item in cell.items do
 		if near(item.cframe.Position, RADIUS) then
 			local kind = Decor.KINDS[item.kind]
 			local color = kind.colors[math.clamp(item.variant, 1, #kind.colors)]
 			local material = kind.material.Name
+			if kind.mesh then
+				emitPiece(kind.mesh, item.cframe, item.size, color, material)
+				continue
+			end
 			if kind.tag == tags.CatsEye and kind.values then
 				local look = WorldConfig.CatsEyes[kind.values[item.variant] or "white"] or WorldConfig.CatsEyes.white
 				material, color = if night then "Neon" else material, if night then look.night else look.day
@@ -264,9 +303,17 @@ local dressed = env.roblox.Instance.new("Folder")
 local instancer = Instancer.new(dressed)
 local dset = Dressing.build(plan)
 local function place(items, radius: number)
-	for _, item in items do
+	for _, item in Pieces.version(items, KIT) do
 		if near(item.cframe.Position, radius) then
-			instancer:build(item, night)
+			local look = item.mesh and RoadKitConfig.looks[item.mesh]
+			if look then
+				local glow = shared("Config/DressingConfig").Looks[item.look]
+				local lit = night and glow and glow.glow
+				local color = if lit then glow.glow elseif glow and glow.glow then glow.color else look.color
+				emitPiece(item.mesh, item.cframe, item.size, color, if lit then "Neon" else look.material.Name)
+			else
+				instancer:build(item, night)
+			end
 		end
 	end
 end
@@ -294,6 +341,29 @@ end
 words(dressed)
 fs.writeFile(out .. ".texts", table.concat(texts, "\n"))
 fs.writeFile(out, table.concat(rows, "\n"))
+fs.writeFile(out .. ".pieces", table.concat(pieces, "\n"))
+-- p name / v x y z r g b / f a b c (1-based)
+local shapes: { string } = {}
+for _, id in RoadKitConfig.packs do
+	local pack = shared("Vehicle/Mesh/PackLibrary").get(id)
+	for name in used do
+		if pack.byName[name] then
+			local mesh = shared("Vehicle/Mesh/MeshPack").read(pack, name)
+			table.insert(shapes, "p " .. name)
+			for i, v in mesh.vertices do
+				local c = if mesh.colors then mesh.colors[i] else Color3.new(1, 1, 1)
+				table.insert(shapes, string.format("v %.4f %.4f %.4f %.3f %.3f %.3f", v.X, v.Y, v.Z, c.R, c.G, c.B))
+			end
+			for i = 1, #mesh.triangles, 3 do
+				table.insert(
+					shapes,
+					string.format("f %d %d %d", mesh.triangles[i], mesh.triangles[i + 1], mesh.triangles[i + 2])
+				)
+			end
+		end
+	end
+end
+fs.writeFile(out .. ".shapes", table.concat(shapes, "\n"))
 print("static", statics, "total", #rows)
 -- highway lane centres for the camera: lane id, x, y, z
 local lanes = {}

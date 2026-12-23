@@ -54,6 +54,23 @@ for (look, shape), items in rows.items():
     tot = np.tile(lens, q); me.polygons.add(len(tot)); me.polygons.foreach_set('loop_start', np.concatenate([[0], np.cumsum(tot)[:-1]])); me.polygons.foreach_set('loop_total', tot); me.polygons.foreach_set('use_smooth', [shape in ('Ball', 'Cylinder')] * len(tot)); me.update(calc_edges=True)
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); col.data.foreach_set('color', np.repeat(np.c_[K ** 2.2, np.ones(q)], k, 0).ravel())
     o = bpy.data.objects.new(look + shape, me); bpy.context.collection.objects.link(o); mats.setdefault(look, None); mats[look] = mats[look] or material(look); me.materials.append(mats[look])
+# --- modelled pieces (<csv>.pieces, <csv>.shapes): baked colours times the piece's own
+import os
+if os.path.exists(a.csv + '.pieces'):
+    shapes = {}
+    for line in open(a.csv + '.shapes'):
+        kind, *v = line.split()
+        if kind == 'p': cur = shapes[v[0]] = ([], [], [])
+        elif kind == 'v': cur[0].append(tuple(map(float, v[:3]))); cur[1].append(tuple(map(float, v[3:])))
+        else: cur[2].append([int(q) - 1 for q in v])
+    for order, line in enumerate(open(a.csv + '.pieces')):
+        r = line.rstrip('\n').split(','); v = np.array(list(map(float, r[2:]))); pos, rot, scale = v[7:10], v[10:19].reshape(3, 3), v[4:7]
+        d = pos - eye; dist = np.linalg.norm(d)
+        if r[0] not in shapes or dist > a.far or (d @ fwd < -120 and dist > 250): continue
+        V, C, F = shapes[r[0]]; V = (np.array(V) * scale) @ rot.T + pos; look = 'Neon' if r[1] == 'Neon' else 'Clear' if v[0] > .3 else r[1] if r[1] in ROUGH else 'Matte'
+        me = bpy.data.meshes.new(r[0]); me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], F); me.update()
+        me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[(np.array(C) * v[1:4]) ** 2.2, np.ones(len(V))].ravel())
+        o = bpy.data.objects.new(r[0], me); bpy.context.collection.objects.link(o); mats[look] = mats.get(look) or material(look); me.materials.append(mats[look])
 # --- light: Roblox's flat outdoor ambient as a sky that only lights, a navy sky the camera sees, the nearest lamps
 w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bg = N['Background']; sky = N.new('ShaderNodeBackground'); path = N.new('ShaderNodeLightPath'); mix = N.new('ShaderNodeMixShader')
 bg.inputs[0].default_value = (.62, .72, .9, 1) if a.day else (*((np.array([165, 140, 80]) / 255) ** 2.2), 1); bg.inputs[1].default_value = 1 if a.day else .62
