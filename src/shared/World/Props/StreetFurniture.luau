@@ -127,7 +127,7 @@ local function signJobs(kit: Kit, plan: Plan, jobs: { Job })
 				material = Enum.Material.Metal,
 				name = "GantryBeam",
 			})
-			-- 25 x 13 panel: white border plate, green face 0.4 inside it, text
+			-- 25 x 13 panel: white border plate, green face inside it, text
 			local panelSize = F.gantryPanel
 			local border = F.gantryBorder
 			local panelCentre = p - right * 6 + Vector3.new(0, height - 2 - panelSize.Y / 2, 0) - direction * 1.2

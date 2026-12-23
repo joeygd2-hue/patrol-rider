@@ -80,7 +80,7 @@ export type Landmark = { id: string, name: string, recipe: string, x: number, z:
 local landmarks: { Landmark } = {
 	{ id = "radio_tower", name = "Meridian Radio Tower", recipe = "tower", x = -5600, z = -9200, yaw = 0, scale = 1.5 },
 	{ id = "wheel", name = "Harbor Wheel", recipe = "wheel", x = 1100, z = 4150, yaw = 70, scale = 1.35 },
-	{ id = "arena", name = "Meridian Arena", recipe = "arena", x = 1800, z = -2600, yaw = 0, scale = 1 },
+	{ id = "arena", name = "Meridian Arena", recipe = "arena", x = -1480, z = -9100, yaw = 20, scale = 1 },
 	{ id = "ship", name = "Bay Carrier", recipe = "ship", x = 9400, z = 6400, yaw = 62, scale = 1.6 },
 	{ id = "ship_harbor", name = "Harbor Carrier", recipe = "ship", x = -4150, z = 7600, yaw = 4, scale = 1.4 },
 }

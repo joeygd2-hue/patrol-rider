@@ -34,7 +34,6 @@ GameConfig.Folders = {
 GameConfig.Tags = {
 	PlayerVehicle = "PlayerVehicle",
 	TrafficCar = "TrafficCar",
-	TrafficLight = "TrafficLight",
 	StreetLight = "StreetLight",
 	GarageTerminal = "GarageTerminal",
 	Checkpoint = "Checkpoint",

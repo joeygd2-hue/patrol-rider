@@ -627,7 +627,7 @@ def caps(strip, others):
 
 ZONE = 260.0  # the outer route has two lanes for this long at its ends
 DROP = (70.0, 230.0)  # there its third lane begins / ends
-LOT = dict(road="outer", way=1, u=7650.0, length=184.8, depth=92.4, gap=2.4, lane=6.5, swing=110.0)
+LOT = dict(road="outer", way=1, u=7650.0, length=151.2, depth=73.92, gap=2.4, lane=6.5, swing=110.0)
 
 
 def edges(net, road, extra=0.0):

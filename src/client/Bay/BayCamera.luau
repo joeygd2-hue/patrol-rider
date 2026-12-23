@@ -52,9 +52,9 @@ BayCamera.PITCH_MIN, BayCamera.PITCH_MAX = 2, 68
 -- covers the right, so the car moves left of centre.
 BayCamera.SHIFT = -0.28
 BayCamera.FLOOR = 0.9 -- lowest eye height over the floor
--- The bay's inside, from the ring: the eye stays in front of the walls.
--- (`top`: under the ceiling's light grid).
-BayCamera.ROOM = { x = 58, front = 62, back = 50, top = 17 }
+-- The middle bay of the workshop, from the ring: the eye stays between the
+-- lifts, in front of the benches and inside the door (`top`: under the lamps).
+BayCamera.ROOM = { x = 28, front = 38, back = 33, top = 17 }
 
 BayCamera.SHOTS = {
 	rear = { yaw = 5, pitch = 10, distance = 1.3, target = Vector3.new(0, 0.62, 0), fov = 55 },

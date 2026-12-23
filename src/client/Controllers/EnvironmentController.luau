@@ -3,7 +3,6 @@
 	EnvironmentController — local world visuals, nothing replicated. Thin
 	orchestrator over the modules in Controllers/Environment/:
 
-	  * Signals: traffic-light lamps follow RoadGraph:signalState (10 Hz);
 	  * Lamps: street-light lenses glow at night, the nearest
 	    WorldConfig.Lights.maxActive SpotLights within maxDistance are enabled
 	    (none on graphicsLow); tunnel PointLights culled nearest-first;
@@ -46,7 +45,6 @@ local NightDressing = require(Modules:WaitForChild("NightDressing"))
 local Rain = require(Modules:WaitForChild("Rain"))
 local RoadGrain = require(Modules:WaitForChild("RoadGrain"))
 local RoadMaterial = require(Modules:WaitForChild("RoadMaterial"))
-local Signals = require(Modules:WaitForChild("Signals"))
 local Storm = require(Modules:WaitForChild("Storm"))
 local Sky = require(Modules:WaitForChild("Sky"))
 local SkyView = require(Modules:WaitForChild("SkyView"))
@@ -61,7 +59,7 @@ local LIGHTS = WorldConfig.Lights
 local trove = Trove.new()
 local night: boolean? = nil
 local lowGraphics = false
-local signalTimer, lightTimer, weatherTimer = 0, 0, 0
+local lightTimer, weatherTimer = 0, 0
 
 local function cameraPosition(): Vector3
 	local camera = workspace.CurrentCamera
@@ -94,16 +92,10 @@ end
 -- One frame of environment work at server time `now`; driven by Heartbeat,
 -- exposed for tests. Does not yield.
 function EnvironmentController.update(now: number, dt: number)
-	signalTimer += dt
 	lightTimer += dt
 	weatherTimer += dt
 
 	Lighting.ClockTime = SkyView.clock(now)
-
-	if signalTimer >= 0.1 then
-		signalTimer = 0
-		Signals.update(now)
-	end
 
 	if lightTimer >= LIGHTS.cullInterval then
 		lightTimer = 0
@@ -182,7 +174,6 @@ function EnvironmentController.Start(_self: any)
 	lowGraphics = ProfileController.getSetting("graphicsLow") == true
 	Lamps.setNight(night == true)
 	NightDressing.setNight(night == true, lowGraphics)
-	watchTag(GameConfig.Tags.TrafficLight, Signals.track, Signals.untrack)
 	watchTag(GameConfig.Tags.StreetLight, Lamps.track, Lamps.untrack)
 	watchTag(WorldConfig.Tags.TunnelLight, Lamps.trackTunnel, Lamps.untrackTunnel)
 	watchTag(WorldConfig.Tags.RoadSurface, RoadGrain.track, RoadGrain.untrack)

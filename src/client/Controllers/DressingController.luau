@@ -36,7 +36,6 @@ local WorldData = require(Shared.World.WorldData)
 
 local ParkedMeshes = require(script.Parent.Parent.CarMesh.ParkedMeshes)
 local RoadPieces = require(script.Parent.Parent.CarMesh.RoadPieces)
-local DecorController = require(script.Parent.DecorController)
 local SkyView = require(script.Parent:WaitForChild("Environment"):WaitForChild("SkyView"))
 local ProfileController = require(script.Parent.ProfileController)
 
@@ -537,9 +536,7 @@ end
 -- One frame of dressing work; driven by Heartbeat, exposed for tests. Does not yield.
 function DressingController.update(dt: number)
 	if started and not builder and not set then
-		-- first frame after every Start: read the decor trees (read-only) so
-		-- nothing of ours grows through a trunk
-		builder = DressingAll.builder(WorldData.get().plan, DressingController.decorTrees())
+		builder = DressingAll.builder(WorldData.get().plan)
 	end
 	local current = builder
 	if current and not set then
@@ -632,22 +629,6 @@ function DressingController.getStats(): Stats
 		landmarksNear = near,
 		night = night,
 	}
-end
-
--- Trunk positions of DecorController's trees (empty before it has a set).
-function DressingController.decorTrees(): { Vector3 }
-	local trees: { Vector3 } = {}
-	local decor = DecorController.getSet()
-	if decor then
-		for _, cell in decor.cells do
-			for _, item in cell.all do -- listed in both versions of the roadside
-				if item.kind == "TreeTrunk" then
-					table.insert(trees, item.cframe.Position)
-				end
-			end
-		end
-	end
-	return trees
 end
 
 -- The generated dressing set (nil until the builder finishes).

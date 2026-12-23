@@ -57,7 +57,7 @@ WorldConfig.Expressway = {
 }
 
 -- CollectionService tags owned by the world (the shared ones live in
--- GameConfig.Tags: TrafficLight, StreetLight, GarageTerminal).
+-- GameConfig.Tags: StreetLight, GarageTerminal).
 WorldConfig.Tags = {
 	Window = "BuildingWindow", -- window bands lit at night
 	CatsEye = "CatsEye", -- raised pavement markers, Neon at night
@@ -69,7 +69,7 @@ WorldConfig.Tags = {
 	WetReflect = "WetReflect",
 	SignFlood = "SignFlood", -- gantry / landmark flood SpotLights, on at night
 	TunnelLight = "TunnelLight", -- tunnel lamps carrying a PointLight (culled nearest-first)
-	Ground = "GroundTile", -- grass ground tiles the client darkens at night (NightLook.groundNight)
+	Ground = "GroundTile", -- ground tiles the client darkens at night (NightLook.groundNight)
 }
 
 -- Wet roads (graphics note 09): road colours scale toward dry x factor in
@@ -234,12 +234,12 @@ WorldConfig.Furniture = {
 	lipColor = Color3.fromRGB(110, 114, 118),
 	postSpacing = 13.6,
 	postSize = Vector3.new(0.5, 2.6, 0.5),
-	medianPoleHeight = 33.5,
+	medianPoleHeight = 50, -- measured beside a car in the reference: 57 (an engine light reaches 120 at most)
 	medianPoleThick = 0.44,
 	medianArmReach = 10.95,
 	medianLens = Vector3.new(0.96, 0.3, 2.9),
 	gantryPanel = Vector3.new(25, 13, 0.5),
-	gantryBorder = 0.4,
+	gantryBorder = 0.2,
 	gantryHeight = 34, -- panel bottom 19 studs over the road (>= 18.6 clearance, note 12)
 	gantryThick = 0.7, -- posts and beam, inside the modelled truss
 	signGreen = Color3.fromRGB(0, 105, 62),
@@ -256,8 +256,8 @@ WorldConfig.Furniture = {
 -- nearest within `lightDistance` (`lowMaxLights` on graphicsLow) and lifts
 -- exposure by `exposureBoost` inside (blend seconds).
 WorldConfig.Tunnel = {
-	lampSpacing = 20, -- the dashes of the lamp lines
-	lampLength = 13,
+	lampSpacing = 23, -- the dashes of the lamp lines (measured in the reference)
+	lampLength = 12.5,
 	lampColor = Color3.fromRGB(255, 232, 196),
 	-- Engine-tested on the local session's test road: the light hangs off the
 	-- wall; right on the lens it only lit the ceiling.
@@ -285,74 +285,14 @@ WorldConfig.Tunnel = {
 	exposureBlend = 1.5,
 }
 
-WorldConfig.Water = {
-	night = Color3.fromRGB(26, 52, 64),
-	day = Color3.fromRGB(40, 78, 102),
-	reflectance = 0.6,
-	transparency = 0.3,
-	waveSize = 0.15,
-	waveSpeed = 6,
-}
-
--- Vegetation (graphics note 15), client decor: clumps of broadleaf (4-part)
--- and conifer (3-part) trees along the Beltway's outer side of each
--- carriageway, every `clumpSpacing` studs; `denseChance` of clumps sit
--- `denseBand` studs beyond the road edge with `dense` trees, the rest are
--- sparse silhouettes `sparseBand` out. Nothing within roads, blocks, the
--- river or tunnel hills; trees at least `minGap` apart. Leaves darken and
--- turn bluer with distance (canopy colour variants near -> far).
-WorldConfig.Vegetation = {
-	clumpSpacing = { 50, 125 }, -- about half the clumps fall on a building and are skipped
-	denseChance = 0.7,
-	dense = { 4, 10 },
-	sparse = { 1, 3 },
-	denseBand = { 30, 150 },
-	sparseBand = { 150, 600 },
-	clumpRadius = 26,
-	minGap = 8,
-	-- at most this many trees per square: where clumps pile up, a phone draws too much
-	grove = { size = 192, most = 12 },
-	coniferChance = 0.35,
-	height = { 20, 32 },
-	-- Trees near the camera read as trees, not black blobs: a clear verge
-	-- (`clearZone` studs beyond the road edge, 90 beside tunnels), canopies of a core
-	-- ball plus `lobes` smaller balls (near layer only) in two tones - lighter
-	-- crowns that catch the sodium wash, darker undersides.
-	-- a tree fills a third of the screen beside the road -> raise clearZone;
-	-- trees read as one dark mass at night -> lighten leavesTop;
-	-- canopies look like stacked balls -> raise lobes (cost: near decor parts).
-	clearZone = 34,
-	corridorGap = 10, -- trunk to the buildings and raised roads beside the Beltway
-	lobes = 4,
-	trunk = Color3.fromRGB(70, 56, 44),
-	leavesNear = { Color3.fromRGB(56, 82, 46), Color3.fromRGB(64, 90, 50), Color3.fromRGB(50, 76, 44) },
-	leavesTop = { Color3.fromRGB(92, 114, 58), Color3.fromRGB(84, 108, 54), Color3.fromRGB(100, 118, 62) },
-	leavesUnder = { Color3.fromRGB(34, 50, 34), Color3.fromRGB(38, 56, 36), Color3.fromRGB(30, 46, 32) },
-	leavesFar = { Color3.fromRGB(40, 58, 46), Color3.fromRGB(36, 52, 48), Color3.fromRGB(32, 46, 48) },
-	conifer = { Color3.fromRGB(38, 64, 42), Color3.fromRGB(32, 56, 44) },
-	coniferTop = { Color3.fromRGB(62, 90, 54), Color3.fromRGB(56, 84, 56) },
-	-- roadside dressing
-	delineatorEvery = 100,
-	kmEvery = 3600,
-	vergeWidth = 60, -- Terrain grass band beside the Beltway (animated grass)
-	grassColor = Color3.fromRGB(70, 96, 56),
-	grassLength = 0.7, -- set in default.project.json (Terrain.GrassLength); scripts cannot write it
-	noiseWallHeight = 10.45, -- up into the cap rail of the modelled wall
-	noiseWallColors = { Color3.fromRGB(150, 146, 138), Color3.fromRGB(120, 128, 120) },
-}
-
--- Client-side decoration (cat's eyes, guardrail posts, trees, delineators):
--- generated from the plan on each client and built only in `cellSize` cells
--- within `radius` studs of the camera (`lowRadius` on graphicsLow), released
--- to a pool beyond radius + hysteresis, at most `partsPerFrame` parts built
--- per frame. None of it collides or exists on the server.
--- Client decor (DecorController): two layers per 256-stud cell. Far kinds
--- (tree trunks and main canopies) are built within `radius`; near kinds
--- (Decor kind `near = true`: cat's eyes, posts, glare screens, canopy
--- lobes) only within `nearRadius`, where they can be seen. Budget: about
--- 800 live parts around any Beltway camera (ARCHITECTURE §9).
+-- Client-side decoration (paint, cat's eyes, rails, the road kit's pieces;
+-- DecorController): generated from the plan on each client and built only in
+-- `cellSize` cells round the camera, released to a pool beyond radius +
+-- hysteresis, at most `partsPerFrame` parts per frame. None of it collides or
+-- exists on the server. Far kinds are built within `radius`, near kinds
+-- (Decor kind `near = true`: cat's eyes, ramp paint) within `nearRadius`.
 -- frame-rate drops on phones -> lower lowRadius / lowNearRadius;
--- posts / glare screens pop in ahead of the car -> raise nearRadius.
+-- cat's eyes pop in ahead of the car -> raise nearRadius.
 WorldConfig.Decor = {
 	cellSize = 256,
 	radius = 720,
@@ -364,24 +304,13 @@ WorldConfig.Decor = {
 	interval = 0.25,
 }
 
--- Traffic-light lamp looks (EnvironmentController switches them locally).
-export type LampLook = { on: Color3, off: Color3 }
-local lamps: { [string]: LampLook } = {
-	Red = { on = Color3.fromRGB(255, 50, 35), off = Color3.fromRGB(70, 22, 18) },
-	Yellow = { on = Color3.fromRGB(255, 190, 40), off = Color3.fromRGB(72, 56, 18) },
-	Green = { on = Color3.fromRGB(50, 255, 120), off = Color3.fromRGB(16, 64, 34) },
-}
-WorldConfig.SignalLamps = lamps
-
 -- Builder.
 WorldConfig.Build = {
 	partBudget = 30000, -- replicated world parts (visual-upgrade brief; client decor excluded)
 	maxPartLength = 2048,
 	partsPerStep = 300, -- parts created per chunk when building in steps
-	streetLightSpacing = 100, -- engine-tested: no dark stretch between two lamps
-	cityLightSpacing = 100, -- at 160 the side streets were black (engine-tested)
-	rampLightSpacing = 130, -- ramps, overpass decks, rest areas, Proving Grounds
-	pierSpacing = 120,
+	streetLightSpacing = 90, -- measured in the reference; a dark stretch between two lamps -> lower
+	rampLightSpacing = 130, -- ramps
 }
 
 WorldConfig.Colors = {
@@ -397,7 +326,7 @@ WorldConfig.Colors = {
 	Yellow = Color3.fromRGB(176, 134, 24),
 	Concrete = Color3.fromRGB(160, 160, 156),
 	Sidewalk = Color3.fromRGB(150, 148, 142),
-	Grass = Color3.fromRGB(70, 96, 56), -- desaturated (note 15); terrain grass matches
+	Grass = Color3.fromRGB(70, 96, 56), -- desaturated: the cover of the tunnels
 	Dirt = Color3.fromRGB(110, 96, 72),
 	Rock = Color3.fromRGB(98, 92, 86),
 	Water = Color3.fromRGB(40, 78, 102),
@@ -427,9 +356,9 @@ local lampKinds: { [string]: LampKind } = {
 	highway = {
 		lens = WorldConfig.Colors.StreetLight,
 		light = Color3.fromRGB(255, 218, 106),
-		range = 118,
-		brightness = 2.1,
-		angle = 158,
+		range = 120,
+		brightness = 3,
+		angle = 150,
 	},
 	sodium = {
 		lens = WorldConfig.Colors.StreetLight,
@@ -608,7 +537,7 @@ WorldConfig.NightLook = {
 	-- the Level Design Book: let light make the dark, not dark textures).
 	-- ground glows olive / brighter than the road -> darken a little;
 	-- ground pure black or murky in the headlights -> lighten.
-	groundNight = Color3.fromRGB(48, 56, 38),
+	groundNight = Color3.fromRGB(52, 52, 54),
 }
 
 -- Asphalt grain (owner target 6; reference: high-contrast speckle visible at
@@ -886,63 +815,21 @@ WorldConfig.Facades = {
 	nightBrightness = 2,
 }
 
--- Meridian Highway Patrol headquarters hub (target 9; owner-recording notes
--- "structure worth matching" 4). The hub straddles Meridian Avenue just south
--- of Exit 1: the main building (west block) and the Fleet Bay (east block)
--- face the avenue; the car deploys in the northbound lane between them,
--- facing the gateway and the Exit 1 on-ramp (`maxRampDistance` studs of
--- road at most, spec-checked). Props (parked cruisers, boards, turntable car)
--- are left to client dressing through Attachments tagged `slotTag` (see
--- Hub.slots). Tuning by eye:
---   * apron too dark at night         -> raise `floodBrightness` / `floodRange`
---   * glass fronts look opaque        -> raise `glassTransparency`
---   * interiors too bright by day     -> lower the `interiorLight` value
+-- Flood lamps on structures, and the ring of the outfitting bay in the start
+-- lot's workshop (World/Build/Garage; `ring` = studs from the door to its middle).
 WorldConfig.Hub = {
-	avenueX = -600, -- Meridian Avenue centre line
-	north = -4170, -- hub extent along the avenue (z)
-	south = -3690,
-	westDepth = 340, -- main block depth west of the sidewalk
-	eastDepth = 250, -- Fleet Bay block depth east of the sidewalk
-	curb = 40, -- avenue centre line to the block edges (road 30 + sidewalk 10): the apron meets the sidewalk
-	spawnZ = { -3820, -3870, -3920 }, -- deploy rows, farthest from the gateway first
-	maxRampDistance = 700, -- route from the HQ spawn to the first on-ramp lane
-	gatewayZ = -4150,
-	gatewayClearance = 20,
-	glassTransparency = 0.35,
-	glassColor = Color3.fromRGB(120, 150, 170),
 	interiorLight = Color3.fromRGB(255, 244, 222),
-	wall = Color3.fromRGB(206, 208, 210),
-	trim = Color3.fromRGB(46, 50, 58),
-	blue = Color3.fromRGB(28, 52, 104),
 	floodBrightness = 2.2,
 	floodRange = 70,
 	floodAngle = 80,
 	slotTag = "HubPropSlot",
-	-- The outfitting bay: door at local `front`, ring at `ringZ` (block frame).
-	--   "bay too dark by day or night" -> raise lampBrightness, then wall / floorColor
-	--   "ceiling out of the picture"   -> lower gridHeight (the bay camera stays under it)
-	-- closed store north of the headquarters (it held the bay until 2026-12-22)
-	fleetHall = { x = -165, front = -120, back = 10, width = 130, height = 28, wall = Color3.fromRGB(96, 104, 118) },
-	-- The outfitting bay's room, in the frame of its door: -Z outside, +Z in
-	-- (World/Build/Garage builds it in the middle of the yard's garage).
-	--   bay blown out / a white car glows -> darken floorColor and wall
 	bay = {
-		front = 0,
-		back = 130,
-		ringZ = 60,
-		width = 130,
-		height = 28,
-		floor = 0.4,
-		gridHeight = 18.5,
-		lampBrightness = 1.6,
-		lampRange = 44,
-		lampAngle = 150,
-		liftX = 44, -- lifts beside the ring, their posts `liftHalf` either side of the car
-		liftHalf = 7,
-		liftRaise = 4.6, -- wheels of the car on the lift over the floor
+		ring = 34,
+		radius = 14.5,
+		floor = 0.3, -- the steel runways the car stands on
 		ringColor = Color3.fromRGB(60, 220, 255),
-		wall = Color3.fromRGB(44, 48, 56),
-		floorColor = Color3.fromRGB(62, 64, 70),
+		floorColor = Color3.fromRGB(150, 152, 156),
+		lift = Vector3.new(-38, 0.7, 0), -- the car on the lift beside it, from the ring; sunk into the arms -> raise Y
 	},
 }
 

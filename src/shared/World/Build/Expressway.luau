@@ -21,6 +21,7 @@ local Layout = require(script.Parent.Parent.Map.Layout)
 local RoadMath = require(script.Parent.RoadMath)
 local SiteKit = require(script.Parent.SiteKit)
 local AudioMix = require(script.Parent.Parent.Parent.Config.AudioMix)
+local RoadKitConfig = require(script.Parent.Parent.Parent.Config.RoadKitConfig)
 local WorldConfig = require(script.Parent.Parent.Parent.Config.WorldConfig)
 
 type Kit = Kit.Kit
@@ -36,6 +37,7 @@ local ASPHALT, CONCRETE, METAL = Enum.Material.Asphalt, Enum.Material.Concrete, 
 local SMOOTH = Enum.Material.SmoothPlastic
 local SURFACE = WorldConfig.Tags.RoadSurface
 local JOB = WorldConfig.BootBudget.roadJobLength
+local KERB = RoadKitConfig.tunnel.depth
 
 local Expressway = {}
 
@@ -240,6 +242,7 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 					raise = raise,
 					extend = more.extend,
 					shadow = more.shadow,
+					transparency = more.transparency,
 					name = name,
 				})
 			end
@@ -255,6 +258,17 @@ local function tunnelJobs(kit: Kit, jobs: { Job })
 					})
 				end
 				slab(run, "TunnelInnerWall", 1.6, top + 1, top, { color = T.tileColor, material = METAL, extend = 0.3 })
+				-- the modelled cladding stands in front of both walls: cars stop at its kerb
+				for _, side in { -1, 1 } do
+					for _, lateral in { half - 0.3 - KERB / 2, 0.8 + KERB / 2 } do
+						slab(run, "TunnelKerb", KERB, 6, 5, {
+							color = T.tileColor,
+							lateral = side * lateral,
+							extend = reach,
+							transparency = 1,
+						})
+					end
+				end
 				local roof = slab(run, "TunnelRoof", half * 2 + 5, 1.5, top + 1.5, {
 					color = T.ceilingColor,
 					extend = reach,

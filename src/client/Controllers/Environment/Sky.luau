@@ -26,7 +26,6 @@ local AssetRegistry = require(Shared.Config.AssetRegistry)
 local SkyView = require(script.Parent.SkyView)
 
 local TUNNEL = WorldConfig.Tunnel
-local WATER = WorldConfig.Water
 local NIGHT_LOOK = WorldConfig.NightLook
 
 local Sky = {}
@@ -39,7 +38,6 @@ local targets: Environment.Targets = { lighting = Lighting }
 local skyRef: Sky? = nil
 local shownStars = -1
 local shownWind: Vector3? = nil
-local shownWater: Color3? = nil
 local tunnelBoost = 0 -- current exposure lift (eases toward TUNNEL.exposureBoost inside a tunnel)
 local roofRay = RaycastParams.new()
 roofRay.FilterType = Enum.RaycastFilterType.Exclude
@@ -130,16 +128,6 @@ function Sky.update(now: number, dt: number): Environment.LightingPreset
 		Lighting.Ambient = current.ambient:Lerp(NIGHT_LOOK.tunnelAmbient, inside)
 	end
 
-	-- water colour follows daylight (note 14)
-	local water = WATER.night:Lerp(WATER.day, current.daylight)
-	local shown = shownWater
-	if
-		shown == nil
-		or math.abs(shown.R - water.R) + math.abs(shown.G - water.G) + math.abs(shown.B - water.B) > 0.01
-	then
-		shownWater = water
-		workspace.Terrain.WaterColor = water
-	end
 	local sky = skyRef
 	if sky and target.stars ~= shownStars then
 		shownStars = target.stars

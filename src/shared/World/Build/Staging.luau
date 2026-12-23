@@ -1,16 +1,16 @@
 --!strict
 --[[
 	Staging — the start lot beside the bay straight (Config/YardConfig): a
-	paved lot with start bays, the garage with the working outfitting bay and
-	the glass dealership. Its outer walls and the ways in and out belong to
+	paved lot with start bays, the dealership and the workshop with the
+	working outfitting bay. Its outer walls and the ways in and out belong to
 	the map (World/Build/Expressway). The main menu films the player's car in
-	front of the garage.
+	front of the workshop.
 
 		Staging.starts(block)              -- start poses on the surface, first = nearest the middle
 		Staging.exit(block)                -- pose on the lane out of the lot, with the traffic
 		Staging.show(plan): CFrame?        -- where the menu's car stands
 		Staging.home(plan): CFrame?        -- where characters stand (the SpawnLocation)
-		Staging.bay(plan): CFrame?         -- the garage door on the asphalt, -Z outside
+		Staging.building(at, spec)         -- a building's own space (YardConfig.Building)
 		Staging.inside(plan, position)     -- on the lot
 		Staging.build(kit, block)          -- the site
 
@@ -55,7 +55,9 @@ function Staging.starts(block: Block): { CFrame }
 	local list: { CFrame } = {}
 	local starts = ST.starts
 	for index = 0, starts.count - 1 do
-		table.insert(list, Staging.at(block, starts.from + index * starts.spacing, starts.deep))
+		local side = if index % 2 == 0 then 1 else -1
+		local along = side * (starts.inner + index // 2 * starts.spacing)
+		table.insert(list, Staging.at(block, along, starts.deep))
 	end
 	return list
 end
@@ -84,9 +86,13 @@ function Staging.home(plan: Plan): CFrame?
 	return if block then Staging.at(block, ST.home.along, ST.home.deep) else nil
 end
 
-function Staging.bay(plan: Plan): CFrame?
-	local block = Staging.find(plan)
-	return if block then Staging.at(block, 0, ST.garage.deep) else nil
+type At = (number, number, number) -> CFrame
+
+-- Turns a building's +X away from the road.
+local INWARD = CFrame.Angles(0, -math.pi / 2, 0)
+
+function Staging.building(at: At, spec: YardConfig.Building): CFrame
+	return at(spec.along, 0, spec.deep) * INWARD
 end
 
 -- True while `position` is on the lot.
@@ -98,8 +104,6 @@ function Staging.inside(plan: Plan, position: Vector3): boolean
 	local p = frameOf(block):PointToObjectSpace(position)
 	return math.abs(p.X) <= ST.width / 2 and math.abs(p.Z) <= ST.depth / 2 and math.abs(p.Y) < 60
 end
-
-type At = (number, number, number) -> CFrame
 
 local function markings(kit: Kit, at: At)
 	local function line(cframe: CFrame, size: Vector3)
@@ -113,16 +117,21 @@ local function markings(kit: Kit, at: At)
 			{ shadow = false }
 		)
 	end
-	-- start bays: a line between neighbours and one across the back
+	-- start bays: a line between neighbours
 	local S = ST.starts
-	for index = 0, S.count do
-		line(at(S.from + (index - 0.5) * S.spacing, 0, S.deep), Vector3.new(0.5, PAINT, 22))
+	for _, side in { -1, 1 } do
+		for index = 0, S.count / 2 do
+			line(at(side * (S.inner + (index - 0.5) * S.spacing), 0, S.deep), Vector3.new(0.5, PAINT, 22))
+		end
 	end
-	line(at(S.from + (S.count - 1) / 2 * S.spacing, 0, S.deep + 11), Vector3.new(S.count * S.spacing + 0.5, PAINT, 0.5))
+	local row = ST.parked
+	for index = 0, row.count do
+		line(at(row.from + (index - 0.5) * row.spacing, 0, row.deep), Vector3.new(0.5, PAINT, 22))
+	end
 	-- the lane through the lot: an edge line towards the bays, arrows to the way out
 	local lane = ST.through + 9
 	line(at(0, 0, lane), Vector3.new(ST.width - 60, PAINT, 0.5))
-	for along = -240, 260, 100 do
+	for along = -200, 200, 100 do
 		line(at(along, 0, ST.through), Vector3.new(9, PAINT, 0.6))
 		for _, side in { -1, 1 } do
 			line(
@@ -222,12 +231,13 @@ function Staging.build(kit: Kit, block: Block)
 	markings(kit, at)
 	zones(kit, at)
 	lamps(kit, at)
-	Garage.build(kit, function(x: number, y: number, z: number): CFrame
-		return at(x, y, ST.garage.deep + z)
-	end, lot)
-	Garage.showroom(kit, at)
+	for _, spec in ST.buildings do
+		Garage.build(kit, spec, Staging.building(at, spec))
+	end
+	Garage.bay(kit, Staging.building(at, ST.buildings.workshop), lot)
+	Garage.pylon(kit, at(ST.pylon.along, 0, ST.pylon.deep))
 
-	-- where characters appear: between the garage and the dealership
+	-- where characters appear
 	local spawn = SiteKit.put(
 		kit,
 		"StagingSpawn",
@@ -241,7 +251,7 @@ function Staging.build(kit: Kit, block: Block)
 	spawn.Duration = 0
 	spawn.AllowTeamChangeOnTouch = false
 	spawn.Enabled = true
-	SiteKit.terminal(kit, at(ST.home.along - 12, 0, ST.home.deep + 14))
+	SiteKit.terminal(kit, at(ST.home.along + 12, 0, ST.home.deep + 14))
 end
 
 return Staging

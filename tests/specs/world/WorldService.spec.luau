@@ -138,12 +138,6 @@ return function(t)
 			local clouds = env.workspace.Terrain.Clouds
 			expect(clouds.Color.R).toBeLessThan(0.5) -- no white clouds at night
 			expect(env.workspace.GlobalWind.Magnitude).toBeGreaterThan(1)
-			local terrain = env.workspace.Terrain
-			expect(terrain.WaterReflectance).toBeNear(0.6, 1e-6)
-			expect(terrain.WaterTransparency).toBeNear(0.3, 1e-6)
-			expect(terrain.WaterWaveSize).toBeNear(0.15, 1e-6)
-			expect(terrain.WaterWaveSpeed).toBeNear(6, 1e-6)
-			expect(math.floor(terrain.WaterColor.B * 255 + 0.5)).toBe(64) -- night water
 		end)
 
 		t.it("turns on frustum streaming for every player", function()
@@ -157,13 +151,12 @@ return function(t)
 			expect(late.FrustumStreaming).toBe(Automatic)
 		end)
 
-		t.it("returns spawns by id with the staging area as default", function()
+		t.it("returns spawns by id with the start lot as default", function()
 			local env = t.newEnv({ side = "server" })
 			local WorldService = env.require("ServerScriptService/Server/Services/WorldService")
 			expect(WorldService.getSpawn().kind).toBe("Staging")
 			expect(WorldService.getSpawn("nope").id).toBe("start")
-			expect(WorldService.getSpawn("hq").kind).toBe("HQ")
-			expect(WorldService.getSpawn("proving_grounds").kind).toBe("TestTrack")
+			expect(WorldService.getSpawn("bay_straight").kind).toBe("Highway")
 			expect(#WorldService.getSpawns()).toBeGreaterThan(8)
 		end)
 	end)

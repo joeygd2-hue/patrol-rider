@@ -10,11 +10,9 @@
 local Dressing = require(script.Parent.Dressing)
 local Cityscape = require(script.Parent.Cityscape)
 local StagingYard = require(script.Parent.StagingYard)
-local Workshop = require(script.Parent.Workshop)
 
 if Dressing.phaseCount() == 0 then
 	Dressing.addPhase(StagingYard.generate)
-	Dressing.addPhase(Workshop.generate)
 	Dressing.addPhase(Cityscape.landmarks)
 	Dressing.addPhase(Cityscape.port)
 	Dressing.addPhase(Cityscape.buildings)
